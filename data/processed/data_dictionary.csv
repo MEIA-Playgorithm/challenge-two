@@ -1,0 +1,437 @@
+table,column,storage,missing_values,note
+event_key_conflicts,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+event_key_conflicts,period,CSV text,0,Normalized source column; see input manifest and preparation guide.
+event_key_conflicts,action_number,CSV text,0,Normalized source column; see input manifest and preparation guide.
+event_key_conflicts,source_record_count,CSV text,0,Normalized source column; see input manifest and preparation guide.
+quarantine,source_file,CSV text,0,Normalized source column; see input manifest and preparation guide.
+quarantine,source_row,CSV text,0,Normalized source column; see input manifest and preparation guide.
+quarantine,reason,CSV text,0,Normalized source column; see input manifest and preparation guide.
+quarantine,record_json,CSV text,0,Normalized source column; see input manifest and preparation guide.
+repairs,source_file,CSV text,0,Normalized source column; see input manifest and preparation guide.
+repairs,source_row,CSV text,0,Normalized source column; see input manifest and preparation guide.
+repairs,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+repairs,player_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+repairs,field,CSV text,0,Normalized source column; see input manifest and preparation guide.
+repairs,value,CSV text,0,Normalized source column; see input manifest and preparation guide.
+repairs,rule,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+games,game_datetime_source,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,hometeam_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,hometeam_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,home_team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+games,awayteam_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,awayteam_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,away_team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+games,home_score,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,away_score,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,winner,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,game_type,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,game_subtype,CSV text,8214,Normalized source column; see input manifest and preparation guide.
+games,game_label,CSV text,8064,Normalized source column; see input manifest and preparation guide.
+games,game_sub_label,CSV text,8151,Normalized source column; see input manifest and preparation guide.
+games,series_game_number,CSV text,7066,Normalized source column; see input manifest and preparation guide.
+games,attendance,CSV text,7054,Normalized source column; see input manifest and preparation guide.
+games,arena_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+games,arena_name,CSV text,7052,Normalized source column; see input manifest and preparation guide.
+games,arena_city,CSV text,7052,Normalized source column; see input manifest and preparation guide.
+games,arena_state,CSV text,7054,Normalized source column; see input manifest and preparation guide.
+games,officials,CSV text,7052,Normalized source column; see input manifest and preparation guide.
+games,game_date,CSV text,0,Normalized source column; see input manifest and preparation guide.
+games,season_start,CSV text,0,Season start year decoded from NBA game ID.
+games,home_win,CSV text,0,"Postgame target: 1 if home score exceeds away score, otherwise 0."
+games,split,CSV text,0,"Chronological: final season test, preceding season validation, earlier seasons train."
+team_games,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+team_games,game_datetime_source,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,team_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,team_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+team_games,opponent_team_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,opponent_team_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,opponent_team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+team_games,home,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,win,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,team_score,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,opponent_score,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,assists,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,blocks,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,steals,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,field_goals_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,field_goals_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,three_pointers_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,three_pointers_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,three_pointers_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,free_throws_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,free_throws_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,free_throws_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,rebounds_defensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,rebounds_offensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,rebounds_total,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,fouls_personal,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,plus_minus_points,CSV text,15,Normalized source column; see input manifest and preparation guide.
+team_games,minutes,CSV text,0,"Decimal minutes; empty is unknown, zero is preserved."
+team_games,q1_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,q2_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,q3_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,q4_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,bench_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,biggest_lead,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,biggest_scoring_run,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,lead_changes,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,points_fast_break,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,points_from_turnovers,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,points_in_the_paint,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,points_second_chance,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,times_tied,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,timeouts_remaining,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,season_wins,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,season_losses,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,coach_id,CSV text,16566,Read as string. Game IDs have 10 digits; preserve leading zeros.
+team_games,game_type,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,game_label,CSV text,16126,Normalized source column; see input manifest and preparation guide.
+team_games,game_sub_label,CSV text,16170,Normalized source column; see input manifest and preparation guide.
+team_games,series_game_number,CSV text,16566,Normalized source column; see input manifest and preparation guide.
+team_games,seed,CSV text,16530,Normalized source column; see input manifest and preparation guide.
+team_games,rebounds_team,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,turnovers_team,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games,ot1_points,CSV text,15812,Normalized source column; see input manifest and preparation guide.
+team_games,ot2_points,CSV text,16482,Normalized source column; see input manifest and preparation guide.
+team_games,ot_all_points,CSV text,15812,Normalized source column; see input manifest and preparation guide.
+team_games,game_date,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games,season_start,CSV text,0,Season start year decoded from NBA game ID.
+player_games,first_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,last_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,player_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games,game_datetime_source,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,playerteam_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,playerteam_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,opponentteam_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,opponentteam_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,game_type,CSV text,50,Normalized source column; see input manifest and preparation guide.
+player_games,game_label,CSV text,209659,Normalized source column; see input manifest and preparation guide.
+player_games,game_sub_label,CSV text,210240,Normalized source column; see input manifest and preparation guide.
+player_games,series_game_number,CSV text,183138,Normalized source column; see input manifest and preparation guide.
+player_games,win,CSV text,10,Normalized source column; see input manifest and preparation guide.
+player_games,home,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,minutes,CSV text,38730,"Decimal minutes; empty is unknown, zero is preserved."
+player_games,points,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,assists,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,blocks,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,steals,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,field_goals_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,field_goals_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,three_pointers_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,three_pointers_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,three_pointers_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,free_throws_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,free_throws_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,free_throws_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,rebounds_defensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,rebounds_offensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,rebounds_total,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,fouls_personal,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,plus_minus_points,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games,opponent_team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games,comment,CSV text,182180,Normalized source column; see input manifest and preparation guide.
+player_games,starting_position,CSV text,144933,Normalized source column; see input manifest and preparation guide.
+player_games,game_date,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games,season_start,CSV text,0,Season start year decoded from NBA game ID.
+player_games,participation_status,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+team_games_extended,game_datetime_source,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,game_type,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,game_label,CSV text,16126,Normalized source column; see input manifest and preparation guide.
+team_games_extended,game_sub_label,CSV text,16170,Normalized source column; see input manifest and preparation guide.
+team_games_extended,series_game_number,CSV text,16566,Normalized source column; see input manifest and preparation guide.
+team_games_extended,team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+team_games_extended,team_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,team_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+team_games_extended,opponent_team_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_team_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,home,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,win,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,team_score,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_score,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,seed,CSV text,16530,Normalized source column; see input manifest and preparation guide.
+team_games_extended,minutes,CSV text,0,"Decimal minutes; empty is unknown, zero is preserved."
+team_games_extended,assists,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,steals,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,blocks,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,blocks_against,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,field_goals_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,field_goals_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,three_pointers_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,three_pointers_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,three_pointers_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,free_throws_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,free_throws_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,free_throws_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,rebounds_offensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,rebounds_defensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,rebounds_total,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,rebounds_team,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,fouls_personal,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,personal_fouls_drawn,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,turnovers_team,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,plus_minus_points,CSV text,15,Normalized source column; see input manifest and preparation guide.
+team_games_extended,q1_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,q2_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,q3_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,q4_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,ot1_points,CSV text,15812,Normalized source column; see input manifest and preparation guide.
+team_games_extended,ot2_points,CSV text,16482,Normalized source column; see input manifest and preparation guide.
+team_games_extended,ot_all_points,CSV text,15812,Normalized source column; see input manifest and preparation guide.
+team_games_extended,bench_points,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,biggest_lead,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,biggest_scoring_run,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,lead_changes,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,points_fast_break,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,points_from_turnovers,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,points_in_the_paint,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,points_second_chance,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,times_tied,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,timeouts_remaining,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,season_wins,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,season_losses,CSV text,2458,Normalized source column; see input manifest and preparation guide.
+team_games_extended,estimated_offensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,offensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,estimated_defensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,defensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,estimated_net_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,net_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,assist_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,assist_to_turnover_ratio,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,assist_ratio,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,offensive_rebound_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,defensive_rebound_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,rebound_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,team_turnover_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,effective_field_goal_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,true_shooting_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,estimated_pace,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,pace,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,pace_per40,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,possessions,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,player_impact_estimate,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,points_off_turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_points_off_turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_points_second_chance,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_points_fast_break,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_points_in_paint,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_field_goal_attempts2_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_field_goal_attempts3_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_points2_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_points2_point_mid_range,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_points3_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_points_fast_break,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_points_free_throw,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_points_off_turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_points_in_paint,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_assisted2_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_unassisted2_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_assisted3_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_unassisted3_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_assisted_field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,percent_unassisted_field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,free_throw_attempt_rate,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_effective_field_goal_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_free_throw_attempt_rate,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_turnover_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,opponent_offensive_rebound_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+team_games_extended,season_start,CSV text,0,Season start year decoded from NBA game ID.
+player_games_extended,first_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,last_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,player_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games_extended,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games_extended,game_datetime_source,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,game_type,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,game_label,CSV text,171907,Normalized source column; see input manifest and preparation guide.
+player_games_extended,game_sub_label,CSV text,172383,Normalized source column; see input manifest and preparation guide.
+player_games_extended,series_game_number,CSV text,150581,Normalized source column; see input manifest and preparation guide.
+player_games_extended,win,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,home,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games_extended,playerteam_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,playerteam_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,opponent_team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+player_games_extended,opponentteam_city,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,opponentteam_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,comment,CSV text,176614,Normalized source column; see input manifest and preparation guide.
+player_games_extended,starting_position,CSV text,106074,Normalized source column; see input manifest and preparation guide.
+player_games_extended,minutes,CSV text,0,"Decimal minutes; empty is unknown, zero is preserved."
+player_games_extended,points,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,assists,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,rebounds_total,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,rebounds_offensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,rebounds_defensive,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,field_goals_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,field_goals_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,three_pointers_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,three_pointers_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,three_pointers_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,free_throws_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,free_throws_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,free_throws_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,steals,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,blocks,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,blocks_against,CSV text,13,Normalized source column; see input manifest and preparation guide.
+player_games_extended,turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,fouls_personal,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,fouls_against,CSV text,13,Normalized source column; see input manifest and preparation guide.
+player_games_extended,plus_minus_points,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,double_double,CSV text,13,Normalized source column; see input manifest and preparation guide.
+player_games_extended,triple_double,CSV text,13,Normalized source column; see input manifest and preparation guide.
+player_games_extended,estimated_offensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,offensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,sp_work_offensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,estimated_defensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,defensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,sp_work_defensive_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,estimated_net_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,net_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,sp_work_net_rating,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,assist_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,assist_to_turnover_ratio,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,assist_ratio,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,offensive_rebound_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,defensive_rebound_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,rebound_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,team_turnover_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,estimated_turnover_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,effective_field_goal_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,true_shooting_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,usage_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,estimated_usage_percentage,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,estimated_pace,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,pace,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,pace_per40,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,sp_work_pace,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,player_impact_estimate,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,possessions,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,points_off_turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,points_second_chance,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,points_fast_break,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,points_in_paint,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,opponent_points_off_turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,opponent_points_second_chance,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,opponent_points_fast_break,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,opponent_points_in_paint,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_field_goal_attempts2_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_field_goal_attempts3_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_points2_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_points2_point_mid_range,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_points3_point,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_points_fast_break,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_points_free_throw,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_points_off_turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_points_in_paint,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_assisted2_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_unassisted2_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_assisted3_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_unassisted3_point_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_assisted_field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_unassisted_field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_field_goals_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_field_goals_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_three_pointers_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_three_pointers_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_free_throws_made,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_free_throws_attempted,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_offensive_rebounds,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_defensive_rebounds,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_rebounds,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_assists,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_turnovers,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_steals,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_blocks,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_blocks_against,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_fouls_personal,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_fouls_drawn,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,percent_team_points,CSV text,0,Normalized source column; see input manifest and preparation guide.
+player_games_extended,season_start,CSV text,0,Season start year decoded from NBA game ID.
+player_games_extended,participation_status,CSV text,0,Normalized source column; see input manifest and preparation guide.
+players,player_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+players,first_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+players,last_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+players,birth_date,CSV text,1,Normalized source column; see input manifest and preparation guide.
+players,school,CSV text,3,Normalized source column; see input manifest and preparation guide.
+players,country,CSV text,1,Normalized source column; see input manifest and preparation guide.
+players,height_inches,CSV text,11,Normalized source column; see input manifest and preparation guide.
+players,body_weight_lbs,CSV text,14,Normalized source column; see input manifest and preparation guide.
+players,jersey,CSV text,317,Normalized source column; see input manifest and preparation guide.
+players,guard,CSV text,0,Normalized source column; see input manifest and preparation guide.
+players,forward,CSV text,0,Normalized source column; see input manifest and preparation guide.
+players,center,CSV text,0,Normalized source column; see input manifest and preparation guide.
+players,dleague_flag,CSV text,7,Normalized source column; see input manifest and preparation guide.
+players,nba_flag,CSV text,7,Normalized source column; see input manifest and preparation guide.
+players,games_played_flag,CSV text,7,Normalized source column; see input manifest and preparation guide.
+players,draft_year,CSV text,1,Normalized source column; see input manifest and preparation guide.
+players,draft_round,CSV text,21,Normalized source column; see input manifest and preparation guide.
+players,draft_number,CSV text,21,Normalized source column; see input manifest and preparation guide.
+players,from_year,CSV text,13,Normalized source column; see input manifest and preparation guide.
+players,to_year,CSV text,585,Normalized source column; see input manifest and preparation guide.
+players,height_cm,CSV text,11,Normalized source column; see input manifest and preparation guide.
+players,weight_kg,CSV text,14,Normalized source column; see input manifest and preparation guide.
+source_game_matches,source,CSV text,0,Normalized source column; see input manifest and preparation guide.
+source_game_matches,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+source_game_matches,date_match,CSV text,0,Normalized source column; see input manifest and preparation guide.
+source_game_matches,teams_match,CSV text,0,Normalized source column; see input manifest and preparation guide.
+source_game_matches,scores_match,CSV text,0,Normalized source column; see input manifest and preparation guide.
+source_player_matches,player_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+source_player_matches,primary_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+source_player_matches,secondary_name,CSV text,0,Normalized source column; see input manifest and preparation guide.
+source_player_matches,name_match,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,season,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,report_datetime,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,game_date,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,game_time,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,report_matchup,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,away_team_abbr,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,home_team_abbr,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,team,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,report_player_name,CSV text,111864,Normalized source column; see input manifest and preparation guide.
+injury_reports,current_status,CSV text,111866,Normalized source column; see input manifest and preparation guide.
+injury_reports,reason,CSV text,12,Normalized source column; see input manifest and preparation guide.
+injury_reports,category,CSV text,1233613,Normalized source column; see input manifest and preparation guide.
+injury_reports,previous_status,CSV text,1222586,Normalized source column; see input manifest and preparation guide.
+injury_reports,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+injury_reports,team_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+injury_reports,player_id,CSV text,126713,Read as string. Game IDs have 10 digits; preserve leading zeros.
+injury_reports,match_method,CSV text,126713,Normalized source column; see input manifest and preparation guide.
+injury_reports,source_file,CSV text,0,Normalized source column; see input manifest and preparation guide.
+injury_reports,source_row,CSV text,0,Normalized source column; see input manifest and preparation guide.
+play_by_play,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+play_by_play,action_number,CSV text,0,Normalized source column; see input manifest and preparation guide.
+play_by_play,action_id,CSV text,4483787,Read as string. Game IDs have 10 digits; preserve leading zeros.
+play_by_play,order_number,CSV text,124098,Normalized source column; see input manifest and preparation guide.
+play_by_play,period,CSV text,0,Normalized source column; see input manifest and preparation guide.
+play_by_play,clock,CSV text,0,Normalized source column; see input manifest and preparation guide.
+play_by_play,action_type,CSV text,0,Normalized source column; see input manifest and preparation guide.
+play_by_play,sub_type,CSV text,211539,Normalized source column; see input manifest and preparation guide.
+play_by_play,description,CSV text,32355,Normalized source column; see input manifest and preparation guide.
+play_by_play,team_id,CSV text,119032,Read as string. Game IDs have 10 digits; preserve leading zeros.
+play_by_play,player_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+play_by_play,subs_in_person_id,CSV text,4595948,Read as string. Game IDs have 10 digits; preserve leading zeros.
+play_by_play,score_home,CSV text,90227,Normalized source column; see input manifest and preparation guide.
+play_by_play,score_away,CSV text,90227,Normalized source column; see input manifest and preparation guide.
+play_by_play,possession,CSV text,124098,Normalized source column; see input manifest and preparation guide.
+play_by_play,time_actual,CSV text,124098,Normalized source column; see input manifest and preparation guide.
+play_by_play,x,CSV text,3186242,Normalized source column; see input manifest and preparation guide.
+play_by_play,y,CSV text,3186242,Normalized source column; see input manifest and preparation guide.
+play_by_play,shot_result,CSV text,2779890,Normalized source column; see input manifest and preparation guide.
+play_by_play,shot_value,CSV text,4483787,Normalized source column; see input manifest and preparation guide.
+play_by_play,is_field_goal,CSV text,167932,Normalized source column; see input manifest and preparation guide.
+play_by_play,person_ids_filter,CSV text,124098,Normalized source column; see input manifest and preparation guide.
+play_by_play,source_row,CSV text,0,Normalized source column; see input manifest and preparation guide.
+play_by_play,clock_seconds_remaining,CSV text,0,"Seconds remaining in the event period, parsed from source clock."
+event_coverage,game_id,CSV text,0,Read as string. Game IDs have 10 digits; preserve leading zeros.
+event_coverage,event_count,CSV text,0,Normalized source column; see input manifest and preparation guide.
