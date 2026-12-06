@@ -12,7 +12,9 @@ export async function request(path: string, init: RequestInit = {}) {
     }
     if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.detail ?? `Backend: HTTP ${response.status}`);
+        // FastAPI sends a string for its own errors and a list of {msg} for invalid input.
+        const detail = Array.isArray(body.detail) ? body.detail.map((item: { msg: string }) => item.msg).join(". ") : body.detail;
+        throw new Error(detail ?? `Backend: HTTP ${response.status}`);
     }
     return response;
 }
