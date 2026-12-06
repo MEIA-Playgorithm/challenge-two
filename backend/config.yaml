@@ -1,0 +1,354 @@
+# Data schema of the game result model.
+# A column is "name: pandas dtype". The order of the columns is the order in the frame.
+
+# Raw CSV files: "file" is the path inside the data folder.
+# "columns" are the columns that are read. The other columns of the files are ignored.
+raw:
+  games:
+    file: kaggle_eoinamoore_historical_nba/Games.csv
+    columns:
+      gameId: str
+      gameDateTimeEst: str
+      hometeamCity: str
+      hometeamName: str
+      hometeamId: str
+      awayteamCity: str
+      awayteamName: str
+      awayteamId: str
+      homeScore: float64
+      awayScore: float64
+  # One row for each team in each game.
+  team_statistics:
+    file: kaggle_eoinamoore_historical_nba/TeamStatistics.csv
+    columns:
+      gameId: str
+      teamId: str
+      opponentTeamId: str
+      teamScore: float64
+      assists: float64
+      fieldGoalsAttempted: float64
+      fieldGoalsMade: float64
+      fieldGoalsPercentage: float64
+      threePointersAttempted: float64
+      threePointersMade: float64
+      threePointersPercentage: float64
+      freeThrowsAttempted: float64
+      freeThrowsMade: float64
+      freeThrowsPercentage: float64
+      reboundsOffensive: float64
+      reboundsTotal: float64
+      turnovers: float64
+  # One row for each player in each game.
+  player_statistics:
+    file: kaggle_eoinamoore_historical_nba/PlayerStatistics.csv
+    columns:
+      gameId: str
+      personId: str
+      playerteamId: str
+      opponentteamId: str
+      numMinutes: str
+      startingPosition: str
+      points: float64
+      assists: float64
+      reboundsTotal: float64
+      steals: float64
+      blocks: float64
+      turnovers: float64
+      fieldGoalsAttempted: float64
+      fieldGoalsMade: float64
+      threePointersAttempted: float64
+      threePointersMade: float64
+      freeThrowsAttempted: float64
+      freeThrowsMade: float64
+      plusMinusPoints: float64
+  # One row for each player. guard, forward and center are 1 when the player can play that position.
+  players:
+    file: kaggle_eoinamoore_historical_nba/Players.csv
+    columns:
+      personId: str
+      firstName: str
+      lastName: str
+      birthDate: str
+      guard: float64
+      forward: float64
+      center: float64
+
+# Clean tables. "rename" maps a raw column name to a clean column name.
+prepared:
+  # Regular season games with a score, one row for each game.
+  games:
+    rename:
+      gameId: game_id
+      gameDateTimeEst: game_date
+      hometeamCity: home_team_city
+      hometeamName: home_team_name
+      hometeamId: home_team_id
+      awayteamCity: away_team_city
+      awayteamName: away_team_name
+      awayteamId: away_team_id
+      homeScore: home_score
+      awayScore: away_score
+    columns:
+      game_id: str
+      game_date: datetime64[ns]
+      season_start: int64
+      home_team_city: str
+      home_team_name: str
+      home_team_id: str
+      away_team_city: str
+      away_team_name: str
+      away_team_id: str
+      home_score: int64
+      away_score: int64
+  # Box score of one team in one game.
+  team_games:
+    rename:
+      gameId: game_id
+      teamId: team_id
+      opponentTeamId: opponent_team_id
+      teamScore: team_score
+      fieldGoalsAttempted: field_goals_attempted
+      fieldGoalsMade: field_goals_made
+      fieldGoalsPercentage: field_goals_percentage
+      threePointersAttempted: three_pointers_attempted
+      threePointersMade: three_pointers_made
+      threePointersPercentage: three_pointers_percentage
+      freeThrowsAttempted: free_throws_attempted
+      freeThrowsMade: free_throws_made
+      freeThrowsPercentage: free_throws_percentage
+      reboundsOffensive: rebounds_offensive
+      reboundsTotal: rebounds_total
+    columns:
+      game_id: str
+      team_id: str
+      opponent_team_id: str
+      team_score: int64
+      assists: float64
+      field_goals_attempted: float64
+      field_goals_made: float64
+      field_goals_percentage: float64
+      three_pointers_attempted: float64
+      three_pointers_made: float64
+      three_pointers_percentage: float64
+      free_throws_attempted: float64
+      free_throws_made: float64
+      free_throws_percentage: float64
+      rebounds_offensive: float64
+      rebounds_total: float64
+      turnovers: float64
+  # Box score of one player in one game.
+  # minutes is a decimal number.
+  player_games:
+    rename:
+      gameId: game_id
+      personId: player_id
+      playerteamId: team_id
+      opponentteamId: opponent_team_id
+      numMinutes: minutes
+      startingPosition: starting_position
+      reboundsTotal: rebounds_total
+      fieldGoalsAttempted: field_goals_attempted
+      fieldGoalsMade: field_goals_made
+      threePointersAttempted: three_pointers_attempted
+      threePointersMade: three_pointers_made
+      freeThrowsAttempted: free_throws_attempted
+      freeThrowsMade: free_throws_made
+      plusMinusPoints: plus_minus
+    columns:
+      game_id: str
+      player_id: str
+      team_id: str
+      opponent_team_id: str
+      minutes: float64
+      starting_position: str
+      points: float64
+      assists: float64
+      rebounds_total: float64
+      steals: float64
+      blocks: float64
+      turnovers: float64
+      field_goals_attempted: float64
+      field_goals_made: float64
+      three_pointers_attempted: float64
+      three_pointers_made: float64
+      free_throws_attempted: float64
+      free_throws_made: float64
+      plus_minus: float64
+
+# Feature table: one row for each game, with the values known before the day of the game.
+features:
+  # The first season that the feature tables cover. The games of earlier seasons are not used.
+  first_season: 2019
+  # Each metric is averaged over each window. The model reads the home minus away difference.
+  windows: [last5, last10, season]
+  metrics:
+    - win
+    - points_for
+    - points_against
+    - margin
+    - assists
+    - rebounds
+    - turnovers
+    - fg_percentage
+    - three_percentage
+    - ft_percentage
+    - effective_fg_percentage
+    - offensive_rating
+    - defensive_rating
+  # Columns that the model reads next to the differences.
+  context:
+    - home_games_played
+    - away_games_played
+    - home_rest_days
+    - away_rest_days
+    - home_back_to_back
+    - away_back_to_back
+  # Extra columns for the team strength, home minus away. They follow the base columns.
+  # previous_season: the win share and the margin per game of the team in the previous regular season.
+  # opponent_adjusted_margin: the margin per game of the team this season, plus the mean margin per game of its earlier opponents.
+  strength:
+    previous_season: [diff_previous_win, diff_previous_margin]
+    opponent_adjusted_margin: [diff_opponent_adjusted_margin]
+  # Key columns of the table. The model columns follow them, all float64.
+  # The model columns are diff_<window>_<metric> for each window and metric, then the context columns, then the strength columns.
+  keys:
+    game_id: str
+    game_date: datetime64[ns]
+    season_start: int64
+    home_team_id: str
+    away_team_id: str
+    home_win: float64
+
+# Player feature table: one row for each player in each game that the player played.
+# The model columns are home, history_count, rest_days and <stat>_last<window> for each stat and window.
+player_features:
+  # The statistics that the model predicts.
+  targets: [points, rebounds_total, assists]
+  # The statistics that are averaged over the last games of the player in the season.
+  history: [points, rebounds_total, assists, steals, blocks, turnovers, field_goals_attempted]
+  windows: [5, 10]
+  # A row needs at least this many earlier games of the player in the season.
+  min_games: 5
+
+# Training. The train rows are the seasons before the validation season.
+training:
+  validation_season: 2024
+  test_season: 2025
+  # The models that the app uses. python src/train.py trains and saves them in the models folder.
+  # name: the name of the model. data: the feature table. target: the columns to predict. model: the technique.
+  # parameters: the keyword arguments of the scikit-learn estimator.
+  models:
+    - name: game_result
+      data: game_features
+      target: [home_win]
+      model: logistic_regression
+      parameters: {}
+    - name: player_performance
+      data: player_features
+      target: [points, rebounds_total, assists]
+      model: ridge
+      parameters: {}
+    - name: availability
+      data: availability_features
+      target: [played]
+      model: logistic_regression
+      parameters: {}
+
+# The season (start year) that the Season page shows.
+data_view:
+  last_season: 2025
+
+# Settings of the rotation. A game has 48 minutes, split into blocks of block_minutes.
+rotation:
+  block_minutes: 4
+  # The number of players that play in the game.
+  min_rotation: 8
+  # A player rests after this many blocks in a row.
+  max_consecutive_blocks: 3
+  # The value of one predicted point, rebound and assist.
+  weights:
+    points: 1.0
+    rebounds_total: 1.2
+    assists: 1.5
+
+# Settings of the substitution order. It reorders the blocks of a quarter of the rotation.
+substitutions:
+  # The chance that the game context stays the same in the next block. The other 2 contexts share the rest.
+  persistence: 0.6
+  # A player loses this share of the utility for each block played in a row.
+  fatigue: 0.08
+  # The cost of each player that enters the court.
+  substitution_cost: 0.15
+
+# Settings of the substitution order MDP (step 4.4). It reads rotation, substitutions and the minutes plan.
+substitution_mdp:
+  # The solver stops when a game has more states than this (value and completion states together). The route then gives an error message.
+  max_states: 20000
+  # The number of simulated context paths that compare the policies.
+  paths: 500
+  # The seed of the simulated context paths. The same seed gives the same gain.
+  seed: 42
+
+# Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their win chances.
+expected_wins:
+  # The number of simulated seasons.
+  simulations: 10000
+  # The seed of the random generator. The same seed gives the same simulation.
+  seed: 42
+
+# Settings of the Decide ranking. The criteria are, in this order:
+# production, fatigue, rest, form, youth.
+# A preset is a pair matrix on the Saaty scale (1 to 9). The cell in row i and column j says how much more
+# important criterion i is than criterion j. The cell in row j and column i is its reciprocal.
+decision:
+  # The correlation check uses the players of this many games of the last season.
+  correlation_games: 12
+  # The starting five is an assignment problem: 2 G, 2 F and 1 C slots.
+  # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
+  off_position_fit: 0.8
+  # A player with a chance to play below this value (0 to 1) cannot start, unless the coach locks him as a starter.
+  availability_threshold: 0.5
+  presets:
+    - name: Win now
+      comparisons:
+        - [1, 5, 5, 3, 9]
+        - [0.2, 1, 1, 0.3333, 5]
+        - [0.2, 1, 1, 0.3333, 5]
+        - [0.3333, 3, 3, 1, 7]
+        - [0.1111, 0.2, 0.2, 0.1429, 1]
+    - name: Rest stars
+      comparisons:
+        - [1, 0.2, 0.2, 3, 5]
+        - [5, 1, 1, 7, 9]
+        - [5, 1, 1, 7, 9]
+        - [0.3333, 0.1429, 0.1429, 1, 3]
+        - [0.2, 0.1111, 0.1111, 0.3333, 1]
+    - name: Develop young
+      comparisons:
+        - [1, 3, 3, 1, 0.2]
+        - [0.3333, 1, 1, 0.3333, 0.1429]
+        - [0.3333, 1, 1, 0.3333, 0.1429]
+        - [1, 3, 3, 1, 0.2]
+        - [5, 7, 7, 5, 1]
+  # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
+  # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
+  # A player is tired when his fatigue (minutes in his last 3 games) is at least tired_fatigue, or when he has no rest day.
+  minutes:
+    total: 240
+    min_player: 8
+    max_player: 36
+    min_rotation: 8
+    max_rotation: 10
+    max_tired: 28
+    min_starter: 20
+    step: 4
+    tired_fatigue: 100
+  # The rest plan over the next games (step 4.5). It plans the next game and the games after it, games in all.
+  # A player plays or rests in each game. Each game needs min_rotation to max_rotation players (see minutes).
+  # A load-managed player is tired at the next game (see minutes) or is at least load_age years old.
+  # He plays at most 1 game of each back-to-back pair. A game weighs 4 * p * (1 - p) + base_weight, where p is the
+  # win chance of the team in that game: a close game weighs more. The locks apply to the next game only.
+  rest:
+    games: 5
+    load_age: 33
+    base_weight: 0.5

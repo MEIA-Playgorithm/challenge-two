@@ -1,12 +1,10 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
-from app import create_app
-from core.settings import Settings
-from services.health_service import HealthService
-
-
-def make_settings() -> Settings:
-    return Settings(app_name="Playgorithm", version="test", cors_origins=[], host="127.0.0.1", port=8000)
+from conftest import FIXTURE_RAW, FakeDecisionsClient, FakeMlClient, make_settings
+from data.health import HealthService
+from main import create_app
 
 
 def test_health_service_reports_ok() -> None:
@@ -16,8 +14,8 @@ def test_health_service_reports_ok() -> None:
     assert health.version == "test"
 
 
-def test_health_route_returns_status_and_version() -> None:
-    client = TestClient(create_app(make_settings()))
+def test_health_route_returns_status_and_version(tmp_path: Path) -> None:
+    client = TestClient(create_app(make_settings(FIXTURE_RAW), FakeMlClient(), FakeDecisionsClient()))
 
     response = client.get("/health")
 
