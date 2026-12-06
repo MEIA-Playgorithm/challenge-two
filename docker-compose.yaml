@@ -1,4 +1,19 @@
 services:
+  db:
+    build: ./database
+    # Copy database/.env.example to database/.env to set the user, password and database.
+    env_file: ./database/.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # No host IP, so Docker listens on IPv4 and IPv6 and "localhost" works on Windows.
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   backend:
     build: ./backend
     env_file:
@@ -7,8 +22,58 @@ services:
     environment:
       # Listen on every interface inside the container, whatever backend/.env says.
       APP_HOST: 0.0.0.0
+      # Read the raw data in the folder mounted below.
+      DATA_DIR: /data
+      # The db service. The user, password and name come from backend/.env.
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      # The ML service trains and serves the models.
+      ML_URL: http://ml:8001
+      # The decisions service runs AHP, TOPSIS and the linear programs.
+      DECISIONS_URL: http://decisions:8002
+    volumes:
+      - ./data/csv:/data:ro
     ports:
       - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      ml:
+        condition: service_started
+      decisions:
+        condition: service_started
+
+  ml:
+    build: ./ml
+    env_file:
+      - path: ./ml/.env
+        required: false
+    environment:
+      # Listen on every interface inside the container, whatever ml/.env says.
+      APP_HOST: 0.0.0.0
+      # Save the models in the folder mounted below.
+      MODELS_DIR: /models
+      # The db service. The user, password and name come from ml/.env.
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+    volumes:
+      - ./models:/models
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  decisions:
+    build: ./decisions
+    env_file:
+      - path: ./decisions/.env
+        required: false
+    environment:
+      # Listen on every interface inside the container, whatever decisions/.env says.
+      APP_HOST: 0.0.0.0
+    ports:
+      - "8002:8002"
 
   frontend:
     build:
@@ -19,3 +84,6 @@ services:
       - "4173:4173"
     depends_on:
       - backend
+
+volumes:
+  pgdata:
