@@ -4,6 +4,7 @@ data/csv/
 data/processed/
 data/prepared/
 data/prediction_input/
+/models/
 reports/**/model.joblib
 reports/**/game_features.csv
 
@@ -26,3 +27,6 @@ frontend/dist/
 .env
 .env.*
 !.env.example
+
+# Vite cache
+frontend/.vite/

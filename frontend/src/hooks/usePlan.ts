@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import { getPlan, type Lock, type PlanResult } from "../api/planning";
+
+const DELAY_MS = 250;
+
+// Asks the backend to plan the starting five and the minutes. It waits for the players (ready) and a short time after each change
+// of the locks. The last plan of the same game stays on screen while the next one loads.
+// A plan of another team or game is never returned.
+const usePlan = (teamId: string, gameId: string, ready: boolean, locks: Record<string, Lock>) => {
+    const key = `${teamId}/${gameId}`;
+    const inputKey = `${key}/${JSON.stringify(locks)}`;
+    const [loaded, setLoaded] = useState<{ key: string; inputKey: string; response: PlanResult }>();
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string>();
+
+    useEffect(() => {
+        if (!ready) return;
+        const controller = new AbortController();
+        setLoading(true);
+        const timer = setTimeout(() => {
+            getPlan(teamId, gameId, locks, controller.signal)
+                .then((response) => {
+                    if (controller.signal.aborted) return;
+                    setLoaded({ key, inputKey, response });
+                    setError(undefined);
+                    setLoading(false);
+                })
+                .catch((err: Error) => {
+                    if (controller.signal.aborted) return;
+                    setLoaded(undefined);
+                    setError(err.message);
+                    setLoading(false);
+                });
+        }, DELAY_MS);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [teamId, gameId, key, ready, locks, inputKey]);
+
+    // fresh: the plan answers the current inputs. Otherwise it is the last one of the same game.
+    return { response: loaded?.key === key ? loaded.response : undefined, fresh: loaded?.inputKey === inputKey, loading, error };
+};
+
+export default usePlan;

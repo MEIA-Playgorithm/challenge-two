@@ -1,5 +1,17 @@
 # Plan substitutions with a Markov decision process
 
+## The new MDP in the app (plan step 4.4)
+
+The Season page no longer uses the MDP described below. It uses a new MDP in `backend/src/planning/substitution_mdp.py`. Read the [implementation plan](IMPLEMENTATION_PLAN.md) (step 4.4) for the design and the result. The rest of this guide is history.
+
+The new MDP differs from the legacy one in 3 ways:
+
+- **Full lineup choice.** It chooses any 5 players for each block. The legacy MDP only reordered the blocks of each quarter.
+- **Input from the minutes plan.** It reads the minutes plan in use from step 4.3. The legacy MDP read a CP-SAT rotation.
+- **No CP-SAT.** The new MDP needs no CP-SAT solver. We removed the legacy backend planners and their routes. The legacy MDP below now describes only the standalone scripts in `scripts/`. The route is `POST /season/{team_id}/games/{game_id}/substitutions`.
+
+## The legacy MDP
+
 Element 5 adapts the order of substitutions within each quarter of the Element 4 rotation.
 It solves a finite-horizon Markov decision process (MDP) by backward dynamic programming.
 The player priorities come from Element 3 through the saved Element 4 inputs.

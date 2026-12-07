@@ -1,4 +1,4 @@
-import { Anchor, Breadcrumbs, Card, Container, createTheme, Title, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
+import { Anchor, Breadcrumbs, Card, Container, createTheme, Table, Title, type CSSVariablesResolver, type MantineColorsTuple } from "@mantine/core";
 
 // Mint accent from the team blog (index 6 is the primary shade #2ef2b3, 7 is the darker #2ac79a).
 const mint: MantineColorsTuple = [
@@ -61,7 +61,7 @@ const theme = createTheme({
     headings: {
         fontWeight: "600",
         sizes: {
-            h1: { fontSize: "clamp(1.75rem, 1.2rem + 2vw, 2.5rem)", lineHeight: "1.15" },
+            h1: { fontSize: "clamp(1.5rem, 1.1rem + 1vw, 2rem)", lineHeight: "1.15" },
         },
     },
     defaultRadius: "lg",
@@ -77,10 +77,13 @@ const theme = createTheme({
             defaultProps: { lts: "-0.02em" },
         }),
         Card: Card.extend({
-            defaultProps: { padding: "xl", radius: "lg", shadow: "sm", bd: "1px solid var(--app-mint-border)" },
+            defaultProps: { padding: "lg", radius: "lg", shadow: "sm", bd: "1px solid var(--app-mint-border)" },
         }),
         Container: Container.extend({
-            defaultProps: { size: "lg" },
+            defaultProps: { fluid: true, px: "lg" },
+        }),
+        Table: Table.extend({
+            defaultProps: { verticalSpacing: 6, fz: "sm", highlightOnHover: true },
         }),
     },
 });

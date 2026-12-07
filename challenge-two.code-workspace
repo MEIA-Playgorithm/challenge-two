@@ -1,0 +1,19 @@
+{
+  // Open this file in VS Code (File > Open Workspace from File).
+  // Each folder uses its own Python interpreter, set in <folder>/.vscode/settings.json.
+  "folders": [
+    { "name": "backend", "path": "backend" },
+    { "name": "ml", "path": "ml" },
+    { "name": "decisions", "path": "decisions" },
+    { "name": "frontend", "path": "frontend" },
+    { "name": "root (scripts, docs, data)", "path": "." }
+  ],
+  "settings": {
+    "files.exclude": {
+      "backend": true,
+      "ml": true,
+      "decisions": true,
+      "frontend": true
+    }
+  }
+}
