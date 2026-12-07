@@ -6,7 +6,7 @@ const SLOTS: Position[] = ["G", "G", "F", "F", "C"];
 // The likely five of a team: the best predicted production at each position (2 G, 2 F, 1 C).
 // A slot with no player left at its position takes the best remaining player of any position.
 // This is a prediction. The coach does not choose it. A slot is undefined when the team has fewer than 5 players.
-export const likelyStarters = (predictions: PlayerPrediction[]): (PlayerPrediction | undefined)[] => {
+const likelyStarters =(predictions: PlayerPrediction[]): (PlayerPrediction | undefined)[] => {
     const best = [...predictions].sort((a, b) => b.production - a.production);
     const taken = new Set<PlayerPrediction>();
     const five = SLOTS.map((position) => {
@@ -22,7 +22,7 @@ export const likelyStarters = (predictions: PlayerPrediction[]): (PlayerPredicti
     });
 };
 
-export type MatchupRow = { slot: Position; ours?: PlayerPrediction; theirs?: PlayerPrediction; edge: number };
+type MatchupRow ={ slot: Position; ours?: PlayerPrediction; theirs?: PlayerPrediction; edge: number };
 
 // Position by position: our likely starter against the likely starter of the opponent. The edge is our production minus theirs.
 export const matchup = (ours: PlayerPrediction[], theirs: PlayerPrediction[]): MatchupRow[] => {

@@ -6,9 +6,9 @@ const GAME_MINUTES = BLOCKS * BLOCK_MINUTES;
 
 // The limits of the minutes plan. They mirror backend/config.yaml decision.minutes. The backend sends the limits of
 // the planned game, and past games (no minutes response) use these.
-export const DEFAULT_LIMITS: MinutesLimits = { total: 240, min_player: 8, max_player: 36, min_rotation: 8, max_rotation: 10, max_tired: 28, min_starter: 20, step: 4 };
+const DEFAULT_LIMITS: MinutesLimits = { total: 240, min_player: 8, max_player: 36, min_rotation: 8, max_rotation: 10, max_tired: 28, min_starter: 20, step: 4 };
 
-export type Minutes = Record<number, number>;
+type Minutes = Record<number, number>;
 
 // Lineup model: predicts the margin of a plan. One coefficient per player (the plus-minus per 48 minutes divided by 5), plus the strength of the game
 // (from the win chance of step 1). Each player counts for his share of the 48 minutes, so a player with 48 minutes counts once.
