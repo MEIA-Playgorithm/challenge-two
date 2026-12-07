@@ -1,0 +1,1191 @@
+{
+  "selection": "Mean log loss over expanding-season validation on 2023-24 and 2024-25",
+  "winner": {
+    "candidate": {
+      "name": "logistic_all_l20.001_alpha0.08",
+      "kind": "logistic",
+      "k": 20,
+      "advantage": 65,
+      "retention": 0.75,
+      "mov": false,
+      "group": "all",
+      "penalty": 0.001,
+      "alpha": 0.08
+    },
+    "folds": [
+      {
+        "games": 1230,
+        "accuracy": 0.6634146341463415,
+        "log_loss": 0.607387274842578,
+        "brier": 0.2101070041971409
+      },
+      {
+        "games": 1224,
+        "accuracy": 0.6715686274509803,
+        "log_loss": 0.6022936652438226,
+        "brier": 0.20807080285151727
+      }
+    ],
+    "mean_validation_log_loss": 0.6048404700432003
+  },
+  "test": {
+    "candidate": {
+      "games": 1230,
+      "accuracy": 0.6845528455284553,
+      "log_loss": 0.595304700367585,
+      "brier": 0.204201170928602
+    },
+    "historical_logistic": {
+      "games": 1230,
+      "accuracy": 0.6715447154471544,
+      "log_loss": 0.6034176434088179,
+      "brier": 0.20806322036968597
+    },
+    "historical_elo": {
+      "games": 1230,
+      "accuracy": 0.6780487804878049,
+      "log_loss": 0.607954806186297,
+      "brier": 0.2095868756896711
+    }
+  },
+  "production_model_replaced": false,
+  "fitted_logistic": {
+    "indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "centers": [
+      0.3721265106452362,
+      -0.19785197788175246,
+      -0.21820968899871493,
+      -0.17050213639784903,
+      -0.14221529225844995,
+      -0.10498580198095388,
+      -0.22493351118055943,
+      -0.00773891105664819,
+      0.09201758117113285,
+      -0.03544590954203885,
+      -0.03445342407486176,
+      -0.012760527435133985,
+      -0.09034112627571178,
+      0.008526823023971192
+    ],
+    "scales": [
+      0.755390783210456,
+      11.771902375300838,
+      9.88969374806032,
+      8.829302023962851,
+      8.101217039176909,
+      7.682309664746368,
+      9.66574169728602,
+      0.3124129378614719,
+      1.0615057020891758,
+      0.5053434204391097,
+      0.6459229658432531,
+      0.8123926318292828,
+      4.865508091282574,
+      2.2023172335457257
+    ],
+    "weights": [
+      0.22979113602627652,
+      0.3527005405148052,
+      -0.02997538676453763,
+      -0.011357135523977156,
+      0.11190382178942664,
+      0.12833957139742927,
+      0.2728989147678678,
+      0.023219808769025022,
+      -0.08895426379207215,
+      0.01376571069445087,
+      -0.1328841498572693,
+      -0.00708523191362909,
+      -0.038526849848653275,
+      0.041827582823003744,
+      0.0026144226644658013
+    ]
+  },
+  "caveat": "2025-26 was previously inspected in this project; this is a retrospective comparison, not a new untouched test.",
+  "input_sha256": "d80400cfae401c51d3cabbaa7013250aa30a3e568f0d9ea7ade43345d74e3acc",
+  "candidates": [
+    {
+      "candidate": {
+        "name": "elo_k10_home35_retain0.5_mov0",
+        "k": 10,
+        "advantage": 35,
+        "retention": 0.5,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6430894308943089,
+          "log_loss": 0.6242996510483647,
+          "brier": 0.21732955039811808
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6642156862745098,
+          "log_loss": 0.6240278617105511,
+          "brier": 0.21714888966086912
+        }
+      ],
+      "mean_validation_log_loss": 0.624163756379458
+    },
+    {
+      "candidate": {
+        "name": "elo_k10_home35_retain0.5_mov1",
+        "k": 10,
+        "advantage": 35,
+        "retention": 0.5,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6373983739837399,
+          "log_loss": 0.6117669835765568,
+          "brier": 0.21244833269253352
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6633986928104575,
+          "log_loss": 0.6087756892990732,
+          "brier": 0.2109013443203272
+        }
+      ],
+      "mean_validation_log_loss": 0.610271336437815
+    },
+    {
+      "candidate": {
+        "name": "elo_k10_home35_retain0.75_mov0",
+        "k": 10,
+        "advantage": 35,
+        "retention": 0.75,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6317073170731707,
+          "log_loss": 0.6214477861101574,
+          "brier": 0.21629952518444498
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6658496732026143,
+          "log_loss": 0.6234597142466547,
+          "brier": 0.21712876939181747
+        }
+      ],
+      "mean_validation_log_loss": 0.622453750178406
+    },
+    {
+      "candidate": {
+        "name": "elo_k10_home35_retain0.75_mov1",
+        "k": 10,
+        "advantage": 35,
+        "retention": 0.75,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6373983739837399,
+          "log_loss": 0.6103754462500783,
+          "brier": 0.21201514811702063
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6658496732026143,
+          "log_loss": 0.6097897239932105,
+          "brier": 0.21147876256939227
+        }
+      ],
+      "mean_validation_log_loss": 0.6100825851216445
+    },
+    {
+      "candidate": {
+        "name": "elo_k10_home65_retain0.5_mov0",
+        "k": 10,
+        "advantage": 65,
+        "retention": 0.5,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6382113821138211,
+          "log_loss": 0.6281736579541282,
+          "brier": 0.219454777551601
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6380718954248366,
+          "log_loss": 0.6278350058762843,
+          "brier": 0.21916517755268775
+        }
+      ],
+      "mean_validation_log_loss": 0.6280043319152062
+    },
+    {
+      "candidate": {
+        "name": "elo_k10_home65_retain0.5_mov1",
+        "k": 10,
+        "advantage": 65,
+        "retention": 0.5,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6455284552845528,
+          "log_loss": 0.614565867529856,
+          "brier": 0.21379239566137015
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6609477124183006,
+          "log_loss": 0.6121237474912451,
+          "brier": 0.2123331295156356
+        }
+      ],
+      "mean_validation_log_loss": 0.6133448075105505
+    },
+    {
+      "candidate": {
+        "name": "elo_k10_home65_retain0.75_mov0",
+        "k": 10,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6422764227642277,
+          "log_loss": 0.6252169579628714,
+          "brier": 0.21832031515262282
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6446078431372549,
+          "log_loss": 0.6272280182453861,
+          "brier": 0.21897128219238557
+        }
+      ],
+      "mean_validation_log_loss": 0.6262224881041287
+    },
+    {
+      "candidate": {
+        "name": "elo_k10_home65_retain0.75_mov1",
+        "k": 10,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6479674796747967,
+          "log_loss": 0.613045946278536,
+          "brier": 0.2132648300188178
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6642156862745098,
+          "log_loss": 0.6130820097445551,
+          "brier": 0.21280486230101822
+        }
+      ],
+      "mean_validation_log_loss": 0.6130639780115456
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home35_retain0.5_mov0",
+        "k": 20,
+        "advantage": 35,
+        "retention": 0.5,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6414634146341464,
+          "log_loss": 0.6147747331756488,
+          "brier": 0.2136510500659146
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6674836601307189,
+          "log_loss": 0.6145617992385717,
+          "brier": 0.21334352102485646
+        }
+      ],
+      "mean_validation_log_loss": 0.6146682662071102
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home35_retain0.5_mov1",
+        "k": 20,
+        "advantage": 35,
+        "retention": 0.5,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6268292682926829,
+          "log_loss": 0.6186076048580994,
+          "brier": 0.21560261703407965
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6437908496732027,
+          "log_loss": 0.6141085168288906,
+          "brier": 0.21331137527621433
+        }
+      ],
+      "mean_validation_log_loss": 0.616358060843495
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home35_retain0.75_mov0",
+        "k": 20,
+        "advantage": 35,
+        "retention": 0.75,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6463414634146342,
+          "log_loss": 0.6129003579277088,
+          "brier": 0.21301207387302695
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.673202614379085,
+          "log_loss": 0.6150205860879089,
+          "brier": 0.21370064256738064
+        }
+      ],
+      "mean_validation_log_loss": 0.6139604720078089
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home35_retain0.75_mov1",
+        "k": 20,
+        "advantage": 35,
+        "retention": 0.75,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6276422764227643,
+          "log_loss": 0.6185233218034226,
+          "brier": 0.21564685524164193
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6478758169934641,
+          "log_loss": 0.6154087450324314,
+          "brier": 0.213913335319405
+        }
+      ],
+      "mean_validation_log_loss": 0.616966033417927
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home65_retain0.5_mov0",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.5,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6390243902439025,
+          "log_loss": 0.6180378300887664,
+          "brier": 0.2153056848628564
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6511437908496732,
+          "log_loss": 0.6179111384644294,
+          "brier": 0.21491139192262176
+        }
+      ],
+      "mean_validation_log_loss": 0.617974484276598
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home65_retain0.5_mov1",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.5,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.640650406504065,
+          "log_loss": 0.6206825588498273,
+          "brier": 0.2163958301762862
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6658496732026143,
+          "log_loss": 0.6171463641446362,
+          "brier": 0.21427091957935954
+        }
+      ],
+      "mean_validation_log_loss": 0.6189144614972317
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home65_retain0.75_mov0",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6414634146341464,
+          "log_loss": 0.6160568599726086,
+          "brier": 0.21457953647876807
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6519607843137255,
+          "log_loss": 0.6183565324785808,
+          "brier": 0.21515485335620954
+        }
+      ],
+      "mean_validation_log_loss": 0.6172066962255947
+    },
+    {
+      "candidate": {
+        "name": "elo_k20_home65_retain0.75_mov1",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6398373983739838,
+          "log_loss": 0.6205042969068502,
+          "brier": 0.2163649792903416
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6625816993464052,
+          "log_loss": 0.6184240295927415,
+          "brier": 0.21482425670025884
+        }
+      ],
+      "mean_validation_log_loss": 0.6194641632497958
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home35_retain0.5_mov0",
+        "k": 40,
+        "advantage": 35,
+        "retention": 0.5,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6333333333333333,
+          "log_loss": 0.6182158583047487,
+          "brier": 0.21569677670373394
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6560457516339869,
+          "log_loss": 0.6171341159405536,
+          "brier": 0.21468455443883797
+        }
+      ],
+      "mean_validation_log_loss": 0.6176749871226511
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home35_retain0.5_mov1",
+        "k": 40,
+        "advantage": 35,
+        "retention": 0.5,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6325203252032521,
+          "log_loss": 0.6492211532144831,
+          "brier": 0.22641259066747432
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6429738562091504,
+          "log_loss": 0.6424836819275436,
+          "brier": 0.223558625125482
+        }
+      ],
+      "mean_validation_log_loss": 0.6458524175710134
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home35_retain0.75_mov0",
+        "k": 40,
+        "advantage": 35,
+        "retention": 0.75,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6341463414634146,
+          "log_loss": 0.6175066155364008,
+          "brier": 0.2154797037825966
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6576797385620915,
+          "log_loss": 0.6182125625207209,
+          "brier": 0.21517151016368793
+        }
+      ],
+      "mean_validation_log_loss": 0.6178595890285609
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home35_retain0.75_mov1",
+        "k": 40,
+        "advantage": 35,
+        "retention": 0.75,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6300813008130082,
+          "log_loss": 0.6502890605917947,
+          "brier": 0.22681706250111372
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6429738562091504,
+          "log_loss": 0.6437831472552096,
+          "brier": 0.22400578626808923
+        }
+      ],
+      "mean_validation_log_loss": 0.6470361039235022
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home65_retain0.5_mov0",
+        "k": 40,
+        "advantage": 65,
+        "retention": 0.5,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6357723577235772,
+          "log_loss": 0.6209815368177509,
+          "brier": 0.21690446035428254
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6601307189542484,
+          "log_loss": 0.6201464855140941,
+          "brier": 0.21576332957319963
+        }
+      ],
+      "mean_validation_log_loss": 0.6205640111659225
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home65_retain0.5_mov1",
+        "k": 40,
+        "advantage": 65,
+        "retention": 0.5,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6365853658536585,
+          "log_loss": 0.6502868994855607,
+          "brier": 0.2266270607058138
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6511437908496732,
+          "log_loss": 0.6453212687197889,
+          "brier": 0.22395649725197136
+        }
+      ],
+      "mean_validation_log_loss": 0.6478040841026749
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home65_retain0.75_mov0",
+        "k": 40,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6390243902439025,
+          "log_loss": 0.6201822475348205,
+          "brier": 0.21661440493138256
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6609477124183006,
+          "log_loss": 0.6212478419789627,
+          "brier": 0.21620464999081468
+        }
+      ],
+      "mean_validation_log_loss": 0.6207150447568917
+    },
+    {
+      "candidate": {
+        "name": "elo_k40_home65_retain0.75_mov1",
+        "k": 40,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": true,
+        "kind": "elo"
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6373983739837399,
+          "log_loss": 0.6513163682175868,
+          "brier": 0.2270015548195582
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6470588235294118,
+          "log_loss": 0.6466076028892641,
+          "brier": 0.2243558659073019
+        }
+      ],
+      "mean_validation_log_loss": 0.6489619855534254
+    },
+    {
+      "candidate": {
+        "name": "logistic_elo_l20.001_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "elo",
+        "penalty": 0.001,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.651219512195122,
+          "log_loss": 0.6138789082189112,
+          "brier": 0.21336529609970237
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6593137254901961,
+          "log_loss": 0.6156021889377494,
+          "brier": 0.21391073276041478
+        }
+      ],
+      "mean_validation_log_loss": 0.6147405485783304
+    },
+    {
+      "candidate": {
+        "name": "logistic_elo_l20.001_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "elo",
+        "penalty": 0.001,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.651219512195122,
+          "log_loss": 0.6138789082189112,
+          "brier": 0.21336529609970237
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6593137254901961,
+          "log_loss": 0.6156021889377494,
+          "brier": 0.21391073276041478
+        }
+      ],
+      "mean_validation_log_loss": 0.6147405485783304
+    },
+    {
+      "candidate": {
+        "name": "logistic_elo_l20.02_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "elo",
+        "penalty": 0.02,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6479674796747967,
+          "log_loss": 0.6153949881224615,
+          "brier": 0.21386881433486013
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6601307189542484,
+          "log_loss": 0.6166776948583829,
+          "brier": 0.21426737130955228
+        }
+      ],
+      "mean_validation_log_loss": 0.6160363414904222
+    },
+    {
+      "candidate": {
+        "name": "logistic_elo_l20.02_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "elo",
+        "penalty": 0.02,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6479674796747967,
+          "log_loss": 0.6153949881224615,
+          "brier": 0.21386881433486013
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6601307189542484,
+          "log_loss": 0.6166776948583829,
+          "brier": 0.21426737130955228
+        }
+      ],
+      "mean_validation_log_loss": 0.6160363414904222
+    },
+    {
+      "candidate": {
+        "name": "logistic_form_l20.001_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "form",
+        "penalty": 0.001,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6373983739837399,
+          "log_loss": 0.6116072303840223,
+          "brier": 0.21232328351396307
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6617647058823529,
+          "log_loss": 0.6078817617770153,
+          "brier": 0.21049318436125503
+        }
+      ],
+      "mean_validation_log_loss": 0.6097444960805187
+    },
+    {
+      "candidate": {
+        "name": "logistic_form_l20.001_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "form",
+        "penalty": 0.001,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6447154471544716,
+          "log_loss": 0.6121348139909149,
+          "brier": 0.2125127955441381
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6625816993464052,
+          "log_loss": 0.609081857413156,
+          "brier": 0.210978580587788
+        }
+      ],
+      "mean_validation_log_loss": 0.6106083357020354
+    },
+    {
+      "candidate": {
+        "name": "logistic_form_l20.02_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "form",
+        "penalty": 0.02,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6398373983739838,
+          "log_loss": 0.6123544239509031,
+          "brier": 0.21256511335297465
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6617647058823529,
+          "log_loss": 0.6079852785018891,
+          "brier": 0.21048054091186527
+        }
+      ],
+      "mean_validation_log_loss": 0.6101698512263961
+    },
+    {
+      "candidate": {
+        "name": "logistic_form_l20.02_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "form",
+        "penalty": 0.02,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6487804878048781,
+          "log_loss": 0.6130529649736295,
+          "brier": 0.2128192817662641
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6609477124183006,
+          "log_loss": 0.6091804644629363,
+          "brier": 0.21094933305368516
+        }
+      ],
+      "mean_validation_log_loss": 0.6111167147182829
+    },
+    {
+      "candidate": {
+        "name": "logistic_schedule_l20.001_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "schedule",
+        "penalty": 0.001,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6601626016260163,
+          "log_loss": 0.6101263718219235,
+          "brier": 0.21128433681203437
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6642156862745098,
+          "log_loss": 0.611313141123347,
+          "brier": 0.21208688869108644
+        }
+      ],
+      "mean_validation_log_loss": 0.6107197564726352
+    },
+    {
+      "candidate": {
+        "name": "logistic_schedule_l20.001_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "schedule",
+        "penalty": 0.001,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6601626016260163,
+          "log_loss": 0.6101263718219235,
+          "brier": 0.21128433681203437
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6642156862745098,
+          "log_loss": 0.611313141123347,
+          "brier": 0.21208688869108644
+        }
+      ],
+      "mean_validation_log_loss": 0.6107197564726352
+    },
+    {
+      "candidate": {
+        "name": "logistic_schedule_l20.02_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "schedule",
+        "penalty": 0.02,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6593495934959349,
+          "log_loss": 0.6118074003218318,
+          "brier": 0.21192213947558214
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6650326797385621,
+          "log_loss": 0.6126381190697763,
+          "brier": 0.21252351422035282
+        }
+      ],
+      "mean_validation_log_loss": 0.6122227596958041
+    },
+    {
+      "candidate": {
+        "name": "logistic_schedule_l20.02_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "schedule",
+        "penalty": 0.02,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6593495934959349,
+          "log_loss": 0.6118074003218318,
+          "brier": 0.21192213947558214
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6650326797385621,
+          "log_loss": 0.6126381190697763,
+          "brier": 0.21252351422035282
+        }
+      ],
+      "mean_validation_log_loss": 0.6122227596958041
+    },
+    {
+      "candidate": {
+        "name": "logistic_all_l20.001_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "all",
+        "penalty": 0.001,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6634146341463415,
+          "log_loss": 0.607387274842578,
+          "brier": 0.2101070041971409
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6715686274509803,
+          "log_loss": 0.6022936652438226,
+          "brier": 0.20807080285151727
+        }
+      ],
+      "mean_validation_log_loss": 0.6048404700432003
+    },
+    {
+      "candidate": {
+        "name": "logistic_all_l20.001_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "all",
+        "penalty": 0.001,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6626016260162602,
+          "log_loss": 0.6078534418150602,
+          "brier": 0.21027512379903518
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6691176470588235,
+          "log_loss": 0.603392063437346,
+          "brier": 0.20849392721859836
+        }
+      ],
+      "mean_validation_log_loss": 0.605622752626203
+    },
+    {
+      "candidate": {
+        "name": "logistic_all_l20.02_alpha0.08",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "all",
+        "penalty": 0.02,
+        "alpha": 0.08
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6593495934959349,
+          "log_loss": 0.6084860368252122,
+          "brier": 0.21055516607107475
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6699346405228758,
+          "log_loss": 0.6029362595760118,
+          "brier": 0.20828150382900454
+        }
+      ],
+      "mean_validation_log_loss": 0.605711148200612
+    },
+    {
+      "candidate": {
+        "name": "logistic_all_l20.02_alpha0.25",
+        "kind": "logistic",
+        "k": 20,
+        "advantage": 65,
+        "retention": 0.75,
+        "mov": false,
+        "group": "all",
+        "penalty": 0.02,
+        "alpha": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6593495934959349,
+          "log_loss": 0.6091884377848609,
+          "brier": 0.21081727530646244
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6699346405228758,
+          "log_loss": 0.6041193172590895,
+          "brier": 0.20873120349212515
+        }
+      ],
+      "mean_validation_log_loss": 0.6066538775219752
+    }
+  ],
+  "feature_names": [
+    "elo_logit",
+    "diff_last5_margin",
+    "diff_last10_margin",
+    "diff_last20_margin",
+    "diff_season_margin",
+    "diff_ewma_margin",
+    "diff_last10_opponent_adjusted_margin",
+    "diff_last10_win_rate",
+    "diff_rest_days",
+    "diff_back_to_back",
+    "diff_games_previous3days",
+    "diff_games_previous7days",
+    "diff_last10_margin_std",
+    "diff_shrunk_previous_season_margin"
+  ],
+  "optimizer": {
+    "iterations": 160,
+    "learning_rate": 0.15
+  }
+}
