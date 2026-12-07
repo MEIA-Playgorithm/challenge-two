@@ -1,12 +1,12 @@
-\chapter{Machine Learning para avaliação de jogadores e alinhamentos}
-\label{chap:desempenho}
+\subsection{Avaliação de jogadores e alinhamentos}
+\label{sec:desempenho}
 
 O módulo de avaliação de jogadores e alinhamentos de AAUTIA implementa duas tarefas distintas, documentadas em
 \path{docs/PERFORMANCE_EVALUATION.md}: previsão da produção individual
 e avaliação da associação dos cinco iniciais com a margem final do jogo.
 Não são reconstruídos todos os alinhamentos utilizados durante a partida.
 
-\section{Previsão da produção individual}
+\subsubsection{Previsão da produção individual}
 
 Cada observação corresponde à participação de um jogador num jogo e
 exige pelo menos cinco participações anteriores na mesma temporada.
@@ -40,7 +40,7 @@ marca de elegibilidade para jogadores com pelo menos 20 participações
 avaliadas. A exclusão do início de época e de jogadores com pouco histórico
 limita a representatividade.
 
-\section{Avaliação dos cinco iniciais}
+\subsubsection{Avaliação dos cinco iniciais}
 
 Uma partida só é aceite quando existem exatamente cinco titulares distintos
 por equipa, sem jogadores partilhados entre os dois lados. Os jogos com
@@ -74,7 +74,7 @@ o tempo efetivamente passado em campo. Banco, adversários e decisões do
 treinador influenciam a margem. Os titulares são conhecidos retrospetivamente,
 sem verificação da sua disponibilidade antes do início do jogo.
 
-\section{Interfaces para o planeamento}
+\subsubsection{Interfaces para o planeamento}
 
 O procedimento \path{scripts/train_performance.py} guarda modelos,
 metadados, previsões, coeficientes, cobertura e exclusões. O comando
@@ -85,5 +85,5 @@ valida a pertença ao plantel nem fornece uma probabilidade de vitória.
 O módulo de planeamento de rotações reutiliza as previsões individuais e os coeficientes aditivos
 dos titulares. A implementação rejeita modelos com interações de quintetos
 em vez de omitir esses termos. A passagem das previsões para uma utilidade
-de minutos é uma hipótese do planeamento, descrita no capítulo seguinte,
+de minutos é uma hipótese do planeamento, descrita na Subsecção~\ref{sec:rotacoes},
 e não uma propriedade aprendida pelo modelo de produção.

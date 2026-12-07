@@ -1,0 +1,119 @@
+% Artigo no formato LNCS (Springer Lecture Notes in Computer Science)
+% Compilar com: latexmk -pdf modelo.tex   (pdflatex + bibtex)
+\documentclass[runningheads]{llncs}
+%
+% ---- Codificação e idioma ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{newunicodechar}
+\newunicodechar{–}{\textendash}
+\usepackage[portuguese]{babel}
+%
+% ---- Margens (opcional: o formato LNCS oficial usa as margens da classe) ----
+\usepackage[
+    a4paper,
+    top=2cm,
+    bottom=2cm,
+    left=2cm,
+    right=2cm
+]{geometry}
+%
+% ---- Pacotes usados nas secções ----
+\usepackage{graphicx}
+\graphicspath{{imagens/}}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}   % \toprule, \midrule, \bottomrule
+\usepackage{array}      % >{...} nas colunas das tabelas
+\usepackage{calc}       % (\textwidth-6\tabcolsep)*\real{...}
+\usepackage{xurl}       % \url e \path com quebras de linha
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+%
+% O LNCS já tem espaçamento simples; \singlespacing é usado numa tabela.
+\providecommand{\singlespacing}{}
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+%
+% Hiperligações com o estilo de URL do eBook da Springer
+\usepackage{color}
+\usepackage[hidelinks]{hyperref}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+%
+% Compatibilidade com versões antigas da classe llncs
+\providecommand{\orcidID}[1]{}
+\providecommand{\doi}[1]{\url{https://doi.org/#1}}
+\providecommand{\keywordname}{\bfseries Keywords}
+\renewcommand{\keywordname}{{\bfseries Palavras-chave}}
+%
+\begin{document}
+%
+\title{Sistema Inteligente de Apoio à Decisão
+de Treinadores de Basquetebol}
+%
+\titlerunning{Apoio à Decisão de Treinadores de Basquetebol}
+%
+\subtitle{Team 5 - Playgorithm}
+\author{Domingos Rodrigues \and
+Eduardo Carreiro \and
+Pedro Allen \and
+Pedro Gomes \and
+Simão Lopes}
+%
+\authorrunning{Team 5 - Playgorithm}
+%
+\institute{Instituto Superior de Engenharia do Porto, Porto, Portugal\\
+\email{\{1181476,1211199,1211266,1260441,1221173\}@isep.ipp.pt}\\
+\url{https://www.isep.ipp.pt}}
+%
+\maketitle
+%
+\begin{abstract}
+Este trabalho investiga a integração de técnicas de Machine Learning e
+Planeamento Automático no apoio à decisão de treinadores de basquetebol.
+
+\keywords{Basquetebol \and Machine Learning \and Planeamento Automático
+\and Apoio à decisão.}
+\end{abstract}
+%
+\input{seccoes/introducao}
+
+\section{Estado da Arte}
+\label{sec:estado-arte}
+\input{seccoes/estado_arte_aautia}
+\input{seccoes/estado_arte_plantia}
+
+\input{seccoes/data}
+\input{seccoes/metodologia}
+\section{Machine Learning para previsão de resultados e avaliação de jogadores}
+\label{sec:aprendizagem}
+Esta secção descreve os dois módulos de AAUTIA: a previsão de resultados
+de jogos (Subsecção~\ref{sec:previsao-resultados}) e a avaliação de
+jogadores e alinhamentos (Subsecção~\ref{sec:desempenho}), cujas
+estimativas alimentam o planeamento da Secção~\ref{sec:planeamento}.
+
+\input{seccoes/previsao_resultados}
+\input{seccoes/desempenho}
+
+\section{Planeamento de rotações, substituições e vários jogos}
+\label{sec:planeamento}
+Esta secção descreve os três módulos de PLANTIA: o planeamento do cinco
+inicial e dos minutos (Subsecção~\ref{sec:rotacoes}), o planeamento das
+substituições (Subsecção~\ref{sec:substituicoes}) e a integração num
+horizonte de vários jogos (Subsecção~\ref{sec:horizonte}).
+
+\input{seccoes/rotacoes}
+\input{seccoes/substituicoes}
+\input{seccoes/horizonte}
+
+\input{seccoes/experiencias}
+\input{seccoes/conclusoes}
+
+%
+% ---- Bibliografia ----
+%
+\bibliographystyle{splncs04}
+\bibliography{referencias}
+%
+\end{document}

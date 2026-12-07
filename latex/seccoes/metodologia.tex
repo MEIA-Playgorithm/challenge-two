@@ -1,30 +1,28 @@
-\chapter{Metodologia e integração das componentes}
-\label{chap:metodologia}
+\section{Metodologia e integração das componentes}
+\label{sec:metodologia}
 
-O protótipo Basketball AI Coach articula preparação de dados, aprendizagem
-automática e planeamento. A descrição dos capítulos seguintes baseia-se nos
+O protótipo \textbf{Apoio à Decisão de Treinadores de Basquetebol} articula preparação de dados, aprendizagem
+automática e planeamento. A descrição das secções seguintes baseia-se nos
 guias técnicos de \path{challenge-two/docs} e nos relatórios de experiências
-conservados em \path{challenge-two/reports}. Os resultados apresentados
-são os registados nesses artefactos; a elaboração deste relatório não
-constitui uma nova execução das experiências.
+conservados em \path{challenge-two/reports}.
 
-\section{Organização do trabalho}
+%\subsection{Organização do trabalho}
 
-A divisão pelos seis elementos mantém três componentes em AAUTIA e três
-em PLANTIA. O módulo de preparação de dados prepara os dados comuns, conforme o
-Capítulo~\ref{chap:data}. O módulo de previsão de resultados prevê resultados de jogos
-(Capítulo~\ref{chap:previsao-resultados}) e o módulo de avaliação de jogadores e alinhamentos avalia a produção
-individual e as associações dos cinco iniciais com os resultados
-(Capítulo~\ref{chap:desempenho}). Em PLANTIA, o módulo de planeamento de rotações seleciona o cinco
-inicial e distribui minutos por programação por restrições
-(Capítulo~\ref{chap:rotacoes}); o módulo de planeamento de substituições planeia substituições através
-de um processo de decisão de Markov, comparando programação dinâmica e
-algoritmo genético (Capítulo~\ref{chap:substituicoes}); e
-o módulo de planeamento de vários jogos integra os módulos num horizonte de vários jogos
-(Capítulo~\ref{chap:horizonte}). Cada componente abrange desenvolvimento,
-testes, experiências e documentação.
+%A divisão pelos seis elementos mantém três componentes em AAUTIA e três
+%em PLANTIA. O módulo de preparação de dados prepara os dados comuns, conforme a
+%Secção~\ref{sec:data}. O módulo de previsão de resultados prevê resultados de jogos
+%(Subsecção~\ref{sec:previsao-resultados}) e o módulo de avaliação de jogadores e alinhamentos avalia a produção
+%individual e as associações dos cinco iniciais com os resultados
+%(Subsecção~\ref{sec:desempenho}). Em PLANTIA, o módulo de planeamento de rotações seleciona o cinco
+%inicial e distribui minutos por programação por restrições
+%(Subsecção~\ref{sec:rotacoes}); o módulo de planeamento de substituições planeia substituições através
+%de um processo de decisão de Markov, comparando programação dinâmica e
+%algoritmo genético (Subsecção~\ref{sec:substituicoes}); e
+%o módulo de planeamento de vários jogos integra os módulos num horizonte de vários jogos
+% (Subsecção~\ref{sec:horizonte}). Cada componente abrange desenvolvimento,
+%testes, experiências e documentação.
 
-\section{Questões de investigação e âmbito}
+\subsection{Questões de investigação e âmbito}
 
 As experiências procuram responder às seguintes questões:
 \begin{enumerate}
@@ -48,7 +46,7 @@ minutos ou uma substituição numa nova probabilidade de vitória. Assim,
 a integração permite gerar planos e avaliar objetivos sob hipóteses
 explícitas, mas não demonstra que esses planos aumentem as vitórias reais.
 
-\section{Protocolo temporal comum}
+\subsection{Protocolo temporal comum}
 
 A preparação documentada abrange 8\,283 jogos da fase regular da NBA, das
 temporadas de 2019--20 a 2025--26. O treino utiliza 2019--20 a 2023--24,
@@ -70,7 +68,7 @@ Resultados intermédios ainda desconhecidos não são introduzidos no
 histórico. Esta diferença é necessária para distinguir previsões diárias
 de um plano elaborado antecipadamente para vários encontros.
 
-\section{Interfaces, verificação e reprodutibilidade}
+\subsection{Interfaces, verificação e reprodutibilidade}
 
 As tabelas preparadas ligam jogos, equipas e jogadores por identificadores
 comuns. Os modelos guardam o pré-processamento e a informação necessária

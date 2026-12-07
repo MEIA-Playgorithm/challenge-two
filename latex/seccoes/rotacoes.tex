@@ -1,12 +1,9 @@
-\chapter{Planeamento do cinco inicial e distribuição de minutos}
-\label{chap:rotacoes}
+\subsection{Cinco inicial e distribuição de minutos}
+\label{sec:rotacoes}
 
-O módulo de planeamento de rotações de PLANTIA usa programação por restrições com o solver
-OR-Tools CP-SAT. Conforme \path{docs/ROTATION_PLANNING.md}, seleciona
-o cinco inicial e constrói uma rotação completa para os 48 minutos
-regulamentares a partir dos modelos do módulo de avaliação de jogadores e alinhamentos.
+O módulo de planeamento de rotações de PLANTIA usa programação por restrições com o solver OR-Tools CP-SAT. Conforme \texttt{docs/ROTATION\_PLANNING.md}, seleciona o cinco inicial e constrói uma rotação completa para os 48 minutos regulamentares a partir dos modelos do módulo de avaliação de jogadores e alinhamentos.
 
-\section{Entradas e função objetivo}
+\subsubsection{Entradas e função objetivo}
 
 O plantel candidato é construído com o registo de equipa mais recente de
 cada jogador nos 30 dias anteriores à data do cenário. As características
@@ -42,7 +39,7 @@ uma heurística, não uma previsão de produção marginal por minuto.
 A utilidade não mede pontos ou vitórias esperadas e pode favorecer
 jogadores cuja produção histórica reflete maior utilização.
 
-\section{Variáveis e restrições}
+\subsubsection{Variáveis e restrições}
 
 O modelo usa variáveis booleanas \(x_{irt}\), que indicam se o jogador
 \(i\) ocupa o papel \(r\) no bloco \(t\), e \(y_{it}\), que indicam a sua
@@ -72,9 +69,9 @@ Os limites são configuráveis, com minutos múltiplos da duração dos blocos.
 O modelo permite várias substituições na mesma fronteira e não representa
 prolongamentos, faltas, lesões durante o jogo ou respostas do adversário.
 
-\section{Resolução e verificação}
+\subsubsection{Resolução e verificação}
 
-O comando \path{scripts/plan_rotation.py} exporta entradas editáveis,
+O comando \texttt{scripts/plan\_rotation.py} exporta entradas editáveis,
 solução, sequência de papéis por bloco, minutos e figura da rotação.
 O solver utiliza coeficientes escalados por 1\,000 e arredondados, uma
 semente de 42 e um único trabalhador para favorecer a reprodutibilidade.
@@ -83,6 +80,7 @@ O estado \texttt{OPTIMAL} demonstra optimalidade apenas para o objetivo
 inteiro e as restrições fornecidas. \texttt{FEASIBLE} indica uma solução
 válida sem prova de optimalidade no tempo disponível; \texttt{INFEASIBLE}
 e \texttt{UNKNOWN} não produzem uma rotação bem-sucedida.
+O comando \texttt{scripts/verify\_rotation.py} permite verificar a validade de uma rotação exportada.
 Uma verificação independente confirma posições, disponibilidade, cinco
 inicial, minutos e descanso no horário exportado.
 

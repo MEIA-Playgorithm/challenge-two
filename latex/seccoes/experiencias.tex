@@ -1,7 +1,7 @@
-\chapter{Experiências e discussão dos resultados}
-\label{chap:experiencias}
+\section{Experiências e discussão dos resultados}
+\label{sec:experiencias}
 
-Este capítulo reúne os resultados conservados nos relatórios
+Esta secção reúne os resultados conservados nos relatórios
 \path{reports/result_prediction/RESULTS.md},
 \path{reports/performance/RESULTS.md},
 \path{reports/rotation/RESULTS.md},
@@ -15,7 +15,7 @@ Os valores complementares da avaliação individual e dos alinhamentos
 provêm de \path{reports/performance/metrics.json}.
 As experiências não foram novamente executadas para esta redação.
 
-\section{Divisões temporais e critérios}
+\subsection{Divisões temporais e critérios}
 
 A Tabela~\ref{tab:divisoes} apresenta os subconjuntos utilizados. A previsão
 individual exige participação e cinco jogos anteriores do jogador na
@@ -43,7 +43,7 @@ individual e RMSE para margem associada aos titulares. O teste é posterior
 O planeamento é avaliado pelo cumprimento das restrições e pelas
 utilidades definidas, separadamente das métricas preditivas.
 
-\section{Previsão de resultados}
+\subsection{Previsão de resultados}
 
 A regressão logística com \(C=0{,}1\) obteve a menor perda de validação
 entre os modelos aprendidos: 0,603, face a 0,604 nas outras configurações
@@ -85,7 +85,7 @@ A análise de importância por permutação foi realizada na validação,
 antes do reajuste final, evitando utilizar o teste para orientar a
 seleção das características.
 
-\section{Jogadores e cinco iniciais}
+\subsection{Jogadores e cinco iniciais}
 
 Foi selecionada regressão Ridge com regularização 1 para produção
 individual. A Tabela~\ref{tab:producao} compara o MAE com a média das
@@ -120,7 +120,7 @@ mostram que os titulares só capturam uma parte limitada da margem final.
 A melhoria sobre a referência não demonstra o efeito causal de escolher
 um determinado quinteto ou de realizar uma substituição.
 
-\section{Rotação sujeita a restrições}
+\subsection{Rotação sujeita a restrições}
 
 O cenário documentado considera Boston em 1 de abril de 2026, como equipa
 da casa, com disponibilidade assumida. É um exemplo retrospetivo, sem
@@ -157,7 +157,7 @@ ao problema inteiro formulado, não à melhor decisão desportiva real.
 Não foi documentada uma comparação que demonstre ganhos de vitórias
 resultantes desta distribuição.
 
-\section{Comparação das políticas de substituição}
+\subsection{Comparação das políticas de substituição}
 
 No cenário autónomo, as políticas MDP, fixa e gulosa obtiveram a mesma
 utilidade esperada exata: 131,7744. Foram avaliadas 500 trajetórias
@@ -224,7 +224,7 @@ prova de convergência rápida em problemas maiores.
 \label{fig:convergencia-ag}
 \end{figure*}
 
-\section{Horizonte integrado de três jogos}
+\subsection{Horizonte integrado de três jogos}
 
 O cenário integrado usa a data de corte de 1 de abril de 2026 e os três
 jogos seguintes registados para Boston. O objetivo é atingir pelo menos
@@ -253,7 +253,7 @@ dias consecutivos está configurado, mas não é exercitado por estas três
 datas, separadas por dois dias. A probabilidade de cumprir o objetivo é
 calculada a partir das previsões, não de um efeito das rotações selecionadas.
 
-\section{Limitações e alcance da avaliação}
+\subsection{Limitações e alcance da avaliação}
 
 Os resultados de aprendizagem descrevem uma única divisão temporal.
 Faltam avaliações em temporadas alternativas e estimativas da incerteza

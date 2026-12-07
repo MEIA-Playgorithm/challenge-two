@@ -1,0 +1,58 @@
+\section{Introdução}
+\label{sec:introducao}
+
+\subsection{Enquadramento e problema}
+
+A preparação de uma equipa de basquetebol exige decisões sobre o cinco
+inicial, a distribuição de minutos e as rotações, conciliando o desempenho
+imediato com a disponibilidade do plantel para jogos posteriores. Os dados
+históricos, as estatísticas individuais e os registos \emph{play-by-play}
+permitem analisar resultados e alinhamentos. Desenvolvido nas unidades
+curriculares de Aprendizagem Automática (AAUTIA) e Planeamento em
+Inteligência Artificial (PLANTIA), este trabalho propõe um sistema de
+apoio à decisão que articula previsões de resultados e desempenho com a
+seleção de ações sujeitas a restrições.
+
+Prever a probabilidade de vitória não basta para recomendar decisões:
+é necessário representar os jogadores elegíveis, os alinhamentos, os
+minutos e os objetivos do treinador. A questão central é: \emph{em que
+medida a integração de previsões de aprendizagem automática com métodos
+de planeamento e otimização pode melhorar as decisões simuladas de gestão
+de uma equipa, face a estratégias fixas ou heurísticas simples?} A
+avaliação distingue a qualidade preditiva da qualidade das decisões, e
+as associações históricas não são interpretadas como efeitos causais de
+substituições ou alterações de minutos.
+
+\subsection{Objetivos}
+
+O objetivo geral foi desenvolver e avaliar um protótipo que integre
+previsão e planeamento. Os objetivos específicos foram:
+
+\begin{enumerate}
+  \item Construir indicadores com informação disponível no momento de
+  cada previsão e comparar modelos supervisionados para prever vitórias
+  e o desempenho de alinhamentos.
+  \item Formular a seleção de jogadores e a distribuição de minutos sob
+  restrições de disponibilidade, utilização e composição da equipa.
+  \item Comparar métodos de otimização e planeamento num ambiente comum,
+  incluindo sequências de vários jogos.
+  \item Avaliar a integração dos módulos quanto à previsão, ao cumprimento
+  das restrições e aos resultados simulados.
+\end{enumerate}
+
+\subsection{Abordagem proposta e organização}
+
+A componente de AAUTIA prepara dados históricos da NBA e compara modelos,
+com validação temporal e uma temporada de teste, para prever vitórias,
+produção individual e a margem final associada aos cinco iniciais. A
+componente de PLANTIA utiliza programação por restrições para construir
+rotações, um MDP de horizonte finito (comparado com um algoritmo genético)
+para reorganizar blocos dentro de cada período e uma seleção conjunta de
+rotações para vários jogos. O âmbito é retrospetivo, com hipóteses de
+disponibilidade, contexto e fadiga documentadas.
+
+A Secção~\ref{sec:estado-arte} apresenta o estado da arte e a
+Secção~\ref{sec:data} os dados. A Secção~\ref{sec:metodologia}
+estabelece o protocolo; a Secção~\ref{sec:aprendizagem} trata a
+previsão e a Secção~\ref{sec:planeamento} o planeamento. A Secção~\ref{sec:experiencias}
+reúne os resultados e a Secção~\ref{sec:conclusoes} as conclusões.

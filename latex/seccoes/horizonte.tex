@@ -1,5 +1,5 @@
-\chapter{Planeamento de vários jogos e integração dos módulos}
-\label{chap:horizonte}
+\subsection{Vários jogos e integração dos módulos}
+\label{sec:horizonte}
 
 O módulo de planeamento de vários jogos de PLANTIA integra as componentes num plano de vários jogos,
 com objetivo de vitórias e limites partilhados de minutos. O procedimento
@@ -7,7 +7,7 @@ com objetivo de vitórias e limites partilhados de minutos. O procedimento
 \path{docs/HORIZON_PLANNING.md}, reutiliza os modelos e planeadores dos
 módulos de previsão de resultados, avaliação de jogadores, planeamento de rotações e planeamento de substituições sobre os dados do módulo de preparação de dados.
 
-\section{Informação congelada e objetivo competitivo}
+\subsubsection{Informação congelada e objetivo competitivo}
 
 Uma única data de corte, posterior ao treino dos modelos, delimita as
 observações utilizáveis para todos os jogos. O calendário fornece datas
@@ -39,7 +39,7 @@ Lesões comuns, forma da equipa e erros correlacionados dos modelos não
 são representados. O objetivo de vitórias é incerto, não uma restrição
 cujo cumprimento o solver possa garantir.
 
-\section{Seleção conjunta de rotações}
+\subsubsection{Seleção conjunta de rotações}
 
 Para cada jogo, o módulo de planeamento de rotações gera candidatos com limites individuais de
 36, 32 e 28 minutos. Mantêm-se as restantes restrições de rotação, posições,
@@ -73,7 +73,7 @@ limite de dez segundos na sua resolução; a seleção conjunta tem limite
 de 30 segundos. Um conjunto inviável de candidatos não prova a inexistência
 de outra solução fora desse conjunto.
 
-\section{Políticas de substituição e replaneamento}
+\subsubsection{Políticas de substituição e replaneamento}
 
 Após selecionar as rotações, o módulo de planeamento de substituições calcula uma política MDP por
 jogo. Como conserva os minutos de cada jogador em cada período, conserva
