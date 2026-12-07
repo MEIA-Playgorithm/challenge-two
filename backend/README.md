@@ -21,7 +21,7 @@ You need [uv](https://docs.astral.sh/uv/). uv installs Python 3.13 for you if yo
 1. Go to the folder: `cd backend`
 2. Install the dependencies: `uv sync`
 3. Start the database and the ML service (see the [ML service README](../ml/README.md)).
-4. Start the decisions service (see the [decisions README](../decisions/README.md)). The ranking, minutes, starters and rest routes need it.
+4. Start the decisions service (see the [decisions README](../decisions/README.md)). The plan and substitutions routes need it.
 5. Train the models: `uv run python src/train.py`
 6. Start the server with auto-reload: `uv run src/main.py --dev`
 
@@ -45,7 +45,7 @@ Docker runs the same script: `python src/main.py`. The Dockerfile sets `APP_HOST
 
 ## API endpoints
 
-The endpoints read the raw data in `DATA_DIR`, call the ML service for the stored models and call the decisions service for AHP, TOPSIS and the linear programs. See [Train the models](#train-the-models). Each route returns a dataclass as it is. The backend has no separate response schemas.
+The endpoints read the raw data in `DATA_DIR`, call the ML service for the stored models and call the decisions service for the genetic algorithm. See [Train the models](#train-the-models). Each route returns a dataclass as it is. The backend has no separate response schemas.
 
 | Method and path | What it returns | Source |
 |---|---|---|
@@ -61,13 +61,8 @@ The endpoints read the raw data in `DATA_DIR`, call the ML service for the store
 | `GET /data/processed/{name}/summary` | Summary of one prepared table: rows, column types and missing values | raw CSV files in `DATA_DIR` |
 | `GET /data/processed/{name}/rows` | Rows of one prepared table. Query: `limit` and `offset`. | raw CSV files in `DATA_DIR` |
 | `GET /season/{team_id}/games/{game_id}/players` | The players of one game, for either team of the game, with their form before the game, a prediction and the chance that each player plays (`availability`). See [Describe the players of a game](#describe-the-players-of-a-game). Status 404 when the game is not a game of the team, 422 for invalid data. | prepared games and player games tables, raw players table, the `player_performance` and `availability` models of the ML service |
-| `GET /planning/criteria` | The 5 decision criteria (`key`, `label`, `hint` and `benefit`, which is false for the cost criterion fatigue) and the 3 presets. Each preset holds its `name`, its AHP pair `comparisons`, the `weights` that AHP derives and its `consistency_ratio`. The presets come from the `decision` section of `config.yaml`. The decisions service (`POST /ahp`) derives the weights. See [Rank the players](#rank-the-players). Status 422 for invalid data. | `config.yaml`, the decisions service |
-| `GET /planning/correlations` | The Pearson correlation of each pair of the 5 criteria and availability: `checked` (the keys), `games` (the number of team-games) and `correlations` (a list of `a`, `b` and `r`). The first call takes about 2 minutes. The service keeps the result in memory. Status 422 for invalid data. | the players of 12 games of the last season (see `GamePlayersService`) |
-| `POST /season/{team_id}/games/{game_id}/ranking` | Rank the players of one game with TOPSIS, with weights from an AHP pair matrix (both run in the decisions service). See [Rank the players](#rank-the-players) for the body and the answer. Status 404 when the game is not a game of the team, 422 for a bad matrix, a bad lock or invalid data. | the players of the game (see `GamePlayersService`) |
-| `POST /season/{team_id}/games/{game_id}/minutes` | Plan the minutes of the players of one game with a 0/1 linear program, solved to the exact optimum by the decisions service. See [Plan the minutes](#plan-the-minutes). Body: `comparisons` and `locks`. The answer holds `lock_error`, `plan` (`objective`, `seconds`, `limits_met` and `minutes` of each ranked player, or null) and the `limits`. The value of a player is production * closeness * availability. The limits come from `decision.minutes` in `config.yaml`. With a lock error, or when no plan meets the limits, `plan` is null. | the ranking of the game (see `RankingService`) and the decisions service |
-| `POST /season/{team_id}/games/{game_id}/substitutions` | Plan the substitution order of one game with an exact finite-horizon MDP (Markov decision process), from the minutes plan in use. See [Plan the substitutions](#plan-the-substitutions). Body: `comparisons` and `locks`. The answer holds `lock_error`, `error`, `block_minutes`, `blocks`, `contexts`, `policies`, `simulated_gain`, `paths`, `fixed`, `states` and `seconds`. Status 404 when the game is not a game of the team and 422 for invalid data. | the minutes plan, the ranking and the players of the game (see `MinutesService`) |
-| `POST /season/{team_id}/games/{game_id}/rest` | Plan who plays and who rests in the next game and the games after it (5 in total), with a 0/1 linear program. See [Plan the rest](#plan-the-rest). Body: `comparisons` and `locks`. The answer holds `lock_error`, `error`, `games`, `players`, `objective`, `baseline_objective`, `back_to_back_rests`, `seconds` and `settings`. Status 404 when the game is not a game of the team and 422 for invalid data. | the ranking and the win chances of the horizon games (see `RestService` and `HorizonChanceService`) |
-| `POST /season/{team_id}/games/{game_id}/evaluation` | Score 3 plans on 2 scores: the chosen plan, the default plan and equal minutes. See [Evaluate the plan](#evaluate-the-plan). Body: `comparisons` and `locks`. The answer holds `lock_error`, `error`, `win_chance`, `plans`, `players`, `best_objective` and `best_margin`. Status 404 when the game is not a game of the team and 422 for invalid data. | the minutes plan, the ranking, the players and the win chance of the game (see `EvaluationService`) |
+| `POST /season/{team_id}/games/{game_id}/plan` | Plan the starting five and the minutes of one game together with the genetic algorithm (GA) of the decisions service. See [Plan the game](#plan-the-game). Body: `locks`. The answer holds `lock_error`, `players`, `plan` (`starters`, `minutes`, `objective`, `feasible`, `seconds` and `history`, or null) and the `limits`. Status 404 when the game is not a game of the team and 422 for invalid data. | the players of the game (see `GamePlayersService`) and the decisions service |
+| `POST /season/{team_id}/games/{game_id}/substitutions` | Plan the substitution order of one game with an exact finite-horizon MDP (Markov decision process), from the GA plan. See [Plan the substitutions](#plan-the-substitutions). Body: `locks`. The answer holds `lock_error`, `error`, `block_minutes`, `blocks`, `contexts`, `paths`, `expected_value`, `states` and `seconds`. Status 404 when the game is not a game of the team and 422 for invalid data. | the GA plan and the players of the game (see `PlanService`) |
 | `GET /season/{team_id}/prediction-errors` | The running error of the predictions: one row for each game of the team in 2025-26, in date order, with the win chance scores (`win_chance`, `won`, `correct`, `log_loss`, `brier`), the sums of the absolute errors of the player stats (`stats`) and the availability counts (`availability`). The top level holds `game_result_technique` and `player_technique`. See [Score the predictions](#score-the-predictions). The service builds the result on each call and reads the 3 stored models from the ML service once for the call. A call can take minutes. Status 404 when the team is not found or a model is not stored and 422 for invalid data. | the win chance and the players of every game, and the real box scores (see `PredictionErrorService`) |
 | `GET /season/{team_id}/games/{game_id}/expected-wins` | The spread of the final wins of the team, where `game_id` is the next game. See [Simulate the expected wins](#simulate-the-expected-wins). The answer holds `wins_so_far`, `games_played`, `games_left`, `games` (the remaining games with `win_chance`), `mean`, `simulated_mean`, `std`, `interval` (`low` and `high`), `distribution` (`wins`, `exact` and `simulated`), `max_difference`, `actual_final_wins`, `simulations`, `seed` and `seconds`. The first call after a start takes about 1.5 to 2 minutes. Status 404 when the game is not a game of the team and 422 for invalid data. | the win chances of the remaining games (see `ExpectedWinsService` and `HorizonChanceService`) |
 | `GET /season/{team_id}/games/{game_id}/box-score` | The real box score of the team in one game: for each player `player_id`, `name`, `played`, `minutes`, `points`, `rebounds` and `assists`. A player who did not play has 0 in every value. Lines are sorted by minutes. The Season page uses it only in the game review. Status 404 when the game is not a game of the team. | prepared games and player games tables |
@@ -160,153 +155,60 @@ The target is `played`: 1 when the player has minutes above 0. A row with blank 
 - **Availability.** Each player also has `availability`, the chance that he plays the game, rounded to 2 decimals. It comes from the stored `availability` model. The features use his listed games before the date of the game.
 The answer holds `game_id`, `team_id`, `date`, `technique` and `players`. The first call after a start also builds the prepared tables and the player tables.
 
-### Rank the players
+### Plan the game
 
-`RankingService` (`src/ai/decision/ranking_service.py`) ranks the players of one game. It uses the players that `GamePlayersService` returns. A player with no prediction or no earlier game is left out. The backend builds the criteria values and sends the numbers to the [decisions service](../decisions/README.md) through `DecisionsClient` (`src/ai/decisions_client.py`). The service knows no basketball. The setting `DECISIONS_URL` holds its address (default `http://localhost:8002`).
+`PlanService` (`src/ai/decision/plan_service.py`) plans the starting five and the minutes of one game together. It uses the players that `GamePlayersService` returns. A player with no prediction, no earlier game or no predicted minutes is left out. The decisions service runs a generic genetic algorithm (GA) and knows no basketball. The backend turns each player into an item with options, sends the problem through `DecisionsClient.genetic_algorithm(items, limits, settings)` (`src/ai/decisions_client.py`) and reads the choices. The setting `DECISIONS_URL` holds the address (default `http://localhost:8002`). The contract is in [docs/DECISIONS_SERVICE.md](../docs/DECISIONS_SERVICE.md). A status 400 from the service becomes an `InvalidDataError` (status 422).
 
-- **Criteria.** There are 5: production (points + 1.2 rebounds + 1.5 assists), fatigue (a cost), rest (days since the last game, minus 1), form and youth (40 minus the age).
-- **AHP.** The backend sends the pair matrix to `POST /ahp` of the decisions service. The matrix must be square, positive and reciprocal, and it can have 2 to 10 rows. The weights are the normalised geometric mean of the rows. The consistency ratio (CR) is CI / RI, where CI = (lambda_max - n) / (n - 1) and RI is Saaty's random index. A matrix with CR under 0.1 is consistent. An inconsistent matrix still gives a ranking, with `consistent` set to false. A matrix that breaks the rules gives status 422. See the [contract](../docs/DECISIONS_SERVICE.md).
-- **TOPSIS.** The backend sends one row for each player, the AHP weights and the benefit flags to `POST /topsis`. The service normalises each column, applies the weights and scores each player by the closeness to the ideal row (1 is best). Fatigue counts as a cost.
-- **Starters.** `assignment.py` picks the starting five as a 0/1 assignment problem (linear programming). `build_assignment` builds the program and `read_assignment` reads the answer. `POST /linear-program` of the decisions service solves it. The slots are G, G, F, F and C. The variable `x[p, s]` is 1 when player `p` takes slot `s`. Each slot takes exactly 1 player, and each player takes at most 1 slot. The goal is to maximise the sum of the TOPSIS closeness times the position fit. The fit is 1 in a slot of his own position and `off_position_fit` in any other slot.
-  - A player locked as `out` takes no slot.
-  - A player with an availability under `availability_threshold` cannot start, unless he is locked as `starter`.
-  - A locked starter takes exactly 1 slot. If the slots of his position are full, he takes a slot off position. The solver places an extra locked starter this way, so no limit applies to the locks of one position.
-  - When no starting five fits, the answer has a `lock_error`. A `starter` lock on a player with no prediction also gives a `lock_error`.
-- **Greedy baseline.** `starters.py` keeps the greedy fill. It takes the locked starters first, then the best players of each position. It uses the same eligible players and the same scoring as the assignment. The answer shows its value next to the value of the assignment.
-- **Presets.** The `decision` section of `config.yaml` holds the 3 presets as pair matrices (Win now, Rest stars and Develop young), `correlation_games` (12), `off_position_fit` (0.8) and `availability_threshold` (0.5).
+- **Options.** Each player has the options `bench` (value 0), `play_<m>` (a bench player plays `m` minutes) and `start_<slot>_<m>` (he starts in the slot G, F or C and plays `m` minutes).
+- **Value.** The value per minute is the production (points + 1.2 rebounds + 1.5 assists) times the chance to play, divided by the predicted minutes. The value of `play_<m>` is the value per minute times `m`. A `start_<slot>_<m>` option also multiplies by the fit: 1 in a slot of his own position and `off_position_fit` (0.8) in any other slot.
+- **Minutes.** A player plays 0 minutes, or 8 to 36 in steps of 4. A starter plays at least 20. A tired player plays at most 28. A player is tired when his fatigue is 100 or more, or when he has no rest day.
+- **Limits.** The total is 240 minutes. The rotation has 8 to 10 players. The starting five has 2 G, 2 F and 1 C.
+- **Locks.** A player locked `out` has only `bench`. A player locked `starter` has only `start_*` options. A player with a chance to play under `availability_threshold` (0.5) has no `start_*` option, unless he is locked `starter`.
+- **Settings.** The limits are in `decision.minutes` of `config.yaml`. The GA settings are in `decision.genetic_algorithm`: `population` (100), `generations` (300), `tournament` (3), `elites` (2), `mutation_rate` (0.05), `penalty` (1000) and `seed` (42). The same seed gives the same plan.
 
-The body of `POST /season/{team_id}/games/{game_id}/ranking` holds `comparisons` (a 5 by 5 matrix) and `locks`. `locks` maps a player id to `"out"` or `"starter"`. A player with no lock is free.
+`POST /season/{team_id}/games/{game_id}/plan` takes the body `{"locks": {...}}`. `locks` maps a player id to `"out"` or `"starter"`. A player with no lock is free. The answer holds:
 
-The answer holds `weights`, `consistency_ratio`, `consistent`, `lock_error`, `players` and `starting`. Each player holds `player_id`, `name`, `position`, `closeness`, `rank`, `starter`, `values` (the 5 criteria values), `slot` (`G`, `F`, `C` or null), `off_position`, `availability` (the chance that he plays) and `can_start`. The players are sorted by rank.
-
-`starting` holds `objective` (the value of the assignment), `greedy_objective` (the value of the greedy fill), `off_position_fit` and `availability_threshold`. It is null when there is a lock error.
-
-For example, for Boston at Detroit on 2025-10-26 with the Win now preset and no locks, the starters are Pritchard (G), White (G), Brown (F), Hauser (F) and Queta (C). The value is 3.14, equal to the greedy fill. When all centers are out except Luka Garza (availability 47%, doubtful), Jordan Walsh plays C off position and the value is 2.88. The solve took about 12 ms.
-
-A lock error does not fail the call. The answer then has a text in `lock_error`, no player starts and `starting` is null. A lock error happens when more than 5 players are locked as starters, when fewer players are available than the rotation needs, when no starting five fits the locks, or when a player locked as `starter` has no prediction. A matrix with the wrong size or a lock other than `out` or `starter` gives status 422.
-
-The criteria check uses `GET /planning/correlations`. On 24 team-games of 2025-26, fatigue and rest have r = -0.42, so we kept both. We tested availability as a sixth criterion and dropped it: fatigue and availability have r = 0.715, and they pull in opposite directions. The correlation response still lists availability as a checked column.
-
-### Plan the minutes
-
-`MinutesService` (`src/ai/decision/minutes_service.py`) plans the minutes of the ranked players of one game. It solves one 0/1 linear program, to the exact optimum. It starts from the ranking of `RankingService`, so the starters come from the assignment problem of step 4.2. The genetic algorithm and the tabu search no longer exist.
-
-**The problem** (`minutes_problem.py`):
-
-- **Value.** The value of a player is production * TOPSIS closeness * availability. The minutes of a doubtful player count at his chance to play.
-- **Goal.** Maximise the sum of value * minutes.
-- **Limits.** A player plays 0 minutes, or 8 to 36 minutes in steps of 4. A starter plays at least 20. A tired player plays at most 28. A player is tired when his fatigue is 100 or more, or when he has no rest day. A player locked as `out` plays 0. The total is 240 minutes. The rotation has 8 to 10 players.
-- **Settings.** All limits are in `decision.minutes` of `config.yaml`.
-
-**The method.** `minutes_linear_programming.py` builds a 0/1 linear program (`build_minutes_problem`). It has one binary variable `minutes_<p>_<k>` for each allowed minutes value `k` of each player `p`. Each player takes at most 1 value, and no value means 0 minutes. A starter takes exactly 1 value. The values of a tired player stop at the tired cap. The sum of the minutes is 240, and the number of players with a value is between the rotation limits. `POST /linear-program` of the decisions service solves it to the exact optimum, and `read_minutes` reads the minutes back. The earlier genetic algorithm, tabu search and the season comparison of the 3 methods are removed.
-
-`POST /season/{team_id}/games/{game_id}/minutes` takes `comparisons` (the 5 by 5 AHP matrix) and `locks` (a player id to `"out"` or `"starter"`). It ranks the players first, so the starters follow the same locks. The answer holds:
-
-- `lock_error`: a text when the locks leave no ranking, or when no plan meets the limits. `plan` is then null.
-- `plan`: `objective`, `seconds` (the solve time of the linear program), `limits_met` and `minutes` (the `player_id` and `minutes` of each ranked player). It is null with a lock error or when no plan meets the limits.
+- `lock_error`: a text when the locks make a plan impossible, or null. `plan` is then null. A lock error does not fail the call. It happens when a player locked `starter` has no prediction, when more than 5 players are locked `starter`, when fewer players are available than the rotation needs, when a locked starter cannot play the minimum minutes of a starter, or when fewer than 5 players can start.
+- `players`: for each player, `player_id`, `name`, `position`, `production`, `availability`, `predicted_minutes`, `value_per_minute`, `tired` and `can_start`.
+- `plan`: `starters` (`player_id` and `slot`), `minutes` (`player_id` and `minutes` for every player, 0 for the bench), `objective` (the sum of the chosen values), `feasible` (true when every limit holds), `seconds` (the solve time of the GA) and `history` (the best fitness of each generation). A plan that breaks a limit is not an error. It comes back with `feasible` set to false.
 - `limits`: the limits of the game (`total`, `min_player`, `max_player`, `min_rotation`, `max_rotation`, `max_tired`, `min_starter` and `step`).
 
 Known limits:
 
-- The objective is linear, so the optimum gives the cap (36 minutes) to the best players. In the Boston at Detroit game, 6 players play 36 minutes.
-- The minutes objective does not use the margin formula of the Evaluate step. The Evaluate step scores plans with both. See [Evaluate the plan](#evaluate-the-plan).
+- The GA is a heuristic. It does not prove the optimum.
+- The objective is linear in the minutes, so the best players tend to get the cap of 36 minutes.
 
 ### Plan the substitutions
 
-`SubstitutionMdpService` (`src/ai/decision/substitution_mdp_service.py`) plans the order of the substitutions of one game. It reads the minutes plan in use from `MinutesService` (step 4.3), so the minutes of each player do not change. The MDP (`substitution_mdp.py`) chooses the 5 players of each block. The backend has no CP-SAT solver.
+`SubstitutionMdpService` (`src/ai/decision/substitution_mdp_service.py`) plans the order of the substitutions of one game. It reads the GA plan from `PlanService` (see [Plan the game](#plan-the-game)), so the minutes of each player do not change. The MDP (`substitution_mdp.py`) chooses the 5 players of each block. A plan that breaks a limit has no substitution order. The backend has no CP-SAT solver.
 
 **The model:**
 
 - **Blocks.** The game has 12 blocks of 4 minutes (`rotation.block_minutes`). A player with m minutes plays m/4 blocks.
-- **Budgets.** The fixed timeline sets the blocks that each player plays in each quarter. It is a port of the browser greedy timeline, and it is also the baseline. The starters play block 0.
+- **Budgets.** A greedy timeline (`build_timeline`) spreads the blocks of each player over the game. The MDP keeps only the number of blocks that each player plays in each quarter. The starters play block 0.
 - **State.** The block, the blocks left in the quarter for each player, the streak of each player on court (capped at the rest limit of 3 blocks, `rotation.max_consecutive_blocks`), the current lineup and the context.
 - **Contexts.** Balanced, playmaking and rebounding. The chance that the context stays is `substitutions.persistence` (0.6). The other 2 contexts share the rest.
 - **Action.** Any 5 players with blocks left in the quarter. The rest rule is strict when a lineup that completes the quarter exists.
 - **Reward.** The production weights (`rotation.weights`) times the predictions, plus a context bonus of 0.4 times the assists (playmaking) or the rebounds (rebounding). The fatigue factor (`substitutions.fatigue`) and 4/48 scale it. Each player who enters costs `substitutions.substitution_cost`. Block 0 is free.
 - **Solution.** Backward dynamic programming with memoisation gives the exact policy.
-- **State cap.** `substitution_mdp.max_states` (20,000) counts both memos. A game with more states stops quickly, and `error` holds a message.
+- **State cap.** `substitution_mdp.max_states` (50,000 in `config.yaml`) counts both memos. A game with more states stops, and `error` holds a message. A plan with minutes spread over 9 or 10 players can exceed the cap.
 
-**The policies.** The answer compares 3 policies on the exact expected value: the MDP, the fixed timeline and the greedy policy (the best immediate reward). `simulated_gain` is the mean of the MDP value minus the fixed timeline value on `substitution_mdp.paths` (500) identical context paths. It also holds the 95% interval (`low` and `high`) and the number of `paths`. The seed sets the paths.
+**The route.** `POST /season/{team_id}/games/{game_id}/substitutions` takes the body `{"locks": {...}}`, like the plan route. The answer holds:
 
-**The route.** `POST /season/{team_id}/games/{game_id}/substitutions` takes `comparisons` and `locks`, like the minutes route. The seed of the simulated paths is `substitution_mdp.seed` (42) in `config.yaml`. The answer holds:
-
-- `lock_error`: the lock problem, or null. `error`: the state cap, no timeline or no minutes plan, or null. With either one, `policies` and `paths` are empty.
+- `lock_error`: the lock problem, or null. `error`: a plan that breaks a limit, no timeline or the state cap, or null. With either one, `paths` is empty.
 - `block_minutes`, `blocks` and `contexts`.
-- `policies`: `policy` (`mdp`, `fixed` or `greedy`), `label` and `expected_value`.
-- `simulated_gain`: `mean`, `low`, `high` and `paths`.
-- `paths`: for each context, the MDP lineups if that context held the whole game.
-- `fixed`: the lineups of the fixed timeline.
-- `states` and `seconds`. `seconds` is the MDP solve time only (timeline, dynamic programming and simulation), not the minutes plan.
+- `paths`: for each context, the MDP lineups (the player ids of each block) if that context held the whole game.
+- `expected_value`: the exact expected value of the MDP.
+- `states` and `seconds`. `seconds` is the MDP solve time only (timeline and dynamic programming), not the GA plan.
 
-**The cache.** `RequestCache` (`src/ai/decision/request_cache.py`) keeps the last 16 requests in the memory of one process. Each process has its own cache. `RankingService` and `MinutesService` use it, so the substitutions call does not solve the ranking and the minutes again. The cache computes outside its lock, so 2 identical requests at the same time may both compute.
-
-**Result.** Boston at Detroit, 2025-10-26, Win now, seed 1: the expected value is 105.95 for the MDP, 105.45 for the fixed timeline and 105.41 for the greedy policy. The simulated gain is 0.50 (95% interval 0.49 to 0.51). The MDP has 216 states and takes about 0.15 to 0.2 s. Its lineups differ from the fixed timeline in 5 of 12 blocks. We removed the legacy MDP, which reordered the blocks of a CP-SAT rotation and measured no gain.
+The answer has no fixed timeline, no greedy policy and no simulated gain.
 
 Known limits:
 
-- An even minutes plan can exceed the state cap. The linear programming plans stay small.
 - The contexts and the transition matrix are assumptions. We did not learn them from data.
-- The fixed baseline uses the soft rest rule.
+- An even minutes plan can exceed the state cap.
 
-### Plan the rest
-
-`RestService` (`src/ai/decision/rest_service.py`) plans who plays and who rests in the next game and the games after it. `rest_problem.py` builds the 0/1 linear program (`build_rest_problem`) and reads the plan back (`read_rest_plan`). `POST /linear-program` of the decisions service solves it (SCIP, relative gap 0). The variable x is 1 when a player plays a game. Settings are in `decision.rest` of `config.yaml`: `games` (5), `load_age` (33) and `base_weight` (0.5).
-
-- **Horizon.** The next game plus the next games of the team, or fewer near the end of the season.
-- **Goal.** The sum of value times game weight. The value is production times closeness times availability. The weight is 4p(1-p) + `base_weight`, where p is the win chance.
-- **Rules.** Each game needs `decision.minutes.min_rotation` to `max_rotation` players (8 to 10). A load-managed player plays at most 1 night of each back-to-back. He is load-managed when he is tired by the minutes rule or his age is at least `load_age`. The locks apply to the next game only.
-- **Baseline.** The top 10 by value play each game. A load-managed player rests on the second night of each back-to-back. `baseline_objective` is null when the baseline breaks a rule.
-- **Win chances.** `HorizonChanceService` (`src/ai/prediction/horizon_chance_service.py`) builds the features with games strictly before the date of the next game and uses the stored `game_result` model.
-
-The answer holds `lock_error` (the lock problem, or null), `error` (no plan or a stopped solver, or null), `games`, `players`, `objective`, `baseline_objective`, `back_to_back_rests` and `seconds`. It also holds `settings`. `RequestCache` keeps the last 16 requests.
-
-Known limits:
-
-- The value of each player is fixed from the ranking of the next game.
-- The locks do not carry over to later games.
-- We fixed the NaN rest days in the step 5.3 review. `build_fixture_features` now takes the last earlier game of a team from the schedule and the history together. A season opener gets real rest days (capped at 14), as in training.
-
-### Evaluate the plan
-
-`EvaluationService` (`src/ai/decision/evaluation_service.py`) scores 3 plans of one game on 2 scores. `evaluation.py` holds the default plan, the equal plan and the margin. The route is `POST /season/{team_id}/games/{game_id}/evaluation`. It takes `comparisons` and `locks`, like the minutes route.
-
-**The plans:**
-
-- **Chosen.** The minutes plan in use, with the starters of the ranking.
-- **Default.** The top 5 by predicted points start. The top 10 by production play, and the minutes follow the production share. It is a port of the browser `defaultMinutes`. Keep the 2 in step.
-- **Equal.** The same players as the default plan, with equal minutes. Each player gets 24 minutes, rounded down to a step of 4. Leftover steps go to the best production.
-
-The default and equal plans honour only the "out" locks. They ignore starter locks, tired players and doubtful players. A plan that breaks a limit has `limits_met` false, and the service does not repair it.
-
-**The scores:**
-
-- **Plan value (`objective`).** The minutes objective: production times closeness times availability times minutes, summed over the players.
-- **Predicted margin (`margin`).** A fixed formula in `ai/decision/evaluation.py`, not a trained model: (win chance - 0.5) x 20, plus the sum of (`plus_minus_per_48` / 5) x minutes / 48. A player with no `plus_minus_per_48` counts 0.
-
-**The answer** holds:
-
-- `lock_error`: the lock problem, or null. `error`: no minutes plan to evaluate, or null. With either one, `plans` and `players` are empty.
-- `win_chance`.
-- `plans`: `plan` (`chosen`, `default` or `equal`), `label`, `starters`, `minutes` (`player_id` and `minutes`), `objective`, `margin` and `limits_met`.
-- `players`: `player_id`, `name`, `position`, `points`, `production` and `plus_minus_per_48`.
-- `best_objective` and `best_margin`: the plan with the highest score among the plans that meet the limits, or null.
-
-`RequestCache` keeps the last 16 requests.
-
-**Result.** Boston at Detroit, 2025-10-26, Win now, seed 1:
-
-| Plan | Plan value | Predicted margin |
-|---|---|---|
-| Chosen | 2977.9 (best) | +3.3 |
-| Default | 2819.0 | +3.9 |
-| Equal | 2181.4 | +4.0 (best) |
-
-The 2 scores choose different plans. The plan value rewards predicted box-score production. The margin rewards players whose team does well when they play. The Evaluate page shows both scores and a line "The plans disagree".
-
-Known limits:
-
-- The margin is a fixed formula, not a trained model. It is linear in minutes and uses the season plus-minus. Phase 6 will check its accuracy.
-- The game review of past games still uses the browser `defaultMinutes` and `planMargin`.
+The game review of past games still uses the browser `defaultMinutes` and `planMargin`.
 
 ### Score the predictions
 
@@ -344,7 +246,7 @@ Known limits:
 `ExpectedWinsService` (`src/ai/prediction/expected_wins_service.py`) gives the spread of the final wins of a team. `expected_wins.py` holds the math. The route is `GET /season/{team_id}/games/{game_id}/expected-wins`, where `game_id` is the next game. Settings are in `expected_wins` of `config.yaml`: `simulations` (10,000) and `seed` (42).
 
 - **Record.** `wins_so_far` and `games_played` come from the real games before the next game. `games_left` counts the next game and the games after it.
-- **Win chances.** `HorizonChanceService` gives the chance of each remaining game. It uses the stored `game_result` model and builds the features only from games before the date of the next game. All remaining games use this same cutoff, so nothing leaks. The rest plan and this service share it.
+- **Win chances.** `HorizonChanceService` gives the chance of each remaining game. It uses the stored `game_result` model and builds the features only from games before the date of the next game. All remaining games use this same cutoff, so nothing leaks. The expected wins use it.
 - **Exact distribution.** A dynamic program gives the Poisson-binomial distribution of the wins. `mean` is `wins_so_far` plus the sum of the chances. `std` is the square root of the sum of p(1-p).
 - **Simulation.** A Monte Carlo run plays the remaining games `simulations` times, with a win in each game at its chance. `simulated_mean` is the mean of the totals.
 - **Interval.** `interval` holds the 5th and 95th percentiles of the simulated totals, with the `inverted_cdf` method. The bounds are integers and cover at least 90% of the runs.
@@ -439,8 +341,8 @@ src/
   ai/training/      training.py, training_service.py, routes/
   ai/prediction/    prediction.py, win_chance_service.py, horizon_chance_service.py, game_players_service.py,
                     prediction_error_service.py, expected_wins.py, expected_wins_service.py, routes/
-  ai/decision/      planning.py, starters.py, assignment.py, ranking_service.py,
-                    minutes_*.py, substitution_mdp*.py, rest_*.py, evaluation*.py, request_cache.py, routes/
+  ai/decision/      planning.py, plan_service.py, substitution_mdp.py, substitution_mdp_service.py,
+                    request_cache.py, routes/
   data/             health.py, season.py, season_service.py, table_service.py, table_view.py, routes/
 tests/              tests run with pytest
 ```
@@ -451,13 +353,12 @@ What each folder does:
 - **`features/`** builds the model inputs and targets: the game, player and availability features and the fixtures.
 - **`ai/training/`** sends the training to the ML service and lists the stored models for the Models page. It holds no model code. See [Train the models](#train-the-models).
 - **`ai/prediction/`** calls the stored models of the ML service by name, once for each request. It gives the win chance, the horizon chances, the players, the prediction errors and the expected wins.
-- **`ai/decision/`** holds the starting five, the minutes plan, the MDP, the rest plan and the evaluation. The starting five, the minutes plan and the rest plan build 0/1 linear programs. The decisions service solves them. AHP and TOPSIS also run in that service. The backend has no OR-Tools.
+- **`ai/decision/`** holds the plan of the starting five and the minutes, and the MDP of the substitution order. The plan builds the items and limits of a genetic algorithm. The decisions service runs it. The MDP runs in the backend. The backend has no OR-Tools.
 - **`data/`** reads the tables for the web app: the season, the health check and the tables of the Data page.
 
 Caches in memory (each process has its own):
 
-- `RequestCache` (`ai/decision/request_cache.py`) keeps the last 16 requests. `RankingService`, `MinutesService`, `RestService`, `EvaluationService` and `ExpectedWinsService` use it.
-- `RankingService` keeps the criteria correlations.
+- `RequestCache` (`ai/decision/request_cache.py`) keeps the last 16 requests. `ExpectedWinsService` uses it.
 - `GamePlayersService` keeps the grouped played games of the players.
 - `PreparedDataService` and `RawDataService` keep their tables. `TableService` keeps the catalogue and the table summaries.
 - A cache of a decision service can hold a result from an old model. Restart the backend after you train a model again.
@@ -469,5 +370,5 @@ Rules for the code:
 - Routes get a service by injection: `dependencies.py` holds `get_x_service(request)` and the `XServiceDep = Annotated[X, Depends(...)]` alias of each service.
 - A route file has `router = APIRouter(tags=[...])` and one decorated function for each route. A route holds no logic. It returns a dataclass directly. The backend has no response schemas and no `to_*` converters. A request body is a Pydantic class in the route file.
 - Services never import FastAPI. A folder may import another folder (for example, `ai/decision` uses `ai/prediction`).
-- Build the app in tests with `create_app(settings, ml_client, decisions_client)` from `main`. The tests in `tests/` do this in `conftest.py`, with a fake `MlClient` and a `FakeDecisionsClient`. The fake solves a 0/1 program of up to 40 variables by brute force.
+- Build the app in tests with `create_app(settings, ml_client, decisions_client)` from `main`. The tests in `tests/` do this in `conftest.py`, with a fake `MlClient` and a `FakeDecisionsClient`. The fake answers the genetic algorithm with a function that the test sets. The default function makes the first 5 players start.
 - Import from the folders directly, for example `from ai.ml_client import MlClient`. The `src` folder is on the Python path, so never write `from src.`.
