@@ -1,8 +1,12 @@
 # Decisions service contract
 
-Status: built. The service runs in `decisions/`, and the backend calls it. Read the [decisions README](../decisions/README.md) to run it.
+Status: agreed design, 2026-12-07. The service is built around one genetic algorithm.
 
-The decisions service runs the generic decision algorithms: AHP, TOPSIS and a 0/1 linear program. It knows nothing about basketball. The backend owns every basketball rule. It turns the rules into numbers (matrices, weights, coefficients and bounds) and sends them in each request.
+The decisions service runs a generic genetic algorithm. It knows nothing about basketball. The backend owns every basketball rule. It turns the rules into items, options, values and resource limits, and sends them in each request.
+
+The app uses 2 decision algorithms only:
+- the **genetic algorithm** (this service) plans the starting five and the minutes of the next game;
+- the **Markov decision process** (in the backend) plans the substitution order during the game.
 
 | | Backend | Decisions service |
 |---|---|---|
@@ -11,88 +15,78 @@ The decisions service runs the generic decision algorithms: AHP, TOPSIS and a 0/
 | Knows basketball | yes | no |
 | Reads PostgreSQL | yes | no |
 | Stores anything | no | no |
-| OR-Tools | no | yes |
 
-The service holds no state. The same request always gives the same answer.
+The service holds no state. The same request, with the same seed, always gives the same answer.
 
-## Endpoints
+## POST /genetic-algorithm
 
-### POST /ahp
-
-The analytic hierarchy process: turns a matrix of pair comparisons into weights.
-
-```json
-{"comparisons": [[1, 5, 3], [0.2, 1, 0.5], [0.3333, 2, 1]]}
-```
-
-`comparisons[i][j]` says how much more criterion `i` matters than criterion `j`, on the Saaty scale (1/9 to 9). The matrix is square, has 1 on the diagonal and holds `comparisons[j][i] = 1 / comparisons[i][j]` within 5%. It has 2 to 10 rows.
-
-```json
-{"weights": [0.65, 0.12, 0.23], "lambda_max": 3.004, "consistency_index": 0.002, "consistency_ratio": 0.003, "consistent": true}
-```
-
-The weights are the normalised geometric mean of the rows. They add up to 1. `consistent` is true when the consistency ratio is below 0.1. A matrix that breaks the rules above gives status 400.
-
-### POST /topsis
-
-TOPSIS: ranks the rows of a matrix by their closeness to the ideal row.
-
-```json
-{"matrix": [[20.1, 0.1], [15.4, 0.3]], "weights": [0.7, 0.3], "benefit": [true, false]}
-```
-
-One row for each option and one column for each criterion. `benefit[j]` is true when more is better for criterion `j`, and false when less is better.
-
-```json
-{"closeness": [1.0, 0.0]}
-```
-
-One value for each row, from 0 to 1. 1 is best. In the example, row 1 is best on both criteria (more of the first, less of the second), so it scores 1 and row 2 scores 0. The service normalises each column by its vector length and then applies the weights. When all rows are equal, every row scores 1. Mismatched lengths, an empty matrix or weights that do not add up to more than 0 give status 400.
-
-### POST /linear-program
-
-Solves a 0/1 linear program with the OR-Tools linear solver (SCIP), to the exact optimum (relative gap 0). Every variable is 0 or 1.
+Chooses exactly 1 option for each item, so that the sum of the option values is as high as possible and every resource stays within its limits.
 
 ```json
 {
-  "variables": ["a", "b", "c"],
-  "maximize": {"a": 3.0, "b": 2.0, "c": 4.0},
-  "constraints": [
-    {"terms": {"a": 1, "b": 1, "c": 1}, "lower": 1, "upper": 2},
-    {"terms": {"a": 1, "c": 1}, "upper": 1}
-  ]
+  "items": [
+    {"name": "a", "options": [
+      {"name": "bench", "value": 0, "uses": {}},
+      {"name": "play", "value": 5, "uses": {"minutes": 10, "players": 1}}
+    ]},
+    {"name": "b", "options": [
+      {"name": "bench", "value": 0, "uses": {}},
+      {"name": "play", "value": 3, "uses": {"minutes": 10, "players": 1}}
+    ]}
+  ],
+  "limits": [
+    {"resource": "minutes", "lower": 10, "upper": 10},
+    {"resource": "players", "upper": 1}
+  ],
+  "settings": {"population": 40, "generations": 2, "tournament": 3, "elites": 2, "mutation_rate": 0.3, "penalty": 100, "seed": 42}
 }
 ```
 
-- `variables`: the names, unique.
-- `maximize`: the objective coefficient of each variable. A missing variable has 0.
-- `constraints`: each one says `lower <= sum(coefficient x variable) <= upper`. `lower` and `upper` are optional, but a constraint needs at least one of them. Equality uses the same value for both.
+- `items`: the names are unique. Each item has at least 1 option, and its option names are unique.
+- `uses`: how much of each resource an option takes. A missing resource counts 0.
+- `limits`: `lower <= sum of the uses of the chosen options <= upper`. `lower` and `upper` are optional, but a limit needs at least one of them.
+- `settings`: the population size, the number of generations, the tournament size, the number of elites kept each generation, the chance that a gene mutates, the penalty for each unit outside a limit, and the random seed.
+
+How it works:
+1. A chromosome holds 1 gene for each item: the index of its chosen option.
+2. The first population is random.
+3. Fitness = the sum of the chosen values - `penalty` x the total distance outside the limits.
+4. Each generation keeps the elites, then fills the rest with children: 2 parents by tournament, uniform crossover, and a mutation that picks a random option for each gene with chance `mutation_rate`.
+5. The answer is the best chromosome of the last generation.
 
 ```json
-{"status": "optimal", "objective": 6.0, "values": {"a": 0, "b": 1, "c": 1}, "seconds": 0.004}
+{
+  "choices": {"a": "play", "b": "bench"},
+  "objective": 5.0,
+  "feasible": true,
+  "history": [5.0, 5.0],
+  "seconds": 0.02
+}
 ```
 
-`status` is `optimal` or `infeasible`. When it is `infeasible`, `objective` and `values` are `null`. `seconds` is the solve time. A name in `maximize` or `constraints` that is not in `variables` gives status 400. Repeated variable names and a constraint with neither `lower` nor `upper` also give status 400. If the solver ends with a status other than optimal or infeasible, the service answers status 500.
+- `choices`: the chosen option name of each item.
+- `objective`: the sum of the chosen values, without the penalty.
+- `feasible`: true when every limit holds.
+- `history`: the best fitness of each generation (`generations` values, the first from the random population), so the page can show how the search converges.
+- `seconds`: the solve time.
 
-## Errors
-
-| Status | When |
-|---|---|
-| 400 | A request that has the right types but breaks a rule above, for example a pair matrix that is not reciprocal. The body is `{"detail": "<message>"}`. |
-| 422 | A body with the wrong types or a missing field. FastAPI validates the body before the service runs. |
-
-Every request body rejects `NaN` and infinity. Such a request gets status 422. The error answer leaves out the bad `input`, because JSON cannot hold `NaN`.
+A request that breaks the rules above (an unknown resource in `limits`, repeated names, a limit with no bound, an item with no option, settings out of range) gives status 400. Wrong types, `NaN` and infinity give status 422.
 
 ## How the backend uses it
 
-The backend calls the service through `DecisionsClient` (`backend/src/ai/decisions_client.py`), an httpx client. The setting `DECISIONS_URL` holds the address (default `http://localhost:8002`). A status 400 from the service becomes an `InvalidDataError`, which the backend answers with status 422. Each call has a time limit of 300 seconds.
+`POST /season/{team_id}/games/{game_id}/plan` builds 1 item for each player of the team who may play:
 
-| Backend part | Endpoint | What the backend builds |
+| Option | Value | Uses |
 |---|---|---|
-| Criteria weights (Decide) | `/ahp` | The preset or custom pair comparisons. |
-| Player ranking (Decide) | `/topsis` | One row for each player (production, fatigue, rest, form, youth), the AHP weights and the benefit flags. |
-| Starting five | `/linear-program` | One variable for each player and slot (G, G, F, F, C). The objective is the closeness times the position fit. Each slot gets 1 player, each player at most 1 slot, and locks and the availability rule fix variables. |
-| Minutes plan | `/linear-program` | One variable for each player and allowed minutes value. Each player takes at most 1 value (no value means 0 minutes), and a starter takes exactly 1. The total is 240, and the rotation size is a constraint. The starter minimum and the tired cap limit the allowed values. |
-| Rest plan | `/linear-program` | One variable for each player and game (1 = plays). The rotation size for each game, the back-to-back rule for load-managed players, and the locks of the next game are constraints. |
+| `bench` | 0 | nothing |
+| `play_<m>` (a bench player plays m minutes) | value per minute x m | `minutes: m`, `players: 1` |
+| `start_<slot>_<m>` (starts in slot G, F or C and plays m minutes) | value per minute x m x fit | `minutes: m`, `players: 1`, `start_<slot>: 1` |
 
-The backend builds each 0/1 program in `assignment.py`, `minutes_linear_programming.py` and `rest_problem.py` (the `build_*` functions), sends it, and reads the values back (the `read_*` functions). The genetic algorithm and the tabu search are removed. The exact linear program plans the minutes. The substitution Markov decision process stays in the backend.
+- Value per minute = predicted production (points + 1.2 rebounds + 1.5 assists) x chance to play / predicted minutes.
+- Fit = 1 in a slot of the player's own position, `off_position_fit` (0.8) in any other slot.
+- The minutes go from `min_player` to `max_player` in steps of `step`. A starter plays at least `min_starter`. A tired player plays at most `max_tired`.
+- Limits: `minutes` = `total` (240), `players` from `min_rotation` to `max_rotation`, `start_G` = 2, `start_F` = 2, `start_C` = 1.
+- Locks: a player locked Out has only `bench`. A player locked Starter has only `start_*` options. A player under `availability_threshold` to play has no `start_*` option unless he is locked Starter.
+- The GA settings come from `decision.genetic_algorithm` in `backend/config.yaml`.
+
+The substitution Markov decision process reads this plan.

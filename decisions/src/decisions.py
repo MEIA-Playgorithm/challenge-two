@@ -1,136 +1,158 @@
-"""The 3 generic algorithms: AHP, TOPSIS and a 0/1 linear program. They know nothing about basketball."""
+"""The generic genetic algorithm. It knows nothing about basketball."""
 
+import random
 import time
 from dataclasses import dataclass
 
-import numpy as np
-from ortools.linear_solver import pywraplp
-
 from errors import BadRequestError
 
-# Saaty's random index of a random reciprocal matrix, by matrix size.
-RANDOM_INDEX = {2: 0.0, 3: 0.58, 4: 0.90, 5: 1.12, 6: 1.24, 7: 1.32, 8: 1.41, 9: 1.45, 10: 1.49}
-# A matrix is consistent when the consistency ratio is below this value.
-CONSISTENT_BELOW = 0.1
-# A cell times its mirror cell may differ from 1 by this much. This allows rounded reciprocals such as 0.33.
-RECIPROCAL_TOLERANCE = 0.05
+
+@dataclass(frozen=True)
+class Option:
+    name: str
+    value: float
+    uses: dict[str, float]
 
 
 @dataclass(frozen=True)
-class AhpResult:
-    weights: list[float]
-    lambda_max: float
-    consistency_index: float
-    consistency_ratio: float
-    consistent: bool
+class Item:
+    name: str
+    options: list[Option]
 
 
 @dataclass(frozen=True)
-class TopsisResult:
-    closeness: list[float]
+class Limit:
+    resource: str
+    lower: float | None
+    upper: float | None
 
 
 @dataclass(frozen=True)
-class LinearProgramResult:
-    status: str
-    objective: float | None
-    values: dict[str, int] | None
+class Settings:
+    population: int
+    generations: int
+    tournament: int
+    elites: int
+    mutation_rate: float
+    penalty: float
+    seed: int
+
+
+@dataclass(frozen=True)
+class GeneticAlgorithmResult:
+    choices: dict[str, str]
+    objective: float
+    feasible: bool
+    history: list[float]
     seconds: float
 
 
-def ahp(comparisons: list[list[float]]) -> AhpResult:
-    """Return the weights and the consistency of a pair matrix.
+def check_items(items: list[Item]) -> None:
+    if not items:
+        raise BadRequestError("items must hold at least 1 item")
+    if len({item.name for item in items}) != len(items):
+        raise BadRequestError("item names must be unique")
+    for item in items:
+        if not item.options:
+            raise BadRequestError(f"item {item.name} has no option")
+        if len({option.name for option in item.options}) != len(item.options):
+            raise BadRequestError(f"option names of item {item.name} must be unique")
 
-    The weights are the normalised geometric mean of the rows.
-    lambda_max is the mean of (A w)_i / w_i. CI = (lambda_max - n) / (n - 1). CR = CI / RI.
+
+def check_limits(items: list[Item], limits: list[Limit]) -> None:
+    if len({limit.resource for limit in limits}) != len(limits):
+        raise BadRequestError("limit resources must be unique")
+    used = {resource for item in items for option in item.options for resource in option.uses}
+    for limit in limits:
+        if limit.resource not in used:
+            raise BadRequestError(f"unknown resource {limit.resource} in limits")
+        if limit.lower is None and limit.upper is None:
+            raise BadRequestError(f"limit {limit.resource} needs a lower or an upper bound")
+        if limit.lower is not None and limit.upper is not None and limit.lower > limit.upper:
+            raise BadRequestError(f"limit {limit.resource} has a lower bound above its upper bound")
+
+
+def check_settings(settings: Settings) -> None:
+    if settings.population < 2 or settings.generations < 1 or settings.tournament < 1:
+        raise BadRequestError("population must be 2 or more, generations and tournament 1 or more")
+    if not 0 <= settings.elites < settings.population:
+        raise BadRequestError("elites must be from 0 to population - 1")
+    if not 0 <= settings.mutation_rate <= 1:
+        raise BadRequestError("mutation_rate must be from 0 to 1")
+    if settings.penalty < 0:
+        raise BadRequestError("penalty must be 0 or more")
+
+
+class GeneticAlgorithm:
+    """Choose 1 option for each item. A chromosome holds the option index of each item.
+
+    The history holds the best fitness of each generation, so it has `generations` values. The first
+    generation is the random population. The same seed gives the same answer.
     """
-    size = len(comparisons)
-    if size not in RANDOM_INDEX:
-        raise BadRequestError(f"The pair matrix must have 2 to {max(RANDOM_INDEX)} rows.")
-    if any(len(row) != size for row in comparisons):
-        raise BadRequestError("The pair matrix must be square.")
-    matrix = np.array(comparisons, dtype=float)
-    if not np.all(np.isfinite(matrix)) or np.any(matrix <= 0):
-        raise BadRequestError("Every cell of the pair matrix must be a positive number.")
-    if np.any(np.abs(np.diag(matrix) - 1) > RECIPROCAL_TOLERANCE):
-        raise BadRequestError("The diagonal of the pair matrix must be 1.")
-    if np.any(np.abs(matrix * matrix.T - 1) > RECIPROCAL_TOLERANCE):
-        raise BadRequestError("The pair matrix must be reciprocal: the cell [j][i] must be 1 / the cell [i][j].")
 
-    means = np.prod(matrix, axis=1) ** (1 / size)
-    weights = means / means.sum()
-    lambda_max = float(np.mean(matrix @ weights / weights))
-    index = (lambda_max - size) / (size - 1)
-    ratio = index / RANDOM_INDEX[size] if RANDOM_INDEX[size] > 0 else 0.0
-    return AhpResult(weights.tolist(), lambda_max, index, ratio, ratio < CONSISTENT_BELOW)
+    def __init__(self, items: list[Item], limits: list[Limit], settings: Settings) -> None:
+        self.items = items
+        self.limits = limits
+        self.settings = settings
+        self.rng = random.Random(settings.seed)
 
+    def objective(self, chromosome: list[int]) -> float:
+        return sum(item.options[gene].value for item, gene in zip(self.items, chromosome, strict=True))
 
-def topsis(matrix: list[list[float]], weights: list[float], benefit: list[bool]) -> TopsisResult:
-    """Return how close each row is to the best row on all criteria (1 is best, 0 is worst).
+    def distance_outside(self, chromosome: list[int]) -> float:
+        distance = 0.0
+        for limit in self.limits:
+            total = sum(
+                item.options[gene].uses.get(limit.resource, 0)
+                for item, gene in zip(self.items, chromosome, strict=True)
+            )
+            if limit.lower is not None and total < limit.lower:
+                distance += limit.lower - total
+            if limit.upper is not None and total > limit.upper:
+                distance += total - limit.upper
+        return distance
 
-    The columns are vector-normalised, then weighted. A cost criterion has its best value at the minimum.
-    When all rows are equal, every row is the ideal row and gets 1.
-    """
-    if not matrix or any(len(row) != len(weights) for row in matrix) or len(benefit) != len(weights):
-        raise BadRequestError("The matrix needs one column, one weight and one benefit flag for each criterion.")
-    values = np.array(matrix, dtype=float)
-    weight = np.array(weights, dtype=float)
-    if not np.all(np.isfinite(values)) or not np.all(np.isfinite(weight)) or weight.sum() <= 0:
-        raise BadRequestError("The matrix and the weights must be finite, and the weights must add up to more than 0.")
-    norms = np.sqrt((values**2).sum(axis=0))
-    norms[norms == 0] = 1.0
-    weighted = values / norms * (weight / weight.sum())
-    is_benefit = np.array(benefit)
-    best = np.where(is_benefit, weighted.max(axis=0), weighted.min(axis=0))
-    worst = np.where(is_benefit, weighted.min(axis=0), weighted.max(axis=0))
-    to_best = np.sqrt(((weighted - best) ** 2).sum(axis=1))
-    to_worst = np.sqrt(((weighted - worst) ** 2).sum(axis=1))
-    total = to_best + to_worst
-    closeness = np.where(total == 0, 1.0, to_worst / np.where(total == 0, 1.0, total))
-    return TopsisResult(closeness.tolist())
+    def fitness(self, chromosome: list[int]) -> float:
+        return self.objective(chromosome) - self.settings.penalty * self.distance_outside(chromosome)
 
+    def tournament(self, population: list[list[int]]) -> list[int]:
+        contenders = [self.rng.choice(population) for _ in range(self.settings.tournament)]
+        return max(contenders, key=self.fitness)
 
-def linear_program(
-    variables: list[str],
-    maximize: dict[str, float],
-    constraints: list[tuple[dict[str, float], float | None, float | None]],
-) -> LinearProgramResult:
-    """Maximise the objective of a 0/1 linear program with SCIP, to the exact optimum.
+    def child(self, population: list[list[int]]) -> list[int]:
+        parent_a = self.tournament(population)
+        parent_b = self.tournament(population)
+        genes = [self.rng.choice(pair) for pair in zip(parent_a, parent_b, strict=True)]
+        for index, item in enumerate(self.items):
+            if self.rng.random() < self.settings.mutation_rate:
+                genes[index] = self.rng.randrange(len(item.options))
+        return genes
 
-    A constraint is (terms, lower, upper). It says lower <= sum(coefficient * variable) <= upper.
-    """
-    if len(set(variables)) != len(variables):
-        raise BadRequestError("The variable names must be unique.")
-    unknown = set(maximize).union(*(terms for terms, _, _ in constraints)) - set(variables)
-    if unknown:
-        raise BadRequestError(f"Unknown variable: {min(unknown)}")
-    if any(lower is None and upper is None for _, lower, upper in constraints):
-        raise BadRequestError("Each constraint needs a lower bound, an upper bound or both.")
+    def run(self) -> GeneticAlgorithmResult:
+        start = time.perf_counter()
+        population = [
+            [self.rng.randrange(len(item.options)) for item in self.items] for _ in range(self.settings.population)
+        ]
+        history = [max(self.fitness(chromosome) for chromosome in population)]
+        for _ in range(self.settings.generations - 1):
+            ranked = sorted(population, key=self.fitness, reverse=True)
+            population = ranked[: self.settings.elites]
+            while len(population) < self.settings.population:
+                population.append(self.child(ranked))
+            history.append(max(self.fitness(chromosome) for chromosome in population))
 
-    started = time.perf_counter()
-    solver = pywraplp.Solver.CreateSolver("SCIP")
-    if solver is None:
-        raise RuntimeError("The SCIP solver is not available in OR-Tools.")
-    x = {name: solver.BoolVar(name) for name in variables}
-    for terms, lower, upper in constraints:
-        constraint = solver.Constraint(
-            -solver.infinity() if lower is None else lower,
-            solver.infinity() if upper is None else upper,
+        best = max(population, key=self.fitness)
+        return GeneticAlgorithmResult(
+            choices={item.name: item.options[gene].name for item, gene in zip(self.items, best, strict=True)},
+            objective=self.objective(best),
+            feasible=self.distance_outside(best) == 0,
+            history=history,
+            seconds=time.perf_counter() - start,
         )
-        for name, coefficient in terms.items():
-            constraint.SetCoefficient(x[name], coefficient)
-    objective = solver.Objective()
-    for name, coefficient in maximize.items():
-        objective.SetCoefficient(x[name], coefficient)
-    objective.SetMaximization()
 
-    parameters = pywraplp.MPSolverParameters()
-    parameters.SetDoubleParam(pywraplp.MPSolverParameters.RELATIVE_MIP_GAP, 0.0)
-    status = solver.Solve(parameters)
-    seconds = time.perf_counter() - started
-    if status == pywraplp.Solver.INFEASIBLE:
-        return LinearProgramResult("infeasible", None, None, seconds)
-    if status != pywraplp.Solver.OPTIMAL:
-        raise RuntimeError(f"The solver stopped without a plan (status {status}).")
-    values = {name: round(variable.solution_value()) for name, variable in x.items()}
-    return LinearProgramResult("optimal", objective.Value(), values, seconds)
+
+def genetic_algorithm(items: list[Item], limits: list[Limit], settings: Settings) -> GeneticAlgorithmResult:
+    check_items(items)
+    check_limits(items, limits)
+    check_settings(settings)
+    return GeneticAlgorithm(items, limits, settings).run()

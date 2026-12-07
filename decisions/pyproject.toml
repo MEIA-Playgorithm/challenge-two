@@ -1,14 +1,13 @@
 [project]
 name = "playgorithm-decisions-service"
 version = "0.1.0"
-description = "Playgorithm challenge two decisions service: AHP, TOPSIS and a 0/1 linear program (FastAPI)."
+description = "Playgorithm challenge two decisions service: a generic genetic algorithm (FastAPI)."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi==0.165.0",
     "uvicorn==0.54.0",
     "pydantic==2.14.4",
-    "ortools==9.15.6755",
 ]
 
 [dependency-groups]

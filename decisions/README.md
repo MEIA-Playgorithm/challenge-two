@@ -1,6 +1,6 @@
 # Decisions service
 
-The decisions service runs 3 generic algorithms: AHP (analytic hierarchy process), TOPSIS and a 0/1 linear program. It knows nothing about basketball. The backend sends the numbers in each request. The contract is in [docs/DECISIONS_SERVICE.md](../docs/DECISIONS_SERVICE.md).
+The decisions service runs 1 generic algorithm: a genetic algorithm (`POST /genetic-algorithm`). It chooses 1 option for each item and respects the resource limits. It knows nothing about basketball. The backend sends the numbers in each request. The contract is in [docs/DECISIONS_SERVICE.md](../docs/DECISIONS_SERVICE.md).
 
 The service holds no state and uses no database.
 
@@ -41,6 +41,6 @@ The service reads environment variables. [.env.example](.env.example) lists them
 | `src/main.py` | `create_app()`, the error handler (status 400 for a `BadRequestError`) and the server start. |
 | `src/settings.py` | The settings, read from environment variables. |
 | `src/errors.py` | The error class `BadRequestError`. |
-| `src/routes/` | One route file for each algorithm: `ahp.py`, `topsis.py` and `linear_program.py`. Each file holds its request body. |
-| `src/decisions.py` | The 3 algorithms and their result dataclasses. The linear program uses OR-Tools (SCIP). |
-| `tests/` | The tests of the algorithms and the routes. |
+| `src/routes/genetic_algorithm.py` | The route and its request bodies. |
+| `src/decisions.py` | The genetic algorithm (plain Python, `random.Random(seed)`), its checks (status 400) and its result dataclass. |
+| `tests/` | The tests of the algorithm and the route. |
