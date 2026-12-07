@@ -1,7 +1,8 @@
 """The substitution order of a game as an exact finite-horizon MDP (Markov decision process).
 
-The minutes plan gives each player a number of blocks. A fixed timeline spreads them over the game. The MDP then
-chooses the five players of each block with the game context in mind. The context is balanced, playmaking or rebounding.
+The minutes plan gives each player a number of blocks. A timeline spreads them over the game and gives the blocks of
+each quarter. The MDP then chooses the five players of each block with the game context in mind. The context is
+balanced, playmaking or rebounding.
 """
 
 from collections.abc import Callable
@@ -26,7 +27,7 @@ def build_timeline(
 
     Rules: the starters play block 0. Each player gets exactly minutes / block_minutes blocks. Each block takes the
     players with the most blocks left. A soft rule: a player who played max_run blocks in a row rests, unless he must
-    play. If the soft rule leaves no valid timeline, the plain rule is used. It is the same greedy as the web app.
+    play. If the soft rule leaves no valid timeline, the plain rule is used. It only gives the blocks of each quarter.
     """
     return _greedy_timeline(minutes, starters, blocks, block_minutes, lineup_size, max_run) or _greedy_timeline(
         minutes, starters, blocks, block_minutes, lineup_size, None
@@ -61,16 +62,13 @@ def _greedy_timeline(
     return timeline if all(value == 0 for value in left) else None
 
 
-# Notes on this model:
-# - The fatigue grows with the streak. The streak is capped at max_consecutive_blocks (max_run in the code).
-# - The fixed baseline is the timeline of the browser (soft rest rule). In rare cases it can break the strict rest
-#   rule, so the mdp is then not guaranteed to be at least as good as the fixed policy.
 class SubstitutionMdp:
     """Choose the lineup of each block. The blocks of each quarter are spent exactly (budgets).
 
     The state keeps the blocks left of each player in the quarter, the streak of each player (capped at max_run), the
     previous lineup and the context. A lineup that keeps a streak below max_run is preferred. When no such lineup has a
-    completion, any lineup that spends the budgets is allowed.
+    completion, any lineup that spends the budgets is allowed. The fatigue cuts the value of a player by its share for
+    each block of his streak.
     """
 
     def __init__(
@@ -154,9 +152,6 @@ class SubstitutionMdp:
         ]
         return strict or moves
 
-    def actions(self, state: State) -> list[Lineup]:
-        return [lineup for lineup, _ in self.moves(state)]
-
     def reward(self, state: State, lineup: Lineup) -> float:
         t, _, streak, previous, context = state
         value = sum((self.base[i] + self.bonus[context][i]) * max(0.0, 1 - self.fatigue * streak[i]) for i in lineup)
@@ -193,34 +188,6 @@ class SubstitutionMdp:
     def mdp_action(self, state: State) -> Lineup:
         self.value(state)
         return self.decisions[state]
-
-    def greedy_action(self, state: State) -> Lineup:
-        """Return the lineup with the best reward now. A tie goes to the first lineup."""
-        best_lineup, best_reward = (), -float("inf")
-        for lineup in self.actions(state):
-            reward = self.reward(state, lineup)
-            if reward > best_reward + 1e-12:
-                best_lineup, best_reward = lineup, reward
-        return best_lineup
-
-    def expected(self, choose: Callable[[State], Lineup]) -> float:
-        """Return the exact expected value of a policy. The context changes by the transition matrix."""
-        memo: dict[State, float] = {}
-
-        def recurse(state: State) -> float:
-            if state[0] == self.horizon:
-                return 0.0
-            if state not in memo:
-                lineup = choose(state)
-                future = sum(self.transition[state[4], c] * recurse(self.step(state, lineup, c)) for c in range(3))
-                memo[state] = self.reward(state, lineup) + future
-            return memo[state]
-
-        return recurse(self.initial())
-
-    def fixed_action(self, timeline: list[Lineup]) -> Callable[[State], Lineup]:
-        """Return the policy that plays the timeline and ignores the context."""
-        return lambda state: timeline[state[0]]
 
     def play(self, choose: Callable[[State], Lineup], contexts: list[int]) -> tuple[float, list[Lineup]]:
         """Play one game with the given context of each block. Return the total reward and the lineups."""

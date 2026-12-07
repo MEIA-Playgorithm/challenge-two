@@ -1,6 +1,5 @@
 import itertools
 from dataclasses import replace
-from threading import Event, Thread
 from time import perf_counter
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -10,10 +9,9 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ai.decision.planning import MinutesLimits, MinutesPlan, MinutesResult, PlayerMinutes
-from ai.decision.request_cache import RequestCache
+from ai.decision.planning import GamePlan, MinutesLimits, PlanResult, PlayerMinutes, Starter
 from ai.decision.routes import substitutions as route
-from ai.decision.substitution_mdp import CONTEXTS, Lineup, SubstitutionMdp, build_timeline
+from ai.decision.substitution_mdp import CONTEXTS, SubstitutionMdp, build_timeline
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.prediction.prediction import PlayerPrediction
 from config import (
@@ -23,7 +21,7 @@ from config import (
 )
 from conftest import CONFIG_FILE
 from dependencies import get_substitution_mdp_service
-from test_minutes import LAST_GAME, TEAM, make_client
+from test_plan import LAST_GAME, TEAM, make_client
 
 ROTATION = load_rotation_settings(CONFIG_FILE)
 SUBSTITUTION = load_substitution_settings(CONFIG_FILE)
@@ -95,19 +93,6 @@ def test_the_dp_equals_brute_force_on_a_tiny_game() -> None:
     mdp = tiny_mdp()
 
     assert mdp.value(mdp.initial()) == pytest.approx(brute_force(mdp))
-    assert mdp.expected(mdp.mdp_action) == pytest.approx(brute_force(mdp))
-
-
-def test_the_policies_on_the_tiny_game() -> None:
-    mdp = tiny_mdp()
-    fixed: list[Lineup] = [(0, 1), (0, 2), (2, 3), (4, 5)]
-    values = {
-        "mdp": mdp.expected(mdp.mdp_action),
-        "fixed": mdp.expected(mdp.fixed_action(fixed)),
-        "greedy": mdp.expected(mdp.greedy_action),
-    }
-    assert values["mdp"] >= values["fixed"] - 1e-9
-    assert values["mdp"] >= values["greedy"] - 1e-9
 
 
 def test_the_timeline_follows_the_rules() -> None:
@@ -131,69 +116,56 @@ LIMITS = MinutesLimits(
 )
 
 
-def fake_service(settings=MDP_SETTINGS) -> SubstitutionMdpService:
-    plan = MinutesPlan(0.0, 0.0, True, tuple(PlayerMinutes(i, m) for i, m in zip(IDS, [*MINUTES], strict=True)))
-    minutes_service = MagicMock(minutes=lambda *_: MinutesResult(None, plan, LIMITS))
-    ranking_service = MagicMock(
-        ranking=lambda *_: SimpleNamespace(
-            players=[SimpleNamespace(player_id=player_id, starter=i < 5) for i, player_id in enumerate(IDS)]
-        )
+def fake_service(settings=MDP_SETTINGS, feasible: bool = True) -> SubstitutionMdpService:
+    plan = GamePlan(
+        starters=tuple(Starter(player_id, slot) for player_id, slot in zip(IDS[:5], "GGFFC", strict=True)),
+        minutes=tuple(PlayerMinutes(i, m) for i, m in zip(IDS, MINUTES, strict=True)),
+        objective=0.0,
+        feasible=feasible,
+        seconds=0.0,
+        history=(),
     )
+    plan_service = MagicMock(plan=lambda *_: PlanResult(None, (), plan, LIMITS))
     players = [
         SimpleNamespace(player_id=player_id, prediction=PlayerPrediction(10 + 2 * i, 3 + i % 4, 2 + i % 3, "model"))
         for i, player_id in enumerate(IDS)
     ]
     game_players_service = MagicMock(players=lambda *_: SimpleNamespace(players=players))
-    return SubstitutionMdpService(
-        ROTATION, SUBSTITUTION, settings, minutes_service, ranking_service, game_players_service
-    )
+    return SubstitutionMdpService(ROTATION, SUBSTITUTION, settings, plan_service, game_players_service)
 
 
 def run(service: SubstitutionMdpService):
-    return service.substitutions("team", "game", [], {})
+    return service.substitutions("team", "game", {})
 
 
-def test_the_policies_spend_the_minutes_plan() -> None:
+def test_the_lineups_spend_the_minutes_plan() -> None:
     result = run(fake_service())
 
     assert result.lock_error is None
+    assert result.error is None
     assert result.blocks == 12
     assert result.states > 0
+    assert result.expected_value > 0
     assert [path.context for path in result.paths] == list(CONTEXTS)
-    for lineups in [result.fixed, *(path.lineups for path in result.paths)]:
+    for path in result.paths:
+        lineups = path.lineups
         assert len(lineups) == 12
         assert set(lineups[0]) == set(IDS[:5])
         for lineup in lineups:
             assert len(set(lineup)) == 5
         for quarter in range(4):
-            fixed_count = [sum(p in lineup for lineup in result.fixed[quarter * 3 : quarter * 3 + 3]) for p in IDS]
             count = [sum(p in lineup for lineup in lineups[quarter * 3 : quarter * 3 + 3]) for p in IDS]
             assert sum(count) == 15
-            assert count == fixed_count
         for player_id, minutes in zip(IDS, MINUTES, strict=True):
             assert sum(player_id in lineup for lineup in lineups) == minutes // 4
 
 
-def test_the_mdp_is_at_least_as_good_as_the_other_policies() -> None:
-    result = run(fake_service())
-    values = {value.policy: value.expected_value for value in result.policies}
-
-    assert list(values) == ["mdp", "fixed", "greedy"]
-    assert values["mdp"] >= values["fixed"] - 1e-9
-    assert values["mdp"] >= values["greedy"] - 1e-9
-    gain = result.simulated_gain
-    assert gain.paths == MDP_SETTINGS.paths
-    assert gain.low <= gain.mean <= gain.high
-
-
-def test_the_result_is_the_same_for_the_same_seed() -> None:
-    service = fake_service(replace(MDP_SETTINGS, seed=3))
+def test_the_expected_value_is_the_value_of_the_first_state() -> None:
+    service = fake_service()
 
     first, second = run(service), run(service)
-    assert first.simulated_gain == second.simulated_gain
-    assert first.policies == second.policies
+    assert first.expected_value == second.expected_value
     assert first.paths == second.paths
-    assert run(fake_service(replace(MDP_SETTINGS, seed=4))).policies == first.policies
 
 
 def test_too_many_states_give_a_message() -> None:
@@ -202,7 +174,6 @@ def test_too_many_states_give_a_message() -> None:
     assert result.lock_error is None
     assert result.error
     assert "states" in result.error
-    assert result.policies == ()
     assert result.paths == ()
 
 
@@ -219,7 +190,16 @@ def test_a_capped_even_game_stops_quickly() -> None:
 
     assert perf_counter() - started < 3
     assert result.error
-    assert result.policies == ()
+    assert result.paths == ()
+
+
+def test_a_plan_that_breaks_a_limit_gives_a_message() -> None:
+    result = run(fake_service(feasible=False))
+
+    assert result.lock_error is None
+    assert "breaks a limit" in result.error
+    assert result.paths == ()
+    assert result.states == 0
 
 
 def test_the_substitutions_route_has_the_contract_fields() -> None:
@@ -227,7 +207,7 @@ def test_the_substitutions_route_has_the_contract_fields() -> None:
     service = fake_service()
     app.dependency_overrides[get_substitution_mdp_service] = lambda: service
     app.include_router(route.router)
-    response = TestClient(app).post(PATH, json={"comparisons": [], "locks": {}})
+    response = TestClient(app).post(PATH, json={"locks": {}})
 
     assert response.status_code == 200
     body = response.json()
@@ -237,63 +217,38 @@ def test_the_substitutions_route_has_the_contract_fields() -> None:
         "block_minutes",
         "blocks",
         "contexts",
-        "policies",
-        "simulated_gain",
         "paths",
-        "fixed",
+        "expected_value",
         "states",
         "seconds",
     }
     assert body["block_minutes"] == 4
     assert body["contexts"] == list(CONTEXTS)
-    assert [policy["policy"] for policy in body["policies"]] == ["mdp", "fixed", "greedy"]
-    assert set(body["simulated_gain"]) == {"mean", "low", "high", "paths"}
     assert [path["context"] for path in body["paths"]] == list(CONTEXTS)
     assert len(body["paths"][0]["lineups"]) == 12
-    assert len(body["fixed"][0]) == 5
+    assert len(body["paths"][0]["lineups"][0]) == 5
 
 
-def test_the_substitutions_route_gives_the_lock_error_of_the_minutes_plan(tmp_path) -> None:
+def test_the_substitutions_route_gives_the_lock_error_of_the_plan(tmp_path) -> None:
     client = make_client(tmp_path, 240)
-    comparisons = client.get("/planning/criteria").json()["presets"][0]["comparisons"]
-    response = client.post(
-        f"/season/{TEAM}/games/{LAST_GAME}/substitutions", json={"comparisons": comparisons, "locks": {}}
-    )
+    everyone = client.post(f"/season/{TEAM}/games/{LAST_GAME}/plan", json={"locks": {}}).json()["players"]
+    locks = {player["player_id"]: "out" for player in everyone}
+    response = client.post(f"/season/{TEAM}/games/{LAST_GAME}/substitutions", json={"locks": locks})
 
     assert response.status_code == 200
     body = response.json()
     assert body["lock_error"]
     assert body["error"] is None
-    assert body["policies"] == []
     assert body["paths"] == []
-    assert body["fixed"] == []
 
 
-def test_a_slow_compute_does_not_block_another_key() -> None:
-    cache: RequestCache[int] = RequestCache()
-    started = Event()
-    release = Event()
+def test_the_substitutions_route_reads_the_plan_of_the_service(tmp_path) -> None:
+    # The fixture team has 6 players and the scripted plan gives only 5 of them minutes: the blocks do not fit.
+    client = make_client(tmp_path, 240)
+    response = client.post(f"/season/{TEAM}/games/{LAST_GAME}/substitutions", json={"locks": {}})
 
-    def slow() -> int:
-        started.set()
-        release.wait(timeout=10)
-        return 1
-
-    worker = Thread(target=lambda: cache.get(("slow",), slow))
-    worker.start()
-    assert started.wait(timeout=10)
-    try:
-        assert cache.get(("fast",), lambda: 2) == 2
-    finally:
-        release.set()
-        worker.join()
-    assert cache.get(("slow",), lambda: 99) == 1
-
-
-def test_the_cache_keeps_the_last_keys_only() -> None:
-    cache: RequestCache[int] = RequestCache(size=2)
-    for key in range(3):
-        cache.get((key,), lambda key=key: key)
-
-    assert cache.get((0,), lambda: 10) == 10
-    assert cache.get((2,), lambda: 20) == 2
+    assert response.status_code == 200
+    body = response.json()
+    assert body["lock_error"] is None
+    assert body["error"]
+    assert body["paths"] == []

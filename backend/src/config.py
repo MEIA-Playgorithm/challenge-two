@@ -10,9 +10,8 @@ import yaml
 
 from ai.decision.planning import (
     DecisionSettings,
+    GeneticAlgorithmSettings,
     MinutesSettings,
-    PresetSettings,
-    RestSettings,
     RotationSettings,
     SubstitutionMdpSettings,
     SubstitutionSettings,
@@ -102,7 +101,7 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
 
 
 def load_rotation_settings(config_file: Path) -> RotationSettings:
-    """Read the rotation settings (block length, minimum rotation, maximum consecutive blocks and weights) that the substitution MDP and the ranking use."""
+    """Read the rotation settings (block length, maximum consecutive blocks and weights) that the plan and the substitution MDP use."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
     return RotationSettings(**config["rotation"])
 
@@ -126,26 +125,24 @@ def load_data_view_settings(config_file: Path) -> DataViewSettings:
 
 
 def load_decision_settings(config_file: Path) -> DecisionSettings:
-    """Read the settings of the Decide ranking from the config file."""
+    """Read the rules of the starting five from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]
     return DecisionSettings(
-        correlation_games=config["correlation_games"],
         off_position_fit=config["off_position_fit"],
         availability_threshold=config["availability_threshold"],
-        presets=[PresetSettings(**preset) for preset in config["presets"]],
     )
+
+
+def load_genetic_algorithm_settings(config_file: Path) -> GeneticAlgorithmSettings:
+    """Read the settings of the genetic algorithm from the config file."""
+    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]["genetic_algorithm"]
+    return GeneticAlgorithmSettings(**config)
 
 
 def load_minutes_settings(config_file: Path) -> MinutesSettings:
     """Read the limits of the minutes plan from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]["minutes"]
     return MinutesSettings(**config)
-
-
-def load_rest_settings(config_file: Path) -> RestSettings:
-    """Read the settings of the rest plan over the next games from the config file."""
-    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]["rest"]
-    return RestSettings(**config)
 
 
 def load_expected_wins_settings(config_file: Path) -> ExpectedWinsSettings:

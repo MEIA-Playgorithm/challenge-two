@@ -9,11 +9,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from ai.decision.evaluation_service import EvaluationService
-from ai.decision.minutes_service import MinutesService
-from ai.decision.ranking_service import RankingService
-from ai.decision.rest_service import RestService
-from ai.decision.routes import criteria, evaluation, minutes, ranking, rest, substitutions
+from ai.decision.plan_service import PlanService
+from ai.decision.routes import plan, substitutions
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decisions_client import DecisionsClient
 from ai.ml_client import MlClient
@@ -30,8 +27,8 @@ from config import (
     load_decision_settings,
     load_expected_wins_settings,
     load_game_data_schema,
+    load_genetic_algorithm_settings,
     load_minutes_settings,
-    load_rest_settings,
     load_rotation_settings,
     load_split_seasons,
     load_substitution_mdp_settings,
@@ -90,25 +87,15 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     prediction_error_service = PredictionErrorService(
         season_service, win_chance_service, game_players_service, ml_client
     )
-    ranking_service = RankingService(
+    plan_service = PlanService(
+        rotation_settings,
         load_decision_settings(settings.config_file),
-        rotation_settings.min_rotation,
-        data_view_settings,
-        database,
+        load_minutes_settings(settings.config_file),
+        load_genetic_algorithm_settings(settings.config_file),
         game_players_service,
         decisions_client,
     )
-    minutes_service = MinutesService(load_minutes_settings(settings.config_file), ranking_service, decisions_client)
     horizon_chance_service = HorizonChanceService(game_data_schema, data_view_settings, database, ml_client)
-    rest_service = RestService(
-        load_rest_settings(settings.config_file),
-        load_minutes_settings(settings.config_file),
-        data_view_settings,
-        season_service,
-        horizon_chance_service,
-        ranking_service,
-        decisions_client,
-    )
     expected_wins_service = ExpectedWinsService(
         load_expected_wins_settings(settings.config_file),
         data_view_settings,
@@ -119,16 +106,8 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         rotation_settings,
         load_substitution_settings(settings.config_file),
         load_substitution_mdp_settings(settings.config_file),
-        minutes_service,
-        ranking_service,
+        plan_service,
         game_players_service,
-    )
-    evaluation_service = EvaluationService(
-        load_minutes_settings(settings.config_file),
-        minutes_service,
-        ranking_service,
-        game_players_service,
-        win_chance_service,
     )
 
     training_service = TrainingService(ml_client, game_data_schema, split_seasons)
@@ -143,11 +122,8 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.game_players_service = game_players_service
     app.state.prediction_error_service = prediction_error_service
     app.state.expected_wins_service = expected_wins_service
-    app.state.ranking_service = ranking_service
-    app.state.minutes_service = minutes_service
-    app.state.rest_service = rest_service
+    app.state.plan_service = plan_service
     app.state.substitution_mdp_service = substitution_mdp_service
-    app.state.evaluation_service = evaluation_service
     app.state.training_service = training_service
 
 
@@ -179,12 +155,8 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
     app.include_router(players.router)
     app.include_router(prediction_errors.router)
     app.include_router(expected_wins.router)
-    app.include_router(criteria.router)
-    app.include_router(ranking.router)
-    app.include_router(minutes.router)
-    app.include_router(rest.router)
+    app.include_router(plan.router)
     app.include_router(substitutions.router)
-    app.include_router(evaluation.router)
     app.include_router(training.router)
     return app
 

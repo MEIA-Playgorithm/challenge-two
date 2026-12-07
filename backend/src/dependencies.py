@@ -4,10 +4,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
-from ai.decision.evaluation_service import EvaluationService
-from ai.decision.minutes_service import MinutesService
-from ai.decision.ranking_service import RankingService
-from ai.decision.rest_service import RestService
+from ai.decision.plan_service import PlanService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
@@ -76,25 +73,11 @@ def get_expected_wins_service(request: Request) -> ExpectedWinsService:
 ExpectedWinsServiceDep = Annotated[ExpectedWinsService, Depends(get_expected_wins_service)]
 
 
-def get_ranking_service(request: Request) -> RankingService:
-    return request.app.state.ranking_service
+def get_plan_service(request: Request) -> PlanService:
+    return request.app.state.plan_service
 
 
-RankingServiceDep = Annotated[RankingService, Depends(get_ranking_service)]
-
-
-def get_minutes_service(request: Request) -> MinutesService:
-    return request.app.state.minutes_service
-
-
-MinutesServiceDep = Annotated[MinutesService, Depends(get_minutes_service)]
-
-
-def get_rest_service(request: Request) -> RestService:
-    return request.app.state.rest_service
-
-
-RestServiceDep = Annotated[RestService, Depends(get_rest_service)]
+PlanServiceDep = Annotated[PlanService, Depends(get_plan_service)]
 
 
 def get_substitution_mdp_service(request: Request) -> SubstitutionMdpService:
@@ -102,13 +85,6 @@ def get_substitution_mdp_service(request: Request) -> SubstitutionMdpService:
 
 
 SubstitutionMdpServiceDep = Annotated[SubstitutionMdpService, Depends(get_substitution_mdp_service)]
-
-
-def get_evaluation_service(request: Request) -> EvaluationService:
-    return request.app.state.evaluation_service
-
-
-EvaluationServiceDep = Annotated[EvaluationService, Depends(get_evaluation_service)]
 
 
 def get_training_service(request: Request) -> TrainingService:

@@ -16,13 +16,6 @@ TEAM_SEASON_GAME_IDS = """
     WHERE season_start = %s AND (home_team_id = %s OR away_team_id = %s)
 """
 
-# Parameters: season.
-SEASON_GAME_IDS = """
-    SELECT game_id, home_team_id, away_team_id FROM games
-    WHERE season_start = %s
-    ORDER BY game_date, game_id
-"""
-
 # Parameters: season, game, team, team.
 TEAM_GAME = """
     SELECT * FROM games

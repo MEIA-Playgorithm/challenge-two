@@ -3,7 +3,6 @@ import shutil
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from time import perf_counter
 
 import pandas as pd
 import pytest
@@ -157,119 +156,45 @@ class FakeMlClient(MlClient):
         return self.predictors[name](rows)
 
 
-def starters_in_order(request: dict) -> dict[str, int]:
-    """Answer the starting five problem: the player p takes the slot p, for the slots 0 to 4."""
-    return {name: int(name.split("_")[1] == name.split("_")[2]) for name in request["variables"]}
+def first_five_start(request: dict) -> dict:
+    """Answer the plan problem: the first 5 items start in the slots G, G, F, F and C at their lowest start minutes.
 
-
-# A problem with more variables than this gets no brute-force answer.
-BRUTE_FORCE_LIMIT = 40
-
-
-def remaining_bounds(variables: list[str], constraints: list[dict]) -> tuple[list[list[float]], list[list[float]]]:
-    """Return the most and the least that the variables from position i on can add to each constraint."""
-    count = len(variables)
-    most = [[0.0] * (count + 1) for _ in constraints]
-    least = [[0.0] * (count + 1) for _ in constraints]
-    for c, constraint in enumerate(constraints):
-        for i in range(count - 1, -1, -1):
-            coefficient = constraint["terms"].get(variables[i], 0.0)
-            most[c][i] = most[c][i + 1] + max(coefficient, 0.0)
-            least[c][i] = least[c][i + 1] + min(coefficient, 0.0)
-    return most, least
-
-
-def can_hold(
-    constraints: list[dict], sums: list[float], rest_max: list[list[float]], rest_min: list[list[float]], i: int
-) -> bool:
-    """Return False when a constraint can no longer hold, whatever the variables from position i on take."""
-    for c, constraint in enumerate(constraints):
-        if "lower" in constraint and sums[c] + rest_max[c][i] < constraint["lower"]:
-            return False
-        if "upper" in constraint and sums[c] + rest_min[c][i] > constraint["upper"]:
-            return False
-    return True
-
-
-def brute_force_linear_program(variables: list[str], maximize: dict[str, float], constraints: list[dict]) -> dict:
-    """Solve a small 0/1 linear program by search. Return the same answer as the decisions service.
-
-    The search tries 1 and 0 for each variable in turn. It stops a branch when a constraint can no longer hold.
+    The other items go to the bench. The answer has no search: it only checks that the backend reads the choices.
     """
-    count = len(variables)
-    rest_max, rest_min = remaining_bounds(variables, constraints)
-    best: dict = {"objective": None, "values": None}
-    chosen = [0] * count
-
-    def search(i: int, sums: list[float], objective: float) -> None:
-        if not can_hold(constraints, sums, rest_max, rest_min, i):
-            return
-        if i == count:
-            if best["objective"] is None or objective > best["objective"]:
-                best.update(objective=objective, values=dict(zip(variables, chosen, strict=True)))
-            return
-        for value in (1, 0):
-            chosen[i] = value
-            next_sums = [
-                total + value * c["terms"].get(variables[i], 0.0) for total, c in zip(sums, constraints, strict=True)
-            ]
-            search(i + 1, next_sums, objective + value * maximize.get(variables[i], 0.0))
-
-    started = perf_counter()
-    search(0, [0.0] * len(constraints), 0.0)
-    seconds = perf_counter() - started
-    if best["values"] is None:
-        return {"status": "infeasible", "objective": None, "values": None, "seconds": seconds}
-    return {"status": "optimal", "objective": best["objective"], "values": best["values"], "seconds": seconds}
+    slots = ["G", "G", "F", "F", "C"]
+    choices = {}
+    objective = 0.0
+    for i, item in enumerate(request["items"]):
+        options = {option["name"]: option for option in item["options"]}
+        if i < len(slots):
+            starts = [name for name in options if name.startswith(f"start_{slots[i]}_")]
+            name = min(starts, key=lambda start: int(start.split("_")[2])) if starts else next(iter(options))
+        else:
+            name = "bench" if "bench" in options else next(iter(options))
+        choices[item["name"]] = name
+        objective += options[name]["value"]
+    return {"choices": choices, "objective": objective, "feasible": True, "history": [objective], "seconds": 0.002}
 
 
 class FakeDecisionsClient(DecisionsClient):
     """The decisions service without the network.
 
-    The AHP answer has equal weights and the TOPSIS answer falls from the first row to the last. A linear program
-    gets the answer that the test sets in answers, by kind: "start", "minutes" or "plays", the prefix of its variable
-    names. An answer is a function of the request that returns the values of the variables, or None for infeasible.
-    By default only the starting five has an answer. A kind with no answer is solved by search when the problem has at
-    most BRUTE_FORCE_LIMIT variables, and is infeasible otherwise. The requests that the backend sent are in requests,
-    by kind.
+    The genetic algorithm gets the answer of the function in answer, which takes the request (items, limits and
+    settings) and returns the answer of the contract. By default it is first_five_start. The requests that the backend
+    sent are in requests.
     """
 
     def __init__(self) -> None:
         super().__init__("http://decisions.test")
-        self.requests: dict[str, list[dict]] = {}
-        self.answers: dict[str, Callable[[dict], dict[str, int] | None]] = {"start": starters_in_order}
+        self.requests: list[dict] = []
+        self.answer: Callable[[dict], dict] = first_five_start
 
-    def _record(self, kind: str, request: dict) -> None:
+    def genetic_algorithm(self, items: list[dict], limits: list[dict], settings: dict) -> dict:
+        request = {"items": items, "limits": limits, "settings": settings}
         # The real client sends JSON, which has no NaN.
         json.dumps(request, allow_nan=False)
-        self.requests.setdefault(kind, []).append(request)
-
-    def ahp(self, comparisons: list[list[float]]) -> dict:
-        self._record("ahp", {"comparisons": comparisons})
-        size = len(comparisons)
-        return {
-            "weights": [1 / size] * size,
-            "lambda_max": float(size),
-            "consistency_index": 0.0,
-            "consistency_ratio": 0.0,
-            "consistent": True,
-        }
-
-    def topsis(self, matrix: list[list[float]], weights: list[float], benefit: list[bool]) -> list[float]:
-        self._record("topsis", {"matrix": matrix, "weights": weights, "benefit": benefit})
-        return [1 - i / (len(matrix) + 1) for i in range(len(matrix))]
-
-    def linear_program(self, variables: list[str], maximize: dict[str, float], constraints: list[dict]) -> dict:
-        request = {"variables": variables, "maximize": maximize, "constraints": constraints}
-        kind = variables[0].split("_")[0] if variables else ""
-        self._record(kind, request)
-        answer = self.answers.get(kind)
-        if answer is None and len(variables) <= BRUTE_FORCE_LIMIT:
-            return brute_force_linear_program(variables, maximize, constraints)
-        values = answer(request) if answer else None
-        if values is None:
-            return {"status": "infeasible", "objective": None, "values": None, "seconds": 0.002}
-        return {"status": "optimal", "objective": 0.0, "values": values, "seconds": 0.002}
+        self.requests.append(request)
+        return self.answer(request)
 
 
 def add_stub_model(

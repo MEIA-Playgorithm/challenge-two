@@ -261,8 +261,6 @@ data_view:
 # Settings of the rotation. A game has 48 minutes, split into blocks of block_minutes.
 rotation:
   block_minutes: 4
-  # The number of players that play in the game.
-  min_rotation: 8
   # A player rests after this many blocks in a row.
   max_consecutive_blocks: 3
   # The value of one predicted point, rebound and assist.
@@ -280,14 +278,11 @@ substitutions:
   # The cost of each player that enters the court.
   substitution_cost: 0.15
 
-# Settings of the substitution order MDP (step 4.4). It reads rotation, substitutions and the minutes plan.
+# Settings of the substitution order MDP. It reads rotation, substitutions and the plan of the genetic algorithm.
 substitution_mdp:
   # The solver stops when a game has more states than this (value and completion states together). The route then gives an error message.
-  max_states: 20000
-  # The number of simulated context paths that compare the policies.
-  paths: 500
-  # The seed of the simulated context paths. The same seed gives the same gain.
-  seed: 42
+  # A plan with minutes spread over 9 or 10 players can need over 400000 states (about 1 minute). 50000 states take about 5 s.
+  max_states: 50000
 
 # Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their win chances.
 expected_wins:
@@ -296,40 +291,22 @@ expected_wins:
   # The seed of the random generator. The same seed gives the same simulation.
   seed: 42
 
-# Settings of the Decide ranking. The criteria are, in this order:
-# production, fatigue, rest, form, youth.
-# A preset is a pair matrix on the Saaty scale (1 to 9). The cell in row i and column j says how much more
-# important criterion i is than criterion j. The cell in row j and column i is its reciprocal.
+# Settings of the plan of the next game: the starting five and the minutes, chosen by the genetic algorithm.
 decision:
-  # The correlation check uses the players of this many games of the last season.
-  correlation_games: 12
-  # The starting five is an assignment problem: 2 G, 2 F and 1 C slots.
+  # The starting five has 2 G, 2 F and 1 C slots.
   # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
   off_position_fit: 0.8
   # A player with a chance to play below this value (0 to 1) cannot start, unless the coach locks him as a starter.
   availability_threshold: 0.5
-  presets:
-    - name: Win now
-      comparisons:
-        - [1, 5, 5, 3, 9]
-        - [0.2, 1, 1, 0.3333, 5]
-        - [0.2, 1, 1, 0.3333, 5]
-        - [0.3333, 3, 3, 1, 7]
-        - [0.1111, 0.2, 0.2, 0.1429, 1]
-    - name: Rest stars
-      comparisons:
-        - [1, 0.2, 0.2, 3, 5]
-        - [5, 1, 1, 7, 9]
-        - [5, 1, 1, 7, 9]
-        - [0.3333, 0.1429, 0.1429, 1, 3]
-        - [0.2, 0.1111, 0.1111, 0.3333, 1]
-    - name: Develop young
-      comparisons:
-        - [1, 3, 3, 1, 0.2]
-        - [0.3333, 1, 1, 0.3333, 0.1429]
-        - [0.3333, 1, 1, 0.3333, 0.1429]
-        - [1, 3, 3, 1, 0.2]
-        - [5, 7, 7, 5, 1]
+  # The genetic algorithm of the decisions service (docs/DECISIONS_SERVICE.md). The same seed gives the same plan.
+  genetic_algorithm:
+    population: 100
+    generations: 300
+    tournament: 3
+    elites: 2
+    mutation_rate: 0.05
+    penalty: 1000
+    seed: 42
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
   # A player is tired when his fatigue (minutes in his last 3 games) is at least tired_fatigue, or when he has no rest day.
@@ -343,12 +320,3 @@ decision:
     min_starter: 20
     step: 4
     tired_fatigue: 100
-  # The rest plan over the next games (step 4.5). It plans the next game and the games after it, games in all.
-  # A player plays or rests in each game. Each game needs min_rotation to max_rotation players (see minutes).
-  # A load-managed player is tired at the next game (see minutes) or is at least load_age years old.
-  # He plays at most 1 game of each back-to-back pair. A game weighs 4 * p * (1 - p) + base_weight, where p is the
-  # win chance of the team in that game: a close game weighs more. The locks apply to the next game only.
-  rest:
-    games: 5
-    load_age: 33
-    base_weight: 0.5

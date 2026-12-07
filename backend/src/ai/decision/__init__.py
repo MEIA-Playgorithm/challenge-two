@@ -1,1 +1,1 @@
-"""Planning: the ranking, starting five, minutes, substitution (MDP) and rest planners."""
+"""Planning: the starting five and the minutes (genetic algorithm) and the substitution order (MDP)."""

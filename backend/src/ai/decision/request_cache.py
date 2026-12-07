@@ -17,10 +17,6 @@ class RequestCache(Generic[Result]):  # noqa: UP046
         self._order: list[tuple] = []
         self._lock = Lock()
 
-    @staticmethod
-    def key(team_id: str, game_id: str, comparisons: list[list[float]], locks: dict[str, str]) -> tuple:
-        return (team_id, game_id, tuple(tuple(row) for row in comparisons), tuple(sorted(locks.items())))
-
     def get(self, key: tuple, compute: Callable[[], Result]) -> Result:
         """Return the cached result, or compute it. The computation runs outside the lock.
 
