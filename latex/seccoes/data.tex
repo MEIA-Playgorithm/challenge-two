@@ -1,0 +1,150 @@
+\section{Recolha, preparação e tratamento dos datasets}
+\label{sec:data}
+
+O módulo de preparação de dados integra AAUTIA e fornece uma base comum
+aos módulos de aprendizagem automática e de planeamento de PLANTIA.
+Coube-lhe a seleção e recolha das fontes, a limpeza, a análise
+exploratória, a construção dos conjuntos de trabalho, os testes de
+qualidade e a documentação das transformações. Os requisitos e as
+interfaces foram definidos com os responsáveis pelos módulos que usam
+os dados. O treino dos modelos, a estimação das transições e a definição
+dos problemas de planeamento ficaram a cargo desses módulos.
+
+A execução documentada em \path{docs/DATA_PREPARATION.md} e
+\path{docs/DATA_QUALITY_REPORT.md} preparou 8\,283 jogos da fase regular
+da NBA, de 2019--20 a 2025--26. O relatório regista 16\,566 observações
+de equipa por jogo, 215\,473 registos de jogador por jogo e 4\,607\,885
+eventos. Estas contagens referem-se à execução documentada e não
+certificam a presença de todos os jogos do calendário.
+
+\subsection{Seleção das fontes e do âmbito}
+
+As fontes foram comparadas pela cobertura temporal, granularidade,
+documentação dos campos, condições de reutilização e possibilidade de
+reproduzir a recolha. Foi privilegiada uma competição com várias
+temporadas consecutivas e identificadores consistentes. A escolha
+atendeu às necessidades de cada tarefa: a previsão pré-jogo requer
+resultados e estatísticas históricas, enquanto a avaliação de
+alinhamentos exige identificar os cinco jogadores em campo e os
+intervalos da sua utilização. A Tabela~\ref{tab:dados-fontes} resume
+as fontes e o âmbito adotados.
+
+\begin{table}[htbp]
+\centering
+\caption{Fontes selecionadas e âmbito da execução documentada.}
+\label{tab:dados-fontes}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.75\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Aspeto} & \textbf{Evidência da preparação} \\
+\midrule
+Fonte principal & \texttt{eoinamoore}: jogos, estatísticas de equipas e jogadores e eventos. \\
+Verificação secundária & \texttt{wyattowalsh}: 4\,599 correspondências de jogos; \texttt{nathanlauga}: 3\,875. Não representam jogos adicionais. \\
+Lesões & \texttt{sportsdataverse}: 1\,239\,522 observações preservadas; fusos horários por validar. \\
+Âmbito & 8\,283 jogos de 2019--20 a 2025--26; fase regular identificada pelo prefixo \texttt{002}. \\
+Exclusões & Playoffs, pré-temporada, All-Star, final da Cup (prefixo \texttt{006}) e jogos sem resultado final válido. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Organização, limpeza e análise exploratória}
+
+Os ficheiros CSV de origem foram preservados sem alterações em
+\path{data/csv/} (uma subpasta por fonte). Os resultados foram escritos num novo diretório,
+\path{data/processed/}, separando os dados originais dos conjuntos
+preparados; o subconjunto usado na previsão de resultados encontra-se
+em \path{data/prediction_input/}. Jogos, equipas e jogadores foram
+ligados por identificadores estáveis: os IDs de jogo são guardados como
+texto de 10 caracteres, preservando os zeros iniciais, e as ligações
+jogo--equipa e jogo--jogador usam chaves compostas. Os minutos em
+formato MM:SS foram convertidos para decimal. As estatísticas básicas e
+avançadas foram juntadas à esquerda, com validação da cardinalidade.
+Um dicionário de dados descreve o significado, o formato e as omissões
+de cada campo.
+
+A limpeza procurou duplicados, campos em falta, tipos incorretos e
+valores inconsistentes, como a unicidade dos jogos ou a relação entre
+lançamentos convertidos e tentados. Os campos vazios foram preservados,
+distinguindo um valor ausente de um zero observado, e os valores
+extremos foram inspecionados sem remoção automática, pois podem
+corresponder a desempenhos reais ou a prolongamentos. Foram registadas
+115\,200 reparações de campos e 5 registos ficaram em quarentena: 2 sem
+resultado final válido, 1 com conflito entre fase e prefixo do jogo e
+2 com uma equipa alheia ao jogo. Não faltou nenhuma linha de equipa nos
+jogos selecionados e todos os jogos têm eventos.
+
+A análise exploratória caracterizou a cobertura por temporada, os dados
+em falta, a distribuição dos resultados e as mudanças ao longo do tempo.
+A exploração usada para escolher variáveis ficou limitada aos dados de
+desenvolvimento, preservando o conjunto de teste para a avaliação final.
+
+\subsection{Conjuntos preparados e divisão temporal}
+
+A Tabela~\ref{tab:dados-conjuntos} resume os conjuntos entregues. Para
+a previsão de resultados, cada linha representa uma partida e o alvo
+indica a vitória da equipa da casa. Para a avaliação individual, cada
+linha representa um jogador num jogo; a participação efetiva é
+distinguida da presença no plantel, para que a ausência de utilização
+não seja interpretada como um desempenho nulo. Os eventos conservam
+descrições, substituições, IDs de jogadores, período e relógio, mas a
+ordem da fonte não é globalmente cronológica e deve ser verificada por
+jogo.
+
+\begin{table}[htbp]
+\centering
+\caption{Conjuntos entregues e divisão temporal por defeito.}
+\label{tab:dados-conjuntos}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.75\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Aspeto} & \textbf{Evidência da preparação} \\
+\midrule
+Jogos & \path{games.csv}: uma linha por jogo; \texttt{home\_win}=1 indica vitória da equipa da casa. \\
+Jogadores & \path{player_games.csv}: 215\,473 observações; \path{player_games_extended.csv}: 176\,614; \path{players.csv}: 1\,193 jogadores. \\
+Participação & \texttt{participation\_status}: \texttt{played}, \texttt{zero\_minutes} ou \texttt{unknown}; zero minutos não identifica a causa da ausência. \\
+Eventos & \path{play_by_play.csv}: 4\,607\,885 eventos em 8\,283 jogos. \\
+Treino & 2019--20 a 2023--24: 5\,829 jogos. \\
+Validação & 2024--25: 1\,224 jogos. \\
+Teste & 2025--26: 1\,230 jogos. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A divisão é cronológica e nunca mistura jogos futuros e passados; as
+observações da mesma partida permanecem na mesma divisão. As
+características históricas devem ser calculadas apenas com jogos
+anteriores ao instante da previsão e desfasadas antes da junção. As
+estatísticas do próprio jogo, as classificações finais e a informação
+posterior sobre lesões ou alinhamentos não podem alimentar uma previsão
+pré-jogo. Imputação, normalização e outras transformações aprendidas são
+ajustadas apenas nos dados usados para treinar cada modelo e aplicadas,
+sem novo ajuste, ao período avaliado. Cada módulo define os seus subconjuntos efetivos, que diferem
+consoante os requisitos de histórico e a qualidade dos registos de
+titulares.
+
+\subsection{Limitações e rastreabilidade}
+
+Na execução documentada, os eventos estão preparados, mas os intervalos
+com cinco jogadores em campo não foram reconstruídos nem certificados.
+Por isso, o módulo de avaliação de jogadores e alinhamentos utiliza os
+cinco iniciais observados, sem os equiparar a intervalos reconstruídos.
+A reconstrução futura exige validar o cinco inicial, as substituições e
+as fronteiras dos períodos. Os minutos da fonte e os fusos horários dos
+relatórios de lesões também não foram validados para os usos preditivos;
+126\,713 publicações de lesões não têm ID de jogador e a ausência de
+relatório não comprova disponibilidade. A preparação comum não fornece,
+assim, um \emph{snapshot} pré-jogo de lesões. A fadiga usada no
+planeamento é uma aproximação definida no projeto, e não uma medição
+direta da condição física.
+
+O procedimento \path{scripts/prepare_data.py} executa a preparação sem
+alterar os originais e não sobrescreve um destino existente. Cada
+execução produz um inventário com contagens e SHA-256, os relatórios
+\path{QUALITY_REPORT.md} e \path{quality_report.json}, o dicionário
+\path{data_dictionary.csv} e os ficheiros de auditoria \path{repairs.csv},
+\path{quarantine.csv} e \path{event_key_conflicts.csv}. O marcador
+\path{_SUCCESS} assinala a conclusão, sem garantir a aprovação de todos
+os registos. A verificação independente confirmou os esquemas, as
+contagens, a unicidade das chaves e as referências a jogos e jogadores.

@@ -71,22 +71,38 @@ no apoio à decisão de treinadores de basquetebol.
 
 % Conteúdo dos capítulos em duas colunas.
 \twocolumn
-\input{capitulos/introducao}
+\input{seccoes/introducao}
 
 \chapter{Estado da Arte}
-\label{chap:estado-arte}
-\input{capitulos/estado_arte_aautia}
-\input{capitulos/estado_arte_plantia}
+\label{sec:estado-arte}
+\input{seccoes/estado_arte_aautia}
+\input{seccoes/estado_arte_plantia}
 
-\input{capitulos/data}
-\input{capitulos/metodologia}
-\input{capitulos/previsao_resultados}
-\input{capitulos/desempenho}
-\input{capitulos/rotacoes}
-\input{capitulos/substituicoes}
-\input{capitulos/horizonte}
-\input{capitulos/experiencias}
-\input{capitulos/conclusoes}
+\input{seccoes/data}
+\input{seccoes/metodologia}
+\section{Machine Learning para previsão de resultados e avaliação de jogadores}
+\label{sec:aprendizagem}
+Esta secção descreve os dois módulos de AAUTIA: a previsão de resultados
+de jogos (Subsecção~\ref{sec:previsao-resultados}) e a avaliação de
+jogadores e alinhamentos (Subsecção~\ref{sec:desempenho}), cujas
+estimativas alimentam o planeamento da Secção~\ref{sec:planeamento}.
+
+\input{seccoes/previsao_resultados}
+\input{seccoes/desempenho}
+
+\section{Planeamento de rotações, substituições e vários jogos}
+\label{sec:planeamento}
+Esta secção descreve os três módulos de PLANTIA: o planeamento do cinco
+inicial e dos minutos (Subsecção~\ref{sec:rotacoes}), o planeamento das
+substituições (Subsecção~\ref{sec:substituicoes}) e a integração num
+horizonte de vários jogos (Subsecção~\ref{sec:horizonte}).
+
+\input{seccoes/rotacoes}
+\input{seccoes/substituicoes}
+\input{seccoes/horizonte}
+
+\input{seccoes/experiencias}
+\input{seccoes/conclusoes}
 
 \onecolumn
 \phantomsection

@@ -1,0 +1,111 @@
+\subsection{Avaliação e seleção de alinhamentos}
+\label{sec:avaliacao-alinhamentos}
+
+A previsão do resultado de uma equipa não fornece necessariamente uma
+estimativa do desempenho de cada combinação de cinco jogadores.
+Para apoiar a seleção de alinhamentos, é necessário distinguir duas
+tarefas: estimar o valor das combinações e escolher uma combinação
+admissível segundo os objetivos e as restrições.
+
+Grassetti et al.~\cite{grassetti2021} utilizam dados \emph{play-by-play}
+de 240 partidas da EuroLeague 2018/2019 para desenvolver uma extensão
+do \emph{Regularized Adjusted Plus-Minus}. A abordagem emprega
+regularização Bayesiana e distribuições posteriores para analisar
+contribuições individuais e coletivas e ordenar jogadores e
+alinhamentos, em vez de selecionar simplesmente os cinco jogadores com
+melhores estatísticas individuais.
+
+Kolias et al.~\cite{kolias2022} estudam a eficiência ofensiva e defensiva
+de formações da Liga Grega, analisando 1\,131 fases de posse de bola
+através de modelação estatística de Markov. A distinção entre as duas
+dimensões é relevante porque a preferência por um alinhamento depende
+do objetivo: recuperar uma desvantagem pode exigir uma escolha diferente
+da necessária para proteger uma vantagem. Os dois estudos caracterizam
+alternativas, mas essa avaliação não equivale a um algoritmo que escolha
+a sequência de substituições futuras. Sugere-se, assim, uma interface
+entre os módulos do projeto: a componente estatística estima o desempenho
+das alternativas e a componente de otimização escolhe entre as
+admissíveis.
+
+\subsection{Substituições e decisões sequenciais --- PLANTIA}
+\label{plantia:estado-da-arte-de-plantia}
+
+As substituições alteram a composição da equipa e as opções posteriores,
+pelo que importa representar a evolução dos estados e comparar sequências
+de ações. Bhat et al.~\cite{bhatSubstitutions} modelam substituições com
+dados \emph{play-by-play} da fase regular da NBA de 2014/2015,
+representando a evolução dos alinhamentos por uma cadeia de Markov de
+tempo contínuo e avaliando o desempenho através do diferencial de pontos.
+Na simulação dos playoffs, previram os vencedores de 12 das 15 séries;
+a dimensão reduzida desta avaliação limita a generalização, e reproduzir
+substituições observadas não demonstra que uma política alternativa
+produziria melhores resultados.
+
+Guo et al.~\cite{guo2023} analisam redes de substituições construídas a
+partir de 574\,214 eventos de dez temporadas da NBA e identificam
+associações entre a estrutura dessas redes e o desempenho competitivo.
+Estes indicadores podem apoiar a descrição das rotações, mas não
+constituem uma política de decisão nem evidência causal.
+
+Sandholtz e Bornn~\cite{sandholtz2020} comparam políticas através de
+processos de decisão de Markov aplicados a estratégias de lançamento,
+combinando modelos Bayesianos hierárquicos, probabilidades de transição
+dinâmicas e simulação. O interesse para o projeto reside na representação
+explícita de estados, ações e consequências; a adaptação para
+alinhamentos, minutos e fadiga constitui uma proposta do presente
+trabalho. Chen et al.~\cite{chen2022} exploram aprendizagem por reforço
+\emph{offline} no sistema ReLiable, aprendendo políticas táticas a partir
+de registos históricos, o que constitui uma possível extensão após a
+validação dos componentes de simulação e avaliação.
+
+\subsection{Síntese e oportunidades de investigação}
+\label{plantia:anuxe1lise-cruxedtica-e-relauxe7uxe3o-com-o-projeto}
+
+A Tabela~\ref{tab:comparacao-estado-arte} reúne os trabalhos e
+identifica os cuidados necessários à sua utilização no projeto; as
+limitações dizem respeito à transferência dos contributos para este
+âmbito, e não necessariamente a limitações declaradas pelos autores.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Trabalhos analisados e limites da sua aplicação ao projeto.}
+\label{tab:comparacao-estado-arte}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}
+ >{\raggedright\arraybackslash}p{(\textwidth-4\tabcolsep)*\real{0.22}}
+ >{\raggedright\arraybackslash}p{(\textwidth-4\tabcolsep)*\real{0.30}}
+ >{\raggedright\arraybackslash}p{(\textwidth-4\tabcolsep)*\real{0.48}}@{}}
+\toprule
+Referência & Método ou contributo & Limite de aplicação ao projeto \\
+\midrule
+Lampis et al.~\cite{lampis2023} & ML e indicadores históricos & Melhor algoritmo depende dos dados e da competição. \\
+Horvat et al.~\cite{horvat2023} & Indicadores estatísticos (NBA) & Prever resultados não define ações do treinador. \\
+Ouyang et al.~\cite{ouyang2024} & XGBoost e SHAP & Explicações não estabelecem efeitos causais. \\
+Li et al.~\cite{li2025} & Revisão de 34 estudos & Dados e validações heterogéneos. \\
+Grassetti et al.~\cite{grassetti2021} & Plus-minus regularizado Bayesiano & Estimar desempenho não define decisões. \\
+Kolias et al.~\cite{kolias2022} & Markov para eficiência de formações & Requer um planeador adicional. \\
+Bhat et al.~\cite{bhatSubstitutions} & Markov em tempo contínuo & Avaliação em 15 séries; observacional. \\
+Guo et al.~\cite{guo2023} & Redes de substituições & Associações não são causais. \\
+Sandholtz e Bornn~\cite{sandholtz2020} & MDP com transições dinâmicas & Gestão do plantel exige nova formulação. \\
+Chen et al.~\cite{chen2022} & Aprendizagem por reforço offline & Gestão de minutos exige avaliação própria. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A primeira conclusão transversal é que a qualidade preditiva e a
+qualidade das decisões são dimensões distintas: um modelo pode prever
+bem resultados agregados e não conter informação suficiente para
+comparar alterações concretas de alinhamento. A avaliação deve, por
+isso, distinguir erros de previsão, cumprimento de restrições e
+resultados das políticas simuladas. A segunda diz respeito ao horizonte
+de decisão: os trabalhos analisados não demonstram uma solução que
+combine seleção do cinco, distribuição de minutos, fadiga e objetivos ao
+longo de várias jornadas, o que delimita uma oportunidade no conjunto
+analisado sem excluir a existência de outros sistemas.
+
+O contributo do trabalho consistiu em estudar essa articulação num
+protótipo experimental, comparando decisões apoiadas por previsões com
+estratégias fixas e heurísticas simples. As questões de investigação e a
+formulação encontram-se na Secção~\ref{sec:metodologia}; o protocolo
+de comparação é apresentado na Secção~\ref{sec:experiencias}.

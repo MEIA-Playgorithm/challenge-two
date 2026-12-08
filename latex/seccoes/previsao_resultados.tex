@@ -1,12 +1,12 @@
-\chapter{Machine Learning para previsão de resultados}
-\label{chap:previsao-resultados}
+\subsection{Previsão de resultados}
+\label{sec:previsao-resultados}
 
-Este capítulo corresponde ao módulo de previsão de resultados de AAUTIA e segue o guia
+Esta subsecção corresponde ao módulo de previsão de resultados de AAUTIA e segue o guia
 \path{docs/RESULT_PREDICTION.md}. O objetivo é estimar, antes do início
 do jogo, a probabilidade de vitória da equipa da casa. A unidade de
 observação é uma partida e o alvo binário indica se a equipa da casa venceu.
 
-\section{Características e informação disponível}
+\subsubsection{Características e informação disponível}
 
 O procedimento utiliza as tabelas de jogos e de estatísticas por equipa
 preparadas pelo módulo de preparação de dados. Constrói 46 características, das quais 39 são
@@ -29,10 +29,23 @@ posses estimadas; não são as métricas avançadas oficiais do fornecedor.
 
 As sete características restantes descrevem jogos disputados na época,
 dias desde o último jogo, encontros em dias consecutivos e diferença
-entre classificações Elo. O descanso é limitado a 14 dias. As médias
-reiniciam em cada temporada; o Elo conserva 75\% do afastamento em relação
-a 1\,500. A inicialização é 1\,500, com \(K=20\) e vantagem de casa de 65
-pontos Elo, parâmetros fixados antes da avaliação.
+entre classificações Elo. O descanso é limitado a 14 dias.
+
+O Elo~\cite{elo1978} atribui a cada equipa uma classificação \(R\) que
+resume a sua força. Antes do jogo, a probabilidade de vitória da equipa
+da casa é
+\[
+E_{c}=\frac{1}{1+10^{-(R_{c}-R_{v}+H)/400}},
+\]
+onde \(R_{c}\) e \(R_{v}\) são as classificações da equipa da casa e da
+visitante e \(H\) é a vantagem de casa. Após o jogo, a classificação da
+equipa da casa passa a \(R_{c}+K\,(S-E_{c})\), com \(S=1\) em caso de
+vitória e \(S=0\) em caso de derrota; a visitante recebe a variação
+simétrica. As atualizações de um dia só são aplicadas depois de todos os
+jogos desse dia. A inicialização é 1\,500, com \(K=20\) e \(H=65\),
+parâmetros fixados antes da avaliação. As médias reiniciam em cada
+temporada, mas o Elo transita entre épocas, conservando 75\% do
+afastamento em relação a 1\,500.
 
 Os resultados do próprio jogo, identificadores, datas e rótulos das
 divisões não entram no modelo. A ausência de histórico permanece como
@@ -40,7 +53,7 @@ valor em falta até ao pré-processamento. Este ajusta imputação pela
 mediana e indicadores de ausência nos dados de treino, acrescentando
 normalização no caso da regressão logística.
 
-\section{Modelos e seleção}
+\subsubsection{Modelos e seleção}
 
 São comparadas três configurações de regressão logística,
 \(C\in\{0{,}1;1;10\}\), uma Random Forest com 300 árvores, profundidade
@@ -64,7 +77,7 @@ final, medindo o aumento de perda após baralhar cada variável.
 Características correlacionadas podem partilhar importância; os valores
 não representam efeitos causais.
 
-\section{Execução, saídas e limites}
+\subsubsection{Execução, saídas e limites}
 
 O comando \path{scripts/train_results.py} produz as características,
 o dicionário, o modelo guardado, as métricas, previsões de teste e figuras.
@@ -78,6 +91,6 @@ modelo guardado.
 O modelo não inclui lesões, por falta de validação dos fusos horários dos
 relatórios, nem representa explicitamente transferências, cinco inicial
 esperado ou recintos neutros. As lacunas das fontes e a bolha de 2019--20
-limitam a interpretação da vantagem de casa. Os resultados do
-Capítulo~\ref{chap:experiencias} descrevem previsões diárias retrospetivas
+limitam a interpretação da vantagem de casa. Os resultados da
+Secção~\ref{sec:experiencias} descrevem previsões diárias retrospetivas
 numa temporada de teste.

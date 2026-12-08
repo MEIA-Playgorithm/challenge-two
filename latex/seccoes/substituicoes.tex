@@ -1,18 +1,10 @@
-\chapter{Planeamento das substituições por MDP e algoritmo genético}
-\label{chap:substituicoes}
+\subsection{Substituições por MDP e algoritmo genético}
+\label{sec:substituicoes}
 
-O módulo de planeamento de substituições de PLANTIA adapta a ordem dos blocos da rotação do módulo de planeamento de rotações
-através de um MDP de horizonte finito, resolvido por programação dinâmica
-retrospetiva, e compara essa solução exata com uma política adaptativa
-obtida por algoritmo genético (AG). A especificação segue
-\path{docs/SUBSTITUTION_PLANNING.md} e
-\path{docs/GENETIC_SUBSTITUTIONS.md}. O MDP define o problema sequencial;
-a programação dinâmica e o AG são dois métodos para procurar uma política
-nesse mesmo problema.
-O planeador reorganiza alinhamentos existentes dentro de cada período,
-preservando os minutos individuais atribuídos nesse período.
+O módulo de planeamento de substituições de PLANTIA adapta a ordem dos blocos da rotação do módulo de planeamento de rotações através de um MDP de horizonte finito, resolvido por programação dinâmica retrospetiva, e compara essa solução exata com uma política adaptativa obtida por algoritmo genético (AG). A especificação segue \texttt{docs/SUBSTITUTION\_PLANNING.md} e \texttt{docs/GENETIC\_SUBSTITUTIONS.md}. O MDP define o problema sequencial; a programação dinâmica e o AG são dois métodos para procurar uma política nesse mesmo problema.
+O planeador reorganiza alinhamentos existentes dentro de cada período, preservando os minutos individuais atribuídos nesse período.
 
-\section{Estados e ações admissíveis}
+\subsubsection{Estados e ações admissíveis}
 
 O estado contém o índice do bloco temporal, os identificadores dos blocos
 ainda disponíveis no período, o número de blocos consecutivos de cada
@@ -34,7 +26,7 @@ os contadores de utilização consecutiva. A implementação exata suporta
 blocos de quatro, seis ou doze minutos; blocos mais finos são rejeitados
 para limitar o crescimento da procura por permutações.
 
-\section{Transições e recompensa}
+\subsubsection{Transições e recompensa}
 
 A ocupação do campo, os blocos restantes e os contadores evoluem
 deterministicamente com a ação. O contexto seguinte segue, por omissão,
@@ -64,7 +56,7 @@ custo de substituição. Um bloco no banco reinicia a fadiga aproximada;
 esta regra não constitui um modelo fisiológico. O termo dos coeficientes
 de titulares é omitido porque o cinco inicial permanece fixo.
 
-\section{Solução exata por programação dinâmica}
+\subsubsection{Solução exata por programação dinâmica}
 
 A utilidade total não é descontada. Para o estado terminal \(s_T\),
 \[
@@ -80,9 +72,9 @@ cada estado de decisão viável avaliado. A optimalidade aplica-se apenas
 Não são representados diferencial de pontos, faltas, novas lesões,
 prolongamentos ou mudanças do alinhamento adversário.
 
-\section{Algoritmo genético para políticas adaptativas}
+\subsubsection{Algoritmo genético para políticas adaptativas}
 
-\subsection{Representação e admissibilidade}
+\paragraph{Representação e admissibilidade}
 
 Um cromossoma contém um gene inteiro por estado de decisão viável.
 Para os estados \(s_1,\ldots,s_n\), representa-se o indivíduo por
@@ -104,7 +96,7 @@ apenas genes legais e não recebe ações ou valores ótimos do MDP.
 A documentação inclui um teste que verifica que a evolução não chama
 o otimizador por programação dinâmica.
 
-\subsection{População e operadores evolutivos}
+\paragraph{População e operadores evolutivos}
 
 A população inicial contém 40 cromossomas com genes legais escolhidos
 aleatoriamente. Após a avaliação inicial, executam-se 40 gerações com
@@ -122,7 +114,7 @@ os operadores não introduzem ações ilegais. São realizadas cinco execuções
 independentes, com sementes de 42 a 46, para observar a variabilidade
 entre pesquisas.
 
-\subsection{Função de aptidão e referência exata}
+\paragraph{Função de aptidão e referência exata}
 
 A aptidão é a utilidade total esperada exata da política sob a matriz de
 transição assumida. A avaliação de um cromossoma calcula
@@ -150,7 +142,7 @@ e não fornece, em geral, prova de optimalidade. A igualdade com a referência
 exata permite reconhecer uma solução ótima apenas para aquela execução
 e aquele problema finito.
 
-\section{Protocolo de comparação e limitações}
+\subsubsection{Protocolo de comparação e limitações}
 
 A comparação alargada avalia quatro políticas: solução exata por programação
 dinâmica, AG, ordem fixa do módulo de planeamento de rotações e política gulosa. Esta última
@@ -173,7 +165,7 @@ persistência entre 0,3 e 0,8 e fadiga entre 0 e 0,16. A comparação genética
 inclui um relatório adicional com penalização de fadiga nula. Este cenário
 estuda sensibilidade a uma hipótese; não afirma que jogadores reais não
 sofrem fadiga. Os resultados dos dois cenários genéticos são apresentados
-no Capítulo~\ref{chap:experiencias}.
+na Secção~\ref{sec:experiencias}.
 
 No cenário documentado existem 46 estados de decisão viáveis, mas apenas
 três oferecem várias ações, originando oito cromossomas possíveis. Todas
@@ -194,19 +186,19 @@ genes, independência dos valores ótimos, avaliação da aptidão e respeito
 pelo limite superior exato. Para a programação dinâmica, incluem também
 comparação com enumeração exaustiva num exemplo determinista pequeno.
 
-\section{Consulta e integração}
+\subsubsection{Consulta e integração}
 
-O comando \path{scripts/plan_substitutions.py} produz política, métricas,
+O comando \texttt{scripts/plan\_substitutions.py} produz política, métricas,
 simulações e exemplo de rotação. O comando
-\path{scripts/query_substitution.py} consulta uma decisão a partir do
+\texttt{scripts/query\_substitution.py} consulta uma decisão a partir do
 estado observado e devolve jogadores que entram e saem, papéis e utilidade
 restante. Estados ausentes produzem erro. Mudanças de plantel,
 disponibilidade ou minutos exigem gerar novamente a rotação e a política.
 
-O comando \path{scripts/compare_genetic_substitutions.py} executa a
+O comando \texttt{scripts/compare\_genetic\_substitutions.py} executa a
 comparação genética e guarda os resultados em
-\path{reports/genetic_substitutions/}. Os artefactos incluem
-\texttt{metrics.json}, resultados por semente em \texttt{runs.csv},
+comparação genética e guarda os resultados em
+\texttt{reports/genetic\_substitutions/}. Os artefactos incluem
 curvas de convergência, \texttt{policy.json}, simulações e uma trajetória
 exemplificativa. O marcador \texttt{\_SUCCESS} confirma a conclusão das
 verificações. A opção \texttt{--fatigue 0}, com outro diretório de saída,
@@ -215,9 +207,9 @@ reproduz a análise sem penalização de fadiga.
 A política genética usa o mesmo formato de consulta:
 \begin{quote}
 \small
-\path{python scripts/query_substitution.py}\\
+\texttt{python scripts/query\_substitution.py}\\
 \texttt{--policy}\\
-\path{reports/genetic_substitutions/policy.json}
+\texttt{reports/genetic\_substitutions/policy.json}
 \end{quote}
 A opção \texttt{--state} permite fornecer um estado observado posterior.
 O campo \texttt{value} representa a utilidade esperada restante da política
