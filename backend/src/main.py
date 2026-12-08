@@ -1,0 +1,182 @@
+"""The backend app: wiring, the error handlers and the server start. The routes sit in each folder."""
+
+import argparse
+from collections.abc import Callable
+
+import uvicorn
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from ai.decision.plan_service import PlanService
+from ai.decision.routes import plan, substitutions
+from ai.decision.substitution_mdp_service import SubstitutionMdpService
+from ai.decisions_client import DecisionsClient
+from ai.ml_client import MlClient
+from ai.prediction.expected_wins_service import ExpectedWinsService
+from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.horizon_chance_service import HorizonChanceService
+from ai.prediction.prediction_error_service import PredictionErrorService
+from ai.prediction.routes import expected_wins, players, prediction_errors, win_chance
+from ai.prediction.win_chance_service import WinChanceService
+from ai.training.routes import training
+from ai.training.training_service import TrainingService
+from config import (
+    load_data_view_settings,
+    load_decision_settings,
+    load_expected_wins_settings,
+    load_game_data_schema,
+    load_genetic_algorithm_settings,
+    load_minutes_settings,
+    load_rotation_settings,
+    load_split_seasons,
+    load_substitution_mdp_settings,
+    load_substitution_settings,
+)
+from data.health import HealthService
+from data.routes import health, season, tables
+from data.season_service import SeasonService
+from data.table_service import TableService
+from errors import (
+    GameNotFoundError,
+    InvalidDataError,
+    ModelNotFoundError,
+    TeamNotFoundError,
+    UnknownTableError,
+)
+from preparation.preparation_service import PreparationService
+from preparation.raw_data_repository import RawDataRepository
+from preparation.raw_data_service import RawDataService
+from preparation.routes import preparation
+from settings import Settings, load_settings
+
+
+def error_handler(status_code: int) -> Callable[[Request, Exception], JSONResponse]:
+    """Make the handler that answers an error with a status code and the error message."""
+
+    def handle(_request: Request, error: Exception) -> JSONResponse:
+        return JSONResponse(status_code=status_code, content={"detail": str(error)})
+
+    return handle
+
+
+def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> None:
+    """Build the services and keep each one on the app state. The routes read them there."""
+    health_service = HealthService(version=settings.version)
+
+    raw_data_repository = RawDataRepository(settings.data_dir)
+    game_data_schema = load_game_data_schema(settings.config_file)
+    rotation_settings = load_rotation_settings(settings.config_file)
+
+    raw_data_service = RawDataService(game_data_schema, raw_data_repository)
+    data_view_settings = load_data_view_settings(settings.config_file)
+    database = settings.database
+    preparation_service = PreparationService(game_data_schema, raw_data_repository, database)
+    table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
+    split_seasons = load_split_seasons(settings.config_file)
+    season_service = SeasonService(game_data_schema, data_view_settings, database, raw_data_service)
+    win_chance_service = WinChanceService(game_data_schema, data_view_settings, database, ml_client)
+    game_players_service = GamePlayersService(
+        game_data_schema,
+        data_view_settings,
+        database,
+        raw_data_service,
+        ml_client,
+    )
+    prediction_error_service = PredictionErrorService(
+        season_service, win_chance_service, game_players_service, ml_client
+    )
+    plan_service = PlanService(
+        rotation_settings,
+        load_decision_settings(settings.config_file),
+        load_minutes_settings(settings.config_file),
+        load_genetic_algorithm_settings(settings.config_file),
+        game_players_service,
+        decisions_client,
+    )
+    horizon_chance_service = HorizonChanceService(game_data_schema, data_view_settings, database, ml_client)
+    expected_wins_service = ExpectedWinsService(
+        load_expected_wins_settings(settings.config_file),
+        data_view_settings,
+        season_service,
+        horizon_chance_service,
+    )
+    substitution_mdp_service = SubstitutionMdpService(
+        rotation_settings,
+        load_substitution_settings(settings.config_file),
+        load_substitution_mdp_settings(settings.config_file),
+        plan_service,
+        game_players_service,
+    )
+
+    training_service = TrainingService(ml_client, game_data_schema, split_seasons)
+
+    app.state.ml_client = ml_client
+    app.state.decisions_client = decisions_client
+    app.state.health_service = health_service
+    app.state.preparation_service = preparation_service
+    app.state.table_service = table_service
+    app.state.season_service = season_service
+    app.state.win_chance_service = win_chance_service
+    app.state.game_players_service = game_players_service
+    app.state.prediction_error_service = prediction_error_service
+    app.state.expected_wins_service = expected_wins_service
+    app.state.plan_service = plan_service
+    app.state.substitution_mdp_service = substitution_mdp_service
+    app.state.training_service = training_service
+
+
+def create_app(settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> FastAPI:
+    app = FastAPI(title=settings.app_name, version=settings.version)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    # Each error class has one status code. A service raises it and the handler answers.
+    statuses = {
+        UnknownTableError: 404,
+        TeamNotFoundError: 404,
+        GameNotFoundError: 404,
+        ModelNotFoundError: 404,
+        InvalidDataError: 422,
+    }
+    for error_class, status_code in statuses.items():
+        app.add_exception_handler(error_class, error_handler(status_code))
+
+    add_services(app, settings, ml_client, decisions_client)
+    app.include_router(health.router)
+    app.include_router(preparation.router)
+    app.include_router(season.router)
+    app.include_router(tables.router)
+    app.include_router(win_chance.router)
+    app.include_router(players.router)
+    app.include_router(prediction_errors.router)
+    app.include_router(expected_wins.router)
+    app.include_router(plan.router)
+    app.include_router(substitutions.router)
+    app.include_router(training.router)
+    return app
+
+
+load_dotenv()
+settings = load_settings()
+app = create_app(settings, MlClient(settings.ml_url), DecisionsClient(settings.decisions_url))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Start the backend server.")
+    parser.add_argument("--dev", action="store_true", help="Reload when the code changes.")
+    args = parser.parse_args()
+
+    if args.dev:
+        # Uvicorn reloads only an app it can import again by name.
+        uvicorn.run("main:app", host=settings.host, port=settings.port, reload=True)
+    else:
+        uvicorn.run(app, host=settings.host, port=settings.port)
+
+
+if __name__ == "__main__":
+    main()

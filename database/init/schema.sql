@@ -1,0 +1,180 @@
+-- The tables of the database. This file is the only place that defines them.
+-- PostgreSQL runs it once, when it creates an empty data volume. There is no migration tool.
+-- To change a table, edit this file and reset the volume: docker compose down -v, then docker compose up -d --build db.
+-- Then fill the tables again with python src/prepare.py from the backend folder.
+
+-- One row for each regular season game.
+CREATE TABLE games (
+    game_id TEXT NOT NULL,
+    game_date TIMESTAMP,
+    season_start BIGINT,
+    home_team_city TEXT,
+    home_team_name TEXT,
+    home_team_id TEXT,
+    away_team_city TEXT,
+    away_team_name TEXT,
+    away_team_id TEXT,
+    home_score BIGINT,
+    away_score BIGINT,
+    PRIMARY KEY (game_id)
+);
+
+-- The box score of one team in one game.
+CREATE TABLE team_games (
+    game_id TEXT NOT NULL,
+    team_id TEXT NOT NULL,
+    opponent_team_id TEXT,
+    team_score BIGINT,
+    assists DOUBLE PRECISION,
+    field_goals_attempted DOUBLE PRECISION,
+    field_goals_made DOUBLE PRECISION,
+    field_goals_percentage DOUBLE PRECISION,
+    three_pointers_attempted DOUBLE PRECISION,
+    three_pointers_made DOUBLE PRECISION,
+    three_pointers_percentage DOUBLE PRECISION,
+    free_throws_attempted DOUBLE PRECISION,
+    free_throws_made DOUBLE PRECISION,
+    free_throws_percentage DOUBLE PRECISION,
+    rebounds_offensive DOUBLE PRECISION,
+    rebounds_total DOUBLE PRECISION,
+    turnovers DOUBLE PRECISION,
+    PRIMARY KEY (game_id, team_id)
+);
+
+-- The box score of one player in one game. minutes is a decimal number.
+CREATE TABLE player_games (
+    game_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    team_id TEXT,
+    opponent_team_id TEXT,
+    minutes DOUBLE PRECISION,
+    starting_position TEXT,
+    points DOUBLE PRECISION,
+    assists DOUBLE PRECISION,
+    rebounds_total DOUBLE PRECISION,
+    steals DOUBLE PRECISION,
+    blocks DOUBLE PRECISION,
+    turnovers DOUBLE PRECISION,
+    field_goals_attempted DOUBLE PRECISION,
+    field_goals_made DOUBLE PRECISION,
+    three_pointers_attempted DOUBLE PRECISION,
+    three_pointers_made DOUBLE PRECISION,
+    free_throws_attempted DOUBLE PRECISION,
+    free_throws_made DOUBLE PRECISION,
+    plus_minus DOUBLE PRECISION,
+    PRIMARY KEY (game_id, player_id)
+);
+
+-- The features of each game, from the games on earlier days. home_win is the target.
+CREATE TABLE game_features (
+    game_id TEXT NOT NULL,
+    game_date TIMESTAMP,
+    season_start BIGINT,
+    home_team_id TEXT,
+    away_team_id TEXT,
+    home_win DOUBLE PRECISION,
+    diff_last5_win DOUBLE PRECISION,
+    diff_last5_points_for DOUBLE PRECISION,
+    diff_last5_points_against DOUBLE PRECISION,
+    diff_last5_margin DOUBLE PRECISION,
+    diff_last5_assists DOUBLE PRECISION,
+    diff_last5_rebounds DOUBLE PRECISION,
+    diff_last5_turnovers DOUBLE PRECISION,
+    diff_last5_fg_percentage DOUBLE PRECISION,
+    diff_last5_three_percentage DOUBLE PRECISION,
+    diff_last5_ft_percentage DOUBLE PRECISION,
+    diff_last5_effective_fg_percentage DOUBLE PRECISION,
+    diff_last5_offensive_rating DOUBLE PRECISION,
+    diff_last5_defensive_rating DOUBLE PRECISION,
+    diff_last10_win DOUBLE PRECISION,
+    diff_last10_points_for DOUBLE PRECISION,
+    diff_last10_points_against DOUBLE PRECISION,
+    diff_last10_margin DOUBLE PRECISION,
+    diff_last10_assists DOUBLE PRECISION,
+    diff_last10_rebounds DOUBLE PRECISION,
+    diff_last10_turnovers DOUBLE PRECISION,
+    diff_last10_fg_percentage DOUBLE PRECISION,
+    diff_last10_three_percentage DOUBLE PRECISION,
+    diff_last10_ft_percentage DOUBLE PRECISION,
+    diff_last10_effective_fg_percentage DOUBLE PRECISION,
+    diff_last10_offensive_rating DOUBLE PRECISION,
+    diff_last10_defensive_rating DOUBLE PRECISION,
+    diff_season_win DOUBLE PRECISION,
+    diff_season_points_for DOUBLE PRECISION,
+    diff_season_points_against DOUBLE PRECISION,
+    diff_season_margin DOUBLE PRECISION,
+    diff_season_assists DOUBLE PRECISION,
+    diff_season_rebounds DOUBLE PRECISION,
+    diff_season_turnovers DOUBLE PRECISION,
+    diff_season_fg_percentage DOUBLE PRECISION,
+    diff_season_three_percentage DOUBLE PRECISION,
+    diff_season_ft_percentage DOUBLE PRECISION,
+    diff_season_effective_fg_percentage DOUBLE PRECISION,
+    diff_season_offensive_rating DOUBLE PRECISION,
+    diff_season_defensive_rating DOUBLE PRECISION,
+    home_games_played DOUBLE PRECISION,
+    away_games_played DOUBLE PRECISION,
+    home_rest_days DOUBLE PRECISION,
+    away_rest_days DOUBLE PRECISION,
+    home_back_to_back DOUBLE PRECISION,
+    away_back_to_back DOUBLE PRECISION,
+    diff_previous_win DOUBLE PRECISION,
+    diff_previous_margin DOUBLE PRECISION,
+    diff_opponent_adjusted_margin DOUBLE PRECISION,
+    PRIMARY KEY (game_id)
+);
+
+-- The features of each player in each game that he played. The last 3 columns are the targets.
+CREATE TABLE player_features (
+    game_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    team_id TEXT,
+    game_date TIMESTAMP,
+    season_start BIGINT,
+    home BIGINT,
+    history_count BIGINT,
+    rest_days BIGINT,
+    points_last5 DOUBLE PRECISION,
+    points_last10 DOUBLE PRECISION,
+    rebounds_total_last5 DOUBLE PRECISION,
+    rebounds_total_last10 DOUBLE PRECISION,
+    assists_last5 DOUBLE PRECISION,
+    assists_last10 DOUBLE PRECISION,
+    steals_last5 DOUBLE PRECISION,
+    steals_last10 DOUBLE PRECISION,
+    blocks_last5 DOUBLE PRECISION,
+    blocks_last10 DOUBLE PRECISION,
+    turnovers_last5 DOUBLE PRECISION,
+    turnovers_last10 DOUBLE PRECISION,
+    field_goals_attempted_last5 DOUBLE PRECISION,
+    field_goals_attempted_last10 DOUBLE PRECISION,
+    points DOUBLE PRECISION,
+    rebounds_total DOUBLE PRECISION,
+    assists DOUBLE PRECISION,
+    PRIMARY KEY (game_id, player_id)
+);
+
+-- The features of each listed player in each game. played is the target.
+CREATE TABLE availability_features (
+    game_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    team_id TEXT,
+    game_date TIMESTAMP,
+    season_start BIGINT,
+    played_share_last5 DOUBLE PRECISION,
+    played_share_last10 DOUBLE PRECISION,
+    played_previous DOUBLE PRECISION,
+    missed_streak BIGINT,
+    days_since_last_played DOUBLE PRECISION,
+    minutes_last10 DOUBLE PRECISION,
+    season_listed_games BIGINT,
+    team_back_to_back BIGINT,
+    home BIGINT,
+    played BIGINT,
+    PRIMARY KEY (game_id, player_id)
+);
+
+-- The indexes that the backend queries use. The primary keys cover the game_id lookups.
+CREATE INDEX ON games (season_start, game_date);
+CREATE INDEX ON player_games (player_id);
+CREATE INDEX ON game_features (season_start, game_id);

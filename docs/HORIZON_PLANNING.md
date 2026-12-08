@@ -12,6 +12,32 @@ The goal is at least two wins. Each player has a 96-minute horizon limit.
 Consecutive-day fixtures have a combined 64-minute limit per player.
 Read the [generated report](../reports/horizon/RESULTS.md) for probabilities and selected plans.
 
+## The new rest plan in the app (plan step 4.5)
+
+The Season page no longer uses the CP-SAT horizon planner. It uses a rest plan in `backend/src/ai/decision/rest_problem.py` and `rest_service.py`. The backend builds the 0/1 program, and the decisions service solves it. Read the [implementation plan](IMPLEMENTATION_PLAN.md) (step 4.5) for the design and the result. We removed the legacy CP-SAT horizon planner, its files (`horizon_planner.py`, `fixture_forecast.py`) and its route from the backend. The text of Element 6 below now describes only the standalone script `scripts/plan_horizon.py`, which still exists.
+
+**The model.** The rest plan is a 0/1 linear program (solved with OR-Tools SCIP, relative gap 0, by the decisions service). The variable x is 1 when a player plays a game.
+
+- **Horizon.** The next game plus the next games of the team, 5 in total (`decision.rest.games` in `backend/config.yaml`). Near the end of the season the horizon is shorter.
+- **Goal.** Maximise the sum of value times game weight. The value is production times closeness times availability. The weight is 4p(1-p) + `base_weight` (0.5), where p is the win chance. A close game weighs more.
+- **Rotation.** Each game needs 8 to 10 players (`decision.minutes.min_rotation` and `max_rotation`).
+- **Load management.** A load-managed player plays at most 1 night of each back-to-back. A player is load-managed when he is tired by the minutes rule, or his age is at least `load_age` (33).
+- **Locks.** A lock applies to the next game only. Out means rest. Starter means play.
+
+**The baseline.** The top 10 players by value play each game. A load-managed player rests on the second night of each back-to-back. The baseline is null when it breaks a rule.
+
+**The win chances.** `HorizonChanceService` (`backend/src/prediction/horizon_chance_service.py`) gives the chance for each game of the horizon. It builds the features with games strictly before the date of the next game (`build_fixture_features`). It uses the chosen game result model. The stored features of a later game hold real results, so the service does not use them.
+
+**The route.** `POST /season/{team_id}/games/{game_id}/rest` takes `comparisons` and `locks`. The answer holds `lock_error`, `error`, `games`, `players`, `objective`, `baseline_objective`, `back_to_back_rests`, `seconds` and `settings`. The Decide Minutes card shows it in the "Next games" tab.
+
+**Result.** Boston from 2026-02-22 (game 0022500823): Nikola Vucevic (age 35) rests on Feb 24 (win chance 64%) and plays Feb 25 (40%, a back-to-back and a close game). The value is 704.62 against 704.27 for the baseline. The solve took 14 ms.
+
+Known limits:
+
+- The value of each player is fixed from the ranking of the next game.
+- The locks do not carry over to later games.
+- Fixed in the step 5.3 review: `build_fixture_features` now takes the last earlier game of a team from the schedule and the history together. A season opener gets real rest days (capped at 14), as in training, and no longer NaN.
+
 ## Integration contracts
 
 | Element | Input to this planner | Use |

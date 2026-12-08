@@ -1,0 +1,15 @@
+.tabs {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--mantine-spacing-md);
+    min-height: 0;
+    padding-top: var(--mantine-spacing-md);
+}
