@@ -1,36 +1,21 @@
 \subsection{Substituições por MDP e algoritmo genético}
 \label{sec:substituicoes}
 
-O módulo de planeamento de substituições de PLANTIA adapta a ordem dos blocos da rotação do módulo de planeamento de rotações através de um MDP de horizonte finito, resolvido por programação dinâmica retrospetiva, e compara essa solução exata com uma política adaptativa obtida por algoritmo genético (AG). A especificação segue \texttt{docs/SUBSTITUTION\_PLANNING.md} e \texttt{docs/GENETIC\_SUBSTITUTIONS.md}. O MDP define o problema sequencial; a programação dinâmica e o AG são dois métodos para procurar uma política nesse mesmo problema.
-O planeador reorganiza alinhamentos existentes dentro de cada período, preservando os minutos individuais atribuídos nesse período.
+O MDP de horizonte finito é resolvido de forma exata por programação
+dinâmica e, em alternativa, por um algoritmo genético (AG) que procura
+uma política no mesmo MDP.
 
-\subsubsection{Estados e ações admissíveis}
+\subsubsection{Estados, ações e transições}
 
-O estado contém o índice do bloco temporal, os identificadores dos blocos
-ainda disponíveis no período, o número de blocos consecutivos de cada
-jogador em campo, o bloco anteriormente utilizado e um contexto observado.
-O contexto assume um de três valores: equilibrado, criação de jogo ou
-ressalto. Esta representação permite determinar ações, recompensa e
-transições sem guardar todo o histórico do encontro.
-
-Uma ação escolhe um dos blocos originais ainda disponíveis no período.
-O bloco original zero é obrigatório no início, preservando o cinco inicial.
-No período seguinte entram os blocos originalmente atribuídos a esse
-período. Ações com o mesmo conjunto de jogadores usam um representante.
-São rejeitadas escolhas que ultrapassem o limite de blocos consecutivos
-ou que impossibilitem completar a rotação.
-
-A reorganização conserva posições, disponibilidade, dimensão da rotação
-e minutos por jogador e período. As pausas entre períodos não reiniciam
-os contadores de utilização consecutiva. A implementação exata suporta
-blocos de quatro, seis ou doze minutos; blocos mais finos são rejeitados
-para limitar o crescimento da procura por permutações.
-
-\subsubsection{Transições e recompensa}
-
-A ocupação do campo, os blocos restantes e os contadores evoluem
-deterministicamente com a ação. O contexto seguinte segue, por omissão,
-a matriz
+O estado contém o bloco atual, os blocos ainda disponíveis no período, os
+blocos consecutivos em campo de cada jogador, o bloco anterior e um
+contexto observado: equilibrado, criação de jogo ou ressalto. Uma ação
+escolhe um bloco original disponível. O bloco zero abre o jogo, o que
+preserva o cinco inicial. Ações com o mesmo conjunto de jogadores
+partilham um representante, e são rejeitadas as que violem o descanso ou
+impeçam completar a rotação. São suportados blocos de 4, 6 ou 12 minutos.
+A ocupação e os contadores evoluem deterministicamente. O contexto começa
+equilibrado e evolui, independentemente da ação, segundo
 \[
 P=\begin{pmatrix}
 0{,}6&0{,}2&0{,}2\\
@@ -38,185 +23,83 @@ P=\begin{pmatrix}
 0{,}2&0{,}2&0{,}6
 \end{pmatrix}.
 \]
-Todos os episódios começam em contexto equilibrado. A matriz é independente
-da ação e constitui uma hipótese de simulação, não uma transição aprendida
-com dados de adversários. A utilização real exigiria uma regra validada
-para observar o contexto durante o jogo.
+Esta matriz é uma hipótese de simulação, não aprendida com dados de
+adversários.
 
-O bónus \(B_i(c)\) é zero no contexto equilibrado, \(0{,}4\widehat{A}_i\)
-na criação de jogo e \(0{,}4\widehat{R}_i\) no ressalto. Para o conjunto
-ativo \(L(a)\), contagem anterior \(k_i\) e número de jogadores que entram
-\(n_{\mathrm{ent}}\), a recompensa é
+\subsubsection{Recompensa e solução exata}
+
+O bónus \(B_i(c)\) vale 0, \(0{,}4\widehat{A}_i\) ou \(0{,}4\widehat{R}_i\)
+conforme o contexto. Para o conjunto ativo \(L(a)\), os blocos anteriores
+em campo \(k_i\) e os \(n_{\mathrm{ent}}\) jogadores que entram,
 \[
 r(s,a)=\frac{\Delta}{48}\sum_{i\in L(a)}
 [U_i+B_i(c)]\max(0,1-fk_i)-\kappa n_{\mathrm{ent}},
 \]
-com \(f=0{,}08\) e \(\kappa=0{,}15\) por omissão. O cinco inicial não paga
-custo de substituição. Um bloco no banco reinicia a fadiga aproximada;
-esta regra não constitui um modelo fisiológico. O termo dos coeficientes
-de titulares é omitido porque o cinco inicial permanece fixo.
-
-\subsubsection{Solução exata por programação dinâmica}
-
-A utilidade total não é descontada. Para o estado terminal \(s_T\),
+com \(f=0{,}08\) e \(\kappa=0{,}15\). O cinco inicial não paga custo, e um
+bloco no banco reinicia a fadiga aproximada. Sem desconto,
+\(V(s_T)=0\) e
 \[
-\begin{aligned}
-V(s_T)&=0,\\
-V(s)&=\max_{a\in\mathcal{A}(s)}\biggl[r(s,a)\\
-&\quad+\sum_{c'}P(c'\mid c)V(s'(s,a,c'))\biggr].
-\end{aligned}
+V(s)=\max_{a\in\mathcal{A}(s)}\Bigl[r(s,a)
++\sum_{c'}P(c'\mid c)\,V(s'(s,a,c'))\Bigr].
 \]
-A implementação memoriza os valores e exporta uma ação maximizadora para
-cada estado de decisão viável avaliado. A optimalidade aplica-se apenas
-às ações restritas, à recompensa e à matriz de transição especificadas.
-Não são representados diferencial de pontos, faltas, novas lesões,
-prolongamentos ou mudanças do alinhamento adversário.
+A recursão é memorizada e exporta uma ação ótima por estado viável. A
+optimalidade vale apenas para estas ações, recompensa e transições: não se
+modelam o diferencial de pontos, faltas, lesões, prolongamentos nem
+alterações do adversário.
 
-\subsubsection{Algoritmo genético para políticas adaptativas}
+\subsubsection{Algoritmo genético}
 
-\paragraph{Representação e admissibilidade}
+Um cromossoma \(\boldsymbol{g}=(g_1,\ldots,g_n)\) tem um gene por estado
+de decisão viável, e \(g_j\in\{0,\ldots,|\mathcal{A}(s_j)|-1\}\) indexa uma
+ação admissível. Define assim uma política determinista
+\(\pi_{\boldsymbol{g}}\) que reage ao contexto, e não um horário fixo. As
+ações admissíveis vêm apenas de uma recursão estrutural de viabilidade,
+sem consultar recompensas nem valores de Bellman. Um teste confirma que a
+evolução não chama o otimizador exato.
 
-Um cromossoma contém um gene inteiro por estado de decisão viável.
-Para os estados \(s_1,\ldots,s_n\), representa-se o indivíduo por
-\[
-\boldsymbol{g}=(g_1,\ldots,g_n),\qquad
- g_j\in\{0,\ldots,|\mathcal{A}(s_j)|-1\}.
-\]
-O gene seleciona uma ação da lista admissível do respetivo estado,
-definindo uma política determinista \(\pi_{\boldsymbol{g}}\). Como o estado
-inclui o contexto observado, o indivíduo representa uma política adaptativa,
-não um horário fixo. Assim, a comparação com a programação dinâmica
-mantém a mesma capacidade de reagir aos contextos modelados.
-
-Uma recursão estrutural elimina ações que não permitem terminar a rotação
-respeitando o descanso. Esta verificação não consulta recompensas nem
-valores ótimos de Bellman. As ações preservam os titulares originais,
-as posições e os minutos individuais por período. A evolução utiliza
-apenas genes legais e não recebe ações ou valores ótimos do MDP.
-A documentação inclui um teste que verifica que a evolução não chama
-o otimizador por programação dinâmica.
-
-\paragraph{População e operadores evolutivos}
-
-A população inicial contém 40 cromossomas com genes legais escolhidos
-aleatoriamente. Após a avaliação inicial, executam-se 40 gerações com
-os seguintes operadores:
+A população tem 40 cromossomas legais aleatórios e evolui durante 40
+gerações com os seguintes operadores:
 \begin{itemize}
-\item Seleção de progenitores por torneios de três indivíduos.
-\item Cruzamento uniforme: cada gene é escolhido de um dos progenitores
- com probabilidade de 0,5 para cada um.
-\item Mutação independente por gene com probabilidade de 0,1, sorteando
- novamente uma ação legal. O sorteio pode conservar o valor anterior.
-\item Elitismo: os dois melhores indivíduos transitam sem alterações.
+\item seleção de progenitores por torneios de três indivíduos;
+\item cruzamento uniforme, com probabilidade 0,5 para cada progenitor;
+\item mutação por gene com probabilidade 0,1, sorteando uma nova ação legal;
+\item elitismo dos dois melhores indivíduos.
 \end{itemize}
-Como cada posição do cromossoma mantém o seu domínio de ações admissíveis,
-os operadores não introduzem ações ilegais. São realizadas cinco execuções
-independentes, com sementes de 42 a 46, para observar a variabilidade
-entre pesquisas.
-
-\paragraph{Função de aptidão e referência exata}
-
-A aptidão é a utilidade total esperada exata da política sob a matriz de
-transição assumida. A avaliação de um cromossoma calcula
-\[
-\begin{aligned}
-V^{\pi}(s_T)&=0,\\
-V^{\pi}(s)&=r(s,\pi(s))\\
-&\quad+\sum_{c'}P(c'\mid c)V^{\pi}(s'(s,\pi(s),c')).
-\end{aligned}
-\]
-Ao contrário da equação de Bellman, esta expressão não maximiza sobre
-ações: avalia a ação fixada pelo gene. A aptidão é
-\(F(\boldsymbol{g})=V^{\pi_{\boldsymbol{g}}}(s_0)\), com contexto inicial
-equilibrado. A avaliação memoriza valores e reutiliza a aptidão de
-cromossomas repetidos. A melhor execução é selecionada pela utilidade
-esperada exata, antes das comparações por simulação.
-
-O valor ótimo \(V^*(s_0)\) da programação dinâmica fornece um limite
-superior para o mesmo modelo. A diferença
-\[
-\Delta_{\mathrm{AG}}=V^*(s_0)-F(\boldsymbol{g}_{\mathrm{melhor}})
-\]
-deve ser não negativa, admitindo tolerância numérica. O AG é estocástico
-e não fornece, em geral, prova de optimalidade. A igualdade com a referência
-exata permite reconhecer uma solução ótima apenas para aquela execução
-e aquele problema finito.
+Como cada gene mantém o seu domínio,
+os operadores nunca geram ações ilegais. São feitas cinco execuções, com
+sementes de 42 a 46. A aptidão é a utilidade esperada exata da política,
+\(F(\boldsymbol{g})=V^{\pi_{\boldsymbol{g}}}(s_0)\), obtida pela mesma
+recursão sem maximização,
+\(V^{\pi}(s)=r(s,\pi(s))+\sum_{c'}P(c'\mid c)V^{\pi}(s')\), com
+memorização. O valor ótimo \(V^*(s_0)\) é um limite superior, logo
+\(\Delta_{\mathrm{AG}}=V^*(s_0)-F(\boldsymbol{g}_{\mathrm{melhor}})\geq0\).
+A igualdade só reconhece o ótimo naquela execução e naquele problema.
 
 \subsubsection{Protocolo de comparação e limitações}
 
-A comparação alargada avalia quatro políticas: solução exata por programação
-dinâmica, AG, ordem fixa do módulo de planeamento de rotações e política gulosa. Esta última
-maximiza a recompensa imediata entre ações com conclusão viável.
-Todas utilizam os mesmos estados, ações, transições e recompensas.
-O experimento genético recalcula a referência exata com parâmetros iguais,
-sem alterar os relatórios originais do experimento MDP.
+Comparam-se quatro políticas com os mesmos estados, ações, transições e
+recompensas: programação dinâmica, AG, ordem fixa da rotação e política
+gulosa (máxima recompensa imediata com conclusão viável). Além das
+esperanças exatas, todas são avaliadas nas mesmas 500 trajetórias de
+contexto (semente 10042). Os intervalos emparelhados medem só o erro de
+simulação, não a incerteza dos modelos nem dos resultados reais, e todas
+as rotações simuladas são verificadas de forma independente. Como análise
+de sensibilidade, o MDP estuda persistências entre 0,3 e 0,8 e fadiga
+entre 0 e 0,16, e o AG um cenário sem fadiga
+(Secção~\ref{sec:experiencias}).
 
-Além das esperanças exatas, as quatro políticas são avaliadas nas mesmas
-500 trajetórias simuladas de contexto, com semente 10042, separada das
-sementes de evolução. As comparações emparelhadas e os respetivos intervalos
-medem apenas erro de amostragem da simulação. Não incluem incerteza dos
-modelos preditivos, dos parâmetros ou dos resultados desportivos reais.
-Todas as rotações simuladas recebem verificações independentes de minutos,
-posições, disponibilidade, titulares e descanso, incluindo os totais
-exatos por período.
-
-O experimento original do MDP usa semente 42 na simulação e estuda
-persistência entre 0,3 e 0,8 e fadiga entre 0 e 0,16. A comparação genética
-inclui um relatório adicional com penalização de fadiga nula. Este cenário
-estuda sensibilidade a uma hipótese; não afirma que jogadores reais não
-sofrem fadiga. Os resultados dos dois cenários genéticos são apresentados
-na Secção~\ref{sec:experiencias}.
-
-No cenário documentado existem 46 estados de decisão viáveis, mas apenas
-três oferecem várias ações, originando oito cromossomas possíveis. Todas
-as cinco execuções avaliam os oito. A convergência pode, por isso, ser
-plana desde a geração inicial. A igualdade com a solução exata neste
-espaço reduzido não demonstra maior eficiência ou escalabilidade do AG.
-
-A enumeração estrutural dos estados, a aptidão exata e a representação
-completa por estado limitam ambos os métodos. O AG mantém a restrição a
-blocos de quatro, seis ou doze minutos. Espaços maiores exigiriam uma
-representação compacta da política ou avaliação aproximada da aptidão.
-Os tempos registados separam enumeração, evolução e resolução exata,
-excluindo simulação, figuras e exportação; não constituem um estudo
-controlado de desempenho computacional.
-
-Os testes documentados cobrem reprodutibilidade, elitismo, legalidade dos
-genes, independência dos valores ótimos, avaliação da aptidão e respeito
-pelo limite superior exato. Para a programação dinâmica, incluem também
-comparação com enumeração exaustiva num exemplo determinista pequeno.
+No cenário documentado há 46 estados viáveis, mas só três têm várias
+ações. Existem, portanto, apenas oito cromossomas, todos avaliados em cada
+execução. A igualdade com a solução exata não demonstra eficiência nem
+escalabilidade do AG. Espaços maiores exigiriam uma representação compacta
+da política ou uma aptidão aproximada.
 
 \subsubsection{Consulta e integração}
 
-O comando \texttt{scripts/plan\_substitutions.py} produz política, métricas,
-simulações e exemplo de rotação. O comando
-\texttt{scripts/query\_substitution.py} consulta uma decisão a partir do
-estado observado e devolve jogadores que entram e saem, papéis e utilidade
-restante. Estados ausentes produzem erro. Mudanças de plantel,
-disponibilidade ou minutos exigem gerar novamente a rotação e a política.
-
-O comando \texttt{scripts/compare\_genetic\_substitutions.py} executa a
-comparação genética e guarda os resultados em
-comparação genética e guarda os resultados em
-\texttt{reports/genetic\_substitutions/}. Os artefactos incluem
-curvas de convergência, \texttt{policy.json}, simulações e uma trajetória
-exemplificativa. O marcador \texttt{\_SUCCESS} confirma a conclusão das
-verificações. A opção \texttt{--fatigue 0}, com outro diretório de saída,
-reproduz a análise sem penalização de fadiga.
-
-A política genética usa o mesmo formato de consulta:
-\begin{quote}
-\small
-\texttt{python scripts/query\_substitution.py}\\
-\texttt{--policy}\\
-\texttt{reports/genetic\_substitutions/policy.json}
-\end{quote}
-A opção \texttt{--state} permite fornecer um estado observado posterior.
-O campo \texttt{value} representa a utilidade esperada restante da política
-selecionada, não uma afirmação geral de optimalidade.
-
-É possível comparar políticas para um jogo do módulo de planeamento de vários jogos fornecendo o
-respetivo diretório através de \texttt{--rotation-dir}. Esta execução
-preserva os minutos selecionados e não substitui automaticamente a política
-MDP do horizonte integrado. Uma eventual escolha da política genética
-para utilização deve ser distinguida da sua avaliação comparativa.
+\path{scripts/plan_substitutions.py} e
+\path{scripts/compare_genetic_substitutions.py} geram as políticas,
+métricas, simulações e curvas de convergência.
+\path{scripts/query_substitution.py} devolve, para um estado observado, os
+jogadores que entram e saem, os papéis e a utilidade esperada restante,
+tanto para a política MDP como para a genética. Mudanças de plantel,
+disponibilidade ou minutos exigem gerar de novo a rotação e a política.

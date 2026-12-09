@@ -25,10 +25,14 @@
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{booktabs}   % \toprule, \midrule, \bottomrule
+\usepackage[table]{xcolor} % \arrayrulecolor (colortbl)
+% Linha fina e cinzenta entre as filas de uma tabela
+\newcommand{\lightrule}{\arrayrulecolor{gray!50}\specialrule{0.1pt}{1pt}{1pt}\arrayrulecolor{black}}
 \usepackage{array}      % >{...} nas colunas das tabelas
 \usepackage{calc}       % (\textwidth-6\tabcolsep)*\real{...}
 \usepackage{xurl}       % \url e \path com quebras de linha
 \usepackage{microtype}
+\usepackage{capt-of}    % \captionof (tabela e figura lado a lado)
 \setlength{\emergencystretch}{3em}
 %
 % O LNCS já tem espaçamento simples; \singlespacing é usado numa tabela.
@@ -88,20 +92,28 @@ Planeamento Automático no apoio à decisão de treinadores de basquetebol.
 \input{seccoes/metodologia}
 \section{Machine Learning para previsão de resultados e avaliação de jogadores}
 \label{sec:aprendizagem}
-Esta secção descreve os dois módulos de AAUTIA: a previsão de resultados
-de jogos (Subsecção~\ref{sec:previsao-resultados}) e a avaliação de
-jogadores e alinhamentos (Subsecção~\ref{sec:desempenho}), cujas
-estimativas alimentam o planeamento da Secção~\ref{sec:planeamento}.
+Esta secção descreve os dois módulos de AAUTIA, ambos treinados e
+avaliados segundo o protocolo temporal comum, cujas estimativas alimentam
+o planeamento da Secção~\ref{sec:planeamento}.
+
+A Subsecção~\ref{sec:previsao-resultados} que segue o guia
+\path{docs/RESULT_PREDICTION.md}, estima, antes do jogo, a
+probabilidade de vitória da equipa da casa a partir de 46 características
+históricas (diferenças de médias móveis, descanso e classificação Elo),
+comparando \textbf{regressão logística}, \textbf{Random Forest} e \textbf{\emph{gradient boosting}}
+e selecionando o modelo pela menor perda logarítmica na validação.
+
+A Subsecção~\ref{sec:desempenho} documentadas
+em \path{docs/PERFORMANCE_EVALUATION.md}, prevê a produção individual dos jogadores
+(pontos, ressaltos e assistências), selecionando o modelo pelo menor MAE,
+e estima, com regressão Ridge, a associação dos cinco iniciais com a margem
+final do jogo; estas previsões e coeficientes constituem as entradas do
+planeamento de rotações.
 
 \input{seccoes/previsao_resultados}
 \input{seccoes/desempenho}
 
-\section{Planeamento de rotações, substituições e vários jogos}
-\label{sec:planeamento}
-Esta secção descreve os três módulos de PLANTIA: o planeamento do cinco
-inicial e dos minutos (Subsecção~\ref{sec:rotacoes}), o planeamento das
-substituições (Subsecção~\ref{sec:substituicoes}) e a integração num
-horizonte de vários jogos (Subsecção~\ref{sec:horizonte}).
+
 
 \input{seccoes/rotacoes}
 \input{seccoes/substituicoes}

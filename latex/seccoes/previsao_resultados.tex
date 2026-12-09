@@ -1,96 +1,92 @@
 \subsection{Previsão de resultados}
 \label{sec:previsao-resultados}
 
-Esta subsecção corresponde ao módulo de previsão de resultados de AAUTIA e segue o guia
-\path{docs/RESULT_PREDICTION.md}. O objetivo é estimar, antes do início
-do jogo, a probabilidade de vitória da equipa da casa. A unidade de
-observação é uma partida e o alvo binário indica se a equipa da casa venceu.
+% Esta subsecção corresponde ao módulo de previsão de resultados de AAUTIA e segue o guia
+% \path{docs/RESULT_PREDICTION.md}. O objetivo é estimar, antes do início
+% do jogo, a probabilidade de vitória da equipa da casa. A unidade de
+% observação é uma partida e o alvo binário indica se a equipa da casa venceu.
 
-\subsubsection{Características e informação disponível}
+\begin{table}[!h]
+\centering
+\caption{Resumo dos três modelos de AAUTIA.}
+\label{tab:aautia}
+\scriptsize
+\begin{tabular}{@{}>{\raggedright}p{2.8cm}>{\raggedright}p{4.9cm}>{\raggedright}p{4.6cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+ & \textbf{Previsão de resultados} & \textbf{Produção individual} & \textbf{Cinco iniciais}\\
+\midrule
+Observação & Jogo & Participação de um jogador (\(\geq 5\) anteriores na época) & Jogo com cinco titulares válidos por equipa\\
+\lightrule
+Alvo & Vitória da equipa da casa (binário) & Pontos, ressaltos e assistências, em separado & Margem final da equipa da casa\\
+\lightrule
+Entradas & 46: 39 diferenças de médias (5 e 10 jogos e época) e 7 de calendário e Elo & Casa, descanso, n.º de participações e médias de 5 e 10 jogos & Indicador \(\pm1\) por titular (e por quinteto)\\
+\lightrule
+Candidatos & Regressão logística (\(C\in\{0{,}1;1;10\}\)); Random Forest (300 árvores, profundidade 10, folha \(\geq 15\)); HGB (profundidade 3, 200 iterações, L2 de 1 ou 10) & Ridge; Random Forest & Ridge aditivo; Ridge com quintetos\\
+\lightrule
+Referências & Frequência de vitórias em casa; probabilidade Elo & Média das últimas 10 participações & Margem média em casa\\
+\lightrule
+Seleção na validação & Menor perda logarítmica & Menor média dos MAE dos três alvos & Menor RMSE\\
+\lightrule
+Programa & \path{train_results.py} & \multicolumn{2}{l}{\path{train_performance.py}}\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-O procedimento utiliza as tabelas de jogos e de estatísticas por equipa
-preparadas pelo módulo de preparação de dados. Constrói 46 características, das quais 39 são
-diferenças entre médias da equipa da casa e da visitante. Para cada uma
-de 13 medidas, calcula médias dos últimos cinco jogos, dos últimos dez
-e da temporada em curso. As medidas são vitórias, pontos marcados e
-sofridos, margem de pontos, assistências, ressaltos, perdas de bola,
-percentagens de lançamentos de campo, triplos e lances livres,
-percentagem efetiva de lançamento e eficiências ofensiva e defensiva.
-
-A estimativa de posses de uma equipa é
+Cada observação é um jogo e o alvo diz se a equipa da casa venceu
+(Tabela~\ref{tab:aautia}). As 46 características vêm das tabelas de
+jogos e de estatísticas por equipa. Destas, 39 são diferenças entre casa
+e visitante nas médias dos últimos cinco jogos, dos últimos dez e da
+época, para 13 medidas: vitórias, pontos marcados e sofridos, margem,
+assistências, ressaltos, perdas de bola, percentagens de campo, de
+triplos e de lances livres, percentagem efetiva e eficiências ofensiva e
+defensiva. As eficiências são pontos por 100 posses. As posses de uma
+equipa estimam-se por
 \[
-\widehat{P}=FGA+0{,}44\,FTA-ORB+TOV,
+\widehat{P}=FGA+0{,}44\,FTA-ORB+TOV
 \]
-onde \(FGA\) e \(FTA\) são tentativas de lançamentos de campo e lances
-livres, \(ORB\) são ressaltos ofensivos e \(TOV\) são perdas de bola.
-A média das estimativas das duas equipas define as posses do jogo.
-As eficiências correspondem aos pontos marcados ou sofridos por 100
-posses estimadas; não são as métricas avançadas oficiais do fornecedor.
+(tentativas de campo e de lance livre, menos ressaltos ofensivos, mais
+perdas de bola), e as do jogo são a média das duas equipas; não são as
+métricas oficiais do fornecedor. As outras sete características contam
+jogos disputados na época, dias de descanso (até 14), jogos em dias
+seguidos e a diferença Elo.
 
-As sete características restantes descrevem jogos disputados na época,
-dias desde o último jogo, encontros em dias consecutivos e diferença
-entre classificações Elo. O descanso é limitado a 14 dias.
-
-O Elo~\cite{elo1978} atribui a cada equipa uma classificação \(R\) que
-resume a sua força. Antes do jogo, a probabilidade de vitória da equipa
-da casa é
+O Elo~\cite{elo1978} dá a cada equipa uma força \(R\). A casa vence com
+probabilidade
 \[
-E_{c}=\frac{1}{1+10^{-(R_{c}-R_{v}+H)/400}},
+E_{c}=\frac{1}{1+10^{-(R_{c}-R_{v}+H)/400}}
 \]
-onde \(R_{c}\) e \(R_{v}\) são as classificações da equipa da casa e da
-visitante e \(H\) é a vantagem de casa. Após o jogo, a classificação da
-equipa da casa passa a \(R_{c}+K\,(S-E_{c})\), com \(S=1\) em caso de
-vitória e \(S=0\) em caso de derrota; a visitante recebe a variação
-simétrica. As atualizações de um dia só são aplicadas depois de todos os
-jogos desse dia. A inicialização é 1\,500, com \(K=20\) e \(H=65\),
-parâmetros fixados antes da avaliação. As médias reiniciam em cada
-temporada, mas o Elo transita entre épocas, conservando 75\% do
-afastamento em relação a 1\,500.
+e, depois do jogo, \(R_c\) passa a \(R_c+K(S-E_c)\), com \(S=1\) na vitória e
+\(S=0\) na derrota; a visitante recebe a variação simétrica. Os valores
+\(R_0=1\,500\), \(K=20\) e \(H=65\) foram fixados antes da avaliação, e
+as atualizações de um dia só entram depois de todos os jogos desse dia.
+As médias reiniciam em cada época, mas o Elo passa para a seguinte com
+75\% do afastamento a 1\,500. O resultado do próprio jogo,
+identificadores, datas e rótulos das divisões ficam de fora. A falta de
+histórico fica como valor em falta e é tratada com imputação pela
+mediana e indicadores de ausência ajustados no treino, mais normalização
+na regressão logística.
 
-Os resultados do próprio jogo, identificadores, datas e rótulos das
-divisões não entram no modelo. A ausência de histórico permanece como
-valor em falta até ao pré-processamento. Este ajusta imputação pela
-mediana e indicadores de ausência nos dados de treino, acrescentando
-normalização no caso da regressão logística.
-
-\subsubsection{Modelos e seleção}
-
-São comparadas três configurações de regressão logística,
-\(C\in\{0{,}1;1;10\}\), uma Random Forest com 300 árvores, profundidade
-máxima 10 e pelo menos 15 observações por folha, e duas configurações de
-\emph{histogram gradient boosting}, com profundidade 3, 200 iterações e
-penalização L2 de 1 ou 10. As referências fixas são a frequência histórica
-de vitórias em casa e a probabilidade Elo.
-
-O critério de seleção é a menor perda logarítmica na validação:
+Escolhe-se o modelo com menor perda logarítmica na validação,
 \[
 \mathcal{L}=-\frac{1}{N}\sum_{g=1}^{N}
-\left[y_g\log p_g+(1-y_g)\log(1-p_g)\right].
+\left[y_g\log p_g+(1-y_g)\log(1-p_g)\right],
 \]
-Este critério avalia a qualidade das probabilidades utilizadas pelo
-sistema. A exatidão usa o limiar de 0,5; o Brier score mede o erro
-quadrático das probabilidades e a ROC-AUC avalia discriminação. Curvas
-de calibração e ROC complementam as métricas.
+porque o sistema usa as probabilidades e não só a decisão. Medem-se
+também a exatidão (limiar de 0,5), o Brier score (erro quadrático das
+probabilidades), a ROC-AUC e as curvas de calibração e ROC. A
+importância por permutação mede, na validação e antes do reajuste final,
+quanto a perda sobe ao baralhar cada variável; variáveis correlacionadas
+partilham importância e os valores não são causais.
 
-A importância por permutação é calculada na validação, antes do reajuste
-final, medindo o aumento de perda após baralhar cada variável.
-Características correlacionadas podem partilhar importância; os valores
-não representam efeitos causais.
-
-\subsubsection{Execução, saídas e limites}
-
-O comando \path{scripts/train_results.py} produz as características,
-o dicionário, o modelo guardado, as métricas, previsões de teste e figuras.
-O comando \path{scripts/predict_game.py} reutiliza a mesma construção
-histórica e rejeita datas dentro do período de treino, equipas desconhecidas
-ou identificadores iguais para as duas equipas. Os testes documentados
-cobrem alterações de resultados atuais e futuros, exclusão de jogos do
-mesmo dia, reinício de temporada e reprodução das probabilidades pelo
-modelo guardado.
-
-O modelo não inclui lesões, por falta de validação dos fusos horários dos
-relatórios, nem representa explicitamente transferências, cinco inicial
-esperado ou recintos neutros. As lacunas das fontes e a bolha de 2019--20
-limitam a interpretação da vantagem de casa. Os resultados da
-Secção~\ref{sec:experiencias} descrevem previsões diárias retrospetivas
-numa temporada de teste.
+O programa de treino guarda as características, o dicionário, o modelo,
+as métricas, as previsões de teste e as figuras.
+\path{scripts/predict_game.py} reutiliza a mesma construção e rejeita
+datas do período de treino, equipas desconhecidas e a mesma equipa nos
+dois lados. Os testes cobrem a alteração de resultados atuais e futuros,
+a exclusão de jogos do mesmo dia, o reinício da época e a reprodução das
+probabilidades pelo modelo guardado. O modelo ignora lesões (os fusos
+horários dos relatórios não foram validados), transferências, o cinco
+inicial esperado e recintos neutros. \textbf{As lacunas das fontes e a bolha de
+2019--20 limitam a leitura da vantagem de casa}. A
+Secção~\ref{sec:experiencias} avalia previsões diárias retrospetivas
+numa época de teste.

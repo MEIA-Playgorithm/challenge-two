@@ -1,89 +1,76 @@
+\section{Planeamento de rotações, substituições e vários jogos}
+\label{sec:planeamento}
+Esta secção descreve os três módulos de PLANTIA, resumidos na
+Tabela~\ref{tab:plantia-modulos}.
+
+\begin{table}[htbp]
+\centering
+\caption{Módulos de planeamento de PLANTIA.}
+\label{tab:plantia-modulos}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{\dimexpr0.5\linewidth-4\tabcolsep\relax}@{}}
+\toprule
+\textbf{Módulo} & \textbf{Método e guia} & \textbf{Função} \\
+\midrule
+Rotações \textbf{(Subsecção~\ref{sec:rotacoes})} & Programação por restrições (OR-Tools CP-SAT); \path{docs/ROTATION_PLANNING.md} & Escolhe o cinco inicial e uma rotação completa dos 48 minutos regulamentares, a partir das previsões do módulo de avaliação de jogadores e alinhamentos. \\
+\lightrule
+Substituições \textbf{(Subsecção~\ref{sec:substituicoes})} & MDP de horizonte finito (programação dinâmica) e algoritmo genético; \path{docs/SUBSTITUTION_PLANNING.md}, \path{docs/GENETIC_SUBSTITUTIONS.md} & Reordena os blocos da rotação dentro de cada período, preservando os minutos de cada jogador por período. \\
+\lightrule
+Vários jogos \textbf{(Subsecção~\ref{sec:horizonte})} & Seleção conjunta de rotações (CP-SAT); \path{docs/HORIZON_PLANNING.md} & Integra os módulos anteriores num plano de vários jogos, com um objetivo de vitórias e limites partilhados de minutos. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Cinco inicial e distribuição de minutos}
 \label{sec:rotacoes}
 
-O módulo de planeamento de rotações de PLANTIA usa programação por restrições com o solver OR-Tools CP-SAT. Conforme \texttt{docs/ROTATION\_PLANNING.md}, seleciona o cinco inicial e constrói uma rotação completa para os 48 minutos regulamentares a partir dos modelos do módulo de avaliação de jogadores e alinhamentos.
-
 \subsubsection{Entradas e função objetivo}
 
-O plantel candidato é construído com o registo de equipa mais recente de
-cada jogador nos 30 dias anteriores à data do cenário. As características
-individuais usam apenas participações de dias anteriores, exigindo cinco
-participações na temporada. A data deve ser posterior ao treino dos
-modelos, e os hashes dos dados devem corresponder aos registados no
-experimento de desempenho.
-
-As posições provêm de uma fotografia biográfica sem versionamento
-histórico; disponibilidade e pertença ao plantel são hipóteses a rever.
-Candidatos sem posição ou histórico suficiente são excluídos. O adversário
-não é explicitamente modelado; no modelo aditivo de titulares, a contribuição
-de um adversário fixo seria constante entre alternativas.
-
-Para previsões não negativas de pontos, ressaltos e assistências,
-a prioridade individual por omissão é
-\[
-U_i=\widehat{P}_i+1{,}2\widehat{R}_i+1{,}5\widehat{A}_i.
-\]
-Previsões negativas são truncadas em zero. Sendo \(m_i\) os minutos,
-\(s_i\) a indicação de titular e \(\beta_i\) o coeficiente aditivo do
-módulo de avaliação de jogadores e alinhamentos, maximiza-se
+O plantel candidato reúne os jogadores com registo na equipa nos 30 dias
+anteriores ao cenário e pelo menos cinco participações na temporada. As
+características usam apenas dias anteriores, e os hashes dos dados devem
+coincidir com os do experimento de desempenho. As posições (de uma
+fotografia biográfica sem histórico) e a disponibilidade são hipóteses.
+O adversário não é modelado: num modelo aditivo, a sua contribuição seria
+constante entre alternativas. A prioridade individual é
+\(U_i=\widehat{P}_i+1{,}2\widehat{R}_i+1{,}5\widehat{A}_i\), com previsões
+negativas truncadas em zero. Sendo \(m_i\) os minutos, \(s_i\) a indicação
+de titular e \(\beta_i\) o coeficiente aditivo dos cinco iniciais,
+maximiza-se
 \[
 J=\sum_i U_i\frac{m_i}{48}+\lambda\sum_i\beta_i s_i,
 \qquad \lambda=1.
 \]
-O intercepto de vantagem de casa é omitido por ser constante; jogadores
-desconhecidos recebem coeficiente nulo e são sinalizados.
-
-Os pesos exprimem preferências do planeamento. Como o estimador prevê
-produção por participação, multiplicar pela fração de minutos constitui
-uma heurística, não uma previsão de produção marginal por minuto.
-A utilidade não mede pontos ou vitórias esperadas e pode favorecer
-jogadores cuja produção histórica reflete maior utilização.
+Jogadores sem coeficiente recebem \(\beta_i=0\) e são sinalizados.
+Ponderar a produção por participação pela fração de minutos é uma
+heurística: \(J\) exprime preferências do planeamento, não pontos nem
+vitórias esperadas.
 
 \subsubsection{Variáveis e restrições}
 
-O modelo usa variáveis booleanas \(x_{irt}\), que indicam se o jogador
-\(i\) ocupa o papel \(r\) no bloco \(t\), e \(y_{it}\), que indicam a sua
-presença em campo. Com duração de bloco \(\Delta\),
-\[
-y_{it}=\sum_r x_{irt},\qquad m_i=\Delta\sum_t y_{it},
-\qquad s_i=y_{i0}.
-\]
-Cada jogador ocupa no máximo um papel por bloco e só pode ocupar posições
-para as quais é elegível. Por omissão, existem 12 blocos de quatro minutos,
-cada um com dois lugares de base, dois de extremo e um de poste.
-Esta composição é uma hipótese configurável, não uma regra obrigatória da NBA.
-
-Em todos os blocos há exatamente cinco jogadores distintos. Se \(z_i\)
-indica utilização na rotação, as restrições por omissão incluem
+As variáveis booleanas \(x_{irt}\) indicam que o jogador \(i\) ocupa o
+papel \(r\) no bloco \(t\). Daí resultam \(y_{it}=\sum_r x_{irt}\),
+\(m_i=\Delta\sum_t y_{it}\) e \(s_i=y_{i0}\). Por omissão há 12 blocos de
+\(\Delta=4\) minutos, cada um com dois bases, dois extremos e um poste
+(hipótese configurável, não uma regra da NBA). Cada jogador ocupa no
+máximo um papel elegível por bloco. Com \(z_i\) a indicar utilização,
 \[
 8\leq\sum_i z_i\leq10,\qquad
-8z_i\leq m_i\leq36z_i.
+8z_i\leq m_i\leq36z_i,\qquad
+\sum_{t=k}^{k+3}y_{it}\leq3,
 \]
-A cobertura total implica \(\sum_i m_i=240\). Nenhum jogador pode disputar mais de três blocos consecutivos; cada janela
-de quatro blocos satisfaz \(\sum_{t=k}^{k+3}y_{it}\leq3\).
-Um bloco fora de campo permite regressar. As pausas entre períodos não
-reiniciam esta contagem. Jogadores indisponíveis têm zero minutos e os
-marcados como titulares obrigatórios devem integrar o primeiro bloco.
-
-Os limites são configuráveis, com minutos múltiplos da duração dos blocos.
-O modelo permite várias substituições na mesma fronteira e não representa
-prolongamentos, faltas, lesões durante o jogo ou respostas do adversário.
+o que implica \(\sum_i m_i=240\) e impede mais de três blocos seguidos,
+sem reinício nas pausas entre períodos. Indisponíveis têm zero minutos e
+titulares obrigatórios entram no primeiro bloco. Não se representam
+prolongamentos, faltas, lesões nem respostas do adversário.
 
 \subsubsection{Resolução e verificação}
 
-O comando \texttt{scripts/plan\_rotation.py} exporta entradas editáveis,
-solução, sequência de papéis por bloco, minutos e figura da rotação.
-O solver utiliza coeficientes escalados por 1\,000 e arredondados, uma
-semente de 42 e um único trabalhador para favorecer a reprodutibilidade.
-
-O estado \texttt{OPTIMAL} demonstra optimalidade apenas para o objetivo
-inteiro e as restrições fornecidas. \texttt{FEASIBLE} indica uma solução
-válida sem prova de optimalidade no tempo disponível; \texttt{INFEASIBLE}
-e \texttt{UNKNOWN} não produzem uma rotação bem-sucedida.
-O comando \texttt{scripts/verify\_rotation.py} permite verificar a validade de uma rotação exportada.
-Uma verificação independente confirma posições, disponibilidade, cinco
-inicial, minutos e descanso no horário exportado.
-
-As entradas guardadas podem ser editadas para alterar limites e
-indisponibilidades. Alterar apenas a data num ficheiro de configuração não
-atualiza as previsões; um novo cenário temporal exige reconstruir as entradas.
+\path{scripts/plan_rotation.py} resolve o modelo com coeficientes
+escalados por 1\,000, semente 42 e um único trabalhador, e exporta
+entradas editáveis, solução, minutos e figura da rotação. O estado
+\texttt{OPTIMAL} prova a optimalidade apenas para o objetivo inteiro e as
+restrições dadas; \texttt{FEASIBLE} indica uma solução válida sem prova.
+\path{scripts/verify_rotation.py} confirma de forma independente posições,
+disponibilidade, titulares, minutos e descanso.
