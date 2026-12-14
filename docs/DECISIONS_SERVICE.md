@@ -1,12 +1,15 @@
 # Decisions service contract
 
-Status: agreed design, 2026-12-07. The service is built around one genetic algorithm.
+Status: agreed design, 2026-12-07. Updated 2026-12-14: the linear program, AHP and TOPSIS are back next to the genetic algorithm.
 
-The decisions service runs a generic genetic algorithm. It knows nothing about basketball. The backend owns every basketball rule. It turns the rules into items, options, values and resource limits, and sends them in each request.
+The decisions service runs 4 generic decision methods: a genetic algorithm, a 0/1 linear program, AHP and TOPSIS. It knows nothing about basketball. The backend owns every basketball rule. It turns the rules into items, options, values and resource limits, and sends them in each request.
 
-The app uses 2 decision algorithms only:
-- the **genetic algorithm** (this service) plans the starting five and the minutes of the next game;
-- the **Markov decision process** (in the backend) plans the substitution order during the game.
+The app uses these decision methods:
+- **AHP** (this service) turns the profile of the coach (a pair matrix) into the weights of the criteria;
+- **TOPSIS** (this service) ranks the players with those weights;
+- the **0/1 linear program** (this service, OR-Tools with SCIP) gives the exact plan of the starting five and the minutes (the plan in use) and the rest plan over the next games;
+- the **genetic algorithm** (this service) solves the same plan problem, so the app can show how far the metaheuristic is from the optimum;
+- the **Markov decision process** (in the backend) plans the substitution order.
 
 | | Backend | Decisions service |
 |---|---|---|
@@ -82,11 +85,42 @@ A request that breaks the rules above (an unknown resource in `limits`, repeated
 | `play_<m>` (a bench player plays m minutes) | value per minute x m | `minutes: m`, `players: 1` |
 | `start_<slot>_<m>` (starts in slot G, F or C and plays m minutes) | value per minute x m x fit | `minutes: m`, `players: 1`, `start_<slot>: 1` |
 
-- Value per minute = predicted production (points + 1.2 rebounds + 1.5 assists) x chance to play / predicted minutes.
+- Value per minute = predicted production (points + 1.2 rebounds + 1.5 assists) x TOPSIS closeness x chance to play / predicted minutes.
 - Fit = 1 in a slot of the player's own position, `off_position_fit` (0.8) in any other slot.
 - The minutes go from `min_player` to `max_player` in steps of `step`. A starter plays at least `min_starter`. A tired player plays at most `max_tired`.
 - Limits: `minutes` = `total` (240), `players` from `min_rotation` to `max_rotation`, `start_G` = 2, `start_F` = 2, `start_C` = 1.
 - Locks: a player locked Out has only `bench`. A player locked Starter has only `start_*` options. A player under `availability_threshold` to play has no `start_*` option unless he is locked Starter.
 - The GA settings come from `decision.genetic_algorithm` in `backend/config.yaml`.
 
-The substitution Markov decision process reads this plan.
+The backend sends the same items and limits to `POST /linear-program`, written as a 0/1 linear program (`backend/src/ai/decision/choice_program.py`): one variable `pick|<player>|<option>` for each option, exactly 1 chosen option for each player, and one constraint for each limit. The exact plan is the plan in use. The answer of the plan route also holds the GA plan and the gap (exact value - GA value) / exact value.
+
+The substitution Markov decision process reads the plan in use.
+
+## POST /linear-program
+
+Maximises a 0/1 linear program with SCIP (OR-Tools), to the exact optimum (relative gap 0).
+
+```json
+{
+  "variables": ["a", "b", "c"],
+  "maximize": {"a": 3.0, "b": 2.0, "c": 4.0},
+  "constraints": [
+    {"terms": {"a": 1, "b": 1, "c": 1}, "lower": 1, "upper": 2},
+    {"terms": {"a": 1, "c": 1}, "upper": 1}
+  ]
+}
+```
+
+A constraint says `lower <= sum(coefficient x variable) <= upper`. The answer holds `status` (`optimal` or `infeasible`), `objective` and `values` (null when infeasible) and `seconds`. An empty or repeated variable list, an unknown variable or a constraint with no bound gives status 400.
+
+## POST /ahp
+
+Takes `comparisons`, a square reciprocal pair matrix of 2 to 10 rows (Saaty scale). Returns the `weights` (the normalised geometric mean of the rows), `lambda_max`, `consistency_index`, `consistency_ratio` (CI / RI, with Saaty's random index) and `consistent` (CR < 0.1). A matrix that is not square, not positive or not reciprocal gives status 400.
+
+## POST /topsis
+
+Takes `matrix` (one row for each alternative, one column for each criterion), `weights` and `benefit` (true when more is better). Returns `closeness`: for each row, the distance to the worst row over the sum of the distances to the best and the worst rows (1 is the ideal row). Mismatched lengths give status 400.
+
+## How the backend uses AHP and TOPSIS
+
+The criteria are production, fatigue (a cost), rest days, form and youth. The presets of `decision.presets` in `backend/config.yaml` are the profiles of the coach (Win now, Rest stars, Develop young), as AHP pair matrices. The closeness of each player weighs his value in the plan and in the rest plan.

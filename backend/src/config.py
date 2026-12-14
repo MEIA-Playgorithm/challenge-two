@@ -12,6 +12,8 @@ from ai.decision.planning import (
     DecisionSettings,
     GeneticAlgorithmSettings,
     MinutesSettings,
+    PresetSettings,
+    RestSettings,
     RotationSettings,
     SubstitutionMdpSettings,
     SubstitutionSettings,
@@ -125,12 +127,20 @@ def load_data_view_settings(config_file: Path) -> DataViewSettings:
 
 
 def load_decision_settings(config_file: Path) -> DecisionSettings:
-    """Read the rules of the starting five from the config file."""
+    """Read the rules of the starting five and the AHP presets from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]
     return DecisionSettings(
         off_position_fit=config["off_position_fit"],
         availability_threshold=config["availability_threshold"],
+        correlation_games=config["correlation_games"],
+        presets=[PresetSettings(**preset) for preset in config["presets"]],
     )
+
+
+def load_rest_settings(config_file: Path) -> RestSettings:
+    """Read the settings of the rest plan over the next games from the config file."""
+    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]["rest"]
+    return RestSettings(**config)
 
 
 def load_genetic_algorithm_settings(config_file: Path) -> GeneticAlgorithmSettings:

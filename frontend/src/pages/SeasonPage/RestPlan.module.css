@@ -1,0 +1,21 @@
+.row {
+    display: grid;
+    grid-template-columns: 10rem repeat(5, minmax(0, 1fr));
+    column-gap: 4px;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.head {
+    text-align: center;
+}
+
+.cell {
+    height: 1.25rem;
+    border-radius: var(--mantine-radius-xs);
+    background-color: var(--mantine-color-dark-6);
+}
+
+.play {
+    background-color: var(--mantine-color-mint-6);
+}

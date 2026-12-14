@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from ai.decision.planning import GamePlan, MinutesLimits, PlanResult, PlayerMinutes, Starter
+from ai.decision.planning import GamePlan, MinutesLimits, PlanResult, PlanWeights, PlayerMinutes, Starter
 from ai.decision.routes import substitutions as route
 from ai.decision.substitution_mdp import CONTEXTS, SubstitutionMdp, build_timeline
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
@@ -115,9 +115,12 @@ LIMITS = MinutesLimits(
     total=240, min_player=0, max_player=48, min_rotation=5, max_rotation=10, max_tired=28, min_starter=24, step=4
 )
 
+WEIGHTS = PlanWeights((0.2,) * 5, 0.0, True)
+
 
 def fake_service(settings=MDP_SETTINGS, feasible: bool = True) -> SubstitutionMdpService:
     plan = GamePlan(
+        method="linear_program",
         starters=tuple(Starter(player_id, slot) for player_id, slot in zip(IDS[:5], "GGFFC", strict=True)),
         minutes=tuple(PlayerMinutes(i, m) for i, m in zip(IDS, MINUTES, strict=True)),
         objective=0.0,
@@ -125,7 +128,7 @@ def fake_service(settings=MDP_SETTINGS, feasible: bool = True) -> SubstitutionMd
         seconds=0.0,
         history=(),
     )
-    plan_service = MagicMock(plan=lambda *_: PlanResult(None, (), plan, LIMITS))
+    plan_service = MagicMock(plan=lambda *_: PlanResult(None, None, (), plan, None, None, WEIGHTS, LIMITS))
     players = [
         SimpleNamespace(player_id=player_id, prediction=PlayerPrediction(10 + 2 * i, 3 + i % 4, 2 + i % 3, "model"))
         for i, player_id in enumerate(IDS)
@@ -135,7 +138,7 @@ def fake_service(settings=MDP_SETTINGS, feasible: bool = True) -> SubstitutionMd
 
 
 def run(service: SubstitutionMdpService):
-    return service.substitutions("team", "game", {})
+    return service.substitutions("team", "game", None, {})
 
 
 def test_the_lineups_spend_the_minutes_plan() -> None:
