@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -35,13 +36,20 @@ def game_player(**changes) -> GamePlayer:
         points=20.0,
         rebounds=5.0,
         assists=5.0,
-        plus_minus_per_48=1.0,
         fatigue=50.0,
         days_since_last_game=3,
         form=0.0,
+        status=None,
+        status_reason=None,
+        cutoff=date(2023, 12, 31),
         availability=0.9,
         prediction=PlayerPrediction(points=20.0, rebounds=5.0, assists=5.0, source="model"),
         spread=None,
+        minutes_prediction=None,
+        ranges=None,
+        # 20 points + 1.2 * 5 rebounds + 1.5 * 5 assists = 33.5, times 0.9 to play, over 30 minutes.
+        value_per_minute=33.5 * 0.9 / 30,
+        role=None,
     )
     return replace(player, **changes)
 

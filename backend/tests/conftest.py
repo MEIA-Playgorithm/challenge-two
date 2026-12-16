@@ -145,7 +145,7 @@ class FakeMlClient(MlClient):
             raise ModelNotFoundError(name)
         return self.models[name]
 
-    def list_models(self) -> list[dict]:
+    def list_models(self, timeout: float | None = None) -> list[dict]:
         return [self.models[name] for name in sorted(self.models)]
 
     def predict(self, name: str, rows: list[dict]) -> list[list[float]]:
@@ -188,6 +188,9 @@ class FakeDecisionsClient(DecisionsClient):
         super().__init__("http://decisions.test")
         self.requests: list[dict] = []
         self.answer: Callable[[dict], dict] = first_five_start
+
+    def check(self, timeout: float) -> None:
+        """The fake service is always up."""
 
     def genetic_algorithm(self, items: list[dict], limits: list[dict], settings: dict) -> dict:
         request = {"items": items, "limits": limits, "settings": settings}

@@ -8,7 +8,7 @@ from ai.prediction.prediction import (
     GamePlayers,
     GamePredictionError,
     PredictionErrors,
-    StatErrorSums,
+    StatErrors,
 )
 from ai.prediction.win_chance_service import WinChanceService
 from data.season_service import SeasonService
@@ -30,8 +30,8 @@ def is_correct(chance: float, *, won: bool) -> bool:
     return (chance >= EXPECTED_TO_PLAY) == won
 
 
-def stat_error_sums(players: GamePlayers, box_score: GameBoxScore) -> StatErrorSums:
-    """Add the absolute errors of the players who played and have a prediction."""
+def stat_errors(players: GamePlayers, box_score: GameBoxScore) -> StatErrors:
+    """Return the mean absolute error of the players who played and have a prediction. It is 0 for a game with none."""
     predictions = {player.player_id: player.prediction for player in players.players if player.prediction is not None}
     points = rebounds = assists = 0.0
     count = 0
@@ -43,7 +43,9 @@ def stat_error_sums(players: GamePlayers, box_score: GameBoxScore) -> StatErrorS
         rebounds += abs(prediction.rebounds - line.rebounds)
         assists += abs(prediction.assists - line.assists)
         count += 1
-    return StatErrorSums(points, rebounds, assists, count)
+    if count == 0:
+        return StatErrors(0.0, 0.0, 0.0, 0)
+    return StatErrors(points / count, rebounds / count, assists / count, count)
 
 
 def availability_counts(players: GamePlayers, box_score: GameBoxScore) -> AvailabilityCounts:
@@ -105,7 +107,7 @@ class PredictionErrorService:
                     correct=is_correct(chance.win_probability, won=won),
                     log_loss=log_loss(chance.win_probability, won=won),
                     brier=brier(chance.win_probability, won=won),
-                    stats=stat_error_sums(players, box_score),
+                    stats=stat_errors(players, box_score),
                     availability=availability_counts(players, box_score),
                 ),
             )

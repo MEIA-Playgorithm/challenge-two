@@ -28,8 +28,9 @@ class MlClient:
         response = self._client.get(f"/models/{name}")
         return self._read(response, name)
 
-    def list_models(self) -> list[dict]:
-        response = self._client.get("/models")
+    def list_models(self, timeout: float | None = None) -> list[dict]:
+        """Return the summaries of the stored models. A timeout in seconds replaces the long default one."""
+        response = self._client.get("/models", timeout=timeout or httpx.USE_CLIENT_DEFAULT)
         response.raise_for_status()
         return response.json()
 

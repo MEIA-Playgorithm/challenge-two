@@ -1,5 +1,6 @@
 from collections import deque
 from dataclasses import dataclass
+from datetime import timedelta
 
 import pandas as pd
 import psycopg
@@ -12,6 +13,8 @@ from ai.prediction.prediction import (
     GamePlayer,
     GamePlayers,
     PlayerPrediction,
+    PlayerRanges,
+    Range,
     StatLine,
 )
 from config import DataViewSettings, GameDataSchema
@@ -40,7 +43,6 @@ PLAYED_COLUMNS = [
     "points",
     "rebounds_total",
     "assists",
-    "plus_minus",
 ]
 
 LISTED_COLUMNS = ["player_id", "game_date", "season_start", "minutes"]
@@ -63,6 +65,37 @@ def round_or_none(value: float, digits: int = 1) -> float | None:
 
 def production(games: pd.DataFrame) -> pd.Series:
     return games["points"] + 1.2 * games["rebounds_total"] + 1.5 * games["assists"]
+
+
+def weighted_production(prediction: PlayerPrediction, weights: dict[str, float]) -> float:
+    """Return the predicted points, rebounds and assists of a player, each times its weight."""
+    return (
+        weights["points"] * prediction.points
+        + weights["rebounds_total"] * prediction.rebounds
+        + weights["assists"] * prediction.assists
+    )
+
+
+def value_per_minute(
+    prediction: PlayerPrediction | None, availability: float, minutes: float | None, weights: dict[str, float]
+) -> float | None:
+    """Return the weighted production per minute of a player, times his chance to play.
+
+    The plan and the players route both use it. It is None for a player with no prediction or no minutes.
+    """
+    if prediction is None or not minutes:
+        return None
+    return weighted_production(prediction, weights) * availability / minutes
+
+
+def eighty_percent_range(value: float, validation_mae: float) -> Range:
+    """Return the 80% range of a prediction.
+
+    The 80% range of a normal error is 1.28 standard deviations on each side. The standard deviation of a normal
+    error is about 1.25 times its mean absolute error. The range is not below 0 because a stat is never negative.
+    """
+    half_width = 1.28 * 1.25 * validation_mae
+    return Range(value=value, low=max(0.0, value - half_width), high=value + half_width)
 
 
 def flag_position(row: pd.Series) -> str:
@@ -89,12 +122,14 @@ class GamePlayersService:
         database: DatabaseSettings,
         raw_data_service: RawDataService,
         ml_client: MlClient,
+        weights: dict[str, float],
     ) -> None:
         self._schema = game_data_schema
         self._settings = data_view_settings
         self._database = database
         self._raw_data = raw_data_service
         self._ml = ml_client
+        self._weights = weights
         self._games_dtypes = game_data_schema.games
         self._player_games_dtypes = {
             **game_data_schema.player_games,
@@ -116,10 +151,10 @@ class GamePlayersService:
             tables = self._player_tables(conn, player_ids, day)
             back_to_back = self._played_the_day_before(conn, team_id, day)
         home = int(game["home_team_id"] == team_id)
-        spread = StatLine(
-            points=round(model["validation"]["mae_points"], 1),
-            rebounds=round(model["validation"]["mae_rebounds_total"], 1),
-            assists=round(model["validation"]["mae_assists"], 1),
+        errors = StatLine(
+            points=model["validation"]["mae_points"],
+            rebounds=model["validation"]["mae_rebounds_total"],
+            assists=model["validation"]["mae_assists"],
         )
 
         earlier_games = {}
@@ -168,7 +203,7 @@ class GamePlayersService:
                     source="average",
                 )
             players.append(
-                self._game_player(player_id, tables, earlier, recent, prediction, spread, availability[player_id], day),
+                self._game_player(player_id, tables, earlier, recent, prediction, errors, availability[player_id], day),
             )
         players.sort(key=lambda player: (player.minutes is None, -(player.minutes or 0.0), player.name))
         return GamePlayers(game_id, team_id, day.date(), model["technique"], players)
@@ -273,12 +308,11 @@ class GamePlayersService:
         earlier: pd.DataFrame | None,
         recent: pd.DataFrame | None,
         prediction: PlayerPrediction | None,
-        spread: StatLine | None,
+        errors: StatLine,
         availability: float,
         day: pd.Timestamp,
     ) -> GamePlayer:
         birth_date = tables.birth_dates.get(player_id)
-        plus_minus = None
         form = 0.0
         days_since_last_game = None
         fatigue = 0.0
@@ -288,9 +322,6 @@ class GamePlayersService:
             points = round_or_none(recent["points"].mean())
             rebounds = round_or_none(recent["rebounds_total"].mean())
             assists = round_or_none(recent["assists"].mean())
-            known = recent.dropna(subset=["plus_minus"])
-            if known["minutes"].sum() > 0:
-                plus_minus = round_or_none(known["plus_minus"].sum() / known["minutes"].sum() * 48)
             days_since_last_game = (day - earlier["game_date"].iloc[-1]).days
             near = earlier[earlier["game_date"] >= day - pd.Timedelta(days=FATIGUE_DAYS)]
             fatigue = float(near.tail(FATIGUE_GAMES)["minutes"].sum())
@@ -298,6 +329,13 @@ class GamePlayersService:
             short = production(recent.tail(FORM_GAMES)).mean()
             if pd.notna(base) and pd.notna(short):
                 form = round(float(short - base), 2)
+        ranges = None
+        if prediction is not None:
+            ranges = PlayerRanges(
+                points=eighty_percent_range(prediction.points, errors.points),
+                rebounds=eighty_percent_range(prediction.rebounds, errors.rebounds),
+                assists=eighty_percent_range(prediction.assists, errors.assists),
+            )
         return GamePlayer(
             player_id=player_id,
             name=tables.names.get(player_id, player_id),
@@ -307,13 +345,25 @@ class GamePlayersService:
             points=points,
             rebounds=rebounds,
             assists=assists,
-            plus_minus_per_48=plus_minus,
             fatigue=round(fatigue, 1),
             days_since_last_game=days_since_last_game,
             form=form,
+            # No injury report is read yet, so a player has no status.
+            status=None,
+            status_reason=None,
+            cutoff=day.date() - timedelta(days=1),
             availability=availability,
             prediction=prediction,
-            spread=spread if prediction is not None and prediction.source == "model" else None,
+            spread=(
+                StatLine(round(errors.points, 1), round(errors.rebounds, 1), round(errors.assists, 1))
+                if prediction is not None and prediction.source == "model"
+                else None
+            ),
+            # No minutes model exists yet, and no player roles.
+            minutes_prediction=None,
+            ranges=ranges,
+            value_per_minute=value_per_minute(prediction, availability, minutes, self._weights),
+            role=None,
         )
 
     def _position(self, player_id: str, tables: PlayerTables, earlier: pd.DataFrame | None) -> str:

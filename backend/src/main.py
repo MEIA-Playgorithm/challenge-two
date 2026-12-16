@@ -33,6 +33,7 @@ from config import (
     load_split_seasons,
     load_substitution_mdp_settings,
     load_substitution_settings,
+    load_training_specs,
 )
 from data.health import HealthService
 from data.routes import health, season, tables
@@ -63,8 +64,6 @@ def error_handler(status_code: int) -> Callable[[Request, Exception], JSONRespon
 
 def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> None:
     """Build the services and keep each one on the app state. The routes read them there."""
-    health_service = HealthService(version=settings.version)
-
     raw_data_repository = RawDataRepository(settings.data_dir)
     game_data_schema = load_game_data_schema(settings.config_file)
     rotation_settings = load_rotation_settings(settings.config_file)
@@ -83,6 +82,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         database,
         raw_data_service,
         ml_client,
+        rotation_settings.weights,
     )
     prediction_error_service = PredictionErrorService(
         season_service, win_chance_service, game_players_service, ml_client
@@ -110,6 +110,13 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         game_players_service,
     )
 
+    health_service = HealthService(
+        settings.version,
+        ml_client,
+        decisions_client,
+        settings.database,
+        [spec.name for spec in load_training_specs(settings.config_file)],
+    )
     training_service = TrainingService(ml_client, game_data_schema, split_seasons)
 
     app.state.ml_client = ml_client

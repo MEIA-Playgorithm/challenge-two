@@ -19,7 +19,7 @@ from ai.decision.planning import (
     Starter,
 )
 from ai.decisions_client import DecisionsClient
-from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.game_players_service import GamePlayersService, weighted_production
 from ai.prediction.prediction import GamePlayer
 
 # Starting five: 2 guards, 2 forwards and 1 center.
@@ -42,14 +42,14 @@ def build_player(
     minutes: MinutesSettings,
 ) -> PlanPlayer | None:
     """Return the planning data of a player, or None for a player with no prediction, no earlier game or no minutes."""
-    if player.prediction is None or player.days_since_last_game is None or not player.minutes:
+    if (
+        player.prediction is None
+        or player.days_since_last_game is None
+        or not player.minutes
+        or player.value_per_minute is None
+    ):
         return None
-    weights = rotation.weights
-    production = (
-        weights["points"] * player.prediction.points
-        + weights["rebounds_total"] * player.prediction.rebounds
-        + weights["assists"] * player.prediction.assists
-    )
+    production = weighted_production(player.prediction, rotation.weights)
     return PlanPlayer(
         player_id=player.player_id,
         name=player.name,
@@ -57,7 +57,7 @@ def build_player(
         production=round(production, 2),
         availability=player.availability,
         predicted_minutes=player.minutes,
-        value_per_minute=production * player.availability / player.minutes,
+        value_per_minute=player.value_per_minute,
         tired=player.fatigue >= minutes.tired_fatigue or player.days_since_last_game - 1 == 0,
         can_start=lock != OUT and (lock == STARTER or player.availability >= decision.availability_threshold),
     )

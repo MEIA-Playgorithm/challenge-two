@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import queries
 from ai.ml_client import MlClient, feature_rows
 from ai.prediction.prediction import WinChance
@@ -47,4 +49,6 @@ class WinChanceService:
             home=home,
             win_probability=home_probability if home else 1 - home_probability,
             technique=model["technique"],
+            cutoff=game["game_date"].iloc[0].date() - timedelta(days=1),
+            drivers=[],
         )

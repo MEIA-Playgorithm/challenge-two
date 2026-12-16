@@ -13,10 +13,18 @@ class SeasonGame:
 
 
 @dataclass(frozen=True)
+class TeamName:
+    city: str
+    name: str
+    abbr: str
+
+
+@dataclass(frozen=True)
 class TeamSeason:
     season_start: int
     team_id: str
     games: list[SeasonGame]
+    teams: dict[str, TeamName]
 
 
 @dataclass(frozen=True)

@@ -3,11 +3,22 @@ from datetime import date
 
 
 @dataclass(frozen=True)
+class Driver:
+    """The push of one feature on the win chance, in log odds. The ML service gives no coefficients yet."""
+
+    feature: str
+    label: str
+    log_odds: float
+
+
+@dataclass(frozen=True)
 class WinChance:
     game_id: str
     home: bool
     win_probability: float
     technique: str
+    cutoff: date
+    drivers: list[Driver]
 
 
 @dataclass(frozen=True)
@@ -26,6 +37,22 @@ class PlayerPrediction:
 
 
 @dataclass(frozen=True)
+class Range:
+    """A value with the low and high end of its 80% range."""
+
+    value: float
+    low: float
+    high: float
+
+
+@dataclass(frozen=True)
+class PlayerRanges:
+    points: Range
+    rebounds: Range
+    assists: Range
+
+
+@dataclass(frozen=True)
 class GamePlayer:
     player_id: str
     name: str
@@ -35,13 +62,19 @@ class GamePlayer:
     points: float | None
     rebounds: float | None
     assists: float | None
-    plus_minus_per_48: float | None
     fatigue: float
     days_since_last_game: int | None
     form: float
+    status: str | None
+    status_reason: str | None
+    cutoff: date
     availability: float
     prediction: PlayerPrediction | None
     spread: StatLine | None
+    minutes_prediction: Range | None
+    ranges: PlayerRanges | None
+    value_per_minute: float | None
+    role: str | None
 
 
 @dataclass(frozen=True)
@@ -72,8 +105,8 @@ class GameBoxScore:
 
 
 @dataclass(frozen=True)
-class StatErrorSums:
-    """The sum of the absolute errors of the players who played and had a prediction, and their count."""
+class StatErrors:
+    """The mean absolute error (MAE) of the players who played and had a prediction, and their count."""
 
     points: float
     rebounds: float
@@ -99,7 +132,7 @@ class GamePredictionError:
     correct: bool
     log_loss: float
     brier: float
-    stats: StatErrorSums
+    stats: StatErrors
     availability: AvailabilityCounts
 
 
@@ -151,7 +184,8 @@ class ExpectedWins:
     interval: WinsInterval
     distribution: list[WinsProbability]
     max_difference: float
-    actual_final_wins: int
     simulations: int
     seed: int
     seconds: float
+    sigma: float
+    target_probability: float | None

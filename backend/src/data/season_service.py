@@ -2,7 +2,7 @@ from datetime import date
 
 import queries
 from config import DataViewSettings, GameDataSchema
-from data.season import RosterPlayer, SeasonGame, TeamRoster, TeamSeason
+from data.season import RosterPlayer, SeasonGame, TeamName, TeamRoster, TeamSeason
 from db import connect, read_frame
 from errors import TeamNotFoundError
 from preparation.raw_data_service import RawDataService
@@ -37,8 +37,12 @@ class SeasonService:
         if games.empty:
             raise TeamNotFoundError(team_id, season_start)
         season_games = []
+        teams = {}
         for row in games.to_dict("records"):
             home = row["home_team_id"] == team_id
+            # The data has no team abbreviation, so abbr stays empty.
+            teams[row["home_team_id"]] = TeamName(row["home_team_city"], row["home_team_name"], "")
+            teams[row["away_team_id"]] = TeamName(row["away_team_city"], row["away_team_name"], "")
             season_games.append(
                 SeasonGame(
                     game_id=row["game_id"],
@@ -49,7 +53,7 @@ class SeasonService:
                     opponent_score=int(row["away_score"] if home else row["home_score"]),
                 )
             )
-        return TeamSeason(season_start, team_id, season_games)
+        return TeamSeason(season_start, team_id, season_games, teams)
 
     def team_roster(self, team_id: str, before: date) -> TeamRoster:
         """Return the players whose last game before the date was for the team."""

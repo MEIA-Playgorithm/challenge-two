@@ -12,13 +12,14 @@ from ai.prediction.prediction import (
     GamePlayer,
     GamePlayers,
     PlayerPrediction,
+    StatErrors,
 )
 from ai.prediction.prediction_error_service import (
     availability_counts,
     brier,
     is_correct,
     log_loss,
-    stat_error_sums,
+    stat_errors,
 )
 from conftest import SCHEMA, copy_fixture_with_absences, fixture_config_text, make_settings, trained_client
 
@@ -28,7 +29,27 @@ LAST_GAME = "0022300048"
 
 def player(player_id: str, availability: float, prediction: PlayerPrediction | None) -> GamePlayer:
     return GamePlayer(
-        player_id, player_id, "G", None, None, None, None, None, None, 0.0, None, 0.0, availability, prediction, None
+        player_id=player_id,
+        name=player_id,
+        position="G",
+        age=None,
+        minutes=None,
+        points=None,
+        rebounds=None,
+        assists=None,
+        fatigue=0.0,
+        days_since_last_game=None,
+        form=0.0,
+        status=None,
+        status_reason=None,
+        cutoff=date(2023, 12, 31),
+        availability=availability,
+        prediction=prediction,
+        spread=None,
+        minutes_prediction=None,
+        ranges=None,
+        value_per_minute=None,
+        role=None,
     )
 
 
@@ -60,7 +81,7 @@ def test_log_loss_is_clipped_at_zero_and_one() -> None:
     assert log_loss(0.0, won=False) == pytest.approx(0.0, abs=1e-12)
 
 
-def test_stat_sums_skip_a_player_who_did_not_play_and_a_player_without_a_prediction() -> None:
+def test_stat_errors_are_a_mean_and_skip_a_player_who_did_not_play_and_a_player_without_a_prediction() -> None:
     players = players_of(
         player("a", 0.9, PlayerPrediction(20.0, 5.0, 4.0, "model")),
         player("b", 0.9, PlayerPrediction(10.0, 3.0, 2.0, "average")),
@@ -78,9 +99,11 @@ def test_stat_sums_skip_a_player_who_did_not_play_and_a_player_without_a_predict
         ],
     )
 
-    sums = stat_error_sums(players, box)
+    errors = stat_errors(players, box)
 
-    assert (sums.points, sums.rebounds, sums.assists, sums.players) == (9.0, 1.0, 3.0, 2)
+    # The players a and b count. The errors are 5 and 4 points, 1 and 0 rebounds, 0 and 3 assists.
+    assert (errors.points, errors.rebounds, errors.assists, errors.players) == (4.5, 0.5, 1.5, 2)
+    assert stat_errors(players, GameBoxScore("g", TEAM, [line("d", False)])) == StatErrors(0.0, 0.0, 0.0, 0)
 
 
 def test_availability_hits_and_the_always_plays_baseline() -> None:
@@ -120,6 +143,8 @@ def test_the_route_gives_one_row_for_each_game_in_date_order(tmp_path: Path) -> 
         assert row["log_loss"] >= 0.0
         assert row["brier"] == pytest.approx((row["win_chance"] - row["won"]) ** 2)
         assert set(row["stats"]) == {"points", "rebounds", "assists", "players"}
+        assert row["stats"]["players"] >= 0
+        assert min(row["stats"]["points"], row["stats"]["rebounds"], row["stats"]["assists"]) >= 0.0
         assert set(row["availability"]) == {"hits", "total", "played"}
         assert row["availability"]["hits"] <= row["availability"]["total"]
 

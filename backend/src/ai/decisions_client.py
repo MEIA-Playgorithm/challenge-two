@@ -16,6 +16,10 @@ class DecisionsClient:
         )
         return self._read(response)
 
+    def check(self, timeout: float) -> None:
+        """Raise an httpx error when the service does not answer. The service has no health route, so ask for its API description."""
+        self._client.get("/openapi.json", timeout=timeout).raise_for_status()
+
     def _read(self, response: httpx.Response) -> dict:
         # The service answers status 400 for a request that breaks its rules, for example an item with no option.
         if response.status_code == httpx.codes.BAD_REQUEST:
