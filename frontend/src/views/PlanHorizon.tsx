@@ -1,0 +1,249 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { MY_TEAM_ID, postHorizon, type HorizonPlan, type PlanScoreRequest } from "../api";
+import { Await, Segmented, Src, Term } from "../components/ui";
+import { useResource } from "../hooks/useResource";
+import { day, lastName, pct } from "../lib/format";
+import { useReplay } from "../state/replay";
+
+const GAMES = 3;
+const STRATEGY_LABEL = { goal_search: "Best split for the goal", weighted: "Split by closeness", game_by_game: "Game by game" } as const;
+const STRATEGY_NOTE = {
+  goal_search: "searched over every split of the budget in steps of 8 minutes",
+  weighted: "each budget split by 4p(1-p) + 0.5: a close game gets more",
+  game_by_game: "full strength now, whatever is left later",
+} as const;
+const TIE = 0.01; // under 1 point of goal chance, the plans are a tie
+
+// The next games planned together: one minute budget per player, back-to-back limits and a win goal.
+// Game 1 is the plan shown in the hub. The best split can become minute caps for tonight's plan.
+export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId: string; request: PlanScoreRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
+  const { games, played } = useReplay();
+  const left = Math.max(1, Math.min(GAMES, games.length - played));
+  // The goal lives in the address, so it survives a move to the Rotation tab and back.
+  const [params, setParams] = useSearchParams();
+  const target = Math.max(1, Math.min(Number(params.get("goal")) || 2, left));
+  const setTarget = (t: number) =>
+    setParams(
+      (p) => {
+        p.set("goal", String(t));
+        return p;
+      },
+      { replace: true },
+    );
+  const req = { games: GAMES, target: Math.min(target, left), locks: request.locks, profile: request.profile, max_rotation: request.max_rotation };
+  const plan = useResource(() => postHorizon(MY_TEAM_ID, gameId, req), [gameId, JSON.stringify(req)]);
+  return (
+    <Await r={plan} what={`the next ${left} games`} slowNote="The planner plays every split of the budget.">
+      {(h) => <Horizon h={h} target={req.target} setTarget={setTarget} planLabel={planLabel} onUseCaps={onUseCaps} />}
+    </Await>
+  );
+}
+
+function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPlan; target: number; setTarget: (t: number) => void; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
+  const { opponent } = useReplay();
+  const [shown, setShown] = useState(0);
+  const s = h.strategies[shown] ?? h.strategies[0]!;
+  const best = h.strategies[0]!;
+  const runnerUp = h.strategies.slice(1).reduce((a, b) => (b.target_probability > a.target_probability ? b : a));
+  const tie = best.target_probability - runnerUp.target_probability < TIE;
+  const totals = new Map(h.players.map((p) => [p.player_id, s.games.reduce((a, g) => a + (g.minutes.find((m) => m.player_id === p.player_id)?.minutes ?? 0), 0)]));
+  const rows = [...h.players].sort((a, b) => (totals.get(b.player_id) ?? 0) - (totals.get(a.player_id) ?? 0));
+  const tonight = best.games[0]!;
+  const caps = Object.fromEntries(h.players.map((p) => [p.player_id, tonight.minutes.find((m) => m.player_id === p.player_id)?.minutes ?? 0]));
+  const n = h.games.length;
+
+  return (
+    <div className="hub-horizon">
+      <section className="board" aria-labelledby="hz-h">
+        <header>
+          <h2 id="hz-h">Next {n === 1 ? "game: the last of the season" : `${n} games`}</h2>
+          <span className="note">
+            One budget: {h.budget} minutes per player, {h.back_to_back_budget} over a back-to-back
+          </span>
+          {n > 1 && (
+            <div className="right">
+              <Segmented
+                small
+                label="Win goal"
+                value={String(target)}
+                onChange={(v) => setTarget(Number(v))}
+                options={Array.from({ length: n }, (_, i) => String(i + 1)).map((v) => ({ value: v, label: `Win ${v}+` }))}
+              />
+            </div>
+          )}
+        </header>
+        <div className="hz-games">
+          {h.games.map((g, i) => {
+            const opp = opponent(g.opponent_id);
+            return (
+              <div key={g.game_id} className="hz-game">
+                <span className="faint" style={{ fontSize: 12 }}>
+                  {i === 0 ? "Tonight" : `Game ${i + 1}`}, {day(g.date)}
+                </span>
+                <b>
+                  {g.home ? "vs" : "at"} {opp.city}
+                </b>
+                <span className="num">
+                  Win model <Src k={i === 0 ? "win" : "winHorizon"}>{pct(g.win_chance)}</Src>, with the plan{" "}
+                  <Src k={i === 0 ? "winPlan" : "winHorizon"} extra="With the minutes of the best split.">
+                    <b>{pct(best.games[i]!.win_probability)}</b>
+                  </Src>
+                </span>
+                <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  {g.back_to_back && <span className="badge warn">Back-to-back</span>}
+                  {n > 1 && (
+                    <Src k="goal" extra="Swing: the chance of the goal if this game is won, minus if it is lost.">
+                      <span className="badge info">this game moves the goal by {Math.round(g.swing * 100)}%</span>
+                    </Src>
+                  )}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p style={{ marginTop: 14 }}>
+          {tie ? (
+            <>
+              The ways to spend the minutes are a <b>tie</b> for this goal: <Src k="goal">{pct(best.target_probability, 1)}</Src> against {pct(runnerUp.target_probability, 1)} to win {target} or more.
+              The budget barely binds, so play each game on its own merits.
+            </>
+          ) : (
+            <>
+              <b>{STRATEGY_LABEL.goal_search}</b> gives{" "}
+              <Src k="goal">
+                <b className="mint">{pct(best.target_probability, 1)}</b>
+              </Src>{" "}
+              to win {target} or more of the {n} games ({best.expected_wins.toFixed(2)} expected wins), against {pct(runnerUp.target_probability, 1)} for{" "}
+              {STRATEGY_LABEL[runnerUp.name].toLowerCase()}.
+            </>
+          )}
+        </p>
+        <p className="faint" style={{ fontSize: 13, marginTop: 4 }}>
+          Tonight is {planLabel}. Later games use the win model as of tonight with rest from the schedule and no injury report: nothing after the replay point is read. Games move together
+          through one shared shift of team strength (sigma {h.sigma}); as independent games the goal chance would be {pct(best.independent_probability, 1)}. Searched {h.searched} splits.
+        </p>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+          <button className="btn small" onClick={() => !tie && onUseCaps(caps)} aria-disabled={tie} aria-describedby="caps-why">
+            Use tonight's minutes as caps
+          </button>
+          <span id="caps-why" className="faint" style={{ fontSize: 12 }}>
+            {tie
+              ? "Not needed: the split does not change the goal chance, so tonight's plan stays uncapped."
+              : "Sends the best split's minutes for tonight to the Rotation tab as caps; refresh there to see the win chance."}
+          </span>
+        </div>
+      </section>
+
+      <section className="board" aria-labelledby="hz-cmp-h">
+        <header>
+          <h2 id="hz-cmp-h">Three ways to spend the minutes</h2>
+        </header>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              {h.games.map((g) => (
+                <th key={g.game_id} className="r">
+                  {opponent(g.opponent_id).abbr}
+                </th>
+              ))}
+              <th className="r">
+                <Src k="horizon">Expected wins</Src>
+              </th>
+              <th className="r">
+                <Src k="goal">Goal</Src>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {h.strategies.map((x, i) => (
+              <tr key={x.name}>
+                <td>
+                  {STRATEGY_LABEL[x.name]} {i === 0 && <span className={`badge ${tie ? "info" : "ok"}`}>{tie ? "Tie" : "Recommended"}</span>}
+                  <div className="sub">
+                    {STRATEGY_NOTE[x.name]}
+                    {x.shares && x.name === "goal_search" ? `: ${x.shares.join(" / ")} minutes` : ""}
+                  </div>
+                </td>
+                {x.games.map((g) => (
+                  <td key={g.game_id} className="r num">
+                    {pct(g.win_probability)}
+                  </td>
+                ))}
+                <td className="r num">{x.expected_wins.toFixed(2)}</td>
+                <td className={`r num${i === 0 && !tie ? " mint" : ""}`}>{pct(x.target_probability, 1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="board" aria-labelledby="hz-min-h">
+        <header>
+          <h2 id="hz-min-h">
+            <Src k="horizon">Minutes across the games</Src>
+          </h2>
+          <div className="right">
+            <Segmented
+              small
+              label="Strategy"
+              value={String(shown)}
+              onChange={(v) => setShown(Number(v))}
+              options={h.strategies.map((x, i) => ({ value: String(i), label: STRATEGY_LABEL[x.name] }))}
+            />
+          </div>
+        </header>
+        <div className="scroll" tabIndex={0} role="region" aria-label="Minutes by player">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                {h.games.map((g) => (
+                  <th key={g.game_id} className="r">
+                    {day(g.date, false)}
+                  </th>
+                ))}
+                <th>
+                  Total <span className="faint">of {h.budget}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => {
+                const total = totals.get(p.player_id) ?? 0;
+                return (
+                  <tr key={p.player_id} className={total === 0 ? "muted" : undefined}>
+                    <td>
+                      <div className="name">{lastName(p.name)}</div>
+                      {p.load_managed && (
+                        <div className="sub">
+                          <Term k="loadManaged">Load managed</Term>: {p.load_managed}
+                        </div>
+                      )}
+                    </td>
+                    {s.games.map((g) => {
+                      const m = g.minutes.find((x) => x.player_id === p.player_id)?.minutes;
+                      const rest = g.resting.includes(p.player_id);
+                      return (
+                        <td key={g.game_id} className={`r num${rest ? " ball" : ""}`}>
+                          {m ?? (rest ? "Rest" : "-")}
+                        </td>
+                      );
+                    })}
+                    <td className="num" style={{ whiteSpace: "nowrap" }}>
+                      <span className="mins" aria-hidden="true">
+                        <span style={{ width: `${(total / h.budget) * 100}%` }} />
+                      </span>{" "}
+                      <b>{total}</b>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

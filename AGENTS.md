@@ -17,7 +17,7 @@ Playgorithm challenge two is an academic machine learning project. It uses NBA (
 | `backend/` | FastAPI service, managed with uv. Read the [backend README](backend/README.md). |
 | `ml/` | The generic ML service (FastAPI, port 8001, managed with uv). It trains and serves scikit-learn models and knows no basketball. Read the [ML README](ml/README.md) and the [contract](docs/ML_SERVICE.md). |
 | `decisions/` | The generic decisions service (FastAPI, port 8002, managed with uv, no database). It runs 1 generic genetic algorithm (`POST /genetic-algorithm`, plain Python with a seeded `random` module, no OR-Tools), and knows no basketball. Read the [decisions README](decisions/README.md) and the [contract](docs/DECISIONS_SERVICE.md). |
-| `frontend/` | React, Vite and Mantine app. Read the [frontend README](frontend/README.md). |
+| `frontend/` | React and Vite clickable prototype on mock data (no component library). Read the [frontend README](frontend/README.md). |
 | `models/` | The stored models. The ML service writes them. `python src/train.py` (run from `backend/`) asks it to train. |
 | `docker-compose.yaml` | Runs the backend (port 8000), the ML service (port 8001), the decisions service (port 8002), the frontend (port 4173) and the PostgreSQL database (port 5432). |
 | `scripts/` | Data preparation, ML training and planning scripts. |
@@ -88,6 +88,8 @@ Run these commands from `frontend/`. You need Node.js 22.22 or newer:
 | Install dependencies | `npm ci` |
 | Start the development server | `npm run start:dev` (same as `npm run dev`) |
 | Type check and build | `npm run build` |
+| Check the mock numbers | `npm run check:mock` |
+| Extract the real data again from `data/csv/` | `npm run extract` |
 
 ### Whole stack
 
@@ -111,7 +113,7 @@ Run the checks for every part you changed. A change is done only when all of the
 - **Backend:** `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check` and `uv run pytest`.
 - **ML service:** `.venv\Scripts\ruff.exe check .`, `.venv\Scripts\ruff.exe format --check .`, `.venv\Scripts\ty.exe check` and `.venv\Scripts\pytest.exe`, from `ml/`.
 - **Decisions service:** `.venv\Scripts\ruff.exe check .`, `.venv\Scripts\ruff.exe format --check .`, `.venv\Scripts\ty.exe check` and `.venv\Scripts\pytest.exe`, from `decisions/`.
-- **Frontend:** `npm run build`.
+- **Frontend:** `npm run build` and `npm run check:mock`, from `frontend/`.
 - **Scripts:** `python -m unittest discover -s tests`.
 
 ### Test in the running app
@@ -161,44 +163,41 @@ Follow these rules:
 
 ## Write frontend code
 
-The frontend uses React, Vite, [Mantine](https://mantine.dev) (`@mantine/core` and `@mantine/hooks`) and `react-router`. Mantine is open source (MIT licence). The build and runtime setup (Vite and the `/health` plugin) follows the team's challenge-one project.
+The frontend is a clickable prototype. It uses React 19, Vite 6, TypeScript (strict) and React Router 7 (`react-router-dom`). It uses no component library and no chart library. The app runs on mock data by default. The build setting `VITE_USE_MOCK=false` makes it call the backend. The real algorithms come later: the genetic algorithm (GA) and the Markov decision process (MDP) for planning, and linear regression and ridge for the ML. The Vite `/health` plugin in `vite.config.ts` answers `GET /health` in development and in `vite preview`. Docker runs `vite preview` on port 4173. Read the [frontend README](frontend/README.md).
 
-Code tree under `frontend/src/`:
+Code tree under `frontend/`:
 
 | Path | What it holds |
 |---|---|
-| `main.tsx` | Renders `App`. |
-| `app/App.tsx` | `MantineProvider` and the router. Maps over `pages` to build the routes. Its `elements` object links each path to a page component. |
-| `theme/theme.ts` | The Mantine theme: colours, design tokens and component defaults. |
-| `config/env.ts` | Reads `VITE_API_URL`, the backend address. |
-| `config/navigation.ts` | The single list of pages. |
-| `api/` | Backend calls. `api/routes.ts` lists every backend route. |
-| `hooks/` | The logic, for example `useBackendHealth`. |
-| `data/` | Data for the Season page: `season.ts` holds the `Player`, `Game` and `Team` types and maps the real games from the backend. The real players come from the backend for each game (`hooks/season/predict.ts`). |
-| `components/<Name>/` | One folder for each shared component, for example `BackendStatus`. The `*.module.css` file sits next to it. |
-| `components/layout/<Name>/` | One folder for each layout component, for example `AppLayout` (the Mantine `AppShell`) and `Footer`. |
-| `pages/<Name>Page/` | One folder for each page: `HomePage`, `SeasonPage`, `ModelsPage`, `DataPage` and `NotFoundPage`. |
+| `src/main.tsx` | Loads the fonts and the CSS, and builds the router. |
+| `src/api/index.ts` | The only entry point of the data access. It re-exports every folder of `src/api/`. |
+| `src/api/<algorithm>/` | One folder for each algorithm: `data/`, `linear-regression/`, `ridge/`, `genetic-algorithm/`, `mdp/`, `ahp/` and `undecided/`. Each holds `types.ts` and, when the algorithm has its own routes, `routes.ts` with one function for each route. |
+| `src/api/combined.ts` | The routes that mix algorithms: `getGamePlayers`, `getPredictionErrors` and `getGameRead`. |
+| `src/api/common.ts`, `src/api/client.ts` | The small types that several algorithms share, and the mock request helpers. |
+| `src/api/mock/` | The mock layer. It computes the numbers from the real 2025-26 Boston facts in `src/data/`. |
+| `src/state/` | The replay point, the locks and the coach priorities (`replay.tsx`). |
+| `src/views/` | One file for each view. |
+| `src/components/` | The shell, the court, the charts and small UI parts. |
+| `src/hooks/` | The logic of the views, for example `useResource.ts`. |
+| `src/lib/` | Helpers, the glossary and the "Comes from" texts. |
+| `src/styles/app.css` | All the CSS. |
+| `src/data/` | The real facts as JSON. `scripts/extract_data.py` writes them from `data/csv/`. |
+| `scripts/` | `extract_data.py` and `check-mock.ts`. |
 
-`config/navigation.ts` is the single list of pages. The router, the breadcrumbs and the landing cards read it. The header has no navigation links and no mobile menu. Users reach pages from the landing cards.
-
-Pages today: a landing page (`/`), the Season page (`/season`: a replay of the real 2025-26 season of the chosen team: a replay point decides which games show their real result, a next game card plans or plays the next game, and a results calendar and a game review show the played games; a Calendar / Roster / Errors / Wins switch on the calendar card shows the real roster before the replay date, or the running error of the predictions over the games before the replay point (win accuracy, log loss, Brier score, availability accuracy and the MAE of points, rebounds and assists, from `GET /season/{team_id}/prediction-errors`; it loads the first time you open Errors and the first call takes about 3.5 minutes), or the Wins view (the expected final wins of the team, with a 90% range and a histogram of the simulated and exact distributions, from `GET /season/{team_id}/games/{game_id}/expected-wins`; the first call takes about 1.5 to 2 minutes); the game page uses the real players of both teams from `GET /season/{team_id}/games/{game_id}/players`: Predict, Decide, the matchup and the review all read them; the win chance comes from the stored game result model and the player stats from the stored player model, or from the last-10 average when a player has fewer than 5 games this season; a player with no earlier game is listed as "No earlier game" and left out of Decide; the Predict step shows the chance that each player plays (a Plays column, with a "Doubtful" badge under 50%) from the availability model; the Decide step has 3 cards: Players (production, chance to play, predicted minutes, value per minute and a Lock control for each player), Game plan (from `POST /season/{team_id}/games/{game_id}/plan`: the genetic algorithm plans the starting five and the minutes together, solved by the decisions service; the card shows the value, the solve time, a "Meets all limits" badge, the starting five with an off-position badge such as "C at F", the minutes table and a line of the best value of each generation; a player under 50% to play cannot start unless he is locked as Starter, and a player off position counts 0.8) and Substitutions (from `POST /season/{team_id}/games/{game_id}/substitutions`: the MDP grid of 12 blocks of 4 minutes, a light cell where a player enters, the expected value and a line "MDP solve: N states, X ms"; when the MDP gives no plan, an alert "No MDP plan" shows the message); the game page has no Evaluate step, no ranking, no presets and no rest plan; the game review of past games still uses the browser `defaultMinutes` and `planMargin`; the review compares the predictions with the real box score and shows an availability accuracy tile with the share of an "always plays" guess), the Models page (`/models`: the tabs Game result, Player stats and Availability; each tab shows one card for the trained model from `GET /training/models`: the technique, the target, the train, validation and test rows with their season labels, a collapsible feature list, and the validation and test metrics; a tab shows a note to run `python src/train.py` when its model is missing) and the Data page (`/data`: the Catalogue tab shows the CSV files; the Raw, Processed and Features tabs show the raw, prepared and feature tables with one shared view, `TableView.tsx`). Pages have no title row. The breadcrumbs show the page name, and `PageLayout` draws only the optional actions above the cards.
+Routes today: Home (`/`: team, replay point and services), Season (`/season`), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games), Predictions (`/predict`), Trades (`/trades`), Models (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The app has no Game page and no Review page. Add `?state=loading`, `slow`, `empty`, `error` or `offline` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities of the AHP (analytic hierarchy process) as static mock data. A TODO in `src/api/mock/plan.ts` asks whether TOPSIS ranks the priorities better than AHP.
 
 Follow these rules:
 
-- **Use Mantine first.** Use Mantine components, the theme and style props as much as possible.
-- **Follow the styling rules.**
-  1. Keep colours and design tokens only in `src/theme/theme.ts`. The theme exposes them as CSS variables through `cssVariablesResolver`.
-  2. Set component defaults in the theme with `X.extend(...)`.
-  3. Put other custom CSS for one component in a CSS module next to that component. Use Mantine or theme CSS variables in it.
-  4. Write no `style={{}}`, no `styles={{}}` and no raw colour values in JSX. Mantine spacing and layout props such as `p`, `mt`, `gap` and `c="dimmed"` are fine.
-- **Follow the team blog colours and an Apple-inspired feel.** The colours come from the team blog (playgorithm.blogspot.com) in a dark scheme: page background `#061713`, cards `#0f1e1b` with a thin mint border, mint accent `#2ef2b3`, white text and dimmed text `#8fb3a9`. The Apple inspiration covers the layout and feel only: a calm layout, whitespace, a large radius and the system font stack. Set the colours in `src/theme/theme.ts`. Use a card layout.
-- **Fill the window.** Use the full window width (a fluid container). On wide screens each page fits the window with no page scroll. Show long content inside cards (`PanelCard` with a scroll area, tabs or pagination). Narrow screens may scroll the page.
-- **Keep the header simple.** The sticky header is translucent and blurred. It shows the breadcrumbs ("Playgorithm › Page") on the left. On the right it shows the "Your team" selector (`useMyTeam`, saved in the browser, default Boston Celtics) and the backend status. The Season page follows the chosen team. The first crumb links home. An inner page may add one more crumb with `useExtraCrumb` (for example the game page on `/season?game=<id>`). Its page crumb then links back to the page. Add no header links, no mobile menu and no separate breadcrumbs row.
-- **Add a page in 3 steps.** Create `src/pages/<Name>Page/<Name>Page.tsx`. Add one entry to `src/config/navigation.ts`. Add its path and element to the `elements` object in `src/app/App.tsx`. TypeScript reports an error if a page has no element. Do not add a `Route`, because `App.tsx` builds the routes from `pages`. The landing page then shows a card for the new page.
-- **Separate drawing from logic.** Components draw. Hooks hold the logic. Put every hook in `src/hooks/`, for example `useBackendHealth.ts`.
-- **Send every HTTP call through `src/api/`.** Write every route in `src/api/routes.ts`.
-- **Read the backend address from `config/env.ts` (`VITE_API_URL`).** Never hard-code a URL. Copy `frontend/.env.example` to `frontend/.env` to change it. Vite reads it at build time.
+- **Use plain CSS.** Write all the CSS in `src/styles/app.css`. Add no component library, no CSS framework and no chart library. Draw each chart as a small SVG component.
+- **Keep the brand colours.** Floor green `#061713`, mint `#2ef2b3` (the court lines and your team) and opponent ball orange `#ff8f4a`. Set the colours once, as CSS variables in `src/styles/app.css`. `src/components/Court.tsx` and `src/components/charts.tsx` still hold 3 hard-coded shades (`#0b2621`, `#0f2f29`, `#c96a30`). New code must use the CSS variables of `app.css`.
+- **Use the Barlow fonts.** Barlow for text and Barlow Condensed for numbers and headlines, from `@fontsource/barlow` and `@fontsource/barlow-condensed`.
+- **Send every data call through `src/api`.** A view or component imports only from `src/api` (the index). It never reads `src/api/mock/`, an algorithm folder or `src/data/` directly. To use the real backend later, change the function bodies in `src/api/` only.
+- **Put each data item in the folder of its algorithm.** Add a one-line comment that names the algorithm and the page. A route that mixes algorithms goes in `src/api/combined.ts`, with a type built from the parts in the algorithm folders. Read the [frontend data map](docs/FRONTEND_DATA_MAP.md).
+- **Keep the mock honest.** `npm run check:mock` must pass. It checks the plan limits, the locks, the MDP grid and the weights. Update the check when you change a mock rule.
+- **Separate drawing from logic.** Components draw. Hooks hold the logic.
 - **Keep TypeScript strict.** Use no `any`.
+- **Add a view in 2 steps.** Create `src/views/<Name>.tsx`. Add its `Route` in `src/main.tsx` and its link in `src/components/Shell.tsx`. A front-office page goes in `OFFICE`. A game-day step goes in `STORY`.
+- **Keep the mock behind the flag.** `src/config.ts` is the only file that reads `VITE_USE_MOCK` (default true) and `VITE_API_URL` (default `http://localhost:8000`). Each route function is `USE_MOCK ? <mock call> : getJson(...)` or `postJson(...)`, with the route of its comment. Never hard-code a backend URL elsewhere.
 
 ## Work with the data
 

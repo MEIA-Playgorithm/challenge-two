@@ -1,86 +1,185 @@
-# Frontend
+# Playgorithm frontend prototype
 
-The frontend is a single-page app for the Playgorithm coach management system. We build it with React, Vite, [Mantine](https://mantine.dev) and `react-router`. Mantine is open source (MIT licence). The Vite setup and the `/health` plugin follow challenge-one.
+A clickable prototype of the Playgorithm frontend. It shows what [docs/SPEC_V2.md](../docs/SPEC_V2.md) asks the app to answer, with the real 2025-26 Boston Celtics season and invented predictions. By default it needs no backend. A build setting switches it to the real backend (see "Switch to the real backend").
 
-## Run with Docker
-
-From the repository root, run:
-
-```bash
-docker compose up -d --build frontend
-```
-
-Open [http://localhost:4173](http://localhost:4173). `GET /health` at the same address returns `{"status": "ok"}`. The header shows whether the backend answers.
-
-## Run on your computer
+## Run it
 
 You need Node.js 22.22 or newer.
 
-1. Go to the folder: `cd frontend`
-2. Install the dependencies: `npm ci`
-3. Start the development server: `npm run start:dev`
-
-The server reloads the page when you change a file. `npm run dev` does the same. Vite prints the address, normally [http://localhost:5173](http://localhost:5173). To build for production, run `npm run build`.
-
-## Configure the frontend
-
-The backend address comes from the Vite variable `VITE_API_URL`. The default is `http://localhost:8000`. The app reads it in `src/config/env.ts`.
-
-To change the address on your computer:
-
-1. Go to the folder: `cd frontend`
-2. Copy the example file: `cp .env.example .env` (on Windows PowerShell: `Copy-Item .env.example .env`)
-3. Edit `VITE_API_URL` in `.env`.
-
-Vite reads the variable at build time. After you change it, restart the development server or run `npm run build` again.
-
-In Docker, `VITE_API_URL` is a build argument. Set it in `docker-compose.yaml` under `frontend.build.args`, then rebuild with `docker compose up -d --build frontend`.
-
-Do not commit `.env`. The `.env.example` file is safe to commit.
-
-## Code organisation
-
-```
-src/
-  main.tsx              renders App
-  app/App.tsx           MantineProvider and the router
-  theme/theme.ts        colours, design tokens and component defaults
-  config/env.ts         reads VITE_API_URL, the backend address
-  config/navigation.ts  the single list of pages
-  api/                  backend calls; routes.ts lists every backend route
-  hooks/                logic, for example useBackendHealth; hooks/season/ holds the pure functions of the Season page
-  data/                 data of the Season page: the types and the real games from the backend
-  components/
-    <Name>/             one folder for each shared component, for example BackendStatus
-    layout/<Name>/      one folder for each layout component, for example AppLayout and Footer
-  pages/
-    <Name>Page/         one folder for each page: HomePage, SeasonPage, ModelsPage, DataPage, NotFoundPage
+```bash
+npm install
+npm run dev
 ```
 
-Each component folder holds its `*.tsx` file and, when needed, its `*.module.css` file.
+Open http://localhost:5173. The app opens on the demo replay point: 51 games played, the next game is Miami at home on 6 February 2026.
 
-`config/navigation.ts` is the single list of pages. The router, the breadcrumbs and the landing cards read it. The header has no navigation links and no mobile menu. You reach pages from the landing cards.
+| Task | Command |
+|---|---|
+| Start the development server (port 5173) | `npm run dev` or `npm run start:dev` |
+| Type check and build | `npm run build` |
+| Serve the build | `npm run preview` |
+| Check that the mock numbers are consistent | `npm run check:mock` |
+| Extract the real data again from `data/csv/` | `npm run extract` (run `data/unzip.sh` first if `data/csv/` is missing) |
 
-The app has a landing page (`/`), a Season page (`/season`), a Models page (`/models`) and a Data page (`/data`). Pages have no title row. The breadcrumbs show the page name, and `PageLayout` draws only the optional actions above the cards. `config/teams.ts` maps team ids to names and lists the teams for the team selects.
+Docker runs `vite preview` on port 4173. The Vite config answers `GET /health` in development and in preview.
 
-The Season page shows the real 2025-26 regular season of the chosen team. The page loads the games and results from `GET /season/{team_id}/games` (`api/season.ts`, hook `useSeasonGames`). The first call can take a few seconds. `data/season.ts` maps the real games. The page replays the season. A replay point is the number of games played. The hook `useSeason` holds it and saves it for each team in the browser under `playgorithm-season-replay-v1-<teamId>`. The default is 0. Games before the point show their real result. The other games count as not played. The next game is the first unplayed game ([plan step 2.2](../docs/IMPLEMENTATION_PLAN.md)). The page has 3 states. The calendar shows the games in a month grid and follows the next game. A next game card shows the next game, the replay date, the record and the games left. It has 3 buttons. "Plan this game" opens the game page. "Play next game" reveals the real result of the next game. "Restart" goes back to 0 games played. The result card of a later game has a "Jump to this game" button, which makes that game the next game. The game page of the next game has a Back to calendar button and 2 steps, Predict and Decide. Its state (the locks) starts fresh for each next game. A change of team closes an open game or review page. Both steps use the real players of both teams. The page loads them from `GET /season/{team_id}/games/{game_id}/players` (`api/season.ts`, hook `useGamePlayers`), once for each team, and waits for both. The first call can take about 2 minutes, because the backend builds the player tables once. A player with no earlier game is listed as "No earlier game" and is left out of Decide. Predict: the real win chance and the player stats. The win chance comes from `GET /season/{team_id}/win-chance/{game_id}` (`api/season.ts`, hook `useWinChance`). It uses the stored game result model, and the card shows the technique name. The first call can take about 2 minutes. The player stats come from the stored player model. A player with fewer than 5 games this season gets his last-10 average and an "average" badge, with no range. Each model stat shows a range, for example `21.4 (18-26)`. The range uses the validation RMSE (root mean squared error) of the model. The table has a Plays column with the chance that the player plays, from the stored availability model (`availability` in the players answer). A chance under 50% shows a "Doubtful" badge. Decide uses the chance to choose the starters: a player under 50% cannot start unless you lock him as Starter. A Matchup tab compares the likely starters of both teams, position by position. The starting five fills 2 guards, 2 forwards and 1 center. A slot with no player at its position takes the best remaining player. Decide: the genetic algorithm (GA) plans the starting five and the minutes together, and an MDP (Markov decision process) plans the substitutions. Decide has 3 cards. The hooks `usePlan` and `useSubstitutions` call the backend (`api/planning.ts`), and `useNextGame` joins their answers. Both wait 250 ms after each change of a lock. The Players card (`DecideView.tsx`) lists each player with the production (points + 1.2 rebounds + 1.5 assists), the chance to play (a "Doubtful" badge under 50%), the predicted minutes, the value per minute and a Lock control (Free, Starter or Out). A "Tired" badge marks a tired player. The Game plan card comes from `POST /season/{team_id}/games/{game_id}/plan` ([plan](../backend/README.md#plan-the-game)). It shows the value, the solve time and a "Meets all limits" badge (or "Breaks a limit"). It shows the starting five with the slot (G, F or C) of each starter. A badge such as "C at F" marks a player off his position, and an off-position player counts 0.8. A player under 50% to play cannot start unless you lock him Starter. The card also shows a minutes table and a convergence line (`Convergence.tsx`) of the best value of each generation of the GA. The limits in the card text come from the backend answer. If the locks make a plan impossible, an alert "No plan" shows the message. The Substitutions card comes from `POST /season/{team_id}/games/{game_id}/substitutions` (`RotationTimeline.tsx`). It shows 12 blocks of 4 minutes with 5 players in each block, and the lineups of the Balanced context. A light cell marks a player who enters. A line shows the expected value and "MDP solve: N states, X ms". When the MDP gives no plan, an alert "No MDP plan" shows the message. The game page has no Evaluate step, no ranking table, no presets and no rest plan. The game review of past games still uses the browser `defaultMinutes` and `planMargin` in `hooks/season/lineup.ts`. The button "Play the game" reveals the real result and returns to the calendar. Click a played game in the calendar and press Review (`/season?review=<gameId>`) to compare the prediction made before that game with the result and the box score, with the mean absolute error. The review uses the same real win chance and the real players, and reads the real box score from `GET /season/{team_id}/games/{game_id}/box-score` (hooks `useGameReview`, `useGamePlayers` and `useBoxScore`). The review table has a "Plays pred / act" column with the predicted chance and the real result (yes or no). An "Availability accuracy" tile counts the players for whom a chance of 50% or more matched the real result, and shows the share of an "always plays" guess to compare with. It shows "Loading" until they arrive. The calendar card has a Calendar / Roster switch. The Roster tab (`RosterTable.tsx`) shows the real players of the team before the replay date, from `GET /season/{team_id}/roster?before=<date>` (`useSeasonRoster`). The replay date (`replayDate` in `useSeason`) is the date of the next game, or the day after the last game when the season is over. The roster updates when the replay moves. The first load can take about a minute. The switch has a third option, Errors ([plan step 5.2](../docs/IMPLEMENTATION_PLAN.md)). The hook `useSeasonPredictionErrors` calls `GET /season/{team_id}/prediction-errors` (`api/season.ts`) the first time you open Errors, because the first call takes about 3.5 minutes. `ErrorsView.tsx` shows a loader until the rows arrive and an error text when the call fails. The hook `usePredictionErrors` pools only the games before the replay point. The MAE is the sum of the error sums divided by the sum of the players. Log loss and Brier are means over the games. The view has tiles (win accuracy "N of M", log loss, Brier, availability accuracy with the "always plays" share, and the MAE of points, rebounds and assists, with the technique names), 2 running lines (win accuracy and points MAE) and a table of the last 5 played games. It shows "No played games yet" when the replay point is 0. The switch has a fourth option, Wins ([plan step 5.3](../docs/IMPLEMENTATION_PLAN.md)). The hook `useExpectedWins` calls `GET /season/{team_id}/games/{game_id}/expected-wins` (`api/season.ts`, `routes.expectedWins`) for the next game. It calls nothing when the season is over. The first call takes about 1.5 to 2 minutes, a new game then takes under 10 s, and a cached call is instant. `WinsView.tsx` shows a loader until the answer arrives and an error text when the call fails. The headline reads, for example, "Expected wins: 52.8 (90% range 49 to 57)". Tiles show the record so far, the games left and the expected final record. An SVG histogram draws the simulated share as bars and the exact probability as a line, and it highlights the 90% range. A note gives the largest gap between the simulation and the exact value, in points. A list shows the next 5 games with their win chances. The view never shows `actual_final_wins`, the real final total, because it is the future of the replay. The hooks `useSeasonGames`, `useSeasonRoster`, `useSeason` and `useNextGame` hold the logic. The pure functions are in `hooks/season/`.
+### Preview the screen states
 
-The Models page (`pages/ModelsPage/`, call in `api/models.ts`, hook `useTrainedModels`) has 3 tabs: Game result, Player stats and Availability. Each tab uses `ModelView.tsx` and shows one card for the trained model of its name. The hook calls `GET /training/models` once and picks the model by name. The card shows the technique, the target, the train, validation and test rows with their season labels, a feature list that you can open and close, and a table of the validation and test metrics. A classifier shows accuracy, log loss, Brier score and ROC AUC (area under the curve). A regressor shows the mean MAE and, for each target, the MAE, RMSE and R2. A tab shows a note to run `python src/train.py` when its model is missing (status 404).
+Add `?state=` to any address. The state stays while you move between views.
 
-The Data page (`pages/DataPage/`, calls in `api/data.ts`) has 4 tabs. The Catalogue tab (`CatalogueView.tsx`) lists every CSV file in the data folder, grouped by source, with its size and column count. The 4 training files have a "Used in training" badge and an Open button. The Raw, Processed and Features tabs share one view, `TableView.tsx`. It shows a summary of rows, column types and missing values, and the rows, 50 for each page. Raw shows the 4 raw tables that training reads. Processed shows games, team games and player games. Features shows game features, player features and availability features. The hooks `useDataPage`, `useCatalogue`, `useTableView`, `useTableSummary` and `useTableRows` hold the logic. The page calls `GET /data/catalogue` and, for each group (`raw`, `processed` and `features`), `GET /data/<group>`, `GET /data/<group>/{name}/summary` and `GET /data/<group>/{name}/rows`. The first load of Processed or Features takes about 80 seconds, because the backend prepares every table once. Later calls take under a second.
+| Value | What you see |
+|---|---|
+| `loading` | Every call waits forever: the loading state |
+| `slow` | Every call takes 7 seconds: the loading state says how long it has waited |
+| `empty` | The lists come back empty: the game players, the season games, the roster, the prediction errors, the player roles, the models, the data catalogue, the injury audit and the data tables |
+| `error` | Every call fails: the error state with a "Try again" button |
+| `offline` | The decisions service shows as offline on the start view, and a notice on every view says that plans, substitutions and the next games cannot be solved |
 
-Rules for the code:
+## Pages
 
-- Use Mantine components, the theme and style props as much as possible.
-- Keep colours and design tokens only in `theme/theme.ts`. The theme exposes them as CSS variables through `cssVariablesResolver`.
-- Set component defaults in the theme with `X.extend(...)`.
-- Put other custom CSS for one component in a CSS module next to that component. Use Mantine or theme CSS variables in it.
-- Write no `style={{}}`, no `styles={{}}` and no raw colour values in JSX. Mantine spacing and layout props such as `p`, `mt`, `gap` and `c="dimmed"` are fine.
-- Use the team blog (playgorithm.blogspot.com) colours in a dark scheme: page background `#061713`, cards `#0f1e1b` with a thin mint border, mint accent `#2ef2b3`, white text and dimmed text `#8fb3a9`. Set them in `theme/theme.ts`.
-- Use the full window width (a fluid container) and fit each page in the window on wide screens: no page scroll. Show long content inside cards (`PanelCard` with a scroll area, tabs or pagination). Narrow screens may scroll the page.
-- Take only the layout and feel from Apple design: a calm layout, whitespace, a large radius and the system font stack.
-- Keep the header simple. It is sticky, translucent and blurred. It shows the breadcrumbs ("Playgorithm › Page") on the left. On the right it shows the "Your team" selector and the backend status. The chosen team is saved in the browser (default: Boston Celtics) and the Season page uses it. The first crumb links home. An inner page may add one more crumb with `useExtraCrumb` (for example the game page on `/season?game=<id>`). Its page crumb then links back to the page. Add no header links, no mobile menu and no separate breadcrumbs row.
-- To add a page, create `pages/<Name>Page/<Name>Page.tsx`, add one entry to `config/navigation.ts` and add its path and element to the `elements` object in `app/App.tsx`. TypeScript reports an error if a page has no element. Do not add a `Route`, because `App.tsx` builds the routes from `pages`.
-- Draw in components and put the logic in hooks.
-- Send every HTTP call through `api/`, and write every route in `api/routes.ts`.
-- Read the backend address from `config/env.ts` (`VITE_API_URL`). Never hard-code a URL.
+| Route | What it shows |
+|---|---|
+| `/` | Home: team, replay point and services |
+| `/season` | The season so far, with the Results, Roster, Prediction errors and Expected wins tabs |
+| `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games |
+| `/predict` | The predictions for the next game |
+| `/trades` | A trade check with before and after plans |
+| `/models` | Model scores and evidence |
+| `/data` | The file catalogue and the injury report audit |
+| `/decide` | Redirects to `/plan?tab=subs` |
+
+Any other address shows a Not found page. The prototype has no Game page (a play-by-play simulation) and no Review page. We removed them on purpose, together with the play-by-play data.
+
+## Demo
+
+1. **Start.** Open `/`. Say: "We replay the real Boston season. The replay point stops before Miami on 6 February. Nothing after it is visible." Point at the season ribbon: wins go up, losses go down. Point at the services and models: all ready.
+2. **Season.** Open **Season**. "33-18 so far." Open **Expected wins**, move the win target to 55 and read the chance. Say that the real final total never shows. Open **Prediction errors** to show how good the predictions were on the 51 games before.
+3. **Game plan.** Open **Game plan**, the game day hub. **Matchup** is the scouting report: the predictions (win model, availability, expected team line) and what the game needs, with their AHP (analytic hierarchy process) weights. Hover any dotted number: the tooltip says which model it comes from. The Game plan panel on the right starts on the model plan and lists the 4 fixed profiles. Open **Rotation**, lock a player Out or set the most players to 9. Open **Strategy**, pick Rebounding. Click **Refresh win %**: "Your plan 1" joins the list with its win chance and a summary such as "Pritchard out, rebounding". Click any plan in the list to load it again.
+4. **Substitutions and next games.** Open **Substitutions**: the MDP (Markov decision process) grid of 12 blocks of 4 minutes, solved exactly per quarter, with its state count and time. Switch the context to **Need passing**: same minutes, new order. **Why this plan** shows the simple rules, the genetic algorithm against the greedy check, 10 seeds, contingency plans, and the GA and MDP formulations. Open **Next games**: the next 3 games planned together, one budget of 32 minutes per game per player (64 over a back-to-back) and a win goal. Click **Use tonight's minutes as caps**, then refresh.
+5. **Front office.** Open **Trades**, send Sam Hauser, receive Andrew Wiggins, click **Evaluate trade**: before and after plans, each number labelled "estimate". Open **Models**: baselines, calibration, leakage tests and the "inspected" label on 2025-26. Open **Data**: the real file catalogue and the injury report audit.
+
+To repeat the demo, click **Back to the demo point (before Miami)** on the start view.
+
+## Switch to the real backend
+
+Vite reads 2 settings at build time (`src/config.ts`):
+
+| Setting | Meaning |
+|---|---|
+| `VITE_USE_MOCK` | `true` (default when unset) answers from the mock. `false` calls the backend. |
+| `VITE_API_URL` | The backend address. Default `http://localhost:8000`. |
+
+1. Copy `.env.example` to `.env`.
+2. Set `VITE_USE_MOCK=false`.
+3. Restart `npm run dev`, or run `npm run build` again.
+
+In Docker, pass `--build-arg VITE_USE_MOCK=false`. In live mode the mock marker is hidden. A route the backend does not have yet answers 404, and the view shows its error state. `?state=loading`, `slow` and `error` work in both modes. `?state=empty` and `?state=offline` work in mock mode only.
+
+## What is real and what is mock
+
+By default the app runs on mock data. The only data access is `src/api/` (import from `src/api/index.ts`), with one function for each route. The real algorithms come later: the planning will use a genetic algorithm and a Markov decision process, and the ML (machine learning) will use linear regression and ridge.
+
+**Real**, extracted from `data/csv/` by [scripts/extract_data.py](scripts/extract_data.py) into `src/data/`:
+
+- the 2025-26 Boston schedule, results and overtime flags (`season.json`)
+- every 2025-26 regular season result, for the team margin ratings (`league.json`)
+- the 2025-26 box score rows of every player who played for Boston, or for Miami up to the demo game, including games for earlier teams (`players.json`)
+- the last official injury report before 00:00 US Eastern of each Boston game, plus Miami for the demo game (`injuries.json`)
+- the CSV catalogue (file sizes, columns) and the injury report audit counts per season (`catalogue.json`)
+
+**Mock**, computed by `src/api/mock/` from the real facts with simple rules, so every number is consistent:
+
+| Item | Rule |
+|---|---|
+| Game read (Plan view) | The stat we lose most to injuries, the opponent line against ours (Miami game only), a key opponent player out, and an underdog win chance each set an AHP judgment. The win chance of a plan is the game model plus 4 times its extra matchup value over the balanced plan, in log odds. |
+| Coach priorities (Strategy tab, Trades) | Static mock data from AHP. A TODO in `src/api/mock/plan.ts` asks whether TOPSIS ranks the priorities better than AHP. |
+| Next 3 games (Plan view) | Later games use the win model with ratings frozen at the replay point, rest from the schedule and no injury report. Each player has 32 minutes per game over the games left (up to 3) and 64 over a back-to-back. A player aged 33 or more plays one night of a back-to-back. The search tries every split of the budget in steps of 8 minutes (16 to 48 a game) and which night a load-managed player rests. A plan's win chance is the win model plus 4 times its value lost against the uncapped plan with the same fatigue, in log odds. The goal chance shares one strength shift across the games (sigma 0.35, Gauss-Hermite); the independent value is shown too. |
+| Player predictions | 0.65 times the last 10 games mean plus 0.35 times the season mean; 80% range is 1.28 standard deviations of the last 10 games. Fewer than 5 games: last 10 average, labelled "average". |
+| Chance to play | From the report status (Out 2%, Doubtful 22%, Questionable 55%, Probable 86%, Available 93%), or the share of the last 10 team games played. |
+| Win chance | A logistic formula on home court, both margin ratings, production of players Out and rest. The 5 largest terms are the "pushes", and they add up exactly to the win chance. |
+| Game plan | A line-for-line port of the genetic algorithm of `decisions/` with the settings of `backend/config.yaml` (100 plans, 300 generations, seed 42), and a greedy allocation of 4-minute blocks over the 30 best starting fives as a check. The plan is the better of the two; both values show. With these settings the GA ends 1 to 5% below the greedy check. |
+| Substitution order | A port of the exact finite-horizon MDP of `backend/src/ai/decision/substitution_mdp.py`, solved per quarter (the whole game passes the 50,000 state limit at 10 players). The state count and the time are real. |
+| Season simulation | 10,000 runs with seed 42 and a strength shift of 0.35 log odds per run. |
+| Model scores and evidence, player roles, trade values | Invented, anchored on the numbers in the spec (targets, today's scores, the frozen forward holdout run). |
+
+`npm run check:mock` proves the rules hold on 3 games and 4 profiles: 240 minutes, at most 12 players, 2 G, 2 F and 1 C, locks honoured, a lock never raises the plan value, the plan is at least the GA and the greedy check, the MDP grid matches the minutes, the drivers add up to the win chance, AHP weights sum to 1, the 3-game budgets hold.
+
+Every number a model produces carries a "Comes from" tooltip (`Src` in `src/components/ui.tsx`, texts in `src/lib/sources.ts`). In a table, the column header carries it.
+
+### What the prototype does not cover
+
+These cases show a message on screen instead of an answer:
+
+- **Other teams.** Only Boston. The team selector says so.
+- **Opponent players for other games.** Only Miami on 6 February has opponent rows. Other games show "Opponent players are in the prototype data only for Miami on 6 February 2026."
+- **Trades.** You can receive Miami players only, and the trade runs on the 6 February game.
+- **The first game of the season.** The player list needs the 2024-25 roster, which the prototype did not extract.
+- **Raw table rows.** The raw CSV files are too large to ship. The Data view shows their columns only.
+
+## Design
+
+### Two directions
+
+**A. Hardwood night (chosen).** The app is drawn like a court at night. The brand floor green `#061713` is the court, the mint `#2ef2b3` is the court lines and your team, and the ball orange `#ff8f4a` is the opponent. Numbers and headlines use a condensed scoreboard face (Barlow Condensed), reading text uses its regular width (Barlow). Each view opens with one sentence that answers its question. Basketball shapes carry the data: the season as a ribbon of wins and losses, the starting five on a half court, and the 48 minutes as a grid of 12 blocks with quarter marks.
+
+**B. Scouting report.** A light paper clipboard: off-white sheets, pencil annotations, a serif for headlines, coach's marker strokes for the plan.
+
+**Why A.** It keeps the brand colours as an anchor, so the team blog and the app look related. Dark green holds contrast on a projector, where thin pencil lines and light greys of B wash out. B also drifts towards the common "cream paper and serif" look. A puts its one bold idea in the place that matters most: the court and the 48-minute grid of the Substitutions tab. Everything else stays quiet.
+
+### Choices
+
+- **Navigation.** The header shows the Game plan step as a numbered strip. Season, Predictions, Trades, Models and Data sit apart as the front office. Under 1200 pixels the front office moves into a More menu. The replay chip on the right always says where you are.
+- **One answer per view.** The big sentence at the top is the answer. The evidence sits below, and every model or basketball word has a dotted underline: hover it or focus it with the keyboard for a plain explanation.
+- **Colour never alone.** Wins go up and losses go down. Badges have a shape (dot, diamond, dash) and a word. Role points have different shapes.
+- **Mock marker.** A small striped tag sits at the bottom right of every view: "Prototype: predictions are mock data". Its "What is real?" button lists what is real.
+- **Checked at** 1440x900, 1280x720 and 375x812, with no horizontal scroll.
+
+### Libraries
+
+| Library | Why |
+|---|---|
+| React 19, Vite 6, TypeScript (strict, `noUncheckedIndexedAccess`) | Asked for, and the team knows them |
+| React Router 7 (`react-router-dom`) | One address per view, so the demo can jump straight to `/plan?tab=subs`, and `?state=` previews work |
+| `@fontsource/barlow`, `@fontsource/barlow-condensed` | Fonts served by the app itself, so the projector laptop needs no internet |
+| `tsx` (development only) | Runs `npm run check:mock` |
+
+No component library and no chart library. Every chart here is a small, specific SVG (a ribbon, a half court, a rotation grid, a calibration plot). A chart library would cost more bundle and more styling work than these few hundred lines, and a component library would pull the look back towards a template dashboard. Native radios, checkboxes, ranges, selects and `<dialog>` give keyboard access for free. All the CSS sits in `src/styles/app.css`.
+
+## Code map
+
+| Path | What it holds |
+|---|---|
+| `src/main.tsx` | Loads the fonts and the CSS, and builds the router |
+| `src/api/index.ts` | The only entry point of the data access. It re-exports every folder of `src/api/`. Views import only from here. |
+| `src/api/<algorithm>/` | One folder for each algorithm: `data/`, `linear-regression/`, `ridge/`, `genetic-algorithm/`, `mdp/`, `ahp/` and `undecided/`. Each holds `types.ts` and, when the algorithm has its own routes, `routes.ts` (one function for each route). Ridge has no `routes.ts`. |
+| `src/api/combined.ts` | The routes that mix algorithms (`getGamePlayers`, `getPredictionErrors`, `getGameRead`). Each type is built from the parts in the algorithm folders. |
+| `src/api/common.ts`, `src/api/client.ts` | `common.ts` holds the small types that several algorithms share. `client.ts` holds the mock request helpers and the `getJson` and `postJson` helpers for the backend. `src/config.ts` reads the 2 build settings. |
+| `src/api/mock/` | The mock layer: real facts (`facts.ts`), predictions (`predict.ts`), plans and coach priorities (`plan.ts`, `gameplan.ts`), the next games (`horizon.ts`), the substitution order (`mdp.ts`), model evidence (`evidence.ts`), data tables (`data.ts`) and the seeded random numbers (`rng.ts`) |
+| `src/state/replay.tsx` | The replay point (kept in local storage), the locks and the coach priorities |
+| `src/views/` | One file for each view |
+| `src/components/` | The shell, the court, the rotation grid, the charts and small UI parts |
+| `src/hooks/` | `useResource.ts`, which loads a resource and tracks its state |
+| `src/lib/` | Formatting, the glossary (the plain explanations behind the dotted words) and the "Comes from" texts |
+| `src/styles/app.css` | All the CSS |
+| `src/data/` | The real facts as JSON |
+| `scripts/` | `extract_data.py` (writes `src/data/`) and `check-mock.ts` (`npm run check:mock`) |
+
+Each function in `src/api/` answers from the mock when `VITE_USE_MOCK` is on and calls the backend route named in its comment when it is off. Nothing outside `src/api/` changes. To add a data item, put it in the folder of the algorithm that computes it. Add a one-line comment that names the algorithm and the page. Put a route that mixes algorithms in `combined.ts`, with a type built from the parts. Read the [frontend data map](../docs/FRONTEND_DATA_MAP.md).
+
+## Where the spec is unclear or wrong
+
+1. **The player list rule misses a player who just joined by trade.** The rule lists "every player whose last game was for this team within 30 days" plus the injury report. Nikola Vucevic played for Chicago until early February and his first Boston game is the demo game, so the rule leaves him out. The spec says the demo "shows a traded player". The prototype adds a move to the new team the day after the last game for the old one, derived from the box scores. The backend needs a real transactions source.
+2. **Prediction errors have no replay parameter.** `GET /season/{team_id}/prediction-errors` returns the whole season, so results after the replay point reach the browser and the view must filter them. Add a `before` query, or the view check "no result after the replay point is visible" depends on the frontend alone.
+3. **The injury audit has no route and no shape.** "The data routes also report the injury audit" names neither. The prototype proposes `getInjuryAudit()` with per-season rows, player rows, matched ids and games with a report. It cannot show "rows excluded at each cutoff" yet.
+4. **The plan objective ignores predicted minutes.** With only value per minute and 4% diminishing returns, the best plan gives a 17-minute backup centre 36 minutes. The prototype adds a mock rule: at most 10 minutes over the predicted minutes. The team should decide on a rule like this, or a stronger diminishing return.
+5. **The plan does not value starting.** The objective counts only minutes, so a bench player can get 36 minutes while a weaker player starts (the default demo plan benches Vucevic for 36 minutes). Say if this is wanted.
+6. **The whole-game MDP passes the state limit.** At 10 players the exact MDP over 12 blocks passes 50,000 states, in the backend too. The prototype solves each quarter exactly (10,000 to 99,000 states in total, under 1 second) and resets the streaks at each break. The backend should do the same or raise the limit.
+7. **Contingency plans are empty in the demo.** Every Boston player on the 6 February report is Out, none is Questionable or Doubtful, so the "If out" tab has nothing to show. Pick another demo game if the team wants to show it.
+8. **`rho` and `availability_threshold` are not explained.** The prototype reads `rho` as the 4% diminishing return and keeps the threshold at 50% with no control on screen.
+9. **`ExpectedWins` keeps `exact` and `max_difference`.** With the strength shift they have no meaning (the spec says so for `exact`). Drop them from the shape.
+
+### Where the spec and design pull apart
+
+- **"One main answer per screen" against the game plan.** The plan must answer who starts, how long, in what order and why. The prototype keeps one hub with tabs (Decide was merged into it, `/decide` redirects to the Substitutions tab), so the plan being edited is always the one shown and refreshed.
+- **Home, Season, Roster, Errors and Wins.** The spec lists 5 views. The prototype makes Home the start view (team, replay point, services) and puts Roster, Errors and Wins as tabs of Season.
+- **Colour.** The spec leaves colours open. The prototype keeps the brand green and mint and adds one opponent colour (ball orange) and one warning colour (amber).

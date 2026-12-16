@@ -1,6 +1,6 @@
 # Season game page: feature ideas
 
-This guide lists the feature ideas for the game page on the Season page. We marked the ideas we chose for the first build. The page uses synthetic data. The code is in `frontend/src/pages/SeasonPage`.
+This guide lists the feature ideas for the game page on the Season page. We marked the ideas we chose for the first build. The page uses synthetic data. The code was in `frontend/src/pages/SeasonPage`. The new prototype in `frontend/` replaced that code, so this guide is a record of the earlier build.
 
 ## How the game page works
 

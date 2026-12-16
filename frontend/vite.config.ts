@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { defineConfig, type Plugin } from "vite";
 
 // GET /health, in development and in "vite preview" (the server that runs in Docker).
 const health: Plugin = {
@@ -21,4 +21,6 @@ function answerHealth(req: IncomingMessage, res: ServerResponse, next: () => voi
 
 export default defineConfig({
   plugins: [react(), health],
+  // The real data JSON (about 250 KB) ships inside the bundle on purpose: no backend.
+  build: { chunkSizeWarningLimit: 900 },
 });
