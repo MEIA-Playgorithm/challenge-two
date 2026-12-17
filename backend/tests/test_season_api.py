@@ -90,6 +90,8 @@ def test_team_games_are_sorted_and_seen_from_the_team(tmp_path: Path) -> None:
         "opponent_id": OTHER_TEAM,
         "team_score": 113,
         "opponent_score": 99,
+        # The schedule files hold no game of the season 2021.
+        "tip": None,
     }
     home_game = next(g for g in games if g["game_id"] == "0022100004")
     assert home_game["home"] is True

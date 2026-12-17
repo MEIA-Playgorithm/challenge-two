@@ -31,6 +31,9 @@ PRIMARY_KEYS = {
     "game_features": "game_id",
     "player_features": "game_id, player_id",
     "availability_features": "game_id, player_id",
+    "schedule": "game_id",
+    "teams": "team_id",
+    "injury_reports": "game_id, team_id, person_id",
 }
 
 
@@ -63,6 +66,9 @@ class TableService:
                 PreparedTable("games", to_columns(schema.games)),
                 PreparedTable("team_games", to_columns(schema.team_games)),
                 PreparedTable("player_games", to_columns(schema.player_games)),
+                PreparedTable("schedule", to_columns(schema.schedule)),
+                PreparedTable("teams", to_columns(schema.teams)),
+                PreparedTable("injury_reports", to_columns(schema.injury_reports)),
             ],
             "features": [
                 PreparedTable("game_features", to_columns(schema.features)),

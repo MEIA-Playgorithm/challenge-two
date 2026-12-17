@@ -22,10 +22,59 @@ TEAM_GAME = """
     WHERE season_start = %s AND game_id = %s AND (home_team_id = %s OR away_team_id = %s)
 """
 
-# Parameters: day, team, team.
+# The games of the team on a day, played or not yet played. A played game has the date of the games table:
+# the schedule date counts only for a game that is not in the games table. Parameters: day, team, team, day, team, team.
 TEAM_GAMES_ON_DAY = """
     SELECT game_id FROM games
     WHERE game_date = %s AND (home_team_id = %s OR away_team_id = %s)
+    UNION
+    SELECT game_id FROM schedule
+    WHERE game_date = %s AND (home_team_id = %s OR away_team_id = %s)
+      AND game_id NOT IN (SELECT game_id FROM games)
+"""
+
+# A game of the schedule, played or not. It has no score. Parameters: season, game, team, team.
+SCHEDULE_TEAM_GAME = """
+    SELECT game_id, game_date, season_start, home_team_id, away_team_id FROM schedule
+    WHERE season_start = %s AND game_id = %s AND (home_team_id = %s OR away_team_id = %s)
+"""
+
+# Parameters: team ids.
+TEAM_ABBRS = """
+    SELECT team_id, abbr FROM teams
+    WHERE team_id = ANY(%s)
+"""
+
+# Parameters: game ids.
+SCHEDULE_TIPS = """
+    SELECT game_id, tip FROM schedule
+    WHERE game_id = ANY(%s)
+"""
+
+# The last injury report of the team before the game, one row for each player. Parameters: game, team.
+GAME_TEAM_INJURIES = """
+    SELECT * FROM injury_reports
+    WHERE game_id = %s AND team_id = %s
+"""
+
+# The players whose most recent game before the day was for the team, and that game is one of the last games of the
+# team before the day (across seasons). A player has a row for each game of his box score, with any minutes.
+# Parameters: team, team, day, number of team games, day, team.
+TEAM_RECENT_PLAYER_IDS = """
+    WITH team_games AS (
+        SELECT game_id FROM games
+        WHERE (home_team_id = %s OR away_team_id = %s) AND game_date < %s
+        ORDER BY game_date DESC, game_id DESC
+        LIMIT %s
+    )
+    SELECT player_id FROM (
+        SELECT DISTINCT ON (p.player_id) p.player_id, p.team_id, p.game_id FROM player_games p
+        JOIN games g ON g.game_id = p.game_id
+        WHERE g.game_date < %s
+          AND p.player_id IN (SELECT player_id FROM player_games WHERE game_id IN (SELECT game_id FROM team_games))
+        ORDER BY p.player_id, g.game_date DESC, g.game_id DESC
+    ) AS last_games
+    WHERE team_id = %s AND game_id IN (SELECT game_id FROM team_games)
 """
 
 # Parameters: season, game, team, team.
@@ -63,12 +112,6 @@ TEAM_GAMES_FROM_SEASON = """
 # Parameters: game, team.
 GAME_TEAM_ROWS = """
     SELECT * FROM player_games
-    WHERE game_id = %s AND team_id = %s
-"""
-
-# Parameters: game, team.
-GAME_TEAM_PLAYER_IDS = """
-    SELECT player_id FROM player_games
     WHERE game_id = %s AND team_id = %s
 """
 

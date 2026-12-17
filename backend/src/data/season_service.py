@@ -21,6 +21,8 @@ class SeasonService:
     ) -> None:
         self._settings = data_view_settings
         self._games_dtypes = game_data_schema.games
+        self._teams_dtypes = game_data_schema.teams
+        self._schedule_dtypes = game_data_schema.schedule
         self._played_dtypes = {**game_data_schema.player_games, "game_date": "datetime64[ns]"}
         self._database = database
         self._raw_data = raw_data_service
@@ -34,15 +36,21 @@ class SeasonService:
                 (season_start, team_id, team_id),
                 self._games_dtypes,
             )
-        if games.empty:
-            raise TeamNotFoundError(team_id, season_start)
+            if games.empty:
+                raise TeamNotFoundError(team_id, season_start)
+            team_ids = list({*games["home_team_id"], *games["away_team_id"]})
+            abbreviations = read_frame(conn, queries.TEAM_ABBRS, (team_ids,), self._teams_dtypes)
+            tips = read_frame(conn, queries.SCHEDULE_TIPS, (games["game_id"].tolist(),), self._schedule_dtypes)
+        abbr = dict(zip(abbreviations["team_id"], abbreviations["abbr"], strict=True))
+        tip = dict(zip(tips["game_id"], tips["tip"], strict=True))
         season_games = []
         teams = {}
         for row in games.to_dict("records"):
             home = row["home_team_id"] == team_id
-            # The data has no team abbreviation, so abbr stays empty.
-            teams[row["home_team_id"]] = TeamName(row["home_team_city"], row["home_team_name"], "")
-            teams[row["away_team_id"]] = TeamName(row["away_team_city"], row["away_team_name"], "")
+            home_id = row["home_team_id"]
+            away_id = row["away_team_id"]
+            teams[home_id] = TeamName(row["home_team_city"], row["home_team_name"], abbr.get(home_id, ""))
+            teams[away_id] = TeamName(row["away_team_city"], row["away_team_name"], abbr.get(away_id, ""))
             season_games.append(
                 SeasonGame(
                     game_id=row["game_id"],
@@ -51,6 +59,7 @@ class SeasonService:
                     opponent_id=row["away_team_id"] if home else row["home_team_id"],
                     team_score=int(row["home_score"] if home else row["away_score"]),
                     opponent_score=int(row["away_score"] if home else row["home_score"]),
+                    tip=tip.get(row["game_id"]),
                 )
             )
         return TeamSeason(season_start, team_id, season_games, teams)

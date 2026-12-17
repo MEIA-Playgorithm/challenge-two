@@ -32,16 +32,29 @@ class GameDataSchema:
     team_statistics_file: str
     player_statistics_file: str
     players_file: str
+    injury_reports_file: str
+    schedule_files: list[str]
+    teams_file: str
     raw_games: dict[str, str]
     raw_team_statistics: dict[str, str]
     raw_player_statistics: dict[str, str]
     raw_players: dict[str, str]
+    raw_injury_reports: dict[str, str]
+    raw_schedule: list[dict[str, str]]
+    raw_teams: dict[str, str]
     games_rename: dict[str, str]
     games: dict[str, str]
     team_games_rename: dict[str, str]
     team_games: dict[str, str]
     player_games_rename: dict[str, str]
     player_games: dict[str, str]
+    injury_reports_rename: dict[str, str]
+    injury_reports: dict[str, str]
+    schedule_rename: dict[str, str]
+    schedule: dict[str, str]
+    teams_rename: dict[str, str]
+    teams: dict[str, str]
+    injury_audit: dict[str, str]
     first_season: int
     metrics: list[str]
     feature_columns: list[str]
@@ -78,16 +91,29 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         team_statistics_file=config["raw"]["team_statistics"]["file"],
         player_statistics_file=config["raw"]["player_statistics"]["file"],
         players_file=config["raw"]["players"]["file"],
+        injury_reports_file=config["raw"]["injury_reports"]["file"],
+        schedule_files=[source["file"] for source in config["raw"]["schedule"]],
+        teams_file=config["raw"]["teams"]["file"],
         raw_games=config["raw"]["games"]["columns"],
         raw_team_statistics=config["raw"]["team_statistics"]["columns"],
         raw_player_statistics=config["raw"]["player_statistics"]["columns"],
         raw_players=config["raw"]["players"]["columns"],
+        raw_injury_reports=config["raw"]["injury_reports"]["columns"],
+        raw_schedule=[source["columns"] for source in config["raw"]["schedule"]],
+        raw_teams=config["raw"]["teams"]["columns"],
         games_rename=config["prepared"]["games"]["rename"],
         games=config["prepared"]["games"]["columns"],
         team_games_rename=config["prepared"]["team_games"]["rename"],
         team_games=config["prepared"]["team_games"]["columns"],
         player_games_rename=config["prepared"]["player_games"]["rename"],
         player_games=config["prepared"]["player_games"]["columns"],
+        injury_reports_rename=config["prepared"]["injury_reports"]["rename"],
+        injury_reports=config["prepared"]["injury_reports"]["columns"],
+        schedule_rename=config["prepared"]["schedule"]["rename"],
+        schedule=config["prepared"]["schedule"]["columns"],
+        teams_rename=config["prepared"]["teams"]["rename"],
+        teams=config["prepared"]["teams"]["columns"],
+        injury_audit=config["prepared"]["injury_audit"]["columns"],
         first_season=features["first_season"],
         metrics=features["metrics"],
         feature_columns=feature_columns,

@@ -36,6 +36,7 @@ from config import (
     load_training_specs,
 )
 from data.health import HealthService
+from data.injury_audit_service import InjuryAuditService
 from data.routes import health, season, tables
 from data.season_service import SeasonService
 from data.table_service import TableService
@@ -71,9 +72,10 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     raw_data_service = RawDataService(game_data_schema, raw_data_repository)
     data_view_settings = load_data_view_settings(settings.config_file)
     database = settings.database
-    preparation_service = PreparationService(game_data_schema, raw_data_repository, database)
+    preparation_service = PreparationService(game_data_schema, data_view_settings, raw_data_repository, database)
     table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
     split_seasons = load_split_seasons(settings.config_file)
+    injury_audit_service = InjuryAuditService(database)
     season_service = SeasonService(game_data_schema, data_view_settings, database, raw_data_service)
     win_chance_service = WinChanceService(game_data_schema, data_view_settings, database, ml_client)
     game_players_service = GamePlayersService(
@@ -124,6 +126,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.health_service = health_service
     app.state.preparation_service = preparation_service
     app.state.table_service = table_service
+    app.state.injury_audit_service = injury_audit_service
     app.state.season_service = season_service
     app.state.win_chance_service = win_chance_service
     app.state.game_players_service = game_players_service

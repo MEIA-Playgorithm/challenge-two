@@ -16,6 +16,37 @@ To see file sizes, row counts, columns and missing values, open the notebook `no
 
 "Play-by-play" means one row for each event in a game, such as a shot, a foul or a substitution.
 
+## What the backend reads
+
+The backend reads these files from `DATA_DIR`. `POST /preparation` cleans them and writes the tables to the database. The raw columns and the clean columns are in `backend/config.yaml`.
+
+| File | Table | What the backend keeps |
+| --- | --- | --- |
+| `eoinamoore/Games.csv` | `games` | The regular season games with a score |
+| `eoinamoore/TeamStatistics.csv` | `team_games` | The box score of each team in each game |
+| `eoinamoore/PlayerStatistics.csv` | `player_games` | The box score of each player in each game |
+| `eoinamoore/Players.csv` | none (read in memory) | Names, birth dates and position flags |
+| `sportsdataverse_injuries/injury_report_<year>.csv` | `injury_reports`, `injury_audit` | The files from the first season of the features to the last season of the data view (the year is the year the season ends) |
+| `eoinamoore/LeagueSchedule24_25.csv`, `eoinamoore/LeagueSchedule25_26.csv` | `schedule` | The regular season games, with the date and the start time, played or not |
+| `eoinamoore/TeamHistories.csv` | `teams` | The current row of each franchise (the largest `seasonActiveTill`), with the abbreviation without spaces |
+
+Game ids are 10 digits in `Games.csv` and the injury reports, and 8 digits in the schedules. The backend pads them to 10 digits. A game id that starts with `002` is a regular season game. The backend drops every other game.
+
+The schedule files give the time of a game as `YYYY-MM-DD HH:MM:SS`. The 2024-25 file adds `+00:00`, but the times are US Eastern wall clock times, like `Games.csv`. The backend ignores the offset.
+
+### Injury report cutoff rule
+
+The NBA publishes several reports a day for each game. The table `injury_reports` keeps the report that a coach could read before the game:
+
+1. The backend reads `report_datetime` as US Eastern local time. It keeps a report only when its time is earlier than `game_date` at 00:00:00. A report at 23:59 the day before counts. A report at 00:00 on the day of the game does not.
+2. It drops the rows with no status (for example, `NOT YET SUBMITTED`), and the games that are not regular season games.
+3. For each game and team, it picks the last report among the rows that are left, then keeps the rows of that report that have a player id. A player who is in an earlier report and not in the last one has no row, because the last report replaces the earlier ones.
+4. It keeps one row for each game, team and player: `game_id`, `game_date`, `team_id`, `person_id`, `player_name`, `status`, `reason` and `report_time`.
+
+In the players route, `report_time` null means that no report was read for the team. A report with `status` null for a player means that the player was not on the last report.
+
+The table `injury_audit` has one row for each file: `season` (start year), `rows` (all rows), `player_rows` (rows with a player name), `matched_ids` (rows with a player id) and `games_with_report` (games that have a row in `injury_reports`). `GET /data/injury-audit` returns it.
+
 ## Where to find what
 
 | You need | Start with | Other options |
@@ -31,7 +62,7 @@ To see file sizes, row counts, columns and missing values, open the notebook `no
 | Player height, weight and position | `eoinamoore/Players.csv` | `wyattowalsh/common_player_info.csv`, `wyattowalsh/draft_combine_stats.csv` |
 | Draft picks | `wyattowalsh/draft_history.csv` | `eoinamoore/Players.csv` |
 | Standings during the season | `nathanlauga/ranking.csv` | `boxscorelab/*-team-standings.csv` (end of season only) |
-| Upcoming games | `eoinamoore/LeagueSchedule26_27.csv` | None |
+| Upcoming games | `eoinamoore/LeagueSchedule26_27.csv` (the backend reads the files 24_25 and 25_26) | None |
 | Referees for each game | `wyattowalsh/officials.csv` | `eoinamoore/Games.csv` (`officials` column) |
 | Attendance and arena | `eoinamoore/Games.csv` | `wyattowalsh/game_info.csv` |
 

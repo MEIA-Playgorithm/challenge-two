@@ -22,7 +22,18 @@ CONFIG_FILE = Path(__file__).parents[1] / "config.yaml"
 ALL_MODELS = ["game_result", "player_performance", "availability"]
 SCHEMA = load_game_data_schema(CONFIG_FILE)
 SCHEMA_FILE = Path(__file__).parents[2] / "database" / "init" / "schema.sql"
-TABLES = ["games", "team_games", "player_games", "game_features", "player_features", "availability_features"]
+TABLES = [
+    "games",
+    "team_games",
+    "player_games",
+    "game_features",
+    "player_features",
+    "availability_features",
+    "schedule",
+    "teams",
+    "injury_reports",
+    "injury_audit",
+]
 # The tests use their own database in the same server as the app database.
 APP_DATABASE = load_settings().database
 ADMIN_DATABASE = replace(APP_DATABASE, name="postgres")

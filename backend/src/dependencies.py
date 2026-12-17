@@ -12,6 +12,7 @@ from ai.prediction.prediction_error_service import PredictionErrorService
 from ai.prediction.win_chance_service import WinChanceService
 from ai.training.training_service import TrainingService
 from data.health import HealthService
+from data.injury_audit_service import InjuryAuditService
 from data.season_service import SeasonService
 from data.table_service import TableService
 from preparation.preparation_service import PreparationService
@@ -36,6 +37,13 @@ def get_table_service(request: Request) -> TableService:
 
 
 TableServiceDep = Annotated[TableService, Depends(get_table_service)]
+
+
+def get_injury_audit_service(request: Request) -> InjuryAuditService:
+    return request.app.state.injury_audit_service
+
+
+InjuryAuditServiceDep = Annotated[InjuryAuditService, Depends(get_injury_audit_service)]
 
 
 def get_season_service(request: Request) -> SeasonService:

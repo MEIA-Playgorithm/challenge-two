@@ -10,6 +10,8 @@ class SeasonGame:
     opponent_id: str
     team_score: int
     opponent_score: int
+    # The start time (HH:MM, US Eastern) from the schedule, or None when the schedule has no such game.
+    tip: str | None
 
 
 @dataclass(frozen=True)

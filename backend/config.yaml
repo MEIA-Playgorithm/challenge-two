@@ -72,6 +72,42 @@ raw:
       guard: float64
       forward: float64
       center: float64
+  # The injury reports of the NBA, one file for each season. {year} is the year in which the season ends.
+  # The files of the seasons from first_season to the last season of data_view are read.
+  injury_reports:
+    file: sportsdataverse_injuries/injury_report_{year}.csv
+    columns:
+      game_id: str
+      game_date: str
+      report_datetime: str
+      team_id: str
+      person_id: str
+      report_player_name: str
+      current_status: str
+      reason: str
+  # The league schedule. Each file is one season. The files do not spell the team columns in the same way.
+  schedule:
+    - file: kaggle_eoinamoore_historical_nba/LeagueSchedule24_25.csv
+      columns:
+        gameId: str
+        gameDateTimeEst: str
+        hometeamId: str
+        awayteamId: str
+    - file: kaggle_eoinamoore_historical_nba/LeagueSchedule25_26.csv
+      columns:
+        gameId: str
+        gameDateTimeEst: str
+        homeTeamId: str
+        awayTeamId: str
+  # One row for each name of each franchise.
+  teams:
+    file: kaggle_eoinamoore_historical_nba/TeamHistories.csv
+    columns:
+      teamId: str
+      teamCity: str
+      teamName: str
+      teamAbbrev: str
+      seasonActiveTill: int64
 
 # Clean tables. "rename" maps a raw column name to a clean column name.
 prepared:
@@ -174,6 +210,58 @@ prepared:
       free_throws_attempted: float64
       free_throws_made: float64
       plus_minus: float64
+  # The last injury report before the day of a game, for each player of each team. Only players with an id and a status.
+  # report_time is the time of the report, read as US Eastern time.
+  injury_reports:
+    rename:
+      report_player_name: player_name
+      current_status: status
+      report_datetime: report_time
+    columns:
+      game_id: str
+      game_date: datetime64[ns]
+      team_id: str
+      person_id: str
+      player_name: str
+      status: str
+      reason: str
+      report_time: datetime64[ns]
+  # Regular season games of the league schedule. tip is the start time (HH:MM, US Eastern).
+  schedule:
+    rename:
+      gameId: game_id
+      gameDateTimeEst: game_date
+      homeTeamId: home_team_id
+      awayTeamId: away_team_id
+      hometeamId: home_team_id
+      awayteamId: away_team_id
+    columns:
+      game_id: str
+      game_date: datetime64[ns]
+      season_start: int64
+      tip: str
+      home_team_id: str
+      away_team_id: str
+  # The current name of each franchise.
+  teams:
+    rename:
+      teamId: team_id
+      teamCity: city
+      teamName: name
+      teamAbbrev: abbr
+    columns:
+      team_id: str
+      city: str
+      name: str
+      abbr: str
+  # The counts of the injury report files, one row for each season.
+  injury_audit:
+    columns:
+      season: int64
+      rows: int64
+      player_rows: int64
+      matched_ids: int64
+      games_with_report: int64
 
 # Feature table: one row for each game, with the values known before the day of the game.
 features:

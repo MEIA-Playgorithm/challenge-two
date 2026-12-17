@@ -60,7 +60,7 @@ def line(
 
 
 def players_of(*items: GamePlayer) -> GamePlayers:
-    return GamePlayers("g", TEAM, date(2024, 1, 1), "Ridge regression", list(items))
+    return GamePlayers("g", TEAM, date(2024, 1, 1), "Ridge regression", None, list(items))
 
 
 def test_log_loss_brier_and_correct_on_hand_data() -> None:
@@ -114,8 +114,8 @@ def test_availability_hits_and_the_always_plays_baseline() -> None:
 
     counts = availability_counts(players, box)
 
-    # a hit, b miss (expected to play), c hit, d miss. The player e is not listed, so he is not rated.
-    assert (counts.hits, counts.total, counts.played) == (2, 4, 2)
+    # a hit, b miss (expected to play), c hit, d miss. The player e played and was not listed: a miss.
+    assert (counts.hits, counts.total, counts.played) == (2, 5, 3)
 
 
 def test_the_route_gives_one_row_for_each_game_in_date_order(tmp_path: Path) -> None:
@@ -152,13 +152,24 @@ def test_the_route_gives_one_row_for_each_game_in_date_order(tmp_path: Path) -> 
     assert client.get("/season/1/prediction-errors").status_code == 404
 
 
-def test_a_listed_player_who_is_not_in_the_box_score_is_not_rated() -> None:
+def test_a_listed_player_who_is_not_in_the_box_score_did_not_play() -> None:
     players = players_of(player("a", 0.9, None), player("dnp", 0.9, None))
     box = GameBoxScore("g", TEAM, [line("a", True)])
 
     counts = availability_counts(players, box)
 
-    assert (counts.hits, counts.total, counts.played) == (1, 1, 1)
+    # a is a hit. dnp is expected to play and has no line, so he did not play: a miss.
+    assert (counts.hits, counts.total, counts.played) == (1, 2, 1)
+
+
+def test_a_player_who_played_and_was_not_listed_counts_as_a_miss() -> None:
+    players = players_of(player("a", 0.9, None))
+    box = GameBoxScore("g", TEAM, [line("a", True), line("x", True), line("y", False)])
+
+    counts = availability_counts(players, box)
+
+    # a is a hit. x played and was not listed: a miss. y did not play and was not listed: not rated.
+    assert (counts.hits, counts.total, counts.played) == (1, 2, 2)
 
 
 def season_client_with(tmp_path: Path, *, change_result: bool) -> TestClient:

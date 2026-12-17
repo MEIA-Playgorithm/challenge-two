@@ -174,7 +174,53 @@ CREATE TABLE availability_features (
     PRIMARY KEY (game_id, player_id)
 );
 
+-- The regular season games of the league schedule, with games that are not played yet. tip is HH:MM, US Eastern.
+CREATE TABLE schedule (
+    game_id TEXT NOT NULL,
+    game_date TIMESTAMP,
+    season_start BIGINT,
+    tip TEXT,
+    home_team_id TEXT,
+    away_team_id TEXT,
+    PRIMARY KEY (game_id)
+);
+
+-- The current name of each franchise.
+CREATE TABLE teams (
+    team_id TEXT NOT NULL,
+    city TEXT,
+    name TEXT,
+    abbr TEXT,
+    PRIMARY KEY (team_id)
+);
+
+-- The last injury report of a team before the day of a game (before 00:00 US Eastern), one row for each player.
+CREATE TABLE injury_reports (
+    game_id TEXT NOT NULL,
+    game_date TIMESTAMP,
+    team_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
+    player_name TEXT,
+    status TEXT,
+    reason TEXT,
+    report_time TIMESTAMP,
+    PRIMARY KEY (game_id, team_id, person_id)
+);
+
+-- The counts of the injury report files, one row for each season (start year).
+CREATE TABLE injury_audit (
+    season BIGINT NOT NULL,
+    rows BIGINT,
+    player_rows BIGINT,
+    matched_ids BIGINT,
+    games_with_report BIGINT,
+    PRIMARY KEY (season)
+);
+
 -- The indexes that the backend queries use. The primary keys cover the game_id lookups.
 CREATE INDEX ON games (season_start, game_date);
+-- The last games of a team before a day (the list of players of a game).
+CREATE INDEX ON games (home_team_id, game_date);
+CREATE INDEX ON games (away_team_id, game_date);
 CREATE INDEX ON player_games (player_id);
 CREATE INDEX ON game_features (season_start, game_id);

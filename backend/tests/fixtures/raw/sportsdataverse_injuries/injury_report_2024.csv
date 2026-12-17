@@ -1,0 +1,15 @@
+season,report_datetime,game_date,game_time,report_matchup,away_team_abbr,home_team_abbr,team,report_player_name,current_status,reason,category,previous_status,game_id,team_id,person_id,match_method
+2024,2023-11-01T12:00:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,"Last 380, First",Questionable,Injury: Knee,cat,,0022300048,1610612738,380,exact
+2024,2023-11-01T12:00:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,"Last 381, First",Out,Injury: Ankle,cat,,0022300048,1610612738,381,exact
+2024,2023-11-01T23:59:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,"Last 380, First",Out,Injury: Knee,cat,,0022300048,1610612738,380,exact
+2024,2023-11-01T23:59:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,"Last 382, First",Probable,Illness,cat,,0022300048,1610612738,382,exact
+2024,2023-11-01T23:59:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,Unknown Rookie,Doubtful,,cat,,0022300048,1610612738,999,exact
+2024,2023-11-01T23:59:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,No Id,Out,Injury: Foot,cat,,0022300048,1610612738,,exact
+2024,2023-11-02T00:00:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,"Last 380, First",Available,,cat,,0022300048,1610612738,380,exact
+2024,2023-11-02T09:00:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,"Last 383, First",Out,Injury: Hip,cat,,0022300048,1610612738,383,exact
+2024,2023-11-01T23:00:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,,,NOT YET SUBMITTED,cat,,0022300048,1610612740,,exact
+2024,2023-11-01T23:30:00.000000,2023-11-02,07:00 (ET),A@B,A,B,Team,"Last 400, First",,,cat,,0022300048,1610612740,400,exact
+2024,2024-04-19T12:00:00.000000,2024-04-20,07:00 (ET),A@B,A,B,Team,"Last 380, First",Out,Injury: Knee,cat,,0042300101,1610612738,380,exact
+2024,2023-11-02T14:00:00.000000,2023-11-03,07:00 (ET),A@B,A,B,Team,"Last 381, First",Out,Injury: Ankle,cat,,0022300049,1610612738,381,exact
+2024,2023-11-02T18:00:00.000000,2023-11-03,07:00 (ET),A@B,A,B,Team,"Last 382, First",Questionable,Injury: Back,cat,,0022300049,1610612738,382,exact
+2024,2023-11-02T18:00:00.000000,2023-11-03,07:00 (ET),A@B,A,B,Team,"Last 382, First",Questionable,Injury: Back,cat,,0022300049,1610612738,382,exact

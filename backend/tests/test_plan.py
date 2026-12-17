@@ -295,6 +295,29 @@ def test_a_lock_is_sent_as_the_options_of_the_player(season_client: TestClient, 
     assert next(item for item in body["players"] if item["player_id"] == out)["can_start"] is False
 
 
+def test_a_player_whose_injury_status_is_out_is_treated_like_an_out_lock(
+    season_client: TestClient, decisions: FakeDecisionsClient
+) -> None:
+    # The fixture injury report has player 380 as Out and player 382 as Probable for this game.
+    body = season_client.post(plan_path(), json={"locks": {}}).json()
+
+    assert body["lock_error"] is None
+    options = {item["name"]: names(item["options"]) for item in decisions.requests[-1]["items"]}
+    assert options["380"] == ["bench"]
+    assert next(item for item in body["plan"]["minutes"] if item["player_id"] == "380")["minutes"] == 0
+    assert all(starter["player_id"] != "380" for starter in body["plan"]["starters"])
+    assert next(item for item in body["players"] if item["player_id"] == "380")["can_start"] is False
+    assert "bench" in options["382"]
+    assert any(name.startswith("start_") for name in options["382"])
+
+
+def test_a_coach_lock_wins_over_the_out_status(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
+    season_client.post(plan_path(), json={"locks": {"380": "starter"}})
+
+    options = {item["name"]: names(item["options"]) for item in decisions.requests[-1]["items"]}
+    assert all(name.startswith("start_") for name in options["380"])
+
+
 def test_an_infeasible_answer_is_a_plan_with_feasible_false(
     season_client: TestClient, decisions: FakeDecisionsClient
 ) -> None:
@@ -326,7 +349,8 @@ def test_impossible_locks_give_a_lock_error_and_no_plan(
     unknown = season_client.post(plan_path(), json={"locks": {"nobody": "starter"}}).json()
 
     assert "Too many starters locked: 6" in too_many["lock_error"]
-    assert "Only 4 players are available" in too_few["lock_error"]
+    # The 2 locked players and player 380, who is Out on the injury report, are not available.
+    assert "Only 3 players are available" in too_few["lock_error"]
     assert "nobody" in unknown["lock_error"]
     for body in (too_many, too_few, unknown):
         assert body["plan"] is None

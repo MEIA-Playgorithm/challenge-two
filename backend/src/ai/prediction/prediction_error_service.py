@@ -49,17 +49,22 @@ def stat_errors(players: GamePlayers, box_score: GameBoxScore) -> StatErrors:
 
 
 def availability_counts(players: GamePlayers, box_score: GameBoxScore) -> AvailabilityCounts:
-    """Compare the chance to play (50% or more means plays) with the real box score, for the listed players."""
-    chances = {player.player_id: player.availability for player in players.players}
+    """Compare the chance to play (50% or more means plays) with the real box score.
+
+    The sample is the listed players and the players who played. A listed player with no line in the box score did
+    not play. A player who played and was not listed is a miss: he had no chance to play.
+    """
+    played_by_player = {line.player_id: line.played for line in box_score.players}
+    listed = {player.player_id for player in players.players}
     rated = [
-        (chances[line.player_id] >= EXPECTED_TO_PLAY, line.played)
-        for line in box_score.players
-        if line.player_id in chances
+        (player.availability >= EXPECTED_TO_PLAY, played_by_player.get(player.player_id, False))
+        for player in players.players
     ]
+    rated += [(False, True) for line in box_score.players if line.played and line.player_id not in listed]
     return AvailabilityCounts(
         hits=sum(expected == played for expected, played in rated),
         total=len(rated),
-        played=sum(played for _, played in rated),
+        played=sum(did_play for _, did_play in rated),
     )
 
 

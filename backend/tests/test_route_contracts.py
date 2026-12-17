@@ -48,8 +48,9 @@ def test_the_games_route_names_the_team_and_every_opponent(tmp_path: Path) -> No
         assert set(team) == {"city", "name", "abbr"}
         assert team["city"]
         assert team["name"]
-    # No table of the data holds an abbreviation yet.
-    assert body["teams"][TEAM]["abbr"] == ""
+    # The abbreviation comes from the teams table, without spaces. An opponent without a row in it has an empty abbr.
+    assert body["teams"][TEAM]["abbr"] == "BOS"
+    assert body["teams"][OTHER_TEAM]["abbr"] == "ATL"
 
 
 def test_the_win_chance_route_has_the_cutoff_and_no_drivers(tmp_path: Path) -> None:
@@ -75,7 +76,7 @@ def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> Non
     assert players
     for player in players:
         assert "plus_minus_per_48" not in player
-        assert (player["status"], player["status_reason"]) == (None, None)
+        assert player["status"] in {None, "Out", "Probable", "Doubtful", "Questionable"}
         assert (player["minutes_prediction"], player["role"]) == (None, None)
         assert player["cutoff"] == cutoff
         if player["prediction"] is None:

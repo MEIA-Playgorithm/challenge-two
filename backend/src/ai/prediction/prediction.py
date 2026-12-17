@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 
 @dataclass(frozen=True)
@@ -83,6 +83,8 @@ class GamePlayers:
     team_id: str
     date: date
     technique: str
+    # The time of the injury report that was read for the team (US Eastern), or None when the team has no report.
+    report_time: datetime | None
     players: list[GamePlayer]
 
 

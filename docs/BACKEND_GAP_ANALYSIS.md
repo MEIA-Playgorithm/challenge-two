@@ -100,9 +100,9 @@ Logistic regression, decision tree, random forest, k-nearest neighbours and lass
 | Route | Problem |
 |---|---|
 | `GET /health` | Returns only `status` and `version`. The frontend also needs `services` and `models`. Home crashes. |
-| `GET /season/{t}/games` | No `teams`. The frontend shows ids in place of names. The `games` table has the city and the name (`config.yaml:12-17`). |
+| `GET /season/{t}/games` | No `teams` (fixed in step 1). `abbr` and `tip` were missing: fixed in step 2 (from the `teams` and `schedule` tables). |
 | `GET /season/{t}/win-chance/{g}` | Missing `cutoff`, `drivers` and `intercept`. This is a likely cause of the blank Predict page. |
-| `GET /season/{t}/games/{g}/players` | Missing `status`, `status_reason`, `cutoff`, `minutes_prediction`, `ranges`, `value_per_minute` and `role`. Extra: `plus_minus_per_48`. |
+| `GET /season/{t}/games/{g}/players` | Fixed in steps 1 and 2, except `minutes_prediction` and `role`, which stay null until a minutes model and player roles exist. `status`, `status_reason` and `report_time` come from the injury reports (step 2). |
 | `GET /season/{t}/prediction-errors` | `stats` holds sums of errors. The frontend expects the MAE of each game. |
 | `GET /season/{t}/games/{g}/expected-wins` | No `target` parameter. Missing `sigma` and `target_probability`. It sends `actual_final_wins`, which must never reach the screen (leak). |
 | `POST .../plan` | The body takes only `locks`. `profile`, `rho`, `seeds`, `availability_threshold`, `max_rotation` and `caps` are ignored. Missing `seeds`, `contingencies`, `rule_plans`, `notice`, `ga`, `greedy_value` and `solver`. |
@@ -110,7 +110,7 @@ Logistic regression, decision tree, random forest, k-nearest neighbours and lass
 
 ### Missing routes
 
-`GET /training/models/{name}/evidence`, `GET /data/injury-audit`, `POST .../plan/win-chance`, `POST .../horizon`, `GET .../game-read`, `POST /trades/evaluate`, `GET /priorities/profiles`, `POST /priorities/ahp` and `GET /players/roles`.
+`GET /training/models/{name}/evidence`, `POST .../plan/win-chance`, `POST .../horizon`, `GET .../game-read`, `POST /trades/evaluate`, `GET /priorities/profiles`, `POST /priorities/ahp` and `GET /players/roles`.
 
 The AHP routes can stay in the frontend while AHP is static. In that case, mark them as mock-only.
 
@@ -124,12 +124,13 @@ The AHP routes can stay in the frontend while AHP is static. In that case, mark 
 |---|---|---|
 | `game_features` | `home_win` | Differences of the last 5, last 10 and season averages of 13 metrics, rest, back-to-back, strength. No planned minutes. No point margin target. |
 | `player_features` | `points`, `rebounds_total`, `assists` | Last 5 and last 10 averages, home, rest. Only rows with minutes above 0. No minutes target. `history_count` stops at 10. |
-| `availability_features` | `played` | From the box scores, not from the injury reports. |
+| `availability_features` | `played` | From the box scores, not from the injury reports. The injury reports are in the table `injury_reports`, but no feature reads them yet. |
 
-- **Leakage:** the features use only earlier days, which is correct. One risk remains. The player list of a game comes from the box score of that same game (`ai/prediction/game_players_service.py:115`). A player who did not play is not listed, and the list exists only for games already played.
+- **Leakage:** the features use only earlier days, which is correct. The player list of a game used to come from the box score of that same game. This is fixed (step 2): the list now holds the players whose last game before the game was for the team and one of its last 10 games (across seasons), and the players of the injury report. It works for a game with no box score. The prediction errors count a listed player with no box score line as "did not play".
 - **Split:** train before 2024-25, validation 2024-25, test 2025-26. Features from 2019-20.
-- **Sources read:** only `Games.csv`, `TeamStatistics.csv`, `PlayerStatistics.csv` and `Players.csv` (kaggle_eoinamoore).
-- **Sources not read:** the injury reports, the schedule (`LeagueSchedule*.csv`), the play-by-play, the transactions and the other 3 sources. The frontend uses injury statuses and the next games, so the backend needs the injury reports and the schedule.
+- **Sources read:** `Games.csv`, `TeamStatistics.csv`, `PlayerStatistics.csv`, `Players.csv`, `LeagueSchedule24_25.csv`, `LeagueSchedule25_26.csv` and `TeamHistories.csv` (kaggle_eoinamoore), and the injury reports `injury_report_<year>.csv` (sportsdataverse). Step 2 added the last 4 sources. See the [data guide](DATA_GUIDE.md).
+- **Sources not read:** the play-by-play, the transactions, `LeagueSchedule26_27.csv` and the other 3 sources.
+- **Not used by the models yet:** the injury status. The `availability` model still learns from the box scores, not from the injury reports.
 
 ## 5. Models
 
@@ -170,7 +171,7 @@ The flag works. With `VITE_USE_MOCK=false` the app calls the backend on `VITE_AP
 ## Proposed order of work
 
 1. **Agree the contracts.** Fix the shapes of the routes that already exist: health, team names, players, win chance, prediction errors and expected wins. Remove `actual_final_wins`.
-2. **Read the missing data.** Load the injury reports and the schedule into the database.
+2. **Read the missing data.** Done. The injury reports, the schedule and the teams are in the database (tables `injury_reports`, `injury_audit`, `schedule` and `teams`). `GET /season/{t}/games` has `abbr` and `tip`, `GET .../players` has `status`, `status_reason` and `report_time`, and `GET /data/injury-audit` exists.
 3. **Study the features.** For each model, list the candidate features, check leakage, and record the results in `reports/`:
    - player stats and minutes (ridge);
    - the game outcome from team strength and planned minutes (linear regression).

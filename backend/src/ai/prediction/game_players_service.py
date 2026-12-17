@@ -34,6 +34,8 @@ RECENT_GAMES = 10
 FORM_GAMES = 3
 FATIGUE_GAMES = 3
 FATIGUE_DAYS = 7
+# A player is listed for a game when his last game before it was for the team and one of its last games.
+ROSTER_TEAM_GAMES = 10
 PLAYED_COLUMNS = [
     "player_id",
     "game_date",
@@ -98,6 +100,12 @@ def eighty_percent_range(value: float, validation_mae: float) -> Range:
     return Range(value=value, low=max(0.0, value - half_width), high=value + half_width)
 
 
+def first_last_name(name: str) -> str:
+    """Return "First Last" from the "Last, First" name of an injury report. A name with no comma stays as it is."""
+    last, comma, first = name.partition(",")
+    return f"{first.strip()} {last.strip()}" if comma else name.strip()
+
+
 def flag_position(row: pd.Series) -> str:
     if row["center"] == 1:
         return "C"
@@ -111,8 +119,10 @@ def flag_position(row: pd.Series) -> str:
 class GamePlayersService:
     """Describe the players of one game of the last season: their form before the game and a prediction.
 
-    A game has no data of its own here, except the list of players. Every other value uses only games on earlier days.
-    The earlier games of the players of the game are read from the database at each call.
+    The list of players uses only what is known before the game: the players whose last game before the game was for
+    the team and one of its last 10 games, and the players of the injury report of the team. The game needs no box score, so
+    a game of the schedule that is not played yet works. Every value uses only games on earlier days. The earlier
+    games of the players are read from the database at each call.
     """
 
     def __init__(
@@ -131,6 +141,8 @@ class GamePlayersService:
         self._ml = ml_client
         self._weights = weights
         self._games_dtypes = game_data_schema.games
+        self._schedule_dtypes = game_data_schema.schedule
+        self._injury_dtypes = game_data_schema.injury_reports
         self._player_games_dtypes = {
             **game_data_schema.player_games,
             "game_date": "datetime64[ns]",
@@ -147,10 +159,13 @@ class GamePlayersService:
         with connect(self._database) as conn:
             game = self._find_game(conn, team_id, game_id)
             day = game["game_date"]
-            player_ids = self._roster_ids(conn, team_id, game_id)
+            injuries = read_frame(conn, queries.GAME_TEAM_INJURIES, (game_id, team_id), self._injury_dtypes)
+            player_ids = self._roster_ids(conn, team_id, day, injuries)
             tables = self._player_tables(conn, player_ids, day)
             back_to_back = self._played_the_day_before(conn, team_id, day)
         home = int(game["home_team_id"] == team_id)
+        injury_rows = {row["person_id"]: row for row in injuries.to_dict("records")}
+        report_time = None if injuries.empty else injuries["report_time"].max().to_pydatetime()
         errors = StatLine(
             points=model["validation"]["mae_points"],
             rebounds=model["validation"]["mae_rebounds_total"],
@@ -203,14 +218,24 @@ class GamePlayersService:
                     source="average",
                 )
             players.append(
-                self._game_player(player_id, tables, earlier, recent, prediction, errors, availability[player_id], day),
+                self._game_player(
+                    player_id,
+                    tables,
+                    earlier,
+                    recent,
+                    prediction,
+                    errors,
+                    availability[player_id],
+                    day,
+                    injury_rows.get(player_id),
+                ),
             )
         players.sort(key=lambda player: (player.minutes is None, -(player.minutes or 0.0), player.name))
-        return GamePlayers(game_id, team_id, day.date(), model["technique"], players)
+        return GamePlayers(game_id, team_id, day.date(), model["technique"], report_time, players)
 
     def box_score(self, team_id: str, game_id: str) -> GameBoxScore:
         with connect(self._database) as conn:
-            self._find_game(conn, team_id, game_id)
+            self._find_played_game(conn, team_id, game_id)
             roster = read_frame(
                 conn,
                 queries.GAME_TEAM_ROWS,
@@ -269,7 +294,7 @@ class GamePlayersService:
             for player_id, prediction in zip(features.index, predictions, strict=True)
         }
 
-    def _find_game(self, conn: psycopg.Connection, team_id: str, game_id: str) -> pd.Series:
+    def _find_played_game(self, conn: psycopg.Connection, team_id: str, game_id: str) -> pd.Series:
         season_start = self._settings.last_season
         games = read_frame(
             conn,
@@ -281,22 +306,47 @@ class GamePlayersService:
             raise GameNotFoundError(team_id, game_id, season_start)
         return games.iloc[0]
 
-    def _roster_ids(self, conn: psycopg.Connection, team_id: str, game_id: str) -> list[str]:
-        """Return the players with a row for the team in the game, with any minutes."""
-        roster = read_frame(
+    def _find_game(self, conn: psycopg.Connection, team_id: str, game_id: str) -> pd.Series:
+        """Return the game from the games table. A game that is not played yet is only in the schedule."""
+        try:
+            return self._find_played_game(conn, team_id, game_id)
+        except GameNotFoundError:
+            pass
+        season_start = self._settings.last_season
+        scheduled = read_frame(
             conn,
-            queries.GAME_TEAM_PLAYER_IDS,
-            (game_id, team_id),
+            queries.SCHEDULE_TEAM_GAME,
+            (season_start, game_id, team_id, team_id),
+            self._schedule_dtypes,
+        )
+        if scheduled.empty:
+            raise GameNotFoundError(team_id, game_id, season_start)
+        return scheduled.iloc[0]
+
+    def _roster_ids(
+        self, conn: psycopg.Connection, team_id: str, day: pd.Timestamp, injuries: pd.DataFrame
+    ) -> list[str]:
+        """Return the players that the team lists for a game, from what is known before the day.
+
+        A player is listed when his last game before the day was for the team and one of its last 10 games
+        before the day (across seasons), or when he is on
+        the injury report of the team. A player who is out stays in the list with his status.
+        """
+        recent = read_frame(
+            conn,
+            queries.TEAM_RECENT_PLAYER_IDS,
+            (team_id, team_id, day, ROSTER_TEAM_GAMES, day, team_id),
             self._player_games_dtypes,
         )
-        return roster["player_id"].tolist()
+        return sorted({*recent["player_id"], *injuries["person_id"]})
 
     def _played_the_day_before(self, conn: psycopg.Connection, team_id: str, day: pd.Timestamp) -> int:
         """Return 1 when the team has a game on the day before."""
+        yesterday = day - pd.Timedelta(days=1)
         games = read_frame(
             conn,
             queries.TEAM_GAMES_ON_DAY,
-            (day - pd.Timedelta(days=1), team_id, team_id),
+            (yesterday, team_id, team_id, yesterday, team_id, team_id),
             self._games_dtypes,
         )
         return int(not games.empty)
@@ -311,8 +361,11 @@ class GamePlayersService:
         errors: StatLine,
         availability: float,
         day: pd.Timestamp,
+        injury: dict | None,
     ) -> GamePlayer:
         birth_date = tables.birth_dates.get(player_id)
+        # A player who is not in the raw players table keeps the name of the injury report.
+        report_name = first_last_name(injury["player_name"]) if injury and pd.notna(injury["player_name"]) else None
         form = 0.0
         days_since_last_game = None
         fatigue = 0.0
@@ -338,7 +391,7 @@ class GamePlayersService:
             )
         return GamePlayer(
             player_id=player_id,
-            name=tables.names.get(player_id, player_id),
+            name=tables.names.get(player_id) or report_name or player_id,
             position=self._position(player_id, tables, earlier),
             age=round_or_none((day - birth_date).days / 365.25) if birth_date is not None else None,
             minutes=minutes,
@@ -348,9 +401,9 @@ class GamePlayersService:
             fatigue=round(fatigue, 1),
             days_since_last_game=days_since_last_game,
             form=form,
-            # No injury report is read yet, so a player has no status.
-            status=None,
-            status_reason=None,
+            # The status and the reason come from the last injury report before the day of the game.
+            status=injury["status"] if injury else None,
+            status_reason=injury["reason"] if injury and pd.notna(injury["reason"]) else None,
             cutoff=day.date() - timedelta(days=1),
             availability=availability,
             prediction=prediction,

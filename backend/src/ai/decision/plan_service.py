@@ -27,6 +27,8 @@ STARTER_SLOTS = {"G": 2, "F": 2, "C": 1}
 BENCH = "bench"
 OUT = "out"
 STARTER = "starter"
+# The injury report status of a player who does not play.
+INJURY_OUT = "Out"
 
 
 def slot_fit(position: str, slot: str, off_position_fit: float) -> float:
@@ -140,6 +142,7 @@ class PlanService:
         A plan that breaks a limit is not an error: it comes back with feasible set to False.
         """
         game_players = self._game_players.players(team_id, game_id).players
+        locks = self._locks_with_out_players(game_players, locks)
         built = (
             build_player(player, locks.get(player.player_id), self._rotation, self._decision, self._minutes)
             for player in game_players
@@ -168,6 +171,14 @@ class PlanService:
             history=tuple(answer["history"]),
         )
         return PlanResult(None, tuple(players), plan, self._limits())
+
+    def _locks_with_out_players(self, game_players: list[GamePlayer], locks: dict[str, str]) -> dict[str, str]:
+        """Return the locks with an out lock for each player whose injury status is Out.
+
+        A lock of the coach on the player wins. Doubtful and Questionable players stay to the availability rule.
+        """
+        out = {player.player_id: OUT for player in game_players if player.status == INJURY_OUT}
+        return {**out, **locks}
 
     def _lock_problem(self, players: list[PlanPlayer], locks: dict[str, str]) -> str | None:
         """Return a message when the locks or the players make a plan impossible, or None."""

@@ -1,0 +1,3 @@
+gameId,gameDateTimeEst,gameDay,arenaCity,arenaState,arenaName,gameLabel,gameSubLabel,gameSubtype,gameSequence,seriesGameNumber,seriesText,weekNumber,hometeamId,awayteamId
+12400001,2024-10-04 12:00:00+00:00,Fri,City,,Arena,Preseason,"","",1,,,0,1610612737,1610612738
+22300001,2023-10-04 19:00:00+00:00,Wed,City,,Arena,,"","",1,,,0,1610612738,1610612737
