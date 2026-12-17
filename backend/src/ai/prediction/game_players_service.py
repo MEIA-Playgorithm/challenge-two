@@ -152,10 +152,16 @@ class GamePlayersService:
     def players(self, team_id: str, game_id: str) -> GamePlayers:
         player_model = self._ml.get_model("player_performance")
         availability_model = self._ml.get_model("availability")
-        return self.players_with(player_model, availability_model, team_id, game_id)
+        minutes_model = self._ml.get_model("player_minutes")
+        return self.players_with(player_model, availability_model, minutes_model, team_id, game_id)
 
-    def players_with(self, model: dict, availability_model: dict, team_id: str, game_id: str) -> GamePlayers:
-        """Describe the players with the summaries of the player performance and availability models that the caller has read."""
+    def players_with(
+        self, model: dict, availability_model: dict, minutes_model: dict, team_id: str, game_id: str
+    ) -> GamePlayers:
+        """Describe the players with the model summaries that the caller has read.
+
+        The summaries are of the player performance, the availability and the minutes models.
+        """
         with connect(self._database) as conn:
             game = self._find_game(conn, team_id, game_id)
             day = game["game_date"]
@@ -186,6 +192,7 @@ class GamePlayersService:
                 )
                 player_rows[player_id] = player_feature_row(history, day, home, self._schema)
         model_predictions = {}
+        minutes_predictions = {}
         if player_rows:
             features = pd.DataFrame.from_dict(player_rows, orient="index")
             predicted = pd.DataFrame(
@@ -194,6 +201,12 @@ class GamePlayersService:
                 columns=model["target"],
             )
             model_predictions = predicted.to_dict("index")
+            minutes = self._ml.predict("player_minutes", feature_rows(features, minutes_model["features"]))
+            minutes_mae = minutes_model["validation"]["mae_minutes"]
+            minutes_predictions = {
+                player_id: eighty_percent_range(round(values[0], 1), minutes_mae)
+                for player_id, values in zip(features.index, minutes, strict=True)
+            }
 
         availability = self._availability_chances(availability_model, game, player_ids, tables, back_to_back, home)
 
@@ -228,6 +241,7 @@ class GamePlayersService:
                     availability[player_id],
                     day,
                     injury_rows.get(player_id),
+                    minutes_predictions.get(player_id),
                 ),
             )
         players.sort(key=lambda player: (player.minutes is None, -(player.minutes or 0.0), player.name))
@@ -362,6 +376,7 @@ class GamePlayersService:
         availability: float,
         day: pd.Timestamp,
         injury: dict | None,
+        minutes_prediction: Range | None,
     ) -> GamePlayer:
         birth_date = tables.birth_dates.get(player_id)
         # A player who is not in the raw players table keeps the name of the injury report.
@@ -412,8 +427,8 @@ class GamePlayersService:
                 if prediction is not None and prediction.source == "model"
                 else None
             ),
-            # No minutes model exists yet, and no player roles.
-            minutes_prediction=None,
+            # The minutes model predicts the minutes of a player with enough games this season. No player roles yet.
+            minutes_prediction=minutes_prediction,
             ranges=ranges,
             value_per_minute=value_per_minute(prediction, availability, minutes, self._weights),
             role=None,

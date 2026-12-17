@@ -69,7 +69,7 @@ Input: the team features and the planned minutes of each player. Output: the pre
 
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
-| Win chance before any plan | Predict, Plan (Matchup) | `GET /season/{team_id}/win-chance/{game_id}` | `WinChance { game_id, home, win_probability, technique, cutoff, drivers: { feature, label, log_odds }[], intercept }` |
+| Win chance before any plan | Predict, Plan (Matchup) | `GET /season/{team_id}/win-chance/{game_id}` | `WinChance { game_id, home, win_probability, margin, sigma, technique, cutoff, drivers: { feature, label, points }[], intercept }` |
 | Win chance of a plan | Plan (header, plan list) | proposed `POST /season/{team_id}/games/{game_id}/plan/win-chance` | `PlanScore { request, result: PlanResult, fit, plan_log_odds, win_probability }` |
 | Win chance of each next game | Plan (Next games) | proposed `POST .../horizon` (see GA) | `HorizonGame { game_id, date, opponent_id, home, back_to_back, win_chance, weight, swing }` |
 | Win accuracy, log loss, Brier score per game | Season (Prediction errors) | `GET /season/{team_id}/prediction-errors` | `OutcomeErrors { win_chance, won, correct, log_loss, brier }` (part of `PredictionErrorGame`) |
@@ -77,7 +77,10 @@ Input: the team features and the planned minutes of each player. Output: the pre
 | Model evidence | Models (Game result) | `GET /training/models/game_result/evidence` | `Evidence { baselines, tuning, calibration, curves, residuals, leakage, ablation, coefficients, forward }` |
 
 Notes:
-- The mock uses logistic regression and log odds. With linear regression, a driver is a coefficient times a feature value, in points of margin. The `drivers` field may change from `log_odds` to `points`.
+- The model is a linear regression on the home margin (`game_result` in `backend/config.yaml`). `margin` is the predicted score of the team minus the score of the opponent. `sigma` is the standard deviation of the validation errors of the margin. `win_probability` is the chance that a normal margin with this mean and `sigma` is above 0.
+- A driver is the coefficient of a feature times its distance from the train mean, in points of margin, from the side of the team. The route gives the 5 largest. `intercept` holds the home edge and the other features, so `intercept` plus the driver points is `margin`.
+- The game inputs include `diff_plan`: the expected production of the players of each team (the weighted production of the last 10 games), home minus away. Step 5 puts the planned minutes of the genetic algorithm in it.
+- `PlanScore` still uses log odds in the mock. The plan route will change it with step 5.
 - The expected wins run a season simulation on the win chances. The simulation is not a model of its own.
 
 ## 3. Ridge: player predictions

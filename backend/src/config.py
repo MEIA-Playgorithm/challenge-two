@@ -25,7 +25,8 @@ from features.availability_features import AVAILABILITY_FEATURE_COLUMNS
 class GameDataSchema:
     """The schema of the data.
 
-    feature_columns are the base model columns. features holds the key columns and every model column.
+    feature_columns are the base model columns. model_columns adds the strength and plan columns to them. features
+    holds the key columns and every model column.
     """
 
     games_file: str
@@ -33,6 +34,7 @@ class GameDataSchema:
     player_statistics_file: str
     players_file: str
     injury_reports_file: str
+    injury_reports_first_season: int
     schedule_files: list[str]
     teams_file: str
     raw_games: dict[str, str]
@@ -58,6 +60,7 @@ class GameDataSchema:
     first_season: int
     metrics: list[str]
     feature_columns: list[str]
+    model_columns: list[str]
     features: dict[str, str]
     player_targets: list[str]
     player_history: list[str]
@@ -92,6 +95,7 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         player_statistics_file=config["raw"]["player_statistics"]["file"],
         players_file=config["raw"]["players"]["file"],
         injury_reports_file=config["raw"]["injury_reports"]["file"],
+        injury_reports_first_season=config["raw"]["injury_reports"]["first_season"],
         schedule_files=[source["file"] for source in config["raw"]["schedule"]],
         teams_file=config["raw"]["teams"]["file"],
         raw_games=config["raw"]["games"]["columns"],
@@ -117,6 +121,7 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         first_season=features["first_season"],
         metrics=features["metrics"],
         feature_columns=feature_columns,
+        model_columns=all_columns,
         features={**features["keys"], **dict.fromkeys(all_columns, "float64")},
         player_targets=player_features["targets"],
         player_history=player_features["history"],
@@ -189,15 +194,26 @@ def load_split_seasons(config_file: Path) -> SplitSeasons:
     return SplitSeasons(config["validation_season"], config["test_season"])
 
 
-def split_request(seasons: SplitSeasons) -> dict:
-    """Return the split of the ML service: the train rows are the seasons before the validation season."""
-    return {"column": "season_start", "validation": seasons.validation_season, "test": seasons.test_season}
+def split_request(
+    seasons: SplitSeasons, first_season: int | None = None, exclude_seasons: list[int] | None = None
+) -> dict:
+    """Return the split of the ML service: the train rows are the seasons before the validation season.
+
+    first_season and exclude_seasons narrow the train seasons.
+    """
+    return {
+        "column": "season_start",
+        "validation": seasons.validation_season,
+        "test": seasons.test_season,
+        "first": first_season,
+        "exclude": exclude_seasons or [],
+    }
 
 
 def table_columns(table: str, schema: GameDataSchema) -> list[str]:
-    """Return the model columns of a feature table."""
+    """Return every model column of a feature table. A training spec without features uses them all."""
     if table == "game_features":
-        return schema.feature_columns
+        return schema.model_columns
     if table == "player_features":
         return schema.player_feature_columns
     return AVAILABILITY_FEATURE_COLUMNS

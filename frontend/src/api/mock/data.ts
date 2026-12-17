@@ -51,10 +51,10 @@ function features(name: string): Rows | null {
   if (name !== "game_features") return null;
   const cols = ["home", "margin_rating_team", "margin_rating_opponent", "missing_production_team", "missing_production_opponent", "rest_difference"];
   return {
-    columns: [{ name: "game_id", dtype: "string" }, { name: "date", dtype: "date" }, ...cols.map((c) => ({ name: `${c} (log odds)`, dtype: "float64" }))],
+    columns: [{ name: "game_id", dtype: "string" }, { name: "date", dtype: "date" }, ...cols.map((c) => ({ name: `${c} (points)`, dtype: "float64" }))],
     rows: GAMES.map((g) => {
       const w = winChance(g);
-      const all = new Map(w.drivers.map((d) => [d.feature, d.log_odds]));
+      const all = new Map(w.drivers.map((d) => [d.feature, d.points]));
       return [g.game_id, g.date, ...cols.map((c) => (all.has(c) ? Math.round((all.get(c) ?? 0) * 1000) / 1000 : null))];
     }),
   };

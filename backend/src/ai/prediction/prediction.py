@@ -4,21 +4,35 @@ from datetime import date, datetime
 
 @dataclass(frozen=True)
 class Driver:
-    """The push of one feature on the win chance, in log odds. The ML service gives no coefficients yet."""
+    """The push of one feature on the predicted margin of the team, in points.
+
+    The push is the coefficient times the distance of the feature from its train mean. A missing feature pushes 0.
+    """
 
     feature: str
     label: str
-    log_odds: float
+    points: float
 
 
 @dataclass(frozen=True)
 class WinChance:
+    """The win chance of a team from the predicted margin of the game result model.
+
+    margin: the predicted score of the team minus the score of the opponent. sigma: the standard deviation of the
+    validation errors of the margin. win_probability is the chance that a normal margin with this mean and sigma is
+    above 0. intercept plus the points of the drivers is the margin: the intercept holds the home edge and the
+    features that are not in the drivers.
+    """
+
     game_id: str
     home: bool
     win_probability: float
+    margin: float
+    sigma: float
     technique: str
     cutoff: date
     drivers: list[Driver]
+    intercept: float
 
 
 @dataclass(frozen=True)

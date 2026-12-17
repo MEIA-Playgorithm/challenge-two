@@ -1,6 +1,6 @@
 """Train and predict. The techniques, the split and the metrics."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import pandas as pd
@@ -39,9 +39,17 @@ SCALED = ["logistic_regression", "k_nearest_neighbours", "linear_regression", "r
 
 @dataclass(frozen=True)
 class Split:
+    """The split of the rows by a column, usually the season.
+
+    The train rows are below the validation value, from first on, without the excluded values. The final model is
+    fitted on the train and validation rows together before it is scored on the test rows.
+    """
+
     column: str
     validation: float
     test: float
+    first: float | None = None
+    exclude: list[float] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -57,6 +65,13 @@ class ModelSummary:
     rows: dict[str, int]
     validation: dict[str, float]
     test: dict[str, float]
+    # The standard deviation of the validation errors of each target. Empty for a classifier.
+    residual_std: dict[str, float] = field(default_factory=dict)
+    # The coefficients of a linear technique for each target, in the units of the features, with the intercept.
+    # A missing feature counts as its train mean. Empty for the other techniques.
+    coefficients: dict[str, dict[str, float]] = field(default_factory=dict)
+    # The train mean of each feature of the final model. The imputer fills a missing value with it.
+    feature_means: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -73,7 +88,12 @@ def read_splits(
     """Return the train, validation and test rows. Read only the named columns and the rows up to the test value."""
     columns = list(dict.fromkeys([*features, *target, split.column]))
     rows = read_frame(database, table, columns, split.column, split.test).dropna(subset=target)
-    train = rows[rows[split.column] < split.validation]
+    values = rows[split.column]
+    train = rows[
+        (values < split.validation)
+        & (values >= (split.first if split.first is not None else values.min()))
+        & ~values.isin(split.exclude)
+    ]
     validation = rows[rows[split.column] == split.validation]
     test = rows[rows[split.column] == split.test]
     return train, validation, test
@@ -141,6 +161,29 @@ def score(pipeline: Pipeline, task: str, features: pd.DataFrame, target: pd.Data
     return {"mean_mae": sum(maes) / len(maes), **metrics}
 
 
+def residual_std(pipeline: Pipeline, task: str, features: pd.DataFrame, target: pd.DataFrame) -> dict[str, float]:
+    """Return the standard deviation of the errors of each target of a regressor."""
+    if task == "classification" or target.empty:
+        return {}
+    predicted = pd.DataFrame(predict_values(pipeline, task, features), index=target.index, columns=target.columns)
+    return {name: float((target[name] - predicted[name]).std()) for name in target.columns}
+
+
+def coefficients(pipeline: Pipeline, technique: Technique, features: list[str], target: list[str]) -> dict:
+    """Return the coefficients of a linear pipeline in the units of the features: the scaler is folded in."""
+    if technique not in ["logistic_regression", "linear_regression", "ridge", "lasso"]:
+        return {}
+    scaler = pipeline.named_steps["standardscaler"]
+    estimator = pipeline.steps[-1][1]
+    weights = estimator.coef_.reshape(len(target), len(features)) / scaler.scale_
+    intercepts = estimator.intercept_.reshape(-1) - weights @ scaler.mean_
+    return {
+        name: {"intercept": float(intercepts[position])}
+        | {feature: float(weight) for feature, weight in zip(features, weights[position], strict=True)}
+        for position, name in enumerate(target)
+    }
+
+
 def train(
     database: DatabaseSettings,
     name: str,
@@ -151,10 +194,17 @@ def train(
     parameters: dict,
     split: Split,
 ) -> tuple[ModelSummary, Pipeline]:
-    """Fit the technique on the train rows. Score it on the validation and test rows."""
+    """Fit the technique on the train rows and score it on the validation rows.
+
+    Then fit it again on the train and validation rows together, score that final model on the test rows and return it.
+    """
     train_rows, validation, test = read_splits(database, table, features, target, split)
     task = choose_task(technique, train_rows[target])
     pipeline = fit(technique, parameters, task, train_rows[features], train_rows[target])
+    validation_scores = score(pipeline, task, validation[features], validation[target])
+    errors = residual_std(pipeline, task, validation[features], validation[target])
+    final_rows = pd.concat([train_rows, validation])
+    pipeline = fit(technique, parameters, task, final_rows[features], final_rows[target])
     summary = ModelSummary(
         name=name,
         table=table,
@@ -164,9 +214,12 @@ def train(
         parameters=parameters,
         task=task,
         split=split,
-        rows={"train": len(train_rows), "validation": len(validation), "test": len(test)},
-        validation=score(pipeline, task, validation[features], validation[target]),
+        rows={"train": len(train_rows), "validation": len(validation), "final": len(final_rows), "test": len(test)},
+        validation=validation_scores,
         test=score(pipeline, task, test[features], test[target]),
+        residual_std=errors,
+        coefficients=coefficients(pipeline, technique, features, target),
+        feature_means=dict(zip(features, pipeline.named_steps["simpleimputer"].statistics_.tolist(), strict=True)),
     )
     return summary, pipeline
 

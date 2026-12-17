@@ -1,6 +1,7 @@
 from ai.ml_client import MlClient
 from ai.training.training import SplitSeasons, TrainingSpec
 from config import GameDataSchema, split_request, table_columns
+from errors import InvalidDataError
 
 
 class TrainingService:
@@ -12,15 +13,19 @@ class TrainingService:
         self._seasons = seasons
 
     def train(self, spec: TrainingSpec) -> dict:
+        columns = table_columns(spec.data, self._schema)
+        unknown = [feature for feature in spec.features if feature not in columns]
+        if unknown:
+            raise InvalidDataError(f"{spec.data} has no model columns {unknown}")
         return self._ml.train(
             {
                 "name": spec.name,
                 "table": spec.data,
-                "features": table_columns(spec.data, self._schema),
+                "features": spec.features or columns,
                 "target": spec.target,
                 "technique": spec.model,
                 "parameters": spec.parameters,
-                "split": split_request(self._seasons),
+                "split": split_request(self._seasons, spec.first_season, spec.exclude_seasons),
             }
         )
 

@@ -112,7 +112,7 @@ function context(game: SeasonGame) {
   const ours = gamePlayers(game, "us").players;
   const theirs = isDemoGame(game.game_id) ? gamePlayers(game, "them").players : null;
   const win = winChance(game);
-  const starDriver = win.drivers.find((d) => d.feature === "missing_production_opponent" && d.log_odds > 0.15);
+  const starDriver = win.drivers.find((d) => d.feature === "missing_production_opponent" && d.points > 1);
   const reasons = reasonsFor(game, ours, theirs, win.win_probability, starDriver ? starDriver.label : null);
   const pairs = pairsFor(reasons);
   const priorities = { ...ahp({ pairs }), name: "matchup" };

@@ -93,22 +93,22 @@ export function WinBar({ p, us, them, src = "win", extra }: { p: number; us: str
   );
 }
 
-// Contributions in log odds, as bars left (against) and right (for) of a centre line.
-export function DriverBars({ drivers }: { drivers: { label: string; log_odds: number }[] }) {
+// Contributions in points of margin, as bars left (against) and right (for) of a centre line.
+export function DriverBars({ drivers }: { drivers: { label: string; points: number }[] }) {
   if (!drivers?.length) return <p className="faint" style={{ fontSize: 14 }}>The model explanation is not available yet.</p>;
-  const max = Math.max(0.3, ...drivers.map((d) => Math.abs(d.log_odds)));
+  const max = Math.max(2, ...drivers.map((d) => Math.abs(d.points)));
   return (
     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
       {drivers.map((d) => {
-        const w = (Math.abs(d.log_odds) / max) * 50;
-        const up = d.log_odds >= 0;
+        const w = (Math.abs(d.points) / max) * 50;
+        const up = d.points >= 0;
         return (
           <li key={d.label} style={{ display: "grid", gap: 4 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14 }}>
               <span>{d.label}</span>
-              <Src k="win" extra="This bar is one input's push on the win chance, in log odds.">
+              <Src k="win" extra="This bar is one input's push on the predicted margin, in points.">
                 <span className={`num ${up ? "mint" : "ball"}`} style={{ whiteSpace: "nowrap", fontWeight: 600 }}>
-                  {up ? "▲" : "▼"} {signed(d.log_odds, 2)}
+                  {up ? "▲" : "▼"} {signed(d.points, 1)}
                 </span>
               </Src>
             </div>

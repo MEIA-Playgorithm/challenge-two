@@ -51,9 +51,31 @@ def test_training_sends_the_spec_with_the_features_and_the_split_to_the_ml_servi
     body = response.json()
     assert body == ml.models["game_result"]
     assert body["table"] == "game_features"
-    assert body["features"] == SCHEMA.feature_columns
+    assert body["features"] == SCHEMA.model_columns
+    assert body["split"]["first"] is None
+    assert body["split"]["exclude"] == []
     assert body["target"] == ["home_win"]
     assert (body["technique"], body["parameters"]) == ("logistic_regression", {"C": 0.5})
+
+
+def test_training_sends_the_features_and_the_seasons_of_the_spec(season_client: TestClient) -> None:
+    spec = {
+        **GAME_RESULT,
+        "features": ["diff_season_margin", "diff_plan"],
+        "first_season": 2021,
+        "exclude_seasons": [2020],
+    }
+
+    body = season_client.post("/training", json=spec).json()
+
+    assert body["features"] == ["diff_season_margin", "diff_plan"]
+    assert (body["split"]["first"], body["split"]["exclude"]) == (2021, [2020])
+
+
+def test_training_refuses_a_feature_that_is_not_a_model_column(season_client: TestClient) -> None:
+    response = season_client.post("/training", json={**GAME_RESULT, "features": ["home_margin"]})
+
+    assert response.status_code == 422
 
 
 def test_training_a_regressor_sends_the_player_features(season_client: TestClient) -> None:

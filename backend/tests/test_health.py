@@ -32,7 +32,7 @@ def test_health_route_is_ok_when_every_service_runs_and_lists_the_stored_models(
         "status": "ok",
         "version": "test",
         "services": {"ml": True, "decisions": True, "database": True},
-        "models": {"game_result": True, "player_performance": False, "availability": False},
+        "models": {"game_result": True, "player_performance": False, "availability": False, "player_minutes": False},
     }
 
 
@@ -43,7 +43,12 @@ def test_health_route_is_degraded_when_the_ml_service_is_down() -> None:
 
     assert body["status"] == "degraded"
     assert body["services"] == {"ml": False, "decisions": True, "database": True}
-    assert body["models"] == {"game_result": False, "player_performance": False, "availability": False}
+    assert body["models"] == {
+        "game_result": False,
+        "player_performance": False,
+        "availability": False,
+        "player_minutes": False,
+    }
 
 
 def test_health_route_is_degraded_when_the_decisions_service_is_down() -> None:

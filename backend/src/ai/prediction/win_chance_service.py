@@ -1,18 +1,45 @@
 from datetime import timedelta
+from statistics import NormalDist
 
 import queries
 from ai.ml_client import MlClient, feature_rows
-from ai.prediction.prediction import WinChance
+from ai.prediction.prediction import Driver, WinChance
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
 from settings import DatabaseSettings
 
+# The number of features that the win chance explains one by one. The others go in the intercept.
+TOP_DRIVERS = 5
+# The names of the features of the game result model, for the drivers. A feature without a name shows its column.
+FEATURE_NAMES = {
+    "diff_season_margin": "Margin per game this season",
+    "diff_last5_margin": "Margin per game in the last 5",
+    "diff_last10_margin": "Margin per game in the last 10",
+    "diff_previous_win": "Win share last season",
+    "diff_previous_margin": "Margin per game last season",
+    "diff_opponent_adjusted_margin": "Margin adjusted for the opponents",
+    "home_games_played": "Games played by the home team",
+    "away_games_played": "Games played by the away team",
+    "home_rest_days": "Rest days of the home team",
+    "away_rest_days": "Rest days of the away team",
+    "home_back_to_back": "Home team on a back-to-back",
+    "away_back_to_back": "Away team on a back-to-back",
+    "diff_plan": "Expected production of the players",
+}
+
+
+def home_win_chance(model: dict, home_margin: float) -> float:
+    """Return the chance that the home team wins, from the predicted home margin and the validation errors."""
+    sigma = model["residual_std"][model["target"][0]]
+    return 1 - NormalDist(home_margin, sigma).cdf(0)
+
 
 class WinChanceService:
     """Give the chance that a team wins a game of the last season, from the game result model of the ML service.
 
-    The features of a game use only games on earlier days, so the chance is valid on the day of the game.
+    The model predicts the home margin. The features of a game use only games on earlier days, so the chance is valid
+    on the day of the game.
     """
 
     def __init__(
@@ -43,12 +70,39 @@ class WinChanceService:
         if game.empty:
             raise GameNotFoundError(team_id, game_id, season_start)
         home = game["home_team_id"].iloc[0] == team_id
-        home_probability = self._ml.predict("game_result", feature_rows(game, model["features"]))[0][0]
+        rows = feature_rows(game, model["features"])
+        home_margin = self._ml.predict("game_result", rows)[0][0]
+        # The drivers and the margin are from the side of the team.
+        side = 1 if home else -1
+        drivers = sorted(self._drivers(model, rows[0], side), key=lambda driver: abs(driver.points), reverse=True)[
+            :TOP_DRIVERS
+        ]
+        margin = side * home_margin
         return WinChance(
             game_id=game_id,
             home=home,
-            win_probability=home_probability if home else 1 - home_probability,
+            win_probability=home_win_chance(model, home_margin) if home else 1 - home_win_chance(model, home_margin),
+            margin=round(margin, 2),
+            sigma=round(model["residual_std"][model["target"][0]], 2),
             technique=model["technique"],
             cutoff=game["game_date"].iloc[0].date() - timedelta(days=1),
-            drivers=[],
+            drivers=drivers,
+            intercept=round(margin - sum(driver.points for driver in drivers), 2),
         )
+
+    def _drivers(self, model: dict, row: dict, side: int) -> list[Driver]:
+        """Return the push of each feature with a value: the coefficient times the distance from the train mean."""
+        weights = model["coefficients"].get(model["target"][0], {})
+        drivers = []
+        for feature in model["features"]:
+            value = row[feature]
+            if value is None or feature not in weights:
+                continue
+            points = side * weights[feature] * (value - model["feature_means"][feature])
+            name = FEATURE_NAMES.get(feature, feature)
+            # A difference is home minus away in the table. The label shows it as the team minus the opponent.
+            label = (
+                f"{name}, you minus them: {side * value:+.1f}" if feature.startswith("diff_") else f"{name}: {value:g}"
+            )
+            drivers.append(Driver(feature=feature, label=label, points=round(points, 2)))
+        return drivers

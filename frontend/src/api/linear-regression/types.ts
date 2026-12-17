@@ -2,18 +2,22 @@
 import type { Locks, Profile } from "../common";
 import type { PlanResult } from "../genetic-algorithm/types";
 
-// Linear regression. Pages: Predict, Plan (Matchup).
-export type Driver = { feature: string; label: string; log_odds: number };
+// Linear regression: the push of one feature on the predicted margin of the team, in points. Pages: Predict, Plan (Matchup).
+export type Driver = { feature: string; label: string; points: number };
 
-// Linear regression: the win chance before any plan. Pages: Predict, Plan (Matchup).
+// Linear regression: the win chance before any plan. The model predicts the margin (team minus opponent, in points);
+// the win chance is the chance that a normal margin with this mean and sigma is above 0.
+// intercept plus the points of the drivers is the margin. Pages: Predict, Plan (Matchup).
 export type WinChance = {
   game_id: string;
   home: boolean;
   win_probability: number;
+  margin: number;
+  sigma: number; // the spread of the validation errors of the margin, in points
   technique: string;
   cutoff: string;
-  drivers: Driver[];
-  intercept?: number; // prototype: base log odds, so the drivers add up on screen
+  drivers: Driver[]; // the 5 largest pushes
+  intercept: number; // the home edge and the features that are not in the drivers, in points
 };
 
 // Linear regression: the outcome part of one game of the prediction errors. Page: Season (Prediction errors).

@@ -78,16 +78,14 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
                 <div>
                   {w.drivers?.length > 0 && (
                     <p className="dim" style={{ fontSize: 14, marginBottom: 10 }}>
-                      The 5 largest pushes, in <Term k="logOdds">log odds</Term>. Up helps Boston.
+                      The 5 largest pushes on the predicted margin, in points. Up helps Boston.
                     </p>
                   )}
                   <DriverBars drivers={w.drivers} />
                   <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>
-                    {w.intercept != null && (
-                      <>
-                        Intercept and other terms: <Src k="win">{w.intercept.toFixed(2)}</Src>.{" "}
-                      </>
-                    )}
+                    Predicted margin: <Src k="win">{w.margin >= 0 ? "+" : ""}{w.margin.toFixed(1)}</Src> points, with a typical miss of{" "}
+                    {w.sigma.toFixed(1)}. Home edge and other terms: {w.intercept >= 0 ? "+" : ""}
+                    {w.intercept.toFixed(1)}.{" "}
                     {w.technique ? `${w.technique}. ` : ""}The <Term k="margin">margin rating</Term> uses games before {day(date)} only.
                   </p>
                 </div>

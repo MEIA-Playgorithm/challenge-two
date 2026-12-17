@@ -59,12 +59,40 @@ def prepare_team_games(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFram
     return team_games[list(schema.team_games)].astype(schema.team_games)
 
 
-def prepare_player_games(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
+def fill_team_ids(player_games: pd.DataFrame, games: pd.DataFrame) -> pd.DataFrame:
+    """Fill a missing team id and opponent id from the teams of the game, by the team name of the player.
+
+    The source gives the team name but no team ids for the players of some seasons (all of 2021-22, half of 2000-01).
+    A row whose team name is not the home or the away team of the game keeps its missing ids.
+    """
+    teams = (
+        player_games[["game_id", "team_name"]]
+        .merge(
+            games[["game_id", "home_team_id", "home_team_name", "away_team_id", "away_team_name"]],
+            on="game_id",
+            how="left",
+            validate="many_to_one",
+        )
+        .set_axis(player_games.index)
+    )
+    home = teams["team_name"] == teams["home_team_name"]
+    away = teams["team_name"] == teams["away_team_name"]
+    team = teams["home_team_id"].where(home, teams["away_team_id"].where(away))
+    opponent = teams["away_team_id"].where(home, teams["home_team_id"].where(away))
+    return player_games.assign(
+        team_id=player_games["team_id"].fillna(team),
+        opponent_team_id=player_games["opponent_team_id"].fillna(opponent),
+    )
+
+
+def prepare_player_games(raw: pd.DataFrame, games: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
+    """Return the player rows of the regular season games. games is the prepared games table, for the missing team ids."""
     player_games = raw.rename(columns=schema.player_games_rename)
     player_games["game_id"] = clean_game_ids(player_games["game_id"])
     player_games["player_id"] = clean_ids(player_games["player_id"])
     player_games["team_id"] = clean_ids(player_games["team_id"])
     player_games["opponent_team_id"] = clean_ids(player_games["opponent_team_id"])
+    player_games = fill_team_ids(player_games, games)
     player_games["minutes"] = player_games["minutes"].map(parse_minutes)
     player_games = player_games.dropna(subset=["game_id", "player_id", "team_id", "opponent_team_id"])
     player_games = player_games[player_games["game_id"].str.startswith("002")]

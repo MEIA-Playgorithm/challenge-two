@@ -19,7 +19,7 @@ from settings import Settings, load_settings
 
 FIXTURE_RAW = Path(__file__).parent / "fixtures" / "raw"
 CONFIG_FILE = Path(__file__).parents[1] / "config.yaml"
-ALL_MODELS = ["game_result", "player_performance", "availability"]
+ALL_MODELS = ["game_result", "player_performance", "availability", "player_minutes"]
 SCHEMA = load_game_data_schema(CONFIG_FILE)
 SCHEMA_FILE = Path(__file__).parents[2] / "database" / "init" / "schema.sql"
 TABLES = [
@@ -99,9 +99,14 @@ def fixture_config_text(last_season: int = 2023) -> str:
 Predictor = Callable[[list[dict]], list[list[float]]]
 
 
-def game_result_chances(rows: list[dict]) -> list[list[float]]:
-    """Give each game a home chance that grows with the games played by the home team."""
-    return [[0.4 + 0.002 * row["home_games_played"]] for row in rows]
+def game_result_margins(rows: list[dict]) -> list[list[float]]:
+    """Give each game a home margin that grows with the games played by the home team."""
+    return [[-3.0 + 0.1 * row["home_games_played"]] for row in rows]
+
+
+def player_minutes(rows: list[dict]) -> list[list[float]]:
+    """Give each player his last-10 average of minutes."""
+    return [[row["minutes_last10"] or 0.0] for row in rows]
 
 
 def availability_chances(rows: list[dict]) -> list[list[float]]:
@@ -112,6 +117,15 @@ def availability_chances(rows: list[dict]) -> list[list[float]]:
 def player_stats(rows: list[dict]) -> list[list[float]]:
     """Give each player his last-10 average of points, rebounds and assists."""
     return [[row["points_last10"], row["rebounds_total_last10"], row["assists_last10"]] for row in rows]
+
+
+def fitted_details(features: list[str], target: list[str], *, regression: bool) -> dict:
+    """Return the residual spread, the coefficients and the feature means of a fake linear model."""
+    return {
+        "residual_std": dict.fromkeys(target, 12.0) if regression else {},
+        "coefficients": {name: {"intercept": 1.0} | dict.fromkeys(features, 0.5) for name in target},
+        "feature_means": dict.fromkeys(features, 0.0),
+    }
 
 
 class FakeMlClient(MlClient):
@@ -125,9 +139,10 @@ class FakeMlClient(MlClient):
         self.models: dict[str, dict] = {}
         self.sent_rows: dict[str, list[dict]] = {}
         self.predictors: dict[str, Predictor] = {
-            "game_result": game_result_chances,
+            "game_result": game_result_margins,
             "player_performance": player_stats,
             "availability": availability_chances,
+            "player_minutes": player_minutes,
         }
 
     def train(self, request: dict) -> dict:
@@ -144,9 +159,10 @@ class FakeMlClient(MlClient):
             "parameters": request["parameters"],
             "task": "regression" if regression else "classification",
             "split": request["split"],
-            "rows": {"train": 10, "validation": 5, "test": 5},
+            "rows": {"train": 10, "validation": 5, "final": 15, "test": 5},
             "validation": scores,
             "test": scores,
+            **fitted_details(request["features"], request["target"], regression=regression),
         }
         self.models[request["name"]] = summary
         return summary
@@ -216,6 +232,7 @@ def add_stub_model(
 ) -> None:
     """Store a model with the technique and target of the default spec of the name, and answer with the predictor."""
     spec = next(spec for spec in load_training_specs(CONFIG_FILE) if spec.name == name)
+    regression = spec.model in ["linear_regression", "ridge", "lasso"]
     ml.models[name] = {
         "name": name,
         "table": spec.data,
@@ -223,11 +240,12 @@ def add_stub_model(
         "target": spec.target,
         "technique": spec.model,
         "parameters": {},
-        "task": "regression" if len(spec.target) > 1 else "classification",
+        "task": "regression" if regression else "classification",
         "split": {"column": "season_start", "validation": 2022, "test": 2023},
-        "rows": {"train": 10, "validation": 5, "test": 5},
+        "rows": {"train": 10, "validation": 5, "final": 15, "test": 5},
         "validation": validation,
         "test": validation,
+        **fitted_details(features, spec.target, regression=regression),
     }
     ml.predictors[name] = predictor
 

@@ -1,4 +1,4 @@
-"""Build the features of each game from the games on earlier days. The target is home_win."""
+"""Build the features of each game from the games on earlier days. The targets are home_win and home_margin."""
 
 from collections import defaultdict
 
@@ -106,7 +106,10 @@ def build_features(games: pd.DataFrame, team_games: pd.DataFrame, schema: GameDa
     ]
     games = games[has_statistics]
     played = games["home_score"].notna()
-    games = games.assign(home_win=(games["home_score"] > games["away_score"]).astype(float).where(played))
+    games = games.assign(
+        home_win=(games["home_score"] > games["away_score"]).astype(float).where(played),
+        home_margin=(games["home_score"] - games["away_score"]).astype(float).where(played),
+    )
     histories = defaultdict(list)
     margin_sums = defaultdict(float)
     last_day = {}
@@ -121,7 +124,10 @@ def build_features(games: pd.DataFrame, team_games: pd.DataFrame, schema: GameDa
                 summarize(home_history, schema.metrics),
                 summarize(away_history, schema.metrics),
             )
-            row = {key: game[key] for key in ("game_id", "season_start", "home_team_id", "away_team_id", "home_win")}
+            row = {
+                key: game[key]
+                for key in ("game_id", "season_start", "home_team_id", "away_team_id", "home_win", "home_margin")
+            }
             row.update(
                 game_date=day,
                 home_games_played=len(home_history),
@@ -149,6 +155,26 @@ def build_features(games: pd.DataFrame, team_games: pd.DataFrame, schema: GameDa
             last_day[home] = last_day[away] = day
     features = pd.DataFrame(rows, columns=list(schema.features))
     return features.astype(schema.features)
+
+
+def add_plan_differences(
+    features: pd.DataFrame, player_features: pd.DataFrame, weights: dict[str, float]
+) -> pd.DataFrame:
+    """Fill diff_plan: the expected production of the home players minus the one of the away players.
+
+    The expected production of a player is the weighted production per minute of the last 10 games times the mean
+    minutes of those games, so it uses earlier games only. A team counts the players with a player feature row.
+    A game without player rows for both teams keeps an empty diff_plan.
+    """
+    production = sum(weight * player_features[f"{stat}_last10"] for stat, weight in weights.items())
+    team_plans = (
+        player_features.assign(plan=production.where(player_features["minutes_last10"] > 0))
+        .groupby(["game_id", "team_id"])["plan"]
+        .sum(min_count=1)
+    )
+    home = team_plans.reindex(pd.MultiIndex.from_arrays([features["game_id"], features["home_team_id"]]))
+    away = team_plans.reindex(pd.MultiIndex.from_arrays([features["game_id"], features["away_team_id"]]))
+    return features.assign(diff_plan=home.to_numpy() - away.to_numpy())
 
 
 def build_fixture_features(

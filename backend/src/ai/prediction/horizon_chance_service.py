@@ -2,6 +2,7 @@ import pandas as pd
 
 import queries
 from ai.ml_client import MlClient, feature_rows
+from ai.prediction.win_chance_service import home_win_chance
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
@@ -69,7 +70,9 @@ class HorizonChanceService:
         features = build_fixture_features(history, team_games, fixtures, schedule, self._schema)
         model = self._ml.get_model("game_result")
         predictions = self._ml.predict("game_result", feature_rows(features, model["features"]))
-        home_probabilities = pd.Series([prediction[0] for prediction in predictions], index=features.index)
+        home_probabilities = pd.Series(
+            [home_win_chance(model, prediction[0]) for prediction in predictions], index=features.index
+        )
         chances = []
         for game_id in game_ids:
             home = float(home_probabilities.loc[game_id])

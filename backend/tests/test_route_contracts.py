@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 from pathlib import Path
+from statistics import NormalDist
 
 import pytest
 from fastapi.testclient import TestClient
@@ -53,16 +54,31 @@ def test_the_games_route_names_the_team_and_every_opponent(tmp_path: Path) -> No
     assert body["teams"][OTHER_TEAM]["abbr"] == "ATL"
 
 
-def test_the_win_chance_route_has_the_cutoff_and_no_drivers(tmp_path: Path) -> None:
+def test_the_win_chance_route_has_the_cutoff_and_drivers_that_add_up_to_the_margin(tmp_path: Path) -> None:
     client = make_client(tmp_path)
     games = client.get(f"/season/{TEAM}/games").json()["games"]
     game = next(game for game in games if game["game_id"] == GAME)
 
     body = client.get(f"/season/{TEAM}/win-chance/{GAME}").json()
 
-    assert set(body) == {"game_id", "home", "win_probability", "technique", "cutoff", "drivers"}
+    assert set(body) == {
+        "game_id",
+        "home",
+        "win_probability",
+        "margin",
+        "sigma",
+        "technique",
+        "cutoff",
+        "drivers",
+        "intercept",
+    }
     assert body["cutoff"] == (date.fromisoformat(game["date"]) - timedelta(days=1)).isoformat()
-    assert body["drivers"] == []
+    assert 0 < len(body["drivers"]) <= 5
+    assert body["intercept"] + sum(driver["points"] for driver in body["drivers"]) == pytest.approx(
+        body["margin"], abs=0.02
+    )
+    # The fake model has a residual spread of 12 points: the chance is the normal chance of a margin above 0.
+    assert body["win_probability"] == pytest.approx(1 - NormalDist(body["margin"], 12.0).cdf(0), abs=1e-3)
 
 
 def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> None:
@@ -77,7 +93,12 @@ def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> Non
     for player in players:
         assert "plus_minus_per_48" not in player
         assert player["status"] in {None, "Out", "Probable", "Doubtful", "Questionable"}
-        assert (player["minutes_prediction"], player["role"]) == (None, None)
+        assert player["role"] is None
+        if player["prediction"] is not None and player["prediction"]["source"] == "model":
+            # The fake minutes model gives the last-10 average of minutes and a validation MAE of 2.
+            minutes = player["minutes_prediction"]
+            assert minutes["low"] <= minutes["value"] <= minutes["high"]
+            assert minutes["high"] == pytest.approx(minutes["value"] + 1.28 * 1.25 * 2.0, abs=0.01)
         assert player["cutoff"] == cutoff
         if player["prediction"] is None:
             assert player["ranges"] is None

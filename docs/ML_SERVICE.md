@@ -19,10 +19,12 @@ The ML service trains and serves scikit-learn models. It knows nothing about bas
 `split`: how to split the rows of a table by one ordered column.
 
 ```json
-{"column": "season_start", "validation": 2024, "test": 2025}
+{"column": "season_start", "validation": 2024, "test": 2025, "first": 2004, "exclude": []}
 ```
 
-Train rows have `column < validation`. Validation rows have `column == validation`. Test rows have `column == test`.
+- Train rows have `column < validation`. When `first` is set, they also have `column >= first`. The values in `exclude` are left out of the train rows. `first` and `exclude` are optional.
+- Validation rows have `column == validation`.
+- Test rows have `column == test`.
 
 `technique`: one of `logistic_regression`, `decision_tree`, `random_forest`, `k_nearest_neighbours`, `linear_regression`, `ridge`, `lasso`.
 
@@ -41,7 +43,7 @@ Metrics:
 
 ### POST /train
 
-Trains one model on the train rows, scores it on validation and test, and stores it under its name. A model with the same name is replaced. The `name` must match `^[a-z0-9_]+$`. A name that does not match, an unknown `technique` or a missing field gives status 422.
+Trains one model on the train rows and scores it on the validation rows. Then it trains the model again on the train and validation rows together (the final rows), scores that final model on the test rows and stores it under its name. A model with the same name is replaced. The `name` must match `^[a-z0-9_]+$`. A name that does not match, an unknown `technique` or a missing field gives status 422.
 
 ```json
 {
@@ -67,11 +69,18 @@ Response: a `ModelSummary`. It holds the `split` of the request.
   "parameters": {},
   "task": "classification",
   "split": {"column": "season_start", "validation": 2024, "test": 2025},
-  "rows": {"train": 6000, "validation": 1200, "test": 1230},
+  "rows": {"train": 6000, "validation": 1200, "final": 7200, "test": 1230},
   "validation": {"log_loss": 0.61, "accuracy": 0.66, "brier_score": 0.21, "roc_auc": 0.70},
-  "test": {"log_loss": 0.61, "accuracy": 0.67, "brier_score": 0.21, "roc_auc": 0.71}
+  "test": {"log_loss": 0.61, "accuracy": 0.67, "brier_score": 0.21, "roc_auc": 0.71},
+  "residual_std": {},
+  "coefficients": {"home_win": {"intercept": 0.21, "home_win_pct_last10": 1.3}},
+  "feature_means": {"home_win_pct_last10": 0.5}
 }
 ```
+
+- `residual_std`: for a regressor, the standard deviation of the validation errors of each target. Empty for a classifier.
+- `coefficients`: for a linear technique (logistic, linear, ridge, lasso), the intercept and one weight for each feature, for each target. They are in the units of the features: the scaler is folded in. A missing feature counts as its train mean. Empty for the other techniques.
+- `feature_means`: the train mean of each feature of the final model. The imputer fills a missing value with it.
 
 ### GET /models and GET /models/{name}
 

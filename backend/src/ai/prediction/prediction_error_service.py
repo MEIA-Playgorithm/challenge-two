@@ -91,12 +91,15 @@ class PredictionErrorService:
         game_result_model = self._ml.get_model("game_result")
         player_model = self._ml.get_model("player_performance")
         availability_model = self._ml.get_model("availability")
+        minutes_model = self._ml.get_model("player_minutes")
         game_result_technique = ""
         player_technique = ""
         games = []
         for game in season_games:
             chance = self._win_chance.win_chance_with(game_result_model, team_id, game.game_id)
-            players = self._game_players.players_with(player_model, availability_model, team_id, game.game_id)
+            players = self._game_players.players_with(
+                player_model, availability_model, minutes_model, team_id, game.game_id
+            )
             box_score = self._game_players.box_score(team_id, game.game_id)
             game_result_technique = chance.technique
             player_technique = players.technique

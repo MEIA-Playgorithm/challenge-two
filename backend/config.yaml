@@ -46,6 +46,8 @@ raw:
       personId: str
       playerteamId: str
       opponentteamId: str
+      # The team name fills a missing team id (see fill_team_ids).
+      playerteamName: str
       numMinutes: str
       startingPosition: str
       points: float64
@@ -73,9 +75,11 @@ raw:
       forward: float64
       center: float64
   # The injury reports of the NBA, one file for each season. {year} is the year in which the season ends.
-  # The files of the seasons from first_season to the last season of data_view are read.
+  # The files of the seasons from first_season (below, not the one of the features) to the last season of data_view
+  # are read. The reports start with the season 2019-20.
   injury_reports:
     file: sportsdataverse_injuries/injury_report_{year}.csv
+    first_season: 2019
     columns:
       game_id: str
       game_date: str
@@ -180,6 +184,7 @@ prepared:
       personId: player_id
       playerteamId: team_id
       opponentteamId: opponent_team_id
+      playerteamName: team_name
       numMinutes: minutes
       startingPosition: starting_position
       reboundsTotal: rebounds_total
@@ -266,7 +271,7 @@ prepared:
 # Feature table: one row for each game, with the values known before the day of the game.
 features:
   # The first season that the feature tables cover. The games of earlier seasons are not used.
-  first_season: 2019
+  first_season: 1985
   # Each metric is averaged over each window. The model reads the home minus away difference.
   windows: [last5, last10, season]
   metrics:
@@ -297,6 +302,10 @@ features:
   strength:
     previous_season: [diff_previous_win, diff_previous_margin]
     opponent_adjusted_margin: [diff_opponent_adjusted_margin]
+    # plan: the expected production of the players of each team in the game. For each player, the production per
+    # minute of the last 10 games (with the rotation weights) times the mean minutes of those games. The players are
+    # the ones with a row in player_features for the game. Step 5 puts the planned minutes in place of the mean minutes.
+    plan: [diff_plan]
   # Key columns of the table. The model columns follow them, all float64.
   # The model columns are diff_<window>_<metric> for each window and metric, then the context columns, then the strength columns.
   keys:
@@ -306,14 +315,16 @@ features:
     home_team_id: str
     away_team_id: str
     home_win: float64
+    # The home score minus the away score. Empty for a game that is not played yet.
+    home_margin: float64
 
 # Player feature table: one row for each player in each game that the player played.
 # The model columns are home, history_count, rest_days and <stat>_last<window> for each stat and window.
 player_features:
   # The statistics that the model predicts.
-  targets: [points, rebounds_total, assists]
+  targets: [points, rebounds_total, assists, minutes]
   # The statistics that are averaged over the last games of the player in the season.
-  history: [points, rebounds_total, assists, steals, blocks, turnovers, field_goals_attempted]
+  history: [points, rebounds_total, assists, steals, blocks, turnovers, field_goals_attempted, minutes]
   windows: [5, 10]
   # A row needs at least this many earlier games of the player in the season.
   min_games: 5
@@ -325,15 +336,40 @@ training:
   # The models that the app uses. python src/train.py trains and saves them in the models folder.
   # name: the name of the model. data: the feature table. target: the columns to predict. model: the technique.
   # parameters: the keyword arguments of the scikit-learn estimator.
+  # features (optional): the model columns to use. Without it, the model uses every model column of the table.
+  # first_season and exclude_seasons (optional): narrow the train seasons.
+  # The choices come from notebooks/03_feature_study.ipynb.
   models:
+    # The home margin (home score minus away score). The win chance comes from the margin and the validation errors.
     - name: game_result
       data: game_features
-      target: [home_win]
-      model: logistic_regression
+      target: [home_margin]
+      model: linear_regression
       parameters: {}
+      features:
+        - diff_season_margin
+        - diff_last5_margin
+        - diff_last10_margin
+        - diff_previous_win
+        - diff_previous_margin
+        - diff_opponent_adjusted_margin
+        - home_games_played
+        - away_games_played
+        - home_rest_days
+        - away_rest_days
+        - home_back_to_back
+        - away_back_to_back
+        - diff_plan
+      first_season: 2004
     - name: player_performance
       data: player_features
       target: [points, rebounds_total, assists]
+      model: ridge
+      parameters: {}
+    # The minutes of a player in a game that the player plays.
+    - name: player_minutes
+      data: player_features
+      target: [minutes]
       model: ridge
       parameters: {}
     - name: availability

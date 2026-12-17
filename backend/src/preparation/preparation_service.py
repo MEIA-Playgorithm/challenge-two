@@ -5,7 +5,7 @@ import pandas as pd
 from config import DataViewSettings, GameDataSchema
 from db import connect, write_table
 from features.availability_features import build_availability_features
-from features.game_features import build_features
+from features.game_features import add_plan_differences, build_features
 from features.player_features import build_player_features
 from preparation.clean_data import (
     injury_audit,
@@ -45,8 +45,10 @@ class PreparationService:
         data_view_settings: DataViewSettings,
         raw_data_repository: RawDataRepository,
         database: DatabaseSettings,
+        weights: dict[str, float],
     ) -> None:
         self._schema = game_data_schema
+        self._weights = weights
         self._settings = data_view_settings
         self._repository = raw_data_repository
         self._database = database
@@ -58,7 +60,7 @@ class PreparationService:
             self._repository.read(schema.team_statistics_file, schema.raw_team_statistics), schema
         )
         player_games = prepare_player_games(
-            self._repository.read(schema.player_statistics_file, schema.raw_player_statistics), schema
+            self._repository.read(schema.player_statistics_file, schema.raw_player_statistics), games, schema
         )
         schedule = prepare_schedule(
             [
@@ -71,12 +73,16 @@ class PreparationService:
         injury_reports, audit = self._injury_tables()
         # The feature tables cover the seasons from the first season of the config.
         feature_games = games[games["season_start"] >= schema.first_season]
+        player_features = build_player_features(player_games, feature_games, schema)
+        game_features = add_plan_differences(
+            build_features(feature_games, team_games, schema), player_features, self._weights
+        )
         tables = {
             "games": games,
             "team_games": team_games,
             "player_games": player_games,
-            "game_features": build_features(feature_games, team_games, schema),
-            "player_features": build_player_features(player_games, feature_games, schema),
+            "game_features": game_features,
+            "player_features": player_features,
             "availability_features": build_availability_features(player_games, feature_games),
             "schedule": schedule,
             "teams": teams,
@@ -89,14 +95,14 @@ class PreparationService:
         return PreparationResult([TableCount(name, len(frame)) for name, frame in tables.items()])
 
     def _injury_tables(self) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Read the report file of each season from the first season of the features to the last season of the data view.
+        """Read the report file of each season from the first season of the reports to the last season of the data view.
 
         Each file is cleaned before the next one is read, so the raw rows of all seasons are never in memory together.
         """
         schema = self._schema
         usable = []
         counts = []
-        for season_start in range(schema.first_season, self._settings.last_season + 1):
+        for season_start in range(schema.injury_reports_first_season, self._settings.last_season + 1):
             # The file name holds the year in which the season ends.
             raw = self._repository.read(
                 schema.injury_reports_file.format(year=season_start + 1), schema.raw_injury_reports

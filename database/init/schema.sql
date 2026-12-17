@@ -65,7 +65,8 @@ CREATE TABLE player_games (
     PRIMARY KEY (game_id, player_id)
 );
 
--- The features of each game, from the games on earlier days. home_win is the target.
+-- The features of each game, from the games on earlier days. home_win and home_margin are the targets.
+-- diff_plan is the expected production of the home players minus the one of the away players.
 CREATE TABLE game_features (
     game_id TEXT NOT NULL,
     game_date TIMESTAMP,
@@ -73,6 +74,7 @@ CREATE TABLE game_features (
     home_team_id TEXT,
     away_team_id TEXT,
     home_win DOUBLE PRECISION,
+    home_margin DOUBLE PRECISION,
     diff_last5_win DOUBLE PRECISION,
     diff_last5_points_for DOUBLE PRECISION,
     diff_last5_points_against DOUBLE PRECISION,
@@ -121,6 +123,7 @@ CREATE TABLE game_features (
     diff_previous_win DOUBLE PRECISION,
     diff_previous_margin DOUBLE PRECISION,
     diff_opponent_adjusted_margin DOUBLE PRECISION,
+    diff_plan DOUBLE PRECISION,
     PRIMARY KEY (game_id)
 );
 
@@ -148,9 +151,12 @@ CREATE TABLE player_features (
     turnovers_last10 DOUBLE PRECISION,
     field_goals_attempted_last5 DOUBLE PRECISION,
     field_goals_attempted_last10 DOUBLE PRECISION,
+    minutes_last5 DOUBLE PRECISION,
+    minutes_last10 DOUBLE PRECISION,
     points DOUBLE PRECISION,
     rebounds_total DOUBLE PRECISION,
     assists DOUBLE PRECISION,
+    minutes DOUBLE PRECISION,
     PRIMARY KEY (game_id, player_id)
 );
 

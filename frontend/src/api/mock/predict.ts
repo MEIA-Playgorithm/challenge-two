@@ -29,7 +29,7 @@ import {
 } from "./facts";
 import { mulberry32, normal } from "./rng";
 
-export const WIN_TECHNIQUE = "Logistic regression (mock)";
+export const WIN_TECHNIQUE = "Linear regression on the margin (mock)";
 export const PLAYER_TECHNIQUE = "Ridge regression (mock)";
 
 // League averages per minute over the training seasons (assumed): used to normalise rates.
@@ -264,7 +264,17 @@ function missingProduction(teamId: string, game: SeasonGame) {
   return { share: total ? missing / total : 0, names, report: true };
 }
 
-const W = { intercept: -0.05, home: 0.3, rating: 0.065, missing: -2.4, rest: 0.06 };
+// The weights of the mock margin model, in points of margin. MARGIN_SIGMA is the spread of the margin errors.
+const W = { intercept: -0.35, home: 2.1, rating: 0.46, missing: -17, rest: 0.42 };
+export const MARGIN_SIGMA = 12.5;
+
+// The chance that a normal value is below x (Abramowitz and Stegun 7.1.26, error under 2e-7).
+export function normalCdf(x: number): number {
+  const z = Math.abs(x) / Math.SQRT2;
+  const t = 1 / (1 + 0.3275911 * z);
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+  return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
 
 // ratingsAsOf freezes the margin ratings at an earlier date (the replay point), so a later game reads
 // no result after it. Rest and home come from the published schedule, which is known in advance.
@@ -279,35 +289,37 @@ export function winChance(game: SeasonGame, withInjuries = true, ratingsAsOf?: s
   const rest = clamp(restDays(us, game.date) - restDays(them, game.date), -3, 3);
   const signed = (x: number) => (x >= 0 ? `+${x.toFixed(1)}` : x.toFixed(1));
   const drivers: Driver[] = [
-    { feature: "home", label: game.home ? `${abbr(us)} at home` : `${abbr(us)} on the road`, log_odds: W.home * (game.home ? 1 : -1) },
-    { feature: "margin_rating_team", label: `${abbr(us)} margin rating ${signed(rUs.value)} points per game`, log_odds: W.rating * rUs.value },
-    { feature: "margin_rating_opponent", label: `${abbr(them)} margin rating ${signed(rThem.value)} points per game`, log_odds: -W.rating * rThem.value },
+    { feature: "home", label: game.home ? `${abbr(us)} at home` : `${abbr(us)} on the road`, points: W.home * (game.home ? 1 : -1) },
+    { feature: "margin_rating_team", label: `${abbr(us)} margin rating ${signed(rUs.value)} points per game`, points: W.rating * rUs.value },
+    { feature: "margin_rating_opponent", label: `${abbr(them)} margin rating ${signed(rThem.value)} points per game`, points: -W.rating * rThem.value },
     {
       feature: "missing_production_team",
       label: mUs.report
         ? `${abbr(us)} players Out: ${Math.round(mUs.share * 100)}% of production${mUs.names.length ? ` (${mUs.names.join(", ")})` : ""}`
         : `${abbr(us)}: no injury report`,
-      log_odds: W.missing * mUs.share,
+      points: W.missing * mUs.share,
     },
     {
       feature: "missing_production_opponent",
       label: mThem.report
         ? `${abbr(them)} players Out: ${Math.round(mThem.share * 100)}% of production${mThem.names.length ? ` (${mThem.names.join(", ")})` : ""}`
         : `${abbr(them)}: no injury report in prototype data`,
-      log_odds: -W.missing * mThem.share,
+      points: -W.missing * mThem.share,
     },
-    { feature: "rest_difference", label: `Rest: ${rest >= 0 ? "+" : ""}${rest} days against ${abbr(them)}`, log_odds: W.rest * rest },
+    { feature: "rest_difference", label: `Rest: ${rest >= 0 ? "+" : ""}${rest} days against ${abbr(them)}`, points: W.rest * rest },
   ];
-  const total = W.intercept + drivers.reduce((a, d) => a + d.log_odds, 0);
-  const top = [...drivers].sort((a, b) => Math.abs(b.log_odds) - Math.abs(a.log_odds)).slice(0, 5);
+  const margin = W.intercept + drivers.reduce((a, d) => a + d.points, 0);
+  const top = [...drivers].sort((a, b) => Math.abs(b.points) - Math.abs(a.points)).slice(0, 5);
   return {
     game_id: game.game_id,
     home: game.home,
-    win_probability: Math.round(sigmoid(total) * 1000) / 1000,
+    win_probability: Math.round(normalCdf(margin / MARGIN_SIGMA) * 1000) / 1000,
+    margin,
+    sigma: MARGIN_SIGMA,
     technique: WIN_TECHNIQUE,
     cutoff: cutoffFor(game.date),
     drivers: top,
-    intercept: total - top.reduce((a, d) => a + d.log_odds, 0),
+    intercept: margin - top.reduce((a, d) => a + d.points, 0),
   };
 }
 

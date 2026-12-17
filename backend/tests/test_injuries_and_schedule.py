@@ -370,7 +370,7 @@ def test_the_day_before_counts_a_game_that_is_only_in_the_schedule_as_a_back_to_
     config.write_text(fixture_config_text())
     ml = FakeMlClient()
     client = prepared_client(make_settings(FIXTURE_RAW, config), ml)
-    train_default_models(client, ["player_performance", "availability"])
+    train_default_models(client, ["player_performance", "availability", "player_minutes"])
 
     # The game 0022300050 is on 2023-11-04. The game of the day before, 0022300049, has no result.
     players_of(client, "0022300050")

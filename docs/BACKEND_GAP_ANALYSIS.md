@@ -172,10 +172,10 @@ The flag works. With `VITE_USE_MOCK=false` the app calls the backend on `VITE_AP
 
 1. **Agree the contracts.** Fix the shapes of the routes that already exist: health, team names, players, win chance, prediction errors and expected wins. Remove `actual_final_wins`.
 2. **Read the missing data.** Done. The injury reports, the schedule and the teams are in the database (tables `injury_reports`, `injury_audit`, `schedule` and `teams`). `GET /season/{t}/games` has `abbr` and `tip`, `GET .../players` has `status`, `status_reason` and `report_time`, and `GET /data/injury-audit` exists.
-3. **Study the features.** For each model, list the candidate features, check leakage, and record the results in `reports/`:
+3. **Study the features.** Done in [the feature study notebook](../notebooks/03_feature_study.ipynb). For each model, list the candidate features and check leakage:
    - player stats and minutes (ridge);
    - the game outcome from team strength and planned minutes (linear regression).
-4. **Train and serve.**
+4. **Train and serve.** Done, except the evidence route (step 7) and the availability decision.
    - Configure `player_minutes` (ridge) and `game_result` (linear regression on the margin).
    - Add the residual spread and the coefficients to the ML service.
    - Add the evidence route.

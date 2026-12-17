@@ -72,7 +72,9 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     raw_data_service = RawDataService(game_data_schema, raw_data_repository)
     data_view_settings = load_data_view_settings(settings.config_file)
     database = settings.database
-    preparation_service = PreparationService(game_data_schema, data_view_settings, raw_data_repository, database)
+    preparation_service = PreparationService(
+        game_data_schema, data_view_settings, raw_data_repository, database, rotation_settings.weights
+    )
     table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
     split_seasons = load_split_seasons(settings.config_file)
     injury_audit_service = InjuryAuditService(database)

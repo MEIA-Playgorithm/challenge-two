@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { DEMO_GAME_ID, GAMES, gameById } from "../src/api/mock/facts";
 import { ahp, poolFrom, solve } from "../src/api/mock/plan";
 import { substitutionOrder } from "../src/api/mock/mdp";
-import { expectedWins, gamePlayers, winChance } from "../src/api/mock/predict";
+import { expectedWins, gamePlayers, normalCdf, winChance } from "../src/api/mock/predict";
 import { gameRead, scorePlan } from "../src/api/mock/gameplan";
 import { atLeast, horizon } from "../src/api/mock/horizon";
 
@@ -50,8 +50,9 @@ for (const game of [gameById(DEMO_GAME_ID)!, GAMES[20]!, GAMES[60]!]) {
   const tight = scorePlan(game, { ...model.request, max_rotation: 8 });
   if (tight.result.plan) assert.ok(tight.result.plan.minutes.length <= 8, "the rotation size choice is honoured");
   const w = winChance(game);
-  const logit = (w.intercept ?? 0) + w.drivers.reduce((a, d) => a + d.log_odds, 0);
-  assert.ok(Math.abs(1 / (1 + Math.exp(-logit)) - w.win_probability) < 0.001, "drivers add up to the win chance");
+  const margin = w.intercept + w.drivers.reduce((a, d) => a + d.points, 0);
+  assert.ok(Math.abs(margin - w.margin) < 1e-9, "the intercept and the drivers add up to the margin");
+  assert.ok(Math.abs(normalCdf(w.margin / w.sigma) - w.win_probability) < 0.001, "the margin and sigma give the win chance");
 }
 const custom = ahp({ pairs: [{ a: "points", b: "rebounds", value: 3 }, { a: "points", b: "assists", value: 2 }, { a: "assists", b: "rebounds", value: 2 }] });
 assert.ok(Math.abs(custom.weights.points + custom.weights.rebounds + custom.weights.assists - 1) < 1e-9, "weights sum to 1");

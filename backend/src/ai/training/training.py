@@ -19,7 +19,11 @@ Dataset = Literal["game_features", "player_features", "availability_features"]
 
 
 class TrainingSpec(BaseModel):
-    """What to train: the name of the model, the prepared table, the target columns, the technique and its parameters."""
+    """What to train: the name of the model, the prepared table, the target columns, the technique and its parameters.
+
+    features: the model columns to use. Empty means every model column of the table.
+    first_season and exclude_seasons narrow the train seasons. The validation and test seasons stay the same.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -28,6 +32,9 @@ class TrainingSpec(BaseModel):
     target: Annotated[list[str], Field(min_length=1)]
     model: Technique
     parameters: dict[str, Any]
+    features: list[str] = []
+    first_season: int | None = None
+    exclude_seasons: list[int] = []
 
 
 @dataclass(frozen=True)
