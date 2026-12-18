@@ -122,7 +122,21 @@ Simão Lopes}
 %
 \begin{abstract}
 Este trabalho investiga a integração de técnicas de Machine Learning e
-Planeamento Automático no apoio à decisão de treinadores de basquetebol.
+Planeamento Automático no apoio à decisão de treinadores de basquetebol,
+a partir de dados históricos da NBA. Com uma divisão temporal por
+temporadas, uma regressão Ridge prevê os pontos, ressaltos, assistências
+e minutos de cada jogador, e uma regressão linear estima a margem final
+do jogo, considerando os minutos planeados, da qual se obtém a
+probabilidade de vitória. No planeamento, um algoritmo genético escolhe o
+cinco inicial e a distribuição de minutos, e um processo de decisão de
+Markov de horizonte finito, resolvido de forma exata, ordena as
+substituições ao longo do jogo. O planeamento de um único jogo constitui
+a linha de base; o objetivo é estendê-lo a uma sequência de jogos, em que
+as decisões de um jogo, como os minutos atribuídos, condicionam os
+seguintes. Para tal, o mesmo algoritmo genético distribui os minutos por
+vários jogos, com limites acumulados por jogador, e estima as vitórias
+esperadas. A avaliação distingue a qualidade preditiva da qualidade das
+decisões e não atribui efeitos causais às recomendações.
 
 \keywords{Basquetebol \and Machine Learning \and Planeamento Automático
 \and Apoio à decisão.}
