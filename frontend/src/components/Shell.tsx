@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { MY_TEAM_ID, previewState } from "../api";
+import { MY_TEAM_ID, previewState, type SeasonGame } from "../api";
 import { USE_MOCK } from "../config";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { TeamLogo } from "./Media";
+import { ScheduleCalendar } from "./ScheduleCalendar";
 import { useReplay } from "../state/replay";
 import { day } from "../lib/format";
 
@@ -65,6 +66,7 @@ export function Shell() {
       <a href="#main" className="skip">
         Skip to content
       </a>
+      <Scorebar keep={keep} />
       <header className="header">
         <NavLink to={`/${keep}`} className="wordmark" aria-label="Playgorithm home">
           <Logo />
@@ -185,4 +187,105 @@ export function Shell() {
       </dialog>
     </div>
   );
+}
+
+// The strip of scores above the header, like the scoreboard of a league site. It fills the width: the next 3 games
+// when the season has them, and as many results before them as fit. Results after the replay point stay hidden.
+const CARD = 132; // the smallest width of a game card, in pixels
+
+function Scorebar({ keep }: { keep: string }) {
+  const { games, played, opponent } = useReplay();
+  const list = useRef<HTMLOListElement>(null);
+  const calendar = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [fit, setFit] = useState(8);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const measure = () => setFit(Math.max(1, Math.floor(el.clientWidth / CARD)));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [games.length]);
+  if (!games.length) return <div className="scorebar" aria-hidden="true" />;
+  const ahead = Math.min(3, games.length - played);
+  const from = Math.max(0, Math.min(played - (fit - ahead), games.length - fit));
+  const shown = games.slice(from, from + fit);
+  const close = () => {
+    calendar.current?.close();
+    setOpen(false);
+  };
+  return (
+    <nav className="scorebar" aria-label="Boston scores">
+      <span className="sb-title">
+        <TeamLogo id={MY_TEAM_ID} size={20} />
+        <span>
+          <b>Celtics</b>
+          <small>2025-26</small>
+        </span>
+      </span>
+      <ol className="sb-games" ref={list}>
+        {shown.map((g) => {
+          const index = games.indexOf(g);
+          const done = index < played;
+          const next = index === played;
+          const won = g.team_score > g.opponent_score;
+          const us = { id: MY_TEAM_ID, abbr: opponent(MY_TEAM_ID).abbr, score: g.team_score, win: won };
+          const them = { id: g.opponent_id, abbr: opponent(g.opponent_id).abbr, score: g.opponent_score, win: !won };
+          const rows = g.home ? [them, us] : [us, them]; // the away team on top, as on a scoreboard
+          return (
+            <li key={g.game_id} className={`sb-game${next ? " next" : ""}${done ? " done" : ""}`}>
+              <NavLink to={next ? `/plan${keep}` : `/season${keep}`} aria-label={scoreLabel(g, done, next, opponent(g.opponent_id).name)}>
+                <span className="sb-status">
+                  {done ? (
+                    <>
+                      <b className={won ? "mint" : "red"}>{won ? "W" : "L"}</b> Final{g.overtime ? "/OT" : ""}
+                    </>
+                  ) : next ? (
+                    <>
+                      <b className="mint">Next</b> {day(g.date, false)}
+                      {g.tip ? ` · ${g.tip} ET` : ""}
+                    </>
+                  ) : (
+                    <>{day(g.date)}</>
+                  )}
+                </span>
+                {rows.map((t) => (
+                  <span key={t.id} className={`sb-team${done && !t.win ? " lost" : ""}`}>
+                    <TeamLogo id={t.id} size={18} />
+                    <span className="sb-abbr">{t.abbr}</span>
+                    <span className="sb-score num">{done ? t.score : ""}</span>
+                  </span>
+                ))}
+              </NavLink>
+            </li>
+          );
+        })}
+      </ol>
+      <button
+        className="sb-more"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+          calendar.current?.showModal();
+        }}
+      >
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+        See calendar
+      </button>
+      <dialog ref={calendar} className="cal-dialog" aria-labelledby="cal-title" onClose={() => setOpen(false)}>
+        {open && <ScheduleCalendar onClose={close} keep={keep} />}
+      </dialog>
+    </nav>
+  );
+}
+
+function scoreLabel(g: SeasonGame, done: boolean, next: boolean, name: string) {
+  const where = g.home ? `against ${name}` : `at ${name}`;
+  if (done) return `${day(g.date)}, ${where}: ${g.team_score > g.opponent_score ? "won" : "lost"} ${g.team_score} to ${g.opponent_score}`;
+  return `${next ? "Next game" : "Coming up"}, ${day(g.date)}, ${where}`;
 }

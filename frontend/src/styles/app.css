@@ -27,6 +27,7 @@
   --r-l: 20px;
   --pad: 20px;
   --header-h: 64px;
+  --scorebar-h: 58px;
 
   color-scheme: dark;
 }
@@ -63,7 +64,7 @@ table { border-collapse: collapse; }
 
 /* Layout shell */
 
-.shell { display: grid; grid-template-rows: var(--header-h) 1fr; height: 100%; }
+.shell { display: grid; grid-template-rows: var(--scorebar-h) var(--header-h) 1fr; height: 100%; }
 .header {
   display: flex; align-items: center; gap: 24px; padding: 0 var(--pad);
   border-bottom: 1px solid var(--line);
@@ -375,7 +376,7 @@ main:focus, h1:focus { outline: none; }
   .story a { font-size: 17px; padding: 0 12px; }
 }
 @media (max-width: 700px) {
-  .shell { grid-template-rows: auto 1fr; }
+  .shell { grid-template-rows: var(--scorebar-h) auto 1fr; }
   .header { flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; row-gap: 8px; }
   .wordmark span { font-size: 20px; }
   .replay-chip { margin-left: auto; }
@@ -534,3 +535,72 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
 .season-team-name { gap: 8px; margin-bottom: 8px; }
 .table a.name, .table .name a { color: var(--chalk); text-decoration: none; }
 .table a.name:hover, .table .name a:hover { color: var(--mint); text-decoration: underline; }
+
+/* NBA style header: scoreboard strip, condensed upper case navigation, a bar under the page you are on */
+.scorebar { display: flex; align-items: stretch; gap: 0; min-width: 0; padding: 0 var(--pad); background: #020b09; border-bottom: 1px solid var(--line); }
+.sb-title { display: flex; align-items: center; gap: 8px; padding-right: 16px; margin-right: 4px; border-right: 1px solid var(--line); flex: none; }
+.sb-title > span { display: grid; line-height: 1.05; }
+.sb-title b { font-family: var(--font-display); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.sb-title small { font-size: 11px; color: var(--faint); }
+.sb-games { display: flex; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.sb-games::-webkit-scrollbar { display: none; }
+.sb-game { flex: 1 1 132px; min-width: 132px; max-width: 220px; border-right: 1px solid var(--line); }
+.sb-game a { display: grid; align-content: center; gap: 1px; width: 100%; height: 100%; padding: 4px 12px; color: var(--chalk); text-decoration: none; }
+.sb-game a:hover { background: var(--floor-raised); }
+.sb-status { font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+.sb-team { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 6px; font-size: 13px; line-height: 1.2; }
+.sb-abbr { font-weight: 600; letter-spacing: 0.02em; }
+.sb-score { font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.sb-team.lost { color: var(--faint); }
+.sb-team.lost .team-logo { opacity: 0.6; }
+.sb-game.next a { background: linear-gradient(180deg, rgba(46, 242, 179, 0.12), rgba(46, 242, 179, 0.03)); box-shadow: inset 0 -2px 0 var(--mint); }
+.sb-game:not(.done):not(.next) .sb-abbr { color: var(--dim); }
+.sb-more { display: flex; align-items: center; gap: 7px; flex: none; margin: 10px 0 10px 14px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--floor-raised); cursor: pointer; color: var(--dim); text-decoration: none; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.sb-more:hover { color: var(--mint); border-color: var(--mint); }
+
+.header { background: linear-gradient(180deg, #0a241e, #061713); box-shadow: 0 1px 0 rgba(46, 242, 179, 0.08); }
+.wordmark span { text-transform: uppercase; letter-spacing: 0.04em; font-style: italic; }
+.office { align-self: stretch; gap: 2px; }
+.office a { position: relative; display: flex; align-items: center; padding: 0 14px; border-radius: 0; font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.office a:hover { background: transparent; color: var(--chalk); }
+.office a::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--mint); transform: scaleX(0); transition: transform 0.15s; }
+.office a:hover::after { transform: scaleX(0.5); opacity: 0.5; }
+.office a[aria-current="page"] { background: transparent; box-shadow: none; color: var(--chalk); }
+.office a[aria-current="page"]::after { transform: scaleX(1); opacity: 1; }
+.story a { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+@media (max-width: 700px) { .sb-title { display: none; } .sb-more { padding: 0 10px; font-size: 0; gap: 0; } }
+.more summary { font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+
+/* Season calendar */
+.cal-dialog { width: min(980px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); padding: 20px 22px; overflow: auto; }
+.cal-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.cal-head h2 { margin: 0; min-width: 180px; text-align: center; font-size: 28px; text-transform: uppercase; letter-spacing: 0.03em; }
+.cal-nav, .cal-close { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--floor-sunk); color: var(--chalk); cursor: pointer; }
+.cal-nav:hover:not(:disabled), .cal-close:hover { border-color: var(--mint); color: var(--mint); }
+.cal-nav:disabled { opacity: 0.35; cursor: default; }
+.cal-summary { margin-left: 8px; color: var(--dim); font-size: 14px; }
+.cal-close { margin-left: auto; }
+.cal-months { display: flex; gap: 4px; margin-bottom: 12px; overflow-x: auto; }
+.cal-months button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--dim); font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.cal-months button:hover { color: var(--chalk); }
+.cal-months button.on { background: var(--mint); border-color: var(--mint); color: var(--mint-ink); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-week { padding: 4px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.cal-day { position: relative; display: grid; align-content: space-between; gap: 4px; min-height: 92px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--floor-sunk); color: var(--chalk); text-align: left; font: inherit; text-decoration: none; }
+.cal-day.empty { border-color: transparent; background: none; }
+.cal-num { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.cal-day.game { background: var(--floor); border-color: var(--line-strong); }
+.cal-day.game.home { box-shadow: inset 3px 0 0 rgba(46, 242, 179, 0.45); }
+.cal-opp { display: flex; align-items: center; gap: 6px; }
+.cal-opp b { font-family: var(--font-display); font-size: 18px; letter-spacing: 0.02em; }
+.cal-where { font-size: 11px; color: var(--faint); text-transform: uppercase; width: 16px; }
+.cal-result { font-size: 12px; font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
+.cal-result.win { color: var(--mint); }
+.cal-result.loss { color: var(--red); }
+button.cal-day, a.cal-day { cursor: pointer; transition: border-color 0.12s, transform 0.12s; }
+button.cal-day:hover, a.cal-day:hover { border-color: var(--mint); transform: translateY(-1px); }
+.cal-day.next { border-color: var(--mint); background: linear-gradient(180deg, rgba(46, 242, 179, 0.16), rgba(46, 242, 179, 0.04)); }
+.cal-day.next .cal-result { color: var(--mint); text-transform: uppercase; letter-spacing: 0.06em; }
+.cal-day.later { opacity: 0.85; }
+.cal-note { margin-top: 12px; font-size: 13px; color: var(--faint); }
+@media (max-width: 700px) { .cal-day { min-height: 64px; padding: 5px; } .cal-opp b, .cal-where { display: none; } .cal-head h2 { min-width: 0; font-size: 22px; } }
