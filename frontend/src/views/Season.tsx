@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { MY_TEAM_ID, getExpectedWins, getPredictionErrors, getRoster } from "../api";
 import { Histogram, SeasonRibbon } from "../components/charts";
 import { Await, Empty, Src, Tabs, Term } from "../components/ui";
+import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
 import { addDaysIso, day, f1, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
@@ -104,7 +105,9 @@ function Results() {
                   <tr key={g.game_id}>
                     <td className="num dim">{day(g.date)}</td>
                     <td>
-                      {g.home ? "vs" : "at"} {opponent(g.opponent_id).city} {opponent(g.opponent_id).name}
+                      <span className="with-media">
+                      {g.home ? "vs" : "at"} <TeamLogo id={g.opponent_id} /> {opponent(g.opponent_id).city} {opponent(g.opponent_id).name}
+                    </span>
                     </td>
                     <td>
                       <span className={`badge plain ${won ? "ok" : "bad"}`}>{won ? "W" : "L"}</span>
@@ -129,7 +132,9 @@ function Results() {
                 <tr key={g.game_id}>
                   <td className="num dim">{day(g.date)}</td>
                   <td>
-                    {g.home ? "vs" : "at"} {opponent(g.opponent_id).city} {opponent(g.opponent_id).name}
+                    <span className="with-media">
+                      {g.home ? "vs" : "at"} <TeamLogo id={g.opponent_id} /> {opponent(g.opponent_id).city} {opponent(g.opponent_id).name}
+                    </span>
                   </td>
                   <td className="r">{i === 0 ? <Link to="/plan">Plan</Link> : <span className="faint">Result hidden</span>}</td>
                 </tr>
@@ -149,7 +154,7 @@ function Roster({ before }: { before: string }) {
       {(d) => (
         <>
           <p className="dim" style={{ marginBottom: 10, fontSize: 14 }}>
-            Real averages from Boston games before {day(d.before)}. Players who left keep their row until the replay point.
+            Real averages from Boston games before {day(d.before)}. Players who left keep their row until the replay point. Click a name to open the player.
           </p>
           <div className="scroll" tabIndex={0} role="region" aria-label="Roster">
             <table className="table">
@@ -169,7 +174,12 @@ function Roster({ before }: { before: string }) {
               <tbody>
                 {d.players.map((p) => (
                   <tr key={p.player_id}>
-                    <td className="name">{p.name}</td>
+                    <td className="name">
+                      <span className="with-media">
+                        <PlayerAvatar id={p.player_id} size={26} />
+                        <Link to={`/season/player/${p.player_id}`}>{p.name}</Link>
+                      </span>
+                    </td>
                     <td>{p.position ?? "n/a"}</td>
                     <td className="r num">{p.games}</td>
                     <td className="r num">{p.starts}</td>
@@ -277,7 +287,9 @@ function Errors({ played }: { played: number }) {
                     <tr key={g.game_id}>
                       <td className="num dim">{day(g.date)}</td>
                       <td>
-                        {g.home ? "vs" : "at"} <OppName id={g.opponent_id} />
+                        <span className="with-media">
+                          {g.home ? "vs" : "at"} <TeamLogo id={g.opponent_id} /> <OppName id={g.opponent_id} />
+                        </span>
                       </td>
                       <td className="r num">{pct(g.win_chance)}</td>
                       <td>{g.won ? "Won" : "Lost"}</td>

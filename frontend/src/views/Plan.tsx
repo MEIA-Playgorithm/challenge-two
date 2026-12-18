@@ -14,6 +14,7 @@ import {
 } from "../api";
 import { DriverBars, WinBar } from "../components/charts";
 import { Court } from "../components/Court";
+import { TeamLogo } from "../components/Media";
 import { MinutesTable, Priorities } from "../components/PlanControls";
 import { Await, Empty, Src, TabPanel, Tabs, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
@@ -46,10 +47,10 @@ export function PlanView() {
     );
   }
   const opp = opponent(nextGame.opponent_id);
-  return <PlanLoader key={nextGame.game_id} gameId={nextGame.game_id} oppCity={opp.city} home={nextGame.home} date={nextGame.date} />;
+  return <PlanLoader key={nextGame.game_id} gameId={nextGame.game_id} oppId={nextGame.opponent_id} oppCity={opp.city} home={nextGame.home} date={nextGame.date} />;
 }
 
-type GameInfo = { gameId: string; oppCity: string; home: boolean; date: string };
+type GameInfo = { gameId: string; oppId: string; oppCity: string; home: boolean; date: string };
 
 function PlanLoader(props: GameInfo) {
   const read = useResource(() => getGameRead(MY_TEAM_ID, props.gameId), [props.gameId]);
@@ -105,7 +106,7 @@ function initialState(gameId: string, read: GameRead, roster: GamePlayers): Game
   return { gameId, draft: draftOf(model, tried[0]!.pairs), tried, current: 0 };
 }
 
-function Hub({ gameId, oppCity, home, date, read, roster }: GameInfo & { read: GameRead; roster: GamePlayers }) {
+function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { read: GameRead; roster: GamePlayers }) {
   const { gamePlan, setGamePlan, locksCleared, dismissLocksCleared } = useReplay();
   const [params, setParams] = useSearchParams();
   const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "matchup";
@@ -213,7 +214,7 @@ function Hub({ gameId, oppCity, home, date, read, roster }: GameInfo & { read: G
             ]}
           />
           <TabPanel id="hub" value={tab}>
-            {tab === "matchup" && <Matchup read={read} oppCity={oppCity} />}
+            {tab === "matchup" && <Matchup read={read} oppId={oppId} oppCity={oppCity} home={home} />}
             {tab === "rotation" && (
               <div className="hub-rotation">
                 <section className="board" aria-labelledby="five-h">
@@ -305,7 +306,7 @@ function Hub({ gameId, oppCity, home, date, read, roster }: GameInfo & { read: G
           {win === null ? (
             <p className="dim">No win chance: this plan has no lineup.</p>
           ) : (
-            <WinBar p={win} us="Boston" them={oppCity} src="winPlan" />
+            <WinBar p={win} us="Boston" them={oppCity} src="winPlan" usId={MY_TEAM_ID} themId={oppId} />
           )}
           <p className="faint" style={{ fontSize: 13, margin: "8px 0 12px" }}>
             Win model{" "}
@@ -366,6 +367,7 @@ function StartingFive({ score, roster }: { score: PlanScore; roster: GamePlayers
     <Court
       label={`Starting five: ${plan.starters.map((s) => `${names.get(s.player_id)?.name ?? s.player_id} as ${s.slot}`).join(", ")}`}
       starters={plan.starters.map((s) => ({
+        id: s.player_id,
         name: names.get(s.player_id)?.name ?? s.player_id,
         slot: s.slot,
         position: names.get(s.player_id)?.position ?? "",
@@ -417,11 +419,16 @@ function Reasons({ read }: { read: GameRead }) {
 }
 
 // The scouting report: what the ML models predict, and what that means for the plan.
-function Matchup({ read, oppCity }: { read: GameRead; oppCity: string }) {
+function Matchup({ read, oppId, oppCity, home }: { read: GameRead; oppId: string; oppCity: string; home: boolean }) {
   const line = read.team_line;
-  const row = (team: string, l: { points: number; rebounds: number; assists: number }) => (
+  const row = (teamId: string, team: string, l: { points: number; rebounds: number; assists: number }) => (
     <tr>
-      <td>{team}</td>
+      <td>
+        <span className="with-media">
+          <TeamLogo id={teamId} size={20} />
+          {team}
+        </span>
+      </td>
       <td className="r num">{l.points.toFixed(1)}</td>
       <td className="r num">{l.rebounds.toFixed(1)}</td>
       <td className="r num">{l.assists.toFixed(1)}</td>
@@ -437,11 +444,24 @@ function Matchup({ read, oppCity }: { read: GameRead; oppCity: string }) {
           </span>
         </header>
         <div style={{ display: "grid", gap: 16 }}>
+          <div className="faceoff" aria-label={`Boston ${home ? "hosts" : "visits"} ${oppCity}`}>
+            <div className="faceoff-team">
+              <TeamLogo id={MY_TEAM_ID} size={56} />
+              <b>Boston</b>
+              <span className="faint">{home ? "Home" : "Away"}</span>
+            </div>
+            <span className="faceoff-vs">{home ? "vs" : "at"}</span>
+            <div className="faceoff-team">
+              <TeamLogo id={oppId} size={56} />
+              <b>{oppCity}</b>
+              <span className="faint">{home ? "Away" : "Home"}</span>
+            </div>
+          </div>
           <div>
             <p className="dim" style={{ fontSize: 13, marginBottom: 6 }}>
               <Term k="winChance">Game result model</Term>, before any plan
             </p>
-            <WinBar p={read.win.win_probability} us="Boston" them={oppCity} />
+            <WinBar p={read.win.win_probability} us="Boston" them={oppCity} usId={MY_TEAM_ID} themId={oppId} />
           </div>
           <DriverBars drivers={read.win.drivers} />
           <div>
@@ -467,8 +487,8 @@ function Matchup({ read, oppCity }: { read: GameRead; oppCity: string }) {
                 </tr>
               </thead>
               <tbody>
-                {row("Boston", line.us)}
-                {line.them && row(oppCity, line.them)}
+                {row(MY_TEAM_ID, "Boston", line.us)}
+                {line.them && row(oppId, oppCity, line.them)}
               </tbody>
             </table>
             <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>

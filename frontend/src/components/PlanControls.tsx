@@ -1,3 +1,4 @@
+import { PlayerAvatar } from "./Media";
 // Plan controls of the game plan hub: the minutes table with its locks, and the coach priorities
 // (a fixed profile or AHP pair judgments).
 import { useEffect, useRef, useState } from "react";
@@ -38,22 +39,27 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
             return (
               <tr key={p.player_id} className={m === undefined ? "muted" : undefined}>
                 <td>
-                  <div className="name">
-                    {p.name} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
-                  </div>
-                  <div className="sub">
-                    {starters.has(p.player_id) ? "Starter" : m ? "Bench" : lock === "out" ? "Locked out" : "Not in the rotation"}
-                    {p.tired && (
-                      <>
-                        {", "}
-                        <Term k="tired">tired</Term>
-                      </>
-                    )}
-                    {lock !== "out" && p.availability < 0.5 && (
-                      <>
-                        , <Src k="availability">{pct(p.availability)}</Src> to play{p.can_start ? "" : ", starts only if locked"}
-                      </>
-                    )}
+                  <div className="player-cell">
+                    <PlayerAvatar id={p.player_id} size={32} />
+                    <div>
+                      <div className="name">
+                        {p.name} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
+                      </div>
+                      <div className="sub">
+                        {starters.has(p.player_id) ? "Starter" : m ? "Bench" : lock === "out" ? "Locked out" : "Not in the rotation"}
+                        {p.tired && (
+                          <>
+                            {", "}
+                            <Term k="tired">tired</Term>
+                          </>
+                        )}
+                        {lock !== "out" && p.availability < 0.5 && (
+                          <>
+                            , <Src k="availability">{pct(p.availability)}</Src> to play{p.can_start ? "" : ", starts only if locked"}
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td>

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { previewState } from "../api";
+import { MY_TEAM_ID, previewState } from "../api";
 import { USE_MOCK } from "../config";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { TeamLogo } from "./Media";
 import { useReplay } from "../state/replay";
 import { day } from "../lib/format";
 
@@ -35,13 +36,17 @@ const TITLES: Record<string, string> = {
 
 export function Shell() {
   const { played, nextGame, opponent, games } = useReplay();
+  const total = games.length || 82;
+  const wins = games.slice(0, played).filter((g) => g.team_score > g.opponent_score).length;
   const dialog = useRef<HTMLDialogElement>(null);
   const { search, pathname } = useLocation();
   const keep = search.includes("state=") ? search : ""; // keep ?state= while moving between views
   // A title per screen, and focus on its heading after a move, so a screen reader hears the new screen.
   const first = useRef(true);
   useEffect(() => {
-    document.title = `${TITLES[pathname] ?? "Not found"} - Playgorithm`;
+    // The player page sets its own title with the name once it has loaded.
+    const title = TITLES[pathname] ?? (pathname.startsWith("/season/player/") ? "Player" : "Not found");
+    document.title = `${title} - Playgorithm`;
     if (first.current) {
       first.current = false;
       return;
@@ -99,19 +104,47 @@ export function Shell() {
             ))}
           </nav>
         </details>
-        <NavLink to={`/${keep}`} className="replay-chip" title="Change the replay point">
-          <span className="clock num" aria-label={`${played} games played`}>
-            {played}/{games.length || 82}
+        <NavLink
+          to={`/${keep}`}
+          className="replay-chip"
+          title="Change the replay point"
+          aria-label={`Boston: ${wins} wins and ${played - wins} losses, ${played} of ${total} games played${
+            nextGame ? `, next ${nextGame.home ? "against" : "at"} ${opponent(nextGame.opponent_id).name} on ${day(nextGame.date)}` : ""
+          }. Change the replay point.`}
+        >
+          <span className="rc-part" aria-hidden="true">
+            <TeamLogo id={MY_TEAM_ID} size={24} />
+            <span className="rc-label">Record</span>
+            <span className="rc-record num">
+              <b className="mint">{wins}</b>
+              <i className="rc-wl">W</i>
+              <b className="red">{played - wins}</b>
+              <i className="rc-wl">L</i>
+            </span>
           </span>
-          <span>
+          <span className="rc-part rc-games" aria-hidden="true">
+            <span className="rc-label">Game</span>
+            <span className="num">
+              <b className="clock">{played}</b>
+              <span className="faint">/{total}</span>
+            </span>
+            <span className="rc-progress">
+              <span style={{ width: `${(played / total) * 100}%` }} />
+            </span>
+          </span>
+          <span className="rc-part" aria-hidden="true">
             {!games.length ? (
-              "Loading"
+              <span className="dim">Loading</span>
             ) : nextGame ? (
               <>
-                Next: {nextGame.home ? "vs" : "at"} {opponent(nextGame.opponent_id).name} <small>{day(nextGame.date)}</small>
+                <span className="rc-label">Next</span>
+                <span className="dim">{nextGame.home ? "vs" : "at"}</span>
+                <TeamLogo id={nextGame.opponent_id} size={22} />
+                <b>{opponent(nextGame.opponent_id).abbr}</b>
+                <small>{day(nextGame.date)}</small>
               </>
             ) : (
-              "Season over"
+              <span className="dim">Season over</span>
             )}
           </span>
         </NavLink>

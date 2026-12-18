@@ -1,4 +1,5 @@
 import { lastName } from "../lib/format";
+import { PlayerAvatar } from "./Media";
 
 // The 48 minutes as 12 blocks of 4. A filled cell is on court. A cell with a bar on its left edge and an
 // arrow is where the player enters.
@@ -7,11 +8,16 @@ export function Timeline({
   players,
   starters,
   minutes,
+  selected,
+  onSelect,
 }: {
   lineups: string[][];
   players: { id: string; name: string }[];
   starters: Set<string>;
   minutes: Map<string, number>;
+  // The block shown on the game clock. A click on a block header selects it.
+  selected?: number;
+  onSelect?: (block: number) => void;
 }) {
   const blocks = lineups.length;
   return (
@@ -21,9 +27,15 @@ export function Timeline({
           <tr>
             <th scope="col">Player</th>
             {Array.from({ length: blocks }, (_, b) => (
-              <th key={b} scope="col" className={`tl-h${b % 3 === 0 ? " q" : ""}`}>
+              <th key={b} scope="col" className={`tl-h${b % 3 === 0 ? " q" : ""}${b === selected ? " sel" : ""}`}>
                 {b % 3 === 0 ? <span className="tl-q">Q{b / 3 + 1}</span> : null}
-                <span className="tl-min">{b * 4}'</span>
+                {onSelect ? (
+                  <button className="tl-min tl-pick" onClick={() => onSelect(b)} aria-pressed={b === selected} aria-label={`Show minute ${b * 4} on the court`}>
+                    {b * 4}'
+                  </button>
+                ) : (
+                  <span className="tl-min">{b * 4}'</span>
+                )}
               </th>
             ))}
             <th className="r" scope="col">
@@ -42,12 +54,17 @@ export function Timeline({
             return (
               <tr key={p.id}>
                 <th scope="row" className="name" style={{ position: "static", background: "none", color: "var(--chalk)", fontSize: 14 }}>
-                  {lastName(p.name)} {starters.has(p.id) && <span className="dim" style={{ fontWeight: 400 }}>starter</span>}
+                  <span className="with-media">
+                    <PlayerAvatar id={p.id} size={24} />
+                    <span>
+                      {lastName(p.name)} {starters.has(p.id) && <span className="dim" style={{ fontWeight: 400 }}>starter</span>}
+                    </span>
+                  </span>
                 </th>
                 {onCourt.map((on, b) => {
                   const enters = on && (b === 0 || !onCourt[b - 1]);
                   return (
-                    <td key={b} className={`tl-c${b % 3 === 0 ? " q" : ""}`}>
+                    <td key={b} className={`tl-c${b % 3 === 0 ? " q" : ""}${b === selected ? " sel" : ""}`}>
                       <span className={`tl-cell${on ? " on" : ""}${enters ? " in" : ""}`} aria-label={on ? (enters ? "enters" : "on court") : "bench"} role="img">
                         {enters ? "›" : ""}
                       </span>

@@ -192,6 +192,87 @@ def catalogue():
     return sources
 
 
+def careers(ids, team_names):
+    """Regular season totals per season and team, before 2025-26, for the players in players.json."""
+    by_name = {t["name"]: tid for tid, t in team_names.items()}
+    stats = ("points", "reboundsTotal", "assists", "fieldGoalsMade", "fieldGoalsAttempted",
+             "threePointersMade", "threePointersAttempted", "plusMinusPoints")
+    totals = defaultdict(lambda: [0] * (2 + len(stats)))
+    for r in rows(EOIN / "PlayerStatistics.csv"):
+        # Regular season game ids start with 2 (8 digits). That keeps the NBA Cup games that count for
+        # the regular season and drops preseason (1), All-Star (3), playoffs (4), play-in (5) and the Cup final (6).
+        gid = r["gameId"].lstrip("0")
+        if r["personId"] not in ids or not (gid.startswith("2") and len(gid) == 8):
+            continue
+        date = (r["gameDateTimeEst"] or r["gameDate"])[:10]
+        # A game counts when he got on the floor: minutes above 0, or "0.0" minutes and no DNP comment
+        # (a few seconds at the end of a game). An empty minutes field is a DNP.
+        appeared = num(r["numMinutes"]) > 0 or (r["numMinutes"] != "" and not r["comment"])
+        if len(date) < 7 or not appeared:
+            continue
+        # The season is in the game id (2YY#####), not in the date: the 2019-20 season ended in October 2020.
+        yy = int(gid[1:3])
+        season = 1900 + yy if yy >= 46 else 2000 + yy
+        if season >= 2025:
+            continue  # the replay season itself comes from players.json
+        team = r["playerteamId"] or by_name.get(r["playerteamName"], "")
+        t = totals[(r["personId"], season, team)]
+        t[0] += 1
+        t[1] += num(r["numMinutes"])
+        for i, k in enumerate(stats, 2):
+            t[i] += num(r[k])
+    out = defaultdict(list)
+    for (pid, season, team), t in sorted(totals.items(), key=lambda kv: kv[0][:2]):
+        # Compact rows: [season_start, team_id, games, minutes, points, rebounds, assists, fgm, fga, 3pm, 3pa, plus_minus]
+        out[pid].append([season, team, t[0], round(t[1], 1)] + [int(x) for x in t[2:]])
+    return dict(out)
+
+
+def regular_season(game_id):
+    """Return the season start of a regular season game id (2YY#####, NBA Cup games included), or None."""
+    gid = game_id.lstrip("0")
+    if not (gid.startswith("2") and len(gid) == 8):
+        return None
+    yy = int(gid[1:3])
+    return 1900 + yy if yy >= 46 else 2000 + yy
+
+
+def game_logs(ids, team_names):
+    """Every regular season box score row before 2025-26 of the players in players.json, for the season picker.
+
+    One list per player and season. Compact rows:
+    [game_id, date, team_id, opponent_id, home, team_score, opponent_score, start, played, minutes, points,
+     rebounds, assists]. played is 1 when he got on the floor (minutes, also 0.0, and no DNP comment).
+    """
+    by_name = {t["name"]: tid for tid, t in team_names.items()}
+    scores = {}
+    for r in rows(EOIN / "Games.csv"):
+        if regular_season(r["gameId"]) is not None and regular_season(r["gameId"]) < 2025:
+            scores[r["gameId"]] = (r["hometeamId"], r["awayteamId"], int(num(r["homeScore"])), int(num(r["awayScore"])))
+    logs = defaultdict(lambda: defaultdict(list))
+    for r in rows(EOIN / "PlayerStatistics.csv"):
+        season = regular_season(r["gameId"])
+        if r["personId"] not in ids or season is None or season >= 2025:
+            continue
+        team = r["playerteamId"] or by_name.get(r["playerteamName"], "")
+        game = scores.get(r["gameId"])
+        home = None
+        if game and team in game[:2]:
+            home = team == game[0]
+        opponent = r["opponentteamId"] or (game and (game[1] if home else game[0])) or ""
+        team_score = game[2 if home else 3] if game and home is not None else None
+        opponent_score = game[3 if home else 2] if game and home is not None else None
+        appeared = num(r["numMinutes"]) > 0 or (r["numMinutes"] != "" and not r["comment"])
+        date = (r["gameDateTimeEst"] or r["gameDate"])[:10]
+        logs[r["personId"]][season].append([
+            r["gameId"], date, team, opponent, None if home is None else int(home), team_score, opponent_score,
+            int(bool(r["startingPosition"])), int(appeared), round(num(r["numMinutes"]), 1),
+            int(num(r["points"])), int(num(r["reboundsTotal"])), int(num(r["assists"])),
+        ])
+    return {pid: {season: sorted(games, key=lambda g: (g[1], g[0])) for season, games in seasons.items()}
+            for pid, seasons in logs.items()}
+
+
 def main():
     if not EOIN.exists():
         sys.exit("data/csv/ is missing. Run data/unzip.sh first.")
@@ -207,6 +288,8 @@ def main():
     write("season", {"season_start": 2025, "team_id": BOS, "demo_game_id": demo["game_id"],
                      "teams": team_names, "games": bos_games})
     write("players", players)
+    write("careers", careers(set(players), team_names))
+    write("game_logs", game_logs(set(players), team_names))
     write("injuries", injuries(bos_games, demo["game_id"]))
     write("catalogue", {"sources": catalogue(), "injury_audit": injury_audit()})
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DEMO_GAME_ID, MY_TEAM_ID, getGamePlayers, postTradeEvaluate, type PlanResult, type ProfileName, type TradeResult } from "../api";
+import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { Await, Empty, ErrorState, Loading, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { lastName, signed } from "../lib/format";
@@ -52,7 +53,9 @@ export function TradesView() {
       <div className="trades-grid fill">
         <section className="board" aria-labelledby="send-h">
           <header>
-            <h2 id="send-h">Send from Boston</h2>
+            <h2 id="send-h" className="with-media">
+              <TeamLogo id={MY_TEAM_ID} size={26} /> Send from Boston
+            </h2>
           </header>
           <Await r={ours} what="Boston players">
             {(d) => (
@@ -63,6 +66,7 @@ export function TradesView() {
                   .map((p) => (
                     <label key={p.player_id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       <input type="checkbox" checked={out.includes(p.player_id)} onChange={() => toggle(out, setOut, p.player_id)} />
+                      <PlayerAvatar id={p.player_id} size={30} />
                       {p.name} <span className="dim">{p.position}</span>
                       {p.status === "Out" && <span className="badge bad">Out</span>}
                     </label>
@@ -73,7 +77,9 @@ export function TradesView() {
         </section>
         <section className="board" aria-labelledby="get-h">
           <header>
-            <h2 id="get-h">Receive from {oppName}</h2>
+            <h2 id="get-h" className="with-media">
+              {demo && <TeamLogo id={demo.opponent_id} size={26} />} Receive from {oppName}
+            </h2>
             <span className="note">Other teams are not in the prototype data</span>
           </header>
           <Await r={theirs} what={`${oppName} players`}>
@@ -85,6 +91,7 @@ export function TradesView() {
                   .map((p) => (
                     <label key={p.player_id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       <input type="checkbox" checked={inn.includes(p.player_id)} onChange={() => toggle(inn, setIn, p.player_id)} />
+                      <PlayerAvatar id={p.player_id} size={30} />
                       {p.name} <span className="dim">{p.position}</span>
                     </label>
                   ))}
@@ -149,8 +156,13 @@ function PlanSummary({ title, r, names, highlight }: { title: string; r: PlanRes
           {r.plan.minutes.map((m) => (
             <tr key={m.player_id}>
               <td>
-                {lastName(names.get(m.player_id) ?? m.player_id)} {starters.has(m.player_id) && <span className="dim">starter</span>}{" "}
-                {highlight?.has(m.player_id) && <span className="badge info">new</span>}
+                <span className="with-media">
+                  <PlayerAvatar id={m.player_id} size={22} />
+                  <span>
+                    {lastName(names.get(m.player_id) ?? m.player_id)} {starters.has(m.player_id) && <span className="dim">starter</span>}{" "}
+                    {highlight?.has(m.player_id) && <span className="badge info">new</span>}
+                  </span>
+                </span>
               </td>
               <td className="r num">{m.minutes}</td>
             </tr>

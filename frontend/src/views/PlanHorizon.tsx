@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { MY_TEAM_ID, postHorizon, type HorizonPlan, type PlanScoreRequest } from "../api";
 import { Await, Segmented, Src, Term } from "../components/ui";
+import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
 import { day, lastName, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
@@ -81,8 +82,8 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                 <span className="faint" style={{ fontSize: 12 }}>
                   {i === 0 ? "Tonight" : `Game ${i + 1}`}, {day(g.date)}
                 </span>
-                <b>
-                  {g.home ? "vs" : "at"} {opp.city}
+                <b className="with-media">
+                  {g.home ? "vs" : "at"} <TeamLogo id={g.opponent_id} size={22} /> {opp.city}
                 </b>
                 <span className="num">
                   Win model <Src k={i === 0 ? "win" : "winHorizon"}>{pct(g.win_chance)}</Src>, with the plan{" "}
@@ -145,7 +146,10 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
               <th>Strategy</th>
               {h.games.map((g) => (
                 <th key={g.game_id} className="r">
-                  {opponent(g.opponent_id).abbr}
+                  <span className="with-media">
+                    <TeamLogo id={g.opponent_id} size={18} />
+                    {opponent(g.opponent_id).abbr}
+                  </span>
                 </th>
               ))}
               <th className="r">
@@ -215,12 +219,19 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                 return (
                   <tr key={p.player_id} className={total === 0 ? "muted" : undefined}>
                     <td>
-                      <div className="name">{lastName(p.name)}</div>
-                      {p.load_managed && (
-                        <div className="sub">
-                          <Term k="loadManaged">Load managed</Term>: {p.load_managed}
+                      <div className="player-cell">
+                        <PlayerAvatar id={p.player_id} size={30} label={p.name} />
+                        <div>
+                          <Link className="name" to={`/season/player/${p.player_id}`}>
+                            {lastName(p.name)}
+                          </Link>
+                          {p.load_managed && (
+                            <div className="sub">
+                              <Term k="loadManaged">Load managed</Term>: {p.load_managed}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </td>
                     {s.games.map((g) => {
                       const m = g.minutes.find((x) => x.player_id === p.player_id)?.minutes;

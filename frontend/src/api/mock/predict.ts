@@ -6,6 +6,7 @@ import type {
   GameBoxScore,
   GamePlayer,
   GamePlayers,
+  PlayerHistory,
   PredictionErrors,
   SeasonGame,
   TeamRoster,
@@ -13,6 +14,7 @@ import type {
 } from "../index";
 import {
   BOS,
+  CAREERS,
   DEMO_GAME_ID,
   GAMES,
   INJURIES,
@@ -23,6 +25,7 @@ import {
   addDays,
   daysBetween,
   gameById,
+  type GameLogRow,
   type LogRow,
   type PlayerFacts,
   type ReportEntry,
@@ -346,6 +349,85 @@ export function roster(before: string): TeamRoster {
     .filter((p): p is NonNullable<typeof p> => p !== null)
     .sort((a, b) => b.minutes - a.minutes);
   return { season_start: SEASON_START, team_id: BOS, before, players };
+}
+
+const LEAGUE_BY_ID = new Map(LEAGUE.map((g) => [g.id, g]));
+
+export function playerHistory(playerId: string, before: string, season: number = SEASON_START, logs: Record<string, GameLogRow[]> = {}): PlayerHistory {
+  const p = PLAYERS[playerId];
+  if (!p) throw { status: 404, detail: `Player ${playerId} is not in the prototype data.` };
+  const earlier = season < SEASON_START;
+  const games = earlier
+    ? (logs[String(season)] ?? []).map(([game_id, date, team_id, opponent_id, home, ts, os, start, played, minutes, points, rebounds, assists]) => ({
+        game_id,
+        date,
+        team_id,
+        opponent_id: opponent_id || null,
+        home: home === null ? null : home === 1,
+        team_score: ts,
+        opponent_score: os,
+        start: start === 1,
+        played: played === 1,
+        minutes,
+        points,
+        rebounds,
+        assists,
+      }))
+    : p.games
+    .filter((g) => g.date < before)
+    .map((g) => {
+      const lg = LEAGUE_BY_ID.get(g.game_id);
+      const home = lg ? lg.home === g.team_id : null;
+      return {
+        game_id: g.game_id,
+        date: g.date,
+        team_id: g.team_id,
+        opponent_id: lg ? (home ? lg.away : lg.home) : null,
+        home,
+        team_score: lg ? (home ? lg.hs : lg.as) : null,
+        opponent_score: lg ? (home ? lg.as : lg.hs) : null,
+        start: g.start,
+        played: g.minutes > 0,
+        minutes: g.minutes,
+        points: g.points,
+        rebounds: g.rebounds,
+        assists: g.assists,
+      };
+    });
+  const seasons = (CAREERS[playerId] ?? []).map(([season, team, ...n]) => {
+    const [gp, min, pts, reb, ast, fgm, fga, tpm, tpa, pm] = n as number[];
+    const per = (x: number) => round1(x / Math.max(1, gp!));
+    return {
+      season_start: season,
+      team_id: team,
+      games: gp!,
+      minutes: per(min!),
+      points: per(pts!),
+      rebounds: per(reb!),
+      assists: per(ast!),
+      fg_pct: fga ? fgm! / fga : null,
+      three_pct: tpa ? tpm! / tpa : null,
+      plus_minus: per(pm!),
+    };
+  });
+  // The prototype has the injury reports of 2025-26 only.
+  const reports = earlier ? [] : GAMES.filter((g) => g.date < before || g.date === before)
+    .flatMap((g) => {
+      const e = INJURIES[g.game_id]?.[BOS]?.players.find((x) => x.player_id === playerId);
+      return e ? [{ game_id: g.game_id, date: g.date, status: e.status, reason: e.reason }] : [];
+    });
+  return {
+    player_id: p.id,
+    name: p.name,
+    position: p.position ? primaryPosition(p.position) : null,
+    birth: p.birth,
+    age: p.birth ? Math.floor(daysBetween(p.birth, before) / 365.25) : null,
+    before,
+    season_start: season,
+    games,
+    seasons,
+    reports,
+  };
 }
 
 export function boxScore(gameId: string, teamId: string): GameBoxScore {

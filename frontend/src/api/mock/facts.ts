@@ -1,4 +1,5 @@
 // Real facts from data/csv/, extracted by scripts/extract_data.py. Nothing in here is invented.
+import careersJson from "../../data/careers.json";
 import catalogueJson from "../../data/catalogue.json";
 import injuriesJson from "../../data/injuries.json";
 import leagueJson from "../../data/league.json";
@@ -61,6 +62,17 @@ export const LEAGUE: LeagueGame[] = (leagueJson as (string | number)[][]).map((g
   hs: Number(g[4]),
   as: Number(g[5]),
 }));
+
+// Regular season totals per season and team before 2025-26:
+// [season_start, team_id, games, minutes, points, rebounds, assists, fgm, fga, 3pm, 3pa, plus_minus]
+export const CAREERS = careersJson as unknown as Record<string, [number, string, ...number[]][]>;
+
+// Every regular season game of the same players before 2025-26, per player and season, for the season picker
+// of the player page. Loaded only when that page asks for an earlier season (a separate chunk of about 150 KB).
+// [game_id, date, team_id, opponent_id, home, team_score, opponent_score, start, played, minutes, points, rebounds, assists]
+export type GameLogRow = [string, string, string, string, number | null, number | null, number | null, number, number, number, number, number, number];
+export const loadGameLogs = () =>
+  import("../../data/game_logs.json").then((m) => m.default as unknown as Record<string, Record<string, GameLogRow[]>>);
 
 export const INJURIES = injuriesJson as Record<string, Record<string, Report>>;
 

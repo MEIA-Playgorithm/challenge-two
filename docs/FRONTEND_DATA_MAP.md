@@ -56,6 +56,7 @@ The backend reads these items from the tables. It computes nothing.
 |---|---|---|---|
 | Season games and results | Home, Season (Results), header chip | `GET /season/{team_id}/games` | `TeamSeason { season_start, team_id, games: SeasonGame[], teams }`; `SeasonGame { game_id, date, home, opponent_id, team_score, opponent_score, tip, overtime }` |
 | Roster before a date | Season (Roster) | `GET /season/{team_id}/roster?before=` | `TeamRoster { before, players: RosterPlayer[] }`; `RosterPlayer { player_id, name, position, games, starts, minutes, points, rebounds, assists, last_game_date }` |
+| Player before a date | Season (Roster → player page) | `GET /season/{team_id}/players/{player_id}?before=&season=` | `PlayerHistory { player_id, name, position, birth, age, before, season_start, games: PlayerGame[], seasons: PlayerSeason[], reports: PlayerReport[] }` |
 | Player facts of a game | Predict, Plan, Trades | `GET /season/{team_id}/games/{game_id}/players` (facts part) | `PlayerFacts { player_id, name, position, age, minutes, points, rebounds, assists, fatigue, days_since_last_game, form, status, status_reason, cutoff, note }` |
 | Service and model status (the Models card on Home reads `models`) | Home | `GET /health` | `Health { status, version, services: { ml, decisions, database }, models: Record<name, bool> }` |
 | Trained models list | Models | `GET /training/models` | `ModelSummary { name, table, features, target, technique, parameters, split, rows, validation, test }` |

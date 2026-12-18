@@ -14,6 +14,7 @@ import { HomeView } from "./views/Home";
 import { SeasonView } from "./views/Season";
 import { PlanView } from "./views/Plan";
 import { PredictView } from "./views/Predict";
+import { PlayerView } from "./views/Player";
 import { TradesView } from "./views/Trades";
 import { ModelsView } from "./views/Models";
 import { DataView } from "./views/Data";
@@ -27,6 +28,7 @@ createRoot(document.getElementById("root")!).render(
           <Route element={<Shell />}>
             <Route index element={<HomeView />} />
             <Route path="season" element={<SeasonGate><SeasonView /></SeasonGate>} />
+            <Route path="season/player/:playerId" element={<SeasonGate><PlayerView /></SeasonGate>} />
             <Route path="plan" element={<SeasonGate><PlanView /></SeasonGate>} />
             <Route path="predict" element={<SeasonGate><PredictView /></SeasonGate>} />
             <Route path="decide" element={<Navigate to="/plan?tab=subs" replace />} />

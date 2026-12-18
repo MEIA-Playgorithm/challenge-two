@@ -259,6 +259,7 @@ The frontend reads only the backend (port 8000). The backend reads the ML servic
 | `POST /preparation` | | `{tables: [{name, rows: int}]}` | Built |
 | `GET /season/{team_id}/games` | | `TeamSeason` | Built |
 | `GET /season/{team_id}/roster` | query `before: date` | `TeamRoster` | Built |
+| `GET /season/{team_id}/players/{player_id}` | query `before: date`, `season: int` (optional) | `PlayerHistory` | Built |
 | `GET /season/{team_id}/games/{game_id}/players` | | `GamePlayers` | Built, fields added |
 | `GET /season/{team_id}/games/{game_id}/box-score` | | `GameBoxScore` | Built |
 | `GET /season/{team_id}/win-chance/{game_id}` | | `WinChance` | Built, fields added |

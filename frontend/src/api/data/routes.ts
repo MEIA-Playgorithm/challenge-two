@@ -1,12 +1,13 @@
 // Real data routes: no algorithm. They read the tables.
 import * as data from "../mock/data";
 import { MODELS } from "../mock/evidence";
-import { GAMES, SEASON_START, TEAMS } from "../mock/facts";
-import { roster } from "../mock/predict";
+import { GAMES, SEASON_START, TEAMS, loadGameLogs } from "../mock/facts";
+import { playerHistory, roster } from "../mock/predict";
 import { USE_MOCK } from "../../config";
 import { checkTeam, getJson, postJson, previewState, query, respond } from "../client";
 import type {
   CatalogueSource,
+  PlayerHistory,
   Health,
   InjuryAudit,
   ModelSummary,
@@ -65,6 +66,18 @@ export const getRoster = (teamId: string, before: string) =>
         { empty: () => ({ season_start: SEASON_START, team_id: teamId, before, players: [] }) },
       )
     : getJson<TeamRoster>(`/season/${teamId}/roster${query({ before })}`);
+
+// Real data. Page: Player (from the Season roster).
+// GET /season/{team_id}/players/{player_id}?before=&season=   (season: an earlier season start, default the replay season)
+export const getPlayerHistory = (teamId: string, playerId: string, before: string, season?: number) =>
+  USE_MOCK
+    ? (season !== undefined && season < SEASON_START ? loadGameLogs() : Promise.resolve(null)).then((logs) =>
+        respond<PlayerHistory>(() => {
+          checkTeam(teamId);
+          return playerHistory(playerId, before, season ?? SEASON_START, logs?.[playerId] ?? {});
+        }),
+      )
+    : getJson<PlayerHistory>(`/season/${teamId}/players/${playerId}${query({ before, season })}`);
 
 // Real data (trains a model). Page: Models.
 // POST /training

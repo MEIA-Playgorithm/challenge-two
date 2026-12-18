@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { MY_TEAM_ID, postPlan, postSubstitutions, type GamePlayers, type PlanResult, type PlanScoreRequest, type SubstitutionsResult } from "../api";
 import { CompareBars, LineChart } from "../components/charts";
+import { GameClock } from "../components/GameClock";
 import { Timeline } from "../components/Timeline";
 import { Await, Empty, Segmented, Src, TabPanel, Tabs, Term } from "../components/ui";
 import { useResource, type Resource } from "../hooks/useResource";
@@ -187,8 +188,9 @@ function Formulations() {
 
 const CONTEXT_LABEL: Record<string, string> = { balanced: "Balanced", playmaking: "Need passing", rebounding: "Need rebounds" };
 
-function SubstitutionOrder({ subs, plan, names }: { subs: Resource<SubstitutionsResult>; plan: PlanResult; names: Map<string, { name: string }> }) {
+function SubstitutionOrder({ subs, plan, names }: { subs: Resource<SubstitutionsResult>; plan: PlanResult; names: Map<string, { name: string; position: string | null }> }) {
   const [context, setContext] = useState("balanced");
+  const [minute, setMinute] = useState(0);
   const minutes = useMemo(() => new Map(plan.plan?.minutes.map((m) => [m.player_id, m.minutes]) ?? []), [plan]);
   const starters = useMemo(() => new Set(plan.plan?.starters.map((s) => s.player_id) ?? []), [plan]);
   return (
@@ -219,7 +221,20 @@ function SubstitutionOrder({ subs, plan, names }: { subs: Resource<Substitutions
                   {s.fallback}
                 </div>
               )}
-              <Timeline lineups={path.lineups} players={[...minutes.keys()].map((id) => ({ id, name: names.get(id)?.name ?? id }))} starters={starters} minutes={minutes} />
+              <GameClock
+                lineups={path.lineups}
+                players={new Map([...names].map(([id, p]) => [id, { name: p.name, position: p.position ?? "" }]))}
+                minute={minute}
+                onMinute={setMinute}
+              />
+              <Timeline
+                lineups={path.lineups}
+                players={[...minutes.keys()].map((id) => ({ id, name: names.get(id)?.name ?? id }))}
+                starters={starters}
+                minutes={minutes}
+                selected={Math.min(path.lineups.length - 1, Math.floor(minute / (48 / path.lineups.length)))}
+                onSelect={(b) => setMinute(b * (48 / path.lineups.length))}
+              />
               <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>
                 MDP solve: {s.states.toLocaleString("en")} states, {Math.round(s.seconds * 1000)} ms in this browser. Expected value{" "}
                 <Src k="mdp" extra="Sum over the 4 quarters, each from a balanced start.">

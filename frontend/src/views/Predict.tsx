@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MY_TEAM_ID, getGamePlayers, getWinChance, type GamePlayer, type Range } from "../api";
 import { DriverBars, WinBar } from "../components/charts";
 import { Await, Bar, Empty, Segmented, Src, StatusBadge, Term } from "../components/ui";
+import { PlayerAvatar } from "../components/Media";
 import { useResource } from "../hooks/useResource";
 import { day, longDay, pct, reportTime } from "../lib/format";
 import { useReplay } from "../state/replay";
@@ -74,7 +75,7 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
           <Await r={win} what="the win chance">
             {(w) => (
               <div style={{ display: "grid", gap: 18 }}>
-                <WinBar p={w.win_probability} us="Boston" them={opp.city} />
+                <WinBar p={w.win_probability} us="Boston" them={opp.city} usId={MY_TEAM_ID} themId={oppId} />
                 <div>
                   {w.drivers?.length > 0 && (
                     <p className="dim" style={{ fontSize: 14, marginBottom: 10 }}>
@@ -171,19 +172,24 @@ function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | 
           {players.map((p) => (
             <tr key={p.player_id} className={p.availability < 0.1 ? "muted" : undefined}>
               <td>
-                <div className="name">
-                  {p.name} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
-                </div>
-                <div className="sub" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
-                  <StatusBadge status={p.status} availability={p.availability} />
-                  {p.status_reason && <span title={p.status_reason}>{shortReason(p.status_reason)}</span>}
-                  {p.note && <span className="badge info">{p.note}</span>}
-                  {p.prediction?.source === "average" && (
-                    <span className="badge warn">
-                      <Term k="average">average</Term>
-                    </span>
-                  )}
-                  {!p.status && p.role && <span>{p.role}</span>}
+                <div className="player-cell">
+                  <PlayerAvatar id={p.player_id} size={36} />
+                  <div>
+                    <div className="name">
+                      {p.name} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
+                    </div>
+                    <div className="sub" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
+                      <StatusBadge status={p.status} availability={p.availability} />
+                      {p.status_reason && <span title={p.status_reason}>{shortReason(p.status_reason)}</span>}
+                      {p.note && <span className="badge info">{p.note}</span>}
+                      {p.prediction?.source === "average" && (
+                        <span className="badge warn">
+                          <Term k="average">average</Term>
+                        </span>
+                      )}
+                      {!p.status && p.role && <span>{p.role}</span>}
+                    </div>
+                  </div>
                 </div>
               </td>
               <td className="num" style={{ whiteSpace: "nowrap" }}>

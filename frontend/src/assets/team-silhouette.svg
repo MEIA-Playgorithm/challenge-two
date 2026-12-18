@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Team logo placeholder">
+  <path fill="#1c3a33" stroke="#2b5a4f" stroke-width="3" d="M50 6 88 20v30c0 22-16 38-38 44C28 88 12 72 12 50V20z"/>
+  <circle cx="50" cy="50" r="17" fill="none" stroke="#4d6f66" stroke-width="3"/>
+  <path fill="none" stroke="#4d6f66" stroke-width="3" d="M33 50h34M50 33v34M38 38c6 7 6 17 0 24M62 38c-6 7-6 17 0 24"/>
+</svg>

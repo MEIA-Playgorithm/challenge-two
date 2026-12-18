@@ -28,3 +28,10 @@ class GameNotFoundError(Exception):
 
     def __init__(self, team_id: str, game_id: str, season_start: int) -> None:
         super().__init__(f"No game {game_id} for team {team_id} in season {season_start}")
+
+
+class PlayerNotFoundError(Exception):
+    """The data has no player with this ID."""
+
+    def __init__(self, player_id: str) -> None:
+        super().__init__(f"No player {player_id} in the data")

@@ -135,3 +135,52 @@ export type TablePage = {
   columns: string[];
   rows: (string | number | boolean | null)[][];
 };
+
+// Real data. Page: Player. One game of the replay season, seen from the player's team.
+export type PlayerGame = {
+  game_id: string;
+  date: string;
+  team_id: string;
+  opponent_id: string | null;
+  home: boolean | null;
+  team_score: number | null;
+  opponent_score: number | null;
+  start: boolean;
+  played: boolean;
+  minutes: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+};
+
+// Real data. Page: Player. Per game averages of one earlier regular season with one team.
+export type PlayerSeason = {
+  season_start: number;
+  team_id: string;
+  games: number;
+  minutes: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  fg_pct: number | null;
+  three_pct: number | null;
+  plus_minus: number;
+};
+
+// Real data. Page: Player. A line about the player in an injury report before a game.
+export type PlayerReport = { game_id: string; date: string; status: string; reason: string };
+
+// Real data. Page: Player. Everything known about a player before the replay point.
+// games and reports are of one season: the replay season, or an earlier one picked on the page.
+export type PlayerHistory = {
+  player_id: string;
+  name: string;
+  position: string | null;
+  birth: string | null;
+  age: number | null;
+  before: string;
+  season_start: number; // the season of games and reports
+  games: PlayerGame[];
+  seasons: PlayerSeason[];
+  reports: PlayerReport[];
+};

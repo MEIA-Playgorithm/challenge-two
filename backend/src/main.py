@@ -44,6 +44,7 @@ from errors import (
     GameNotFoundError,
     InvalidDataError,
     ModelNotFoundError,
+    PlayerNotFoundError,
     TeamNotFoundError,
     UnknownTableError,
 )
@@ -152,6 +153,7 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
         UnknownTableError: 404,
         TeamNotFoundError: 404,
         GameNotFoundError: 404,
+        PlayerNotFoundError: 404,
         ModelNotFoundError: 404,
         InvalidDataError: 422,
     }

@@ -136,3 +136,35 @@ TEAM_ROSTER_GAMES = """
       )
     ORDER BY g.game_date, g.game_id
 """
+
+
+# The box score rows of a player in one season before the day, with the game. Parameters: player, season, day.
+PLAYER_SEASON_GAMES = """
+    SELECT p.game_id, p.team_id, p.minutes, p.points, p.rebounds_total, p.assists, p.starting_position,
+           g.game_date, g.home_team_id, g.away_team_id, g.home_score, g.away_score
+    FROM player_games p
+    JOIN games g ON g.game_id = p.game_id
+    WHERE p.player_id = %s AND g.season_start = %s AND g.game_date < %s
+    ORDER BY g.game_date, g.game_id
+"""
+
+# The regular season games of a player before a season, only the games that he played. A row with no minutes is a
+# game that he missed; a row with 0 minutes is a game that he entered for a few seconds. Parameters: player, season.
+PLAYER_EARLIER_GAMES = """
+    SELECT g.season_start, g.game_date, p.team_id, p.minutes, p.points, p.rebounds_total, p.assists,
+           p.field_goals_made, p.field_goals_attempted, p.three_pointers_made, p.three_pointers_attempted, p.plus_minus
+    FROM player_games p
+    JOIN games g ON g.game_id = p.game_id
+    WHERE p.player_id = %s AND g.season_start < %s AND p.minutes IS NOT NULL
+    ORDER BY g.game_date, g.game_id
+"""
+
+# The injury report lines of a player in a season, with any team, up to the day (the report of the game on the day is
+# known before it). Parameters: player, season, day.
+PLAYER_REPORTS = """
+    SELECT r.game_id, g.game_date, r.status, r.reason
+    FROM injury_reports r
+    JOIN games g ON g.game_id = r.game_id
+    WHERE r.person_id = %s AND g.season_start = %s AND g.game_date <= %s
+    ORDER BY g.game_date, r.game_id
+"""

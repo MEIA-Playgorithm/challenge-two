@@ -1,4 +1,5 @@
 import type { SeasonGame } from "../api";
+import { TeamLogo } from "./Media";
 import { Src } from "./ui";
 import type { SourceKey } from "../lib/sources";
 import { day, pct, signed } from "../lib/format";
@@ -68,7 +69,8 @@ export function SeasonRibbon({
 }
 
 // Win chance as a split bar between the two teams.
-export function WinBar({ p, us, them, src = "win", extra }: { p: number; us: string; them: string; src?: SourceKey; extra?: string }) {
+// usId and themId add the team logos next to the names.
+export function WinBar({ p, us, them, src = "win", extra, usId, themId }: { p: number; us: string; them: string; src?: SourceKey; extra?: string; usId?: string; themId?: string }) {
   return (
     <div role="img" aria-label={`${us} ${pct(p)}, ${them} ${pct(1 - p)}`}>
       <div style={{ display: "flex", height: 18, borderRadius: 999, overflow: "hidden", gap: 3 }}>
@@ -76,14 +78,16 @@ export function WinBar({ p, us, them, src = "win", extra }: { p: number; us: str
         <div style={{ flex: 1, background: "repeating-linear-gradient(135deg, var(--ball) 0 6px, #c96a30 6px 9px)" }} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 14 }}>
-        <span>
+        <span className="with-media">
           <Src k={src} extra={extra}>
             <b className="mint num">{pct(p)}</b>
-          </Src>{" "}
+          </Src>
+          {usId && <TeamLogo id={usId} size={18} />}
           {us}
         </span>
-        <span>
-          {them}{" "}
+        <span className="with-media">
+          {them}
+          {themId && <TeamLogo id={themId} size={18} />}
           <Src k={src} extra={extra}>
             <b className="ball num">{pct(1 - p)}</b>
           </Src>
