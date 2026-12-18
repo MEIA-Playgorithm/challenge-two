@@ -14,9 +14,9 @@
 \usepackage[
     a4paper,
     top=1.9cm,
-    bottom=1.8cm,
+    bottom=1.6cm,
     left=2cm,
-    right=2cm
+    right=1.6cm
 ]{geometry}
 %
 % ---- Pacotes usados nas secções ----
@@ -50,6 +50,53 @@
 \providecommand{\doi}[1]{\url{https://doi.org/#1}}
 \providecommand{\keywordname}{\bfseries Keywords}
 \renewcommand{\keywordname}{{\bfseries Palavras-chave}}
+%
+% ---- Espaçamento mais compacto ----
+% Títulos de secção, subsecção e subsubsecção (valores da classe: 18pt
+% antes; 12pt e 8pt depois)
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-10\p@ \@plus -2\p@ \@minus -2\p@}%
+  {6\p@ \@plus 2\p@ \@minus 2\p@}%
+  {\normalfont\large\bfseries\boldmath
+   \rightskip=\z@ \@plus 8em\pretolerance=10000 }}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-8\p@ \@plus -2\p@ \@minus -2\p@}%
+  {4\p@ \@plus 2\p@ \@minus 2\p@}%
+  {\normalfont\normalsize\bfseries\boldmath
+   \rightskip=\z@ \@plus 8em\pretolerance=10000 }}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-6\p@ \@plus -2\p@ \@minus -2\p@}%
+  {-0.5em \@plus -0.22em \@minus -0.1em}%
+  {\normalfont\normalsize\bfseries\boldmath}}
+% Tabelas e figuras: distância ao texto (classe: 8mm) e às legendas
+\renewenvironment{table}
+  {\setlength\abovecaptionskip{0\p@}%
+   \setlength\belowcaptionskip{4\p@}%
+   \@float{table}}
+  {\end@float}
+% Páginas só com figuras e tabelas: encostadas ao topo, sem espaços elásticos
+\setlength{\@fptop}{0\p@}
+\setlength{\@fpsep}{10\p@}
+\setlength{\@fpbot}{0\p@ \@plus 1fil}
+\makeatother
+% Referências sem espaço extra entre entradas
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}%
+  \setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}
+% Mais figuras e tabelas por página de texto; páginas só de flutuantes
+% apenas quando ficam quase cheias (evita meias páginas em branco)
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
 %
 \begin{document}
 %
