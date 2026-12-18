@@ -72,5 +72,23 @@ escalados por 1\,000, semente 42 e um único trabalhador, e exporta
 entradas editáveis, solução, minutos e figura da rotação. O estado
 \texttt{OPTIMAL} prova a optimalidade apenas para o objetivo inteiro e as
 restrições dadas; \texttt{FEASIBLE} indica uma solução válida sem prova.
-\path{scripts/verify_rotation.py} confirma de forma independente posições,
+Uma verificação independente, no mesmo script, confirma sobre o horário
+exportado posições,
 disponibilidade, titulares, minutos e descanso.
+
+A Figura~\ref{fig:rotacao} mostra o horário obtido no cenário da
+Secção~\ref{sec:experiencias} (Boston em casa a 1 de abril de 2026).
+Cada bloco tem dois bases, dois extremos e um poste. Nenhum jogador
+fica mais de três blocos seguidos em campo, mesmo entre períodos, e
+os jogadores elegíveis para dois papéis mudam de papel quando é preciso:
+Jayson Tatum abre o jogo como base e joga o resto como extremo.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{rotacoes_horario.png}
+\caption{Rotação ótima do cenário autónomo: papel de cada jogador em
+cada bloco de 4 minutos e minutos totais. O asterisco e a linha
+pontilhada separam os titulares dos suplentes; os oito jogadores sem
+minutos não são mostrados.}
+\label{fig:rotacao}
+\end{figure}

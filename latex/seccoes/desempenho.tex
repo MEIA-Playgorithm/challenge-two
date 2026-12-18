@@ -54,6 +54,25 @@ valores por posse nem desempenho no tempo passado em campo: banco,
 adversário e treinador também influenciam a margem, e os titulares só se
 conhecem depois do jogo, sem verificar a disponibilidade prévia.
 
+A Figura~\ref{fig:desempenho} ilustra as duas tarefas. Em~(a), os pontos
+previstos seguem a diagonal em média (resíduo médio de 0,05 pontos), mas
+com grande dispersão, e os jogos de 30 ou mais pontos ficam, em média,
+12,3 pontos acima da previsão: o modelo aproxima-se do nível habitual do
+jogador e não antecipa jogos excecionais. Em~(b), os coeficientes do
+modelo aditivo selecionado (regularização 100, reajustado com treino e
+validação) variam entre cerca de \(-2{,}9\) e \(+4{,}0\) pontos de
+margem; leem-se como associações, pelos motivos acima.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{desempenho_previsoes_coeficientes.png}
+\caption{(a) Pontos previstos pela regressão Ridge face aos observados nas
+participações de teste de 2025--26; a linha tracejada marca previsto igual
+a observado. (b) Os oito maiores e os oito menores coeficientes
+\(\beta_i\) dos titulares no modelo aditivo da margem final.}
+\label{fig:desempenho}
+\end{figure}
+
 \subsubsection{Ligação ao planeamento.}
 O programa de treino guarda modelos, metadados, previsões,
 coeficientes, cobertura e exclusões. \path{scripts/evaluate_lineup.py}

@@ -88,6 +88,25 @@ de sensibilidade, o MDP estuda persistências entre 0,3 e 0,8 e fadiga
 entre 0 e 0,16, e o AG um cenário sem fadiga
 (Secção~\ref{sec:experiencias}).
 
+A Figura~\ref{fig:substituicoes} ilustra o MDP no cenário da
+Subsecção~\ref{sec:rotacoes}. Em~(a), na primeira das 500 trajetórias, a
+política MDP mantém a ordem original dos blocos; a recompensa de cada
+bloco varia com o contexto sorteado, a fadiga e o custo das entradas.
+Em~(b), o ganho exato sobre a ordem fixa só é positivo sem fadiga, e não
+passa de 0,026 unidades de utilidade, com maior valor quando o contexto
+muda mais (persistência 0,3).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{substituicoes_trajetoria_sensibilidade.png}
+\caption{(a) Recompensa de cada bloco de 4 minutos na primeira trajetória
+simulada da política MDP, colorida pelo contexto; o número sobre cada
+barra é o de jogadores que entram. (b) Diferença entre a utilidade
+esperada exata do MDP e a da ordem fixa, por persistência \(p\) do
+contexto e fadiga \(f\).}
+\label{fig:substituicoes}
+\end{figure}
+
 No cenário documentado há 46 estados viáveis, mas só três têm várias
 ações. Existem, portanto, apenas oito cromossomas, todos avaliados em cada
 execução. A igualdade com a solução exata não demonstra eficiência nem

@@ -13,6 +13,9 @@
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{booktabs}
+\usepackage[table]{xcolor} % \arrayrulecolor (colortbl)
+% Linha fina e cinzenta entre as filas de uma tabela
+\newcommand{\lightrule}{\arrayrulecolor{gray!50}\specialrule{0.1pt}{1pt}{1pt}\arrayrulecolor{black}}
 \usepackage{array}
 \usepackage{calc}
 \usepackage{xurl}
@@ -82,10 +85,13 @@ no apoio à decisão de treinadores de basquetebol.
 \input{seccoes/metodologia}
 \section{Machine Learning para previsão de resultados e avaliação de jogadores}
 \label{sec:aprendizagem}
-Esta secção descreve os dois módulos de AAUTIA: a previsão de resultados
-de jogos (Subsecção~\ref{sec:previsao-resultados}) e a avaliação de
-jogadores e alinhamentos (Subsecção~\ref{sec:desempenho}), cujas
-estimativas alimentam o planeamento da Secção~\ref{sec:planeamento}.
+Esta secção apresenta os módulos de AAUTIA, treinados segundo o
+protocolo temporal comum, cujas estimativas alimentam o planeamento da
+Secção~\ref{sec:planeamento}. A Subsecção~\ref{sec:previsao-resultados}
+estima, antes do jogo, a probabilidade de vitória da equipa da casa. A
+Subsecção~\ref{sec:desempenho} prevê a produção de cada jogador e mede a
+associação dos cinco iniciais com a margem final. A
+Tabela~\ref{tab:aautia} resume os três modelos.
 
 \input{seccoes/previsao_resultados}
 \input{seccoes/desempenho}

@@ -87,3 +87,20 @@ das soluções e consistência da integração. As configurações, métricas,
 identificadores e hashes permitem relacionar cada resultado com as suas
 entradas. O marcador \texttt{\_SUCCESS} identifica execuções concluídas;
 um diretório com ficheiros parciais não constitui uma experiência válida.
+
+Os scripts de \path{scripts/} produzem as experiências das
+Secções~\ref{sec:aprendizagem} a~\ref{sec:experiencias}. Para uso pelo
+treinador, os mesmos módulos são reunidos numa aplicação web: um \emph{frontend} em
+React comunica com uma API REST (\emph{backend} em FastAPI), que constrói
+as características e delega o trabalho em dois serviços genéricos, sem
+conhecimento de basquetebol. O serviço de ML treina, guarda e serve os
+modelos de \emph{scikit-learn} (resultado do jogo, produção dos jogadores e
+disponibilidade); o serviço de decisão executa um algoritmo genético
+genérico. O treinador escolhe a equipa e o jogo seguinte e obtém, no passo
+\emph{Predict}, a probabilidade de vitória e as previsões de cada jogador
+e, no passo \emph{Decide}, o cinco inicial e os minutos, planeados em
+conjunto pelo algoritmo genético (em vez do CP-SAT dos scripts, com os
+mesmos limites de 240 minutos, 8 a 10 jogadores e dois bases, dois extremos
+e um poste), e a ordem de substituições, calculada pelo MDP exato no
+\emph{backend}; pode fixar jogadores e voltar a planear. Os resultados
+reportados referem-se aos scripts, não à aplicação.

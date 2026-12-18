@@ -76,7 +76,19 @@ também a exatidão (limiar de 0,5), o Brier score (erro quadrático das
 probabilidades), a ROC-AUC e as curvas de calibração e ROC. A
 importância por permutação mede, na validação e antes do reajuste final,
 quanto a perda sobe ao baralhar cada variável; variáveis correlacionadas
-partilham importância e os valores não são causais.
+partilham importância e os valores não são causais. Na
+Figura~\ref{fig:importancia-permutacao}, a diferença Elo domina: baralhá-la
+aumenta a perda em cerca de 0,094, mais de quatro vezes o efeito da
+percentagem efetiva dos últimos dez jogos, a segunda variável.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{resultados_importancia_permutacao.png}
+\caption{Importância por permutação das 12 características mais
+relevantes do modelo selecionado (regressão logística, \(C=0{,}1\)), na
+validação de 2024--25.}
+\label{fig:importancia-permutacao}
+\end{figure}
 
 O programa de treino guarda as características, o dicionário, o modelo,
 as métricas, as previsões de teste e as figuras.
