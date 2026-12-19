@@ -14,9 +14,9 @@ The web app shows data and asks the backend to do things: show tables, predict a
 | Backend | `backend/` | 8000 | Prepares the data, builds the features, serves the tables, predicts and decides. It holds all the basketball code. |
 | Database | `database/` | 5432 | PostgreSQL. The backend writes the prepared tables. The ML service reads them. |
 | ML service | `ml/` | 8001 | Trains and serves scikit-learn models. It knows no basketball. See the [ML service contract](ML_SERVICE.md). |
-| Decisions service | `decisions/` | 8002 | Runs one generic genetic algorithm (`POST /genetic-algorithm`, plain Python, no OR-Tools). It has no database, stores nothing and knows no basketball. See the [decisions service contract](DECISIONS_SERVICE.md). |
+| Decisions service | `decisions/` | 8002 | Runs 4 generic decision methods: a genetic algorithm (`POST /genetic-algorithm`), a 0/1 linear program (`POST /linear-program`, OR-Tools with SCIP), AHP (`POST /ahp`) and TOPSIS (`POST /topsis`). It has no database, stores nothing and knows no basketball. See the [decisions service contract](DECISIONS_SERVICE.md). |
 
-Only the frontend and the backend hold basketball code. The ML service gets the table name, the columns, the target, the split and the technique in each request. The decisions service gets items, options, values, resource uses and limits.
+Only the frontend and the backend hold basketball code. The ML service gets the table name, the columns, the target, the split and the technique in each request. The decisions service gets items, options, values, resource uses and limits, linear programs, pair matrices and criteria matrices.
 
 ## How the services talk
 
@@ -25,7 +25,7 @@ Only the frontend and the backend hold basketball code. The ML service gets the 
 - The backend calls the ML service through `MlClient` (`backend/src/ai/ml_client.py`). The setting `ML_URL` holds the address.
 - The ML service reads the table that a request names from PostgreSQL. It never writes to it.
 - The ML service stores the models in `models/<name>/`.
-- The backend calls the decisions service through `DecisionsClient` (`backend/src/ai/decisions_client.py`). The setting `DECISIONS_URL` holds the address. The backend builds the items, options and limits and reads the choices. The decisions service runs the genetic algorithm.
+- The backend calls the decisions service through `DecisionsClient` (`backend/src/ai/decisions_client.py`). The setting `DECISIONS_URL` holds the address. The backend builds the items, options and limits and reads the choices. The decisions service runs the methods.
 
 `python src/train.py` (from `backend/`) sends the default training requests to the ML service. The ML service must run. The prediction routes answer with status 404 when a model is missing.
 
@@ -45,7 +45,7 @@ ai/
   decisions_client.py  DecisionsClient, the client of the decisions service
   training/       TrainingSpec, TrainingService
   prediction/     win chance, horizon chances, players, prediction errors, expected wins
-  decision/       the plan of the starting five and the minutes (it sends a genetic algorithm problem to the decisions service) and the substitution order (an MDP)
+  decision/       the ranking (AHP and TOPSIS), the plan of the starting five and the minutes (a linear program and a genetic algorithm on the same problem), the rest plan and the substitution order (an MDP)
 data/             tables for the web app: season, health, Data page
 ```
 
@@ -75,8 +75,8 @@ Use one type for each thing (a dataclass). The code returns it and the route sen
 5. Features use only games on earlier days. The data is split by season.
 6. Decisions are computed on request. Several services keep the last results in memory. See the caches list in the [backend README](../backend/README.md#code-organisation).
 7. The backend has no scikit-learn. The ML service holds every model class.
-8. The backend has no OR-Tools, and neither has the decisions service. The decisions service holds the genetic algorithm.
+8. The backend has no OR-Tools. The decisions service holds the genetic algorithm, the linear program (OR-Tools), AHP and TOPSIS.
 
 ## The decisions service
 
-The decisions service is the fifth service of the plan. It runs `POST /genetic-algorithm` only. The app has 2 decision algorithms: this genetic algorithm plans the starting five and the minutes, and the substitution Markov decision process stays in the backend. Read the [contract](DECISIONS_SERVICE.md) and the [decisions README](../decisions/README.md).
+The decisions service is the fifth service of the plan. AHP turns the profile of the coach into weights and TOPSIS ranks the players. The 0/1 linear program gives the exact plan of the starting five and the minutes (the plan in use) and the rest plan over the next games. The genetic algorithm solves the same plan problem, so the app shows how far the metaheuristic is from the optimum. The substitution Markov decision process stays in the backend. Read the [contract](DECISIONS_SERVICE.md) and the [decisions README](../decisions/README.md).

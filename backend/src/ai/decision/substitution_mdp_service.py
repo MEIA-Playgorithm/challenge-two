@@ -37,14 +37,18 @@ class SubstitutionMdpService:
         self._plan_service = plan_service
         self._game_players = game_players_service
 
-    def substitutions(self, team_id: str, game_id: str, locks: dict[str, str]) -> SubstitutionsResult:
+    def substitutions(
+        self, team_id: str, game_id: str, comparisons: list[list[float]] | None, locks: dict[str, str]
+    ) -> SubstitutionsResult:
         """Return the lineups of the MDP for the plan in use. A lock error or a problem gives no lineups."""
-        result = self._plan_service.plan(team_id, game_id, locks)
+        result = self._plan_service.plan(team_id, game_id, comparisons, locks)
         if result.lock_error:
             return self._empty(result.lock_error, None)
         plan = result.plan
         if plan is None or not plan.feasible:
-            return self._empty(None, "The minutes plan breaks a limit, so it has no substitution order.")
+            return self._empty(
+                None, result.error or "The minutes plan breaks a limit, so it has no substitution order."
+            )
         starting = {starter.player_id for starter in plan.starters}
         predictions = {
             player.player_id: player.prediction

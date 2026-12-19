@@ -42,3 +42,28 @@ def test_another_error_is_raised() -> None:
 
     with pytest.raises(httpx.HTTPStatusError):
         client.genetic_algorithm([], [], {})
+
+
+def test_the_linear_program_ahp_and_topsis_go_to_their_routes() -> None:
+    sent = []
+    answers = {
+        "/linear-program": {"status": "optimal", "objective": 2.0, "values": {"a": 1}, "seconds": 0.01},
+        "/ahp": {"weights": [0.5, 0.5], "lambda_max": 2.0, "consistency_index": 0.0, "consistency_ratio": 0.0},
+        "/topsis": {"closeness": [1.0, 0.0]},
+    }
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json=answers[request.url.path])
+
+    client = make_client(httpx.MockTransport(handle))
+    constraints = [{"terms": {"a": 1}, "upper": 1}]
+
+    assert client.linear_program(["a"], {"a": 2.0}, constraints) == answers["/linear-program"]
+    assert client.ahp([[1, 1], [1, 1]]) == answers["/ahp"]
+    assert client.topsis([[1.0], [0.0]], [1.0], [True]) == [1.0, 0.0]
+    assert sent == [
+        ("/linear-program", {"variables": ["a"], "maximize": {"a": 2.0}, "constraints": constraints}),
+        ("/ahp", {"comparisons": [[1, 1], [1, 1]]}),
+        ("/topsis", {"matrix": [[1.0], [0.0]], "weights": [1.0], "benefit": [True]}),
+    ]

@@ -4,13 +4,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ai.decision.plan_service import build_limits, build_player, player_options, read_choices
-from ai.decision.planning import PlanPlayer, PlayerMinutes, Starter
+from ai.decision.choice_program import build_choice_program, read_choice_values
+from ai.decision.plan_service import build_limits, build_player, plan_gap, player_options, read_choices
+from ai.decision.planning import GamePlan, PlanPlayer, PlayerMinutes, Starter
 from ai.prediction.prediction import GamePlayer, PlayerPrediction
 from config import load_decision_settings, load_minutes_settings, load_rotation_settings
 from conftest import (
     CONFIG_FILE,
     FakeDecisionsClient,
+    brute_force_linear_program,
     copy_fixture_with_absences,
     fixture_config_text,
     make_settings,
@@ -53,6 +55,7 @@ def plan_player(**changes) -> PlanPlayer:
         position="G",
         production=33.5,
         availability=1.0,
+        closeness=1.0,
         predicted_minutes=30.0,
         value_per_minute=1.0,
         tired=False,
@@ -62,7 +65,7 @@ def plan_player(**changes) -> PlanPlayer:
 
 
 def built(player: GamePlayer, lock: str | None = None) -> PlanPlayer:
-    result = build_player(player, lock, ROTATION, DECISION, MINUTES)
+    result = build_player(player, lock, ROTATION, DECISION, MINUTES, 0.5)
     assert result is not None
     return result
 
@@ -143,9 +146,10 @@ def test_a_starter_whose_cap_is_under_the_floor_has_no_option() -> None:
 def test_the_player_data_comes_from_the_prediction_and_the_availability() -> None:
     player = built(game_player())
 
-    # 20 points + 1.2 * 5 rebounds + 1.5 * 5 assists = 33.5, times 0.9 to play, over 30 minutes.
+    # 20 points + 1.2 * 5 rebounds + 1.5 * 5 assists = 33.5, times 0.5 closeness and 0.9 to play, over 30 minutes.
     assert player.production == pytest.approx(33.5)
-    assert player.value_per_minute == pytest.approx(33.5 * 0.9 / 30)
+    assert player.closeness == 0.5
+    assert player.value_per_minute == pytest.approx(33.5 * 0.5 * 0.9 / 30)
     assert player.predicted_minutes == 30.0
     assert not player.tired
     assert player.can_start
@@ -166,9 +170,9 @@ def test_a_doubtful_player_can_start_only_when_locked_as_a_starter() -> None:
 
 
 def test_a_player_with_no_prediction_or_no_earlier_game_is_left_out() -> None:
-    assert build_player(game_player(prediction=None), None, ROTATION, DECISION, MINUTES) is None
-    assert build_player(game_player(days_since_last_game=None), None, ROTATION, DECISION, MINUTES) is None
-    assert build_player(game_player(minutes=None), None, ROTATION, DECISION, MINUTES) is None
+    assert build_player(game_player(prediction=None), None, ROTATION, DECISION, MINUTES, 1.0) is None
+    assert build_player(game_player(days_since_last_game=None), None, ROTATION, DECISION, MINUTES, 1.0) is None
+    assert build_player(game_player(minutes=None), None, ROTATION, DECISION, MINUTES, 1.0) is None
 
 
 def test_the_limits_are_the_total_the_rotation_and_the_slots() -> None:
@@ -218,8 +222,9 @@ def test_the_plan_route(season_client: TestClient, decisions: FakeDecisionsClien
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"lock_error", "players", "plan", "limits"}
+    assert set(body) == {"lock_error", "error", "players", "plan", "genetic_algorithm", "gap", "weights", "limits"}
     assert body["lock_error"] is None
+    assert body["error"] is None
     assert body["limits"]["total"] == 120
     assert body["limits"]["min_rotation"] == 5
     players = body["players"]
@@ -230,6 +235,7 @@ def test_the_plan_route(season_client: TestClient, decisions: FakeDecisionsClien
         "position",
         "production",
         "availability",
+        "closeness",
         "predicted_minutes",
         "value_per_minute",
         "tired",
@@ -237,17 +243,25 @@ def test_the_plan_route(season_client: TestClient, decisions: FakeDecisionsClien
     }
     values = [player["value_per_minute"] for player in players]
     assert values == sorted(values, reverse=True)
-    plan = body["plan"]
-    assert set(plan) == {"starters", "minutes", "objective", "feasible", "seconds", "history"}
-    assert plan["feasible"]
-    assert plan["seconds"] == 0.002
-    # The scripted answer starts the first 5 players of the request in the slots G, G, F, F and C.
-    assert [starter["player_id"] for starter in plan["starters"]] == [player["player_id"] for player in players[:5]]
-    assert [starter["slot"] for starter in plan["starters"]] == ["G", "G", "F", "F", "C"]
-    assert [item["player_id"] for item in plan["minutes"]] == [player["player_id"] for player in players]
-    assert [item["minutes"] for item in plan["minutes"]] == [20] * 5 + [0]
-    assert plan["history"] == [plan["objective"]]
+    # The plan in use is the exact plan of the linear program. The genetic algorithm solves the same problem.
+    for plan, method in ((body["plan"], "linear_program"), (body["genetic_algorithm"], "genetic_algorithm")):
+        assert set(plan) == {"method", "starters", "minutes", "objective", "feasible", "seconds", "history"}
+        assert plan["method"] == method
+        assert plan["feasible"]
+        assert plan["seconds"] == 0.002
+        # The scripted answers start the first 5 players of the request in the slots G, G, F, F and C.
+        assert [starter["player_id"] for starter in plan["starters"]] == [p["player_id"] for p in players[:5]]
+        assert [starter["slot"] for starter in plan["starters"]] == ["G", "G", "F", "F", "C"]
+        assert [item["player_id"] for item in plan["minutes"]] == [player["player_id"] for player in players]
+        assert [item["minutes"] for item in plan["minutes"]] == [20] * 5 + [0]
+    assert body["plan"]["history"] == []
+    assert body["genetic_algorithm"]["history"] == [body["genetic_algorithm"]["objective"]]
+    assert body["plan"]["objective"] == pytest.approx(body["genetic_algorithm"]["objective"])
+    assert body["gap"] == pytest.approx(0.0)
+    # The fake AHP gives equal weights to the 5 criteria.
+    assert body["weights"] == {"weights": [0.2] * 5, "consistency_ratio": 0.0, "consistent": True}
     assert len(decisions.requests) == 1
+    assert len(decisions.calls["pick"]) == 1
 
 
 def test_the_plan_route_sends_the_items_the_limits_and_the_settings(
@@ -301,9 +315,13 @@ def test_an_infeasible_answer_is_a_plan_with_feasible_false(
     body = season_client.post(plan_path(), json={"locks": {}}).json()
 
     assert body["lock_error"] is None
-    assert body["plan"]["feasible"] is False
-    assert body["plan"]["starters"] == []
-    assert body["plan"]["history"] == [-50.0, -40.0]
+    genetic = body["genetic_algorithm"]
+    assert genetic["feasible"] is False
+    assert genetic["starters"] == []
+    assert genetic["history"] == [-50.0, -40.0]
+    # The exact plan still meets the limits, and a genetic plan that breaks a limit has no gap.
+    assert body["plan"]["feasible"] is True
+    assert body["gap"] is None
 
 
 def test_impossible_locks_give_a_lock_error_and_no_plan(
@@ -312,6 +330,7 @@ def test_impossible_locks_give_a_lock_error_and_no_plan(
     players = season_client.post(plan_path(), json={"locks": {}}).json()["players"]
     ids = [player["player_id"] for player in players]
     decisions.requests.clear()
+    decisions.calls.clear()
 
     too_many = season_client.post(plan_path(), json={"locks": dict.fromkeys(ids, "starter")}).json()
     too_few = season_client.post(plan_path(), json={"locks": dict.fromkeys(ids[:2], "out")}).json()
@@ -322,8 +341,10 @@ def test_impossible_locks_give_a_lock_error_and_no_plan(
     assert "nobody" in unknown["lock_error"]
     for body in (too_many, too_few, unknown):
         assert body["plan"] is None
+        assert body["genetic_algorithm"] is None
         assert body["limits"]["step"] == 4
     assert decisions.requests == []
+    assert "pick" not in decisions.calls
 
 
 def test_a_game_with_too_few_players_to_start_gives_a_lock_error(tmp_path: Path) -> None:
@@ -345,3 +366,73 @@ def test_the_plan_route_errors(season_client: TestClient) -> None:
     assert season_client.post(plan_path("missing"), json={"locks": {}}).status_code == 404
     assert season_client.post(plan_path(), json={"locks": {"1": "x"}}).status_code == 422
     assert season_client.post(plan_path(), json={}).status_code == 422
+
+
+def test_the_linear_program_has_one_choice_for_each_item_and_a_constraint_for_each_limit() -> None:
+    items = [
+        {
+            "name": "a",
+            "options": [
+                {"name": "bench", "value": 0.0, "uses": {}},
+                {"name": "play_8", "value": 2.0, "uses": {"minutes": 8, "players": 1}},
+            ],
+        },
+        {
+            "name": "b",
+            "options": [
+                {"name": "bench", "value": 0.0, "uses": {}},
+                {"name": "play_8", "value": 1.0, "uses": {"minutes": 8, "players": 1}},
+            ],
+        },
+    ]
+    limits = [{"resource": "minutes", "lower": 8, "upper": 8}, {"resource": "players", "upper": 1}]
+
+    program = build_choice_program(items, limits)
+
+    assert program["variables"] == ["pick|a|bench", "pick|a|play_8", "pick|b|bench", "pick|b|play_8"]
+    assert program["maximize"] == {"pick|a|play_8": 2.0, "pick|b|play_8": 1.0}
+    assert program["constraints"] == [
+        {"terms": {"pick|a|bench": 1, "pick|a|play_8": 1}, "lower": 1, "upper": 1},
+        {"terms": {"pick|b|bench": 1, "pick|b|play_8": 1}, "lower": 1, "upper": 1},
+        {"terms": {"pick|a|play_8": 8, "pick|b|play_8": 8}, "lower": 8, "upper": 8},
+        {"terms": {"pick|a|play_8": 1, "pick|b|play_8": 1}, "upper": 1},
+    ]
+    answer = brute_force_linear_program(**program)
+    assert answer["objective"] == 2.0
+    assert read_choice_values(answer["values"]) == {"a": "play_8", "b": "bench"}
+
+
+def test_the_gap_compares_the_genetic_plan_with_the_exact_plan() -> None:
+    def game_plan(objective: float, feasible: bool = True) -> GamePlan:
+        return GamePlan("x", (), (), objective, feasible, 0.0, ())
+
+    assert plan_gap(game_plan(100.0), game_plan(90.0)) == pytest.approx(0.1)
+    assert plan_gap(game_plan(100.0), game_plan(100.0)) == 0.0
+    assert plan_gap(game_plan(100.0), game_plan(80.0, feasible=False)) is None
+    assert plan_gap(None, game_plan(80.0)) is None
+
+
+def test_the_coach_profile_changes_the_values(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
+    rest_stars = [[1, 0.2], [5, 1]]
+    body = season_client.post(plan_path(), json={"locks": {}}).json()
+    assert decisions.calls["ahp"][-1]["comparisons"] == DECISION.presets[0].comparisons
+
+    response = season_client.post(plan_path(), json={"comparisons": rest_stars, "locks": {}})
+
+    # The ranking has 5 criteria, so a 2 x 2 matrix is refused.
+    assert response.status_code == 422
+    closeness = [player["closeness"] for player in body["players"]]
+    assert all(0 < value <= 1 for value in closeness)
+
+
+def test_an_infeasible_linear_program_gives_an_error_and_no_plan(
+    season_client: TestClient, decisions: FakeDecisionsClient
+) -> None:
+    decisions.program_answers["pick"] = lambda _request: None
+
+    body = season_client.post(plan_path(), json={"locks": {}}).json()
+
+    assert body["lock_error"] is None
+    assert body["plan"] is None
+    assert "infeasible" in body["error"]
+    assert body["genetic_algorithm"] is not None

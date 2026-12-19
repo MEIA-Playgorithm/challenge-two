@@ -5,6 +5,8 @@ import type { Lock } from "../api/planning";
 const useNextGameState = () => {
     const [step, setStep] = useState(0);
     const [locks, setLocks] = useState<Record<string, Lock>>({});
+    // The name of the profile of the coach (an AHP preset). Undefined uses the first preset.
+    const [preset, setPreset] = useState<string>();
 
     // Lock a player as out or as a starter. Undefined removes the lock.
     const setLock = (playerId: string, lock: Lock | undefined) =>
@@ -13,7 +15,7 @@ const useNextGameState = () => {
             return lock ? { ...rest, [playerId]: lock } : rest;
         });
 
-    return { step, setStep, locks, setLock };
+    return { step, setStep, locks, setLock, preset, setPreset };
 };
 
 export type NextGameState = ReturnType<typeof useNextGameState>;

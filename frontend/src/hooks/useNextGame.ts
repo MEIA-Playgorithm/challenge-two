@@ -5,6 +5,8 @@ import { readPlayers } from "./season/predict";
 import { rowsFromLineups } from "./season/rotation";
 import useGamePlayers from "./useGamePlayers";
 import usePlan from "./usePlan";
+import usePlanningCriteria from "./usePlanningCriteria";
+import useRest from "./useRest";
 import useSubstitutions from "./useSubstitutions";
 import useWinChance from "./useWinChance";
 import type { NextGameState } from "./useNextGameState";
@@ -27,8 +29,14 @@ const useNextGame = (season: Season, next: Game, state: NextGameState) => {
     // The likely five of each team and the edge at each position. A prediction, not a decision.
     const matchupRows = useMemo(() => matchup(prediction.players, readPlayers(theirs.players).players), [prediction, theirs.players]);
 
-    // Step 2: decide. The backend plans the starting five and the minutes with a genetic algorithm.
-    const planState = usePlan(team.id, next.gameId, ready, state.locks);
+    // Step 2: decide. The profile of the coach (an AHP preset) gives the weights of the TOPSIS ranking.
+    const criteriaState = usePlanningCriteria();
+    const presets = criteriaState.criteria?.presets ?? [];
+    const preset = presets.find((item) => item.name === state.preset) ?? presets[0];
+    const comparisons = preset?.comparisons;
+
+    // The backend plans the starting five and the minutes exactly (0/1 linear program) and with a genetic algorithm.
+    const planState = usePlan(team.id, next.gameId, ready, comparisons, state.locks);
     const planResponse = planState.response;
     const planRows = useMemo(() => {
         if (!planResponse) return [];
@@ -40,7 +48,7 @@ const useNextGame = (season: Season, next: Game, state: NextGameState) => {
     const startingFive = planRows.filter((row) => row.slot).sort((a, b) => slotOrder.indexOf(a.slot ?? "") - slotOrder.indexOf(b.slot ?? ""));
 
     // The substitutions (Markov decision process) have the same inputs as the plan. They never block the plan.
-    const substitutionsState = useSubstitutions(team.id, next.gameId, ready, state.locks);
+    const substitutionsState = useSubstitutions(team.id, next.gameId, ready, comparisons, state.locks);
     const substitutionsResponse = substitutionsState.response;
     const substitutions = useMemo(() => {
         if (!substitutionsResponse || substitutionsResponse.lock_error || substitutionsResponse.error) return undefined;
@@ -51,7 +59,10 @@ const useNextGame = (season: Season, next: Game, state: NextGameState) => {
     }, [substitutionsResponse, planResponse]);
     const substitutionsMessage = substitutionsResponse?.lock_error ?? substitutionsResponse?.error ?? undefined;
 
-    return { ...state, playersState, opponentName: next.opponent.name, winChance, prediction, matchupRows, planState, planRows, startingFive, substitutions, substitutionsMessage, substitutionsState };
+    // Who plays and who rests in the next games (0/1 linear program), with the same inputs as the plan.
+    const restState = useRest(team.id, next.gameId, ready, comparisons, state.locks);
+
+    return { ...state, playersState, opponentName: next.opponent.name, winChance, prediction, matchupRows, criteriaState, presets, preset, planState, planRows, startingFive, substitutions, substitutionsMessage, substitutionsState, restState };
 };
 
 export type NextGamePlan = ReturnType<typeof useNextGame>;

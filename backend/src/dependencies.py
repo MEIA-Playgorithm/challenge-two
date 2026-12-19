@@ -5,6 +5,8 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from ai.decision.plan_service import PlanService
+from ai.decision.ranking_service import RankingService
+from ai.decision.rest_service import RestService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
@@ -78,6 +80,20 @@ def get_plan_service(request: Request) -> PlanService:
 
 
 PlanServiceDep = Annotated[PlanService, Depends(get_plan_service)]
+
+
+def get_ranking_service(request: Request) -> RankingService:
+    return request.app.state.ranking_service
+
+
+RankingServiceDep = Annotated[RankingService, Depends(get_ranking_service)]
+
+
+def get_rest_service(request: Request) -> RestService:
+    return request.app.state.rest_service
+
+
+RestServiceDep = Annotated[RestService, Depends(get_rest_service)]
 
 
 def get_substitution_mdp_service(request: Request) -> SubstitutionMdpService:

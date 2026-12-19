@@ -12,6 +12,7 @@ router = APIRouter(tags=["Decision"])
 
 
 class SubstitutionsRequest(BaseModel):
+    comparisons: list[list[float]] | None = None
     locks: dict[str, Literal["out", "starter"]]
 
 
@@ -19,4 +20,4 @@ class SubstitutionsRequest(BaseModel):
 def plan_substitutions(
     team_id: str, game_id: str, body: SubstitutionsRequest, service: SubstitutionMdpServiceDep
 ) -> SubstitutionsResult:
-    return service.substitutions(team_id, game_id, dict(body.locks))
+    return service.substitutions(team_id, game_id, body.comparisons, dict(body.locks))

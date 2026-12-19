@@ -291,8 +291,46 @@ expected_wins:
   # The seed of the random generator. The same seed gives the same simulation.
   seed: 42
 
-# Settings of the plan of the next game: the starting five and the minutes, chosen by the genetic algorithm.
+# Settings of the plan of the next game: the starting five and the minutes. The 0/1 linear program gives the exact plan
+# in use, and the genetic algorithm solves the same problem for comparison.
 decision:
+  # The correlation check of the criteria uses the players of this many games of the last season.
+  correlation_games: 12
+  # The profiles of the coach, as AHP pair matrices over the 5 criteria of the ranking, in this order:
+  # production, fatigue, rest, form and youth. Cell [i][j] says how much more criterion i matters than criterion j
+  # (Saaty scale 1 to 9, and [j][i] = 1 / [i][j]). AHP turns each matrix into TOPSIS weights. The first one is the
+  # default. A matrix is consistent when its consistency ratio is below 0.1.
+  presets:
+    - name: Win now
+      comparisons:
+        - [1, 5, 5, 3, 9]
+        - [0.2, 1, 1, 0.3333, 5]
+        - [0.2, 1, 1, 0.3333, 5]
+        - [0.3333, 3, 3, 1, 7]
+        - [0.1111, 0.2, 0.2, 0.1429, 1]
+    - name: Rest stars
+      comparisons:
+        - [1, 0.2, 0.2, 3, 5]
+        - [5, 1, 1, 7, 9]
+        - [5, 1, 1, 7, 9]
+        - [0.3333, 0.1429, 0.1429, 1, 3]
+        - [0.2, 0.1111, 0.1111, 0.3333, 1]
+    - name: Develop young
+      comparisons:
+        - [1, 3, 3, 1, 0.2]
+        - [0.3333, 1, 1, 0.3333, 0.1429]
+        - [0.3333, 1, 1, 0.3333, 0.1429]
+        - [1, 3, 3, 1, 0.2]
+        - [5, 7, 7, 5, 1]
+  # The rest plan over the next games. It plans the next game and the games after it, games in all.
+  # A player plays or rests in each game. Each game needs min_rotation to max_rotation players (see minutes).
+  # A load-managed player is tired at the next game (see minutes) or is at least load_age years old.
+  # He plays at most 1 game of each back-to-back pair. A game weighs 4 * p * (1 - p) + base_weight, where p is the
+  # win chance of the team in that game: a close game weighs more. The locks apply to the next game only.
+  rest:
+    games: 5
+    load_age: 33
+    base_weight: 0.5
   # The starting five has 2 G, 2 F and 1 C slots.
   # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
   off_position_fit: 0.8

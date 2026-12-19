@@ -10,6 +10,13 @@ TEAM_SEASON_GAMES = """
     ORDER BY game_date, game_id
 """
 
+# Parameters: season.
+SEASON_GAME_IDS = """
+    SELECT game_id, home_team_id, away_team_id FROM games
+    WHERE season_start = %s
+    ORDER BY game_date, game_id
+"""
+
 # Parameters: season, team, team.
 TEAM_SEASON_GAME_IDS = """
     SELECT game_id FROM games
