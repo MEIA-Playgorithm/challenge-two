@@ -30,7 +30,7 @@ Real data ──► Ridge (player stats and minutes) ──► GA (minutes and s
 | MDP | `mdp/` | Substitution order in 12 blocks of 4 minutes, and the effort of each of the next games | Plan |
 | None: the coach's choice, set with AHP | `ahp/` | Weights of points, rebounds and assists | Plan |
 
-Each folder holds `types.ts` and, when it has its own routes, `routes.ts`. `index.ts` re-exports every folder. `client.ts` calls the backend. `common.ts` holds the shared types (such as `Stat`, `Range`, `Locks` and `Evidence`) and the constants `MY_TEAM_ID` and `SEASON`.
+Each folder holds `types.ts` and, when it has its own routes, `routes.ts`. `index.ts` re-exports every folder. `client.ts` calls the backend. `common.ts` holds the shared types (such as `Stat`, `Range`, `Locks` and `Evidence`) and the constant `SEASON`. The `{team_id}` of a route is the team that the coach picks on Home (`src/state/replay.tsx`). The team names come from `teams` in `TeamSeason`.
 
 ## Routes that mix algorithms
 

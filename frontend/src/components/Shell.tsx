@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { MY_TEAM_ID, type SeasonGame } from "../api";
+import { type SeasonGame } from "../api";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { TeamLogo } from "./Media";
 import { ScheduleCalendar } from "./ScheduleCalendar";
@@ -35,9 +35,11 @@ const TITLES: Record<string, string> = {
 };
 
 export function Shell() {
-  const { played, nextGame, opponent, games } = useReplay();
+  const { team, played, nextGame, opponent, games } = useReplay();
   const total = games.length || 82;
-  const wins = games.slice(0, played).filter((g) => g.team_score > g.opponent_score).length;
+  const past = games.slice(0, played);
+  const wins = past.filter((g) => g.team_score > g.opponent_score).length;
+  const losses = past.length - wins;
   const { search, pathname } = useLocation();
   const keep = search.includes("state=") ? search : ""; // keep ?state= while moving between views
   // A title per screen, and focus on its heading after a move, so a screen reader hears the new screen.
@@ -107,17 +109,17 @@ export function Shell() {
           to={`/${keep}`}
           className="replay-chip"
           title="Change the replay point"
-          aria-label={`Boston: ${wins} wins and ${played - wins} losses, ${played} of ${total} games played${
+          aria-label={`${team.city}: ${wins} wins and ${losses} losses, ${played} of ${total} games played${
             nextGame ? `, next ${nextGame.home ? "against" : "at"} ${opponent(nextGame.opponent_id).name} on ${day(nextGame.date)}` : ""
           }. Change the replay point.`}
         >
           <span className="rc-part" aria-hidden="true">
-            <TeamLogo id={MY_TEAM_ID} size={24} />
+            <TeamLogo id={team.id} size={24} />
             <span className="rc-label">Record</span>
             <span className="rc-record num">
               <b className="mint">{wins}</b>
               <i className="rc-wl">W</i>
-              <b className="red">{played - wins}</b>
+              <b className="red">{losses}</b>
               <i className="rc-wl">L</i>
             </span>
           </span>
@@ -162,7 +164,7 @@ export function Shell() {
 const CARD = 132; // the smallest width of a game card, in pixels
 
 function Scorebar({ keep }: { keep: string }) {
-  const { games, played, opponent } = useReplay();
+  const { team, games, played, opponent } = useReplay();
   const list = useRef<HTMLOListElement>(null);
   const calendar = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -185,11 +187,11 @@ function Scorebar({ keep }: { keep: string }) {
     setOpen(false);
   };
   return (
-    <nav className="scorebar" aria-label="Boston scores">
+    <nav className="scorebar" aria-label={`${team.city} scores`}>
       <span className="sb-title">
-        <TeamLogo id={MY_TEAM_ID} size={20} />
+        <TeamLogo id={team.id} size={20} />
         <span>
-          <b>Celtics</b>
+          <b>{team.name}</b>
           <small>2025-26</small>
         </span>
       </span>
@@ -199,7 +201,7 @@ function Scorebar({ keep }: { keep: string }) {
           const done = index < played;
           const next = index === played;
           const won = g.team_score > g.opponent_score;
-          const us = { id: MY_TEAM_ID, abbr: opponent(MY_TEAM_ID).abbr, score: g.team_score, win: won };
+          const us = { id: team.id, abbr: team.abbr, score: g.team_score, win: won };
           const them = { id: g.opponent_id, abbr: opponent(g.opponent_id).abbr, score: g.opponent_score, win: !won };
           const rows = g.home ? [them, us] : [us, them]; // the away team on top, as on a scoreboard
           return (

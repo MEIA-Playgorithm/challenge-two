@@ -11,6 +11,7 @@ export function DataView() {
   const catalogue = useResource(getCatalogue, []);
   const audit = useResource(getInjuryAudit, []);
   const total = catalogue.data?.reduce((a, s) => a + s.size_bytes, 0) ?? 0;
+  const [panel, setPanel] = useState<"files" | "injuries">("files");
   return (
     <div className="page">
       <section className="answer">
@@ -30,16 +31,24 @@ export function DataView() {
         </div>
       </section>
       <div className="data-grid fill">
-        <div className="col-stack">
-          <section className="board" aria-labelledby="cat-h">
-            <header>
-              <h2 id="cat-h">Catalogue</h2>
-              <span className="note">File sizes and column counts</span>
-            </header>
+        <section className="board" aria-label={panel === "files" ? "Catalogue" : "Injury report audit"}>
+          <header>
+            <Segmented
+              label="Sources"
+              value={panel}
+              onChange={setPanel}
+              options={[
+                { value: "files", label: "Files" },
+                { value: "injuries", label: "Injury reports" },
+              ]}
+            />
+            <span className="note">{panel === "files" ? "File sizes and column counts" : "Injury report audit, counts from sportsdataverse_injuries"}</span>
+          </header>
+          {panel === "files" ? (
             <Await r={catalogue} what="the catalogue" isEmpty={(d) => d.length === 0} empty={<Empty title="No data files">Run data/unzip.sh to rebuild data/csv/.</Empty>}>
               {(d) => (
                 <div className="scroll" tabIndex={0} role="region" aria-label="Data files">
-                  <table className="table">
+                  <table className="table fold">
                     <thead>
                       <tr>
                         <th>File</th>
@@ -56,9 +65,9 @@ export function DataView() {
                               {f.path.split("/")[1]}
                               <div className="sub">{s.name}</div>
                             </td>
-                            <td className="r num">{f.column_count}</td>
-                            <td className="r num">{bytes(f.size_bytes)}</td>
-                            <td className="dim">{f.table ?? ""}</td>
+                            <td className="r num" data-label="Columns">{f.column_count}</td>
+                            <td className="r num" data-label="Size">{bytes(f.size_bytes)}</td>
+                            <td className="dim" data-label={f.table ? "Table" : undefined}>{f.table ?? ""}</td>
                           </tr>
                         )),
                       )}
@@ -67,15 +76,12 @@ export function DataView() {
                 </div>
               )}
             </Await>
-          </section>
-          <section className="board" aria-labelledby="inj-h">
-            <header>
-              <h2 id="inj-h">Injury report audit</h2>
-              <span className="note">Counts from sportsdataverse_injuries</span>
-            </header>
+          ) : (
+            <>
             <Await r={audit} what="the injury audit" isEmpty={(d) => d.length === 0}>
               {(d) => (
-                <table className="table">
+                <div className="scroll" tabIndex={0} role="region" aria-label="Injury reports">
+                <table className="table fold">
                   <thead>
                     <tr>
                       <th>Season</th>
@@ -89,21 +95,23 @@ export function DataView() {
                     {d.map((a) => (
                       <tr key={a.season}>
                         <td className="num">{season(a.season)}</td>
-                        <td className="r num">{a.rows.toLocaleString("en")}</td>
-                        <td className="r num">{a.player_rows.toLocaleString("en")}</td>
-                        <td className="r num">{a.player_rows ? pct(a.matched_ids / a.player_rows, 1) : "n/a"}</td>
-                        <td className="r num">{a.games_with_report.toLocaleString("en")}</td>
+                        <td className="r num" data-label="Rows">{a.rows.toLocaleString("en")}</td>
+                        <td className="r num" data-label="Player rows">{a.player_rows.toLocaleString("en")}</td>
+                        <td className="r num" data-label="Matched player id">{a.player_rows ? pct(a.matched_ids / a.player_rows, 1) : "n/a"}</td>
+                        <td className="r num" data-label="Games with a report">{a.games_with_report.toLocaleString("en")}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </Await>
             <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>
               The audit does not count the rows left out at each <Term k="cutoff">cutoff</Term>.
             </p>
-          </section>
-        </div>
+            </>
+          )}
+        </section>
         <TableBrowser />
       </div>
     </div>
@@ -179,7 +187,7 @@ function TableBrowser() {
               {(p) =>
                 p && (
                   <>
-                    <div className="scroll" tabIndex={0} role="region" aria-label="Table rows">
+                    <div className="scroll wide-data" tabIndex={0} role="region" aria-label="Table rows">
                       <table className="table num" style={{ fontSize: 13 }}>
                         <thead>
                           <tr>

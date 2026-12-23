@@ -12,8 +12,8 @@ const SPOTS: Record<string, [number, number][]> = {
     [282, 92],
   ],
   F: [
-    [62, 220],
-    [338, 220],
+    [66, 220],
+    [334, 220],
   ],
   C: [[200, 256]],
 };
@@ -61,15 +61,15 @@ function Spot({ starter: s, x, y }: { starter: CourtStarter; x: number; y: numbe
       <circle r="31" fill="var(--floor)" />
       <image href={photo.src} onError={photo.onError} x="-44" y="-33" width="88" height="64" clipPath={`url(#${clip})`} preserveAspectRatio="xMidYMax meet" />
       <circle r="31" fill="none" stroke={s.highlight ? "var(--ball)" : off ? "var(--amber)" : "var(--mint)"} strokeWidth="3" strokeDasharray={off && !s.highlight ? "5 3" : undefined} />
-      <text textAnchor="middle" y="52" fontSize="20" fontWeight="600" fill="var(--chalk)">
+      <text textAnchor="middle" y="54" fontSize="23" fontWeight="600" fill="var(--chalk)">
         {lastName(s.name)}
       </text>
       {s.detail ? (
-        <text textAnchor="middle" y="70" fontSize="15" fill={s.highlight ? "var(--ball)" : "var(--dim)"} fontWeight={s.highlight ? 700 : 400}>
+        <text textAnchor="middle" y="74" fontSize="17" fill={s.highlight ? "var(--ball)" : "var(--dim)"} fontWeight={s.highlight ? 700 : 400}>
           {s.detail}
         </text>
       ) : (
-        <text textAnchor="middle" y="70" fontSize="15" fill={off ? "var(--amber)" : "var(--dim)"} fontWeight={off ? 700 : 400}>
+        <text textAnchor="middle" y="74" fontSize="17" fill={off ? "var(--amber)" : "var(--dim)"} fontWeight={off ? 700 : 400}>
           {off ? `${s.position.split("-")[0]} at ${s.slot}` : `${s.slot} slot`}
           <tspan fill="var(--dim)" fontWeight={400}>
             {" "}

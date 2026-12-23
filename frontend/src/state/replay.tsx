@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { MY_TEAM_ID, getSeasonGames, type Locks, type PlanScore, type Profile, type SeasonGame, type TeamSeason } from "../api";
+import { getSeasonGames, type Locks, type PlanScore, type Profile, type SeasonGame, type TeamSeason } from "../api";
 import { useResource, type Resource } from "../hooks/useResource";
 import { Await, Empty } from "../components/ui";
 
 const KEY = "playgorithm.replay";
 const PLAN_KEY = "playgorithm.plan.v2"; // the game plan of the next game, kept for the browser tab
-export const DEMO_PLAYED = 51; // the replay point just before 6 February 2026 against Miami
+const TEAM_KEY = "playgorithm.team";
+const DEFAULT_TEAM_ID = "1610612738"; // Boston Celtics, until the coach picks a team
+export const DEMO_PLAYED = 51; // the replay point of a first visit
 
 function readStored(): number {
   const raw = window.localStorage.getItem(KEY);
@@ -49,7 +51,12 @@ export const draftOf = (score: PlanScore, pairs: number[] | null): PlanDraft => 
   caps: score.request.caps,
 });
 
+type Team = { id: string; city: string; name: string; abbr: string };
+
 type ReplayValue = {
+  team: Team; // the team the coach works for
+  teams: TeamSeason["teams"]; // every team, to pick from
+  setTeam: (id: string) => void;
   season: Resource<TeamSeason>;
   played: number;
   setPlayed: (n: number) => void;
@@ -66,7 +73,11 @@ type ReplayValue = {
 const ReplayContext = createContext<ReplayValue | null>(null);
 
 export function ReplayProvider({ children }: { children: ReactNode }) {
-  const season = useResource(() => getSeasonGames(MY_TEAM_ID), []);
+  const [teamId, setTeamId] = useState(() => window.localStorage.getItem(TEAM_KEY) ?? DEFAULT_TEAM_ID);
+  const loaded = useResource(() => getSeasonGames(teamId), [teamId]);
+  // The last answer stays while a new one loads: its team names are still good, its games are not.
+  const teams = useMemo(() => loaded.data?.teams ?? {}, [loaded.data]);
+  const season = useMemo(() => ({ ...loaded, data: loaded.data?.team_id === teamId ? loaded.data : null }), [loaded, teamId]);
   const [played, setPlayedRaw] = useState(readStored);
   const [gamePlan, setGamePlanRaw] = useState<GamePlanState | null>(() => readSession(PLAN_KEY));
   const [locksCleared, setLocksCleared] = useState(false);
@@ -78,6 +89,13 @@ export function ReplayProvider({ children }: { children: ReactNode }) {
     if (games.length) window.localStorage.setItem(KEY, String(bounded)); // never overwrite while loading
   }, [bounded, games.length]);
   useEffect(() => writeSession(PLAN_KEY, gamePlan), [gamePlan]);
+  useEffect(() => window.localStorage.setItem(TEAM_KEY, teamId), [teamId]);
+
+  const setTeam = useCallback((id: string) => {
+    setTeamId(id);
+    setGamePlanRaw(null);
+    setLocksCleared(false);
+  }, []);
 
   const setPlayed = useCallback(
     (n: number) => {
@@ -90,6 +108,9 @@ export function ReplayProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ReplayValue>(
     () => ({
+      team: { id: teamId, city: teams[teamId]?.city ?? "", name: teams[teamId]?.name ?? "", abbr: teams[teamId]?.abbr || (teams[teamId]?.name ?? "") },
+      teams,
+      setTeam,
       season,
       played: bounded,
       setPlayed,
@@ -97,7 +118,7 @@ export function ReplayProvider({ children }: { children: ReactNode }) {
       nextGame,
       lastGame: bounded > 0 ? (games[bounded - 1] ?? null) : null,
       opponent: (id) => {
-        const t = season.data?.teams[id];
+        const t = teams[id];
         if (!t) return { city: id, name: id, abbr: id.slice(-3) };
         return { ...t, abbr: t.abbr || t.name || t.city || id }; // an empty abbr shows the team name, never an invented code
       },
@@ -106,7 +127,7 @@ export function ReplayProvider({ children }: { children: ReactNode }) {
       locksCleared,
       dismissLocksCleared: () => setLocksCleared(false),
     }),
-    [season, bounded, setPlayed, games, nextGame, gamePlan, locksCleared],
+    [teamId, teams, setTeam, season, bounded, setPlayed, games, nextGame, gamePlan, locksCleared],
   );
   return <ReplayContext.Provider value={value}>{children}</ReplayContext.Provider>;
 }

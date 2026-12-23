@@ -1,6 +1,5 @@
 // Small types and constants shared by several algorithms. They belong to no single algorithm.
 
-export const MY_TEAM_ID = "1610612738"; // the Boston Celtics, the team of the app
 export const SEASON = 2025; // the start year of the replay season
 
 export type Algorithm = "linear_regression" | "ridge";

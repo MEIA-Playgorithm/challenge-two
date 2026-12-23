@@ -177,7 +177,7 @@ Code tree under `frontend/`:
 | `src/lib/` | Helpers, the glossary and the "Comes from" texts. |
 | `src/styles/app.css` | All the CSS. |
 
-Routes today: Home (`/`: team, replay point and services), Season (`/season`), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games), Predictions (`/predict`), Trades (`/trades`), Models (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The app has no Game page and no Review page. Add `?state=loading`, `slow` or `error` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities. The coach picks a fixed profile or compares the stats in pairs with AHP (analytic hierarchy process). The priorities are choices of the coach, not a decision algorithm.
+Routes today: Home (`/`: replay point, team choice, services and models), Season (`/season`), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games), Predictions (`/predict`), Trades (`/trades`), Models (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The app has no Game page and no Review page. The coach picks any of the 30 teams on Home. Views read it as `team` from `useReplay()`, so never write a team name or id in a view. Add `?state=loading`, `slow` or `error` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities. The coach picks a fixed profile or compares the stats in pairs with AHP (analytic hierarchy process). The priorities are choices of the coach, not a decision algorithm.
 
 Follow these rules:
 
@@ -186,6 +186,8 @@ Follow these rules:
 - **Use the Barlow fonts.** Barlow for text and Barlow Condensed for numbers and headlines, from `@fontsource/barlow` and `@fontsource/barlow-condensed`.
 - **Send every data call through `src/api`.** A view or component imports only from `src/api` (the index). It never reads an algorithm folder directly.
 - **Put each data item in the folder of its algorithm.** Add a one-line comment that names the algorithm and the page. A route that mixes algorithms goes in `src/api/combined.ts`, with a type built from the parts in the algorithm folders. Read the [frontend data map](docs/FRONTEND_DATA_MAP.md).
+- **Do not scroll the page.** On windows wider than 1100 pixels, each view fits the window. Split it with a switch or tabs. Only a long list of rows scrolls, inside its panel.
+- **Do not scroll a table sideways.** Only the raw, processed and features tables of the Data page do. On a phone, use the `fold` class and `data-label` on the cells.
 - **Separate drawing from logic.** Components draw. Hooks hold the logic.
 - **Keep TypeScript strict.** Use no `any`.
 - **Add a view in 2 steps.** Create `src/views/<Name>.tsx`. Add its `Route` in `src/main.tsx` and its link in `src/components/Shell.tsx`. A front-office page goes in `OFFICE`. A game-day step goes in `STORY`.

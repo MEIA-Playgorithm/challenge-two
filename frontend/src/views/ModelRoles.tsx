@@ -1,4 +1,4 @@
-import { MY_TEAM_ID, getPlayerRoles, type SeasonGame } from "../api";
+import { getPlayerRoles, type SeasonGame } from "../api";
 import { Scatter } from "../components/charts";
 import { Await, Empty, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
@@ -22,9 +22,9 @@ export function ModelRoles() {
 }
 
 function Roles({ game }: { game: SeasonGame }) {
-  const { opponent } = useReplay();
+  const { team, opponent } = useReplay();
   const opp = opponent(game.opponent_id);
-  const r = useResource(() => getPlayerRoles(MY_TEAM_ID, game.game_id), []);
+  const r = useResource(() => getPlayerRoles(team.id, game.game_id), [team.id]);
   return (
     <Await r={r} what="player roles" isEmpty={(d) => d.players.length === 0}>
       {(d) => (
@@ -33,7 +33,7 @@ function Roles({ game }: { game: SeasonGame }) {
             <div>
               <h1>{d.roles.length} player roles, from predicted per 36 minute rates.</h1>
               <p className="sub">
-                Next game, {game.home ? "vs" : "at"} {opp.city} on {day(game.date)}. Boston players are named, {opp.name} players are unnamed points (hover for the name). Shape and colour both mark
+                Next game, {game.home ? "vs" : "at"} {opp.city} on {day(game.date)}. {team.city} players are named, {opp.name} players are unnamed points (hover for the name). Shape and colour both mark
                 the role.
               </p>
             </div>

@@ -1,26 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  MY_TEAM_ID,
-  getGamePlayers,
-  getGameRead,
-  postPlanWinChance,
-  type GamePlayers,
-  type GameRead,
-  type Lock,
-  type PlanRequest,
-  type PlanScore,
-  type Stat,
-} from "../api";
-import { DriverBars, WinBar } from "../components/charts";
-import { Court } from "../components/Court";
-import { TeamLogo } from "../components/Media";
-import { MinutesTable, Priorities } from "../components/PlanControls";
-import { Await, Empty, Src, TabPanel, Tabs, Term } from "../components/ui";
+import { getGamePlayers, getGameRead, postPlanWinChance, type GamePlayers, type GameRead, type Lock, type PlanRequest } from "../api";
+import { Priorities } from "../components/PlanControls";
+import { Await, Empty, Src, TabPanel, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { day, lastName, pct, signed } from "../lib/format";
+import { day, lastName, pct } from "../lib/format";
 import { draftOf, useReplay, type GamePlanState, type PlanDraft, type TriedPlan } from "../state/replay";
 import { PlanHorizon } from "./PlanHorizon";
+import { NEED_LABEL, PlanMatchup, Reasons } from "./PlanMatchup";
+import { PlanRotation } from "./PlanRotation";
+import { PlanSide } from "./PlanSide";
 import { PlanSubs } from "./PlanSubs";
 
 // Step 1 of game day: the game plan hub, laid out like a sports game's coach hub. Tabs for the matchup,
@@ -53,8 +42,9 @@ export function PlanView() {
 type GameInfo = { gameId: string; oppId: string; oppCity: string; home: boolean; date: string };
 
 function PlanLoader(props: GameInfo) {
-  const read = useResource(() => getGameRead(MY_TEAM_ID, props.gameId), [props.gameId]);
-  const roster = useResource(() => getGamePlayers(MY_TEAM_ID, props.gameId), [props.gameId]);
+  const { team } = useReplay();
+  const read = useResource(() => getGameRead(team.id, props.gameId), [team.id, props.gameId]);
+  const roster = useResource(() => getGamePlayers(team.id, props.gameId), [team.id, props.gameId]);
   return (
     <div className="page">
       <Await r={read} what="the game plan" slowNote="The game read solves 5 plans.">
@@ -64,7 +54,6 @@ function PlanLoader(props: GameInfo) {
   );
 }
 
-const NEED_LABEL: Record<Stat, string> = { points: "scoring", rebounds: "rebounding", assists: "passing" };
 const OPTION_LABEL: Record<GameRead["options"][number]["name"], string> = {
   matchup: "Model plan",
   balanced: "Balanced",
@@ -107,7 +96,7 @@ function initialState(gameId: string, read: GameRead, roster: GamePlayers): Game
 }
 
 function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { read: GameRead; roster: GamePlayers }) {
-  const { gamePlan, setGamePlan, locksCleared, dismissLocksCleared } = useReplay();
+  const { team, gamePlan, setGamePlan, locksCleared, dismissLocksCleared } = useReplay();
   const [params, setParams] = useSearchParams();
   const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "matchup";
   const setTab = (t: Tab) =>
@@ -140,7 +129,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
     setError(null);
     try {
       const request: PlanRequest = { locks: draft.locks, profile: draft.profile, max_rotation: draft.max_rotation, caps: draft.caps };
-      const score = await postPlanWinChance(MY_TEAM_ID, gameId, request);
+      const score = await postPlanWinChance(team.id, gameId, request);
       update((s) => ({
         ...s,
         tried: [...s.tried, { label: `Your plan ${own + 1}`, summary: summarize(request, model.score.request, roster), score, pairs: draft.pairs, own: true }],
@@ -162,13 +151,12 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
     });
 
   const needs = [...new Set(read.reasons.map((r) => r.need))];
-  const order = [...tried.keys()].sort((a, b) => Number(tried[b]!.own) - Number(tried[a]!.own) || (tried[a]!.own ? b - a : a - b));
   return (
     <>
       <section className="answer">
         <div>
           <h1 tabIndex={-1} id="page-title">
-            Boston {home ? "vs" : "at"} {oppCity}:{" "}
+            {team.city} {home ? "vs" : "at"} {oppCity}:{" "}
             {win === null ? (
               <b>no plan</b>
             ) : (
@@ -214,57 +202,9 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
             ]}
           />
           <TabPanel id="hub" value={tab}>
-            {tab === "matchup" && <Matchup read={read} oppId={oppId} oppCity={oppCity} home={home} />}
+            {tab === "matchup" && <PlanMatchup read={read} oppId={oppId} oppCity={oppCity} home={home} />}
             {tab === "rotation" && (
-              <div className="hub-rotation">
-                <section className="board" aria-labelledby="five-h">
-                  <header>
-                    <h2 id="five-h">
-                      <Term k="startingFive">Starting five</Term>
-                    </h2>
-                    <span className="note">
-                      <Src k="plan">{shown.label}</Src>
-                    </span>
-                  </header>
-                  <div className={dirty ? "plot stale" : "plot"}>
-                    <StartingFive score={shown.score} roster={roster} />
-                  </div>
-                  {dirty && <p className="note-stale">Out of date: refresh to see the new starting five.</p>}
-                </section>
-                <section className="board" aria-labelledby="rot-h">
-                  <header>
-                    <h2 id="rot-h">Rotation</h2>
-                    <span className="note">
-                      <Term k="lock">Lock</Term> players, then refresh
-                    </span>
-                  </header>
-                  <label className="slider-row">
-                    <span>Most players in the rotation</span>
-                    <input
-                      type="range"
-                      min={read.smallest_rotation ?? 5}
-                      max={12}
-                      value={draft.max_rotation}
-                      aria-valuetext={`${draft.max_rotation} players`}
-                      onChange={(e) => setDraft((d) => ({ ...d, max_rotation: Number(e.target.value) }))}
-                    />
-                    <b className="num">{draft.max_rotation}</b>
-                  </label>
-                  <p className="faint" style={{ fontSize: 12, margin: "-6px 0 10px" }}>
-                    From {read.smallest_rotation ?? 5}: fewer players cannot fill 240 minutes inside their minute caps.
-                    {Object.keys(draft.caps).length > 0 && (
-                      <>
-                        {" "}
-                        Minute caps from the 3-game plan apply.{" "}
-                        <button className="linklike" onClick={() => setDraft((d) => ({ ...d, caps: {} }))}>
-                          Remove them
-                        </button>
-                      </>
-                    )}
-                  </p>
-                  <MinutesTable result={shown.score.result} locks={draft.locks} setLock={setLock} roster={roster} />
-                </section>
-              </div>
+              <PlanRotation shown={shown} draft={draft} setDraft={setDraft} setLock={setLock} dirty={dirty} read={read} roster={roster} />
             )}
             {tab === "strategy" && (
               <div className="hub-strategy">
@@ -297,216 +237,8 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
           </TabPanel>
         </div>
 
-        <aside className="board hub-side" aria-labelledby="gp-h">
-          <header>
-            <h2 id="gp-h">Game plan</h2>
-          </header>
-          {win === null ? (
-            <p className="dim">No win chance: this plan has no lineup.</p>
-          ) : (
-            <WinBar p={win} us="Boston" them={oppCity} src="winPlan" usId={MY_TEAM_ID} themId={oppId} />
-          )}
-          <p className="faint" style={{ fontSize: 13, margin: "8px 0 12px" }}>
-            Win model{" "}
-            <Src k="win">
-              <span className="num">{pct(read.win.win_probability)}</span>
-            </Src>
-            , your plan adds{" "}
-            <Src k="winPlan" extra={`Production weight: 1 unit of production is worth ${read.production_weight.toFixed(2)} points of margin.`}>
-              <span className="num">{signed(shown.score.margin_change)}</span>
-            </Src>{" "}
-            points to the predicted margin.
-          </p>
-          {dirty && (
-            <div className="notice" role="status" style={{ marginBottom: 10 }}>
-              You changed the plan. Refresh to see its win chance.
-            </div>
-          )}
-          {error && (
-            <div className="notice" role="alert" style={{ marginBottom: 10 }}>
-              {error}
-            </div>
-          )}
-          <button className={`btn ${dirty ? "primary" : ""}`} style={{ width: "100%" }} onClick={refresh} aria-disabled={!dirty || busy} disabled={busy} title={!dirty ? "Change the plan first" : undefined}>
-            {busy ? "Planning" : "Refresh win %"}
-          </button>
-          {!dirty && !busy && <p className="faint" style={{ fontSize: 12, marginTop: 4 }}>Change the rotation or the strategy to try another plan.</p>}
-          <h3 className="dim" style={{ fontSize: 13, margin: "16px 0 8px" }}>
-            Plans tried
-          </h3>
-          <ul className="tried">
-            {order.map((i) => {
-              const t = tried[i]!;
-              const same = !t.own && i > 0 && t.score.win_probability === model.score.win_probability && JSON.stringify(t.score.result.plan?.minutes) === JSON.stringify(model.score.result.plan?.minutes);
-              return (
-                <li key={i}>
-                  <button aria-pressed={i === current} onClick={() => load(i)}>
-                    <span>{t.label}</span>
-                    <b className="num">{t.score.win_probability === null ? "-" : pct(t.score.win_probability, 1)}</b>
-                    <span className="sub">
-                      {t.score.result.plan ? `${t.score.result.plan.minutes.length} players, ${same ? "same plan as the model plan" : t.summary}` : (t.score.result.lock_error ?? "No plan")}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </aside>
+        <PlanSide tried={tried} current={current} dirty={dirty} busy={busy} error={error} refresh={refresh} load={load} read={read} oppId={oppId} oppCity={oppCity} />
       </div>
     </>
-  );
-}
-
-function StartingFive({ score, roster }: { score: PlanScore; roster: GamePlayers }) {
-  const plan = score.result.plan;
-  if (!plan) return <Empty title="No plan">{score.result.lock_error}</Empty>;
-  const names = new Map(roster.players.map((p) => [p.player_id, p]));
-  return (
-    <Court
-      label={`Starting five: ${plan.starters.map((s) => `${names.get(s.player_id)?.name ?? s.player_id} as ${s.slot}`).join(", ")}`}
-      starters={plan.starters.map((s) => ({
-        id: s.player_id,
-        name: names.get(s.player_id)?.name ?? s.player_id,
-        slot: s.slot,
-        position: names.get(s.player_id)?.position ?? "",
-        minutes: plan.minutes.find((m) => m.player_id === s.player_id)?.minutes ?? 0,
-      }))}
-    />
-  );
-}
-
-function Reasons({ read }: { read: GameRead }) {
-  return (
-    <>
-      {read.reasons.length ? (
-        <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 10 }}>
-          {read.reasons.map((x) => (
-            <li key={x.title}>
-              <Src k="needs">
-                <b>{x.title}</b>
-              </Src>{" "}
-              <span className="badge info">more {NEED_LABEL[x.need]}</span>
-              <div className="dim" style={{ fontSize: 14 }}>
-                {x.detail}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="dim">No clear matchup edge in the predictions, so every stat counts the same.</p>
-      )}
-      <div className="weights" style={{ marginTop: 16 }} aria-label="Matchup weights">
-        {(["points", "rebounds", "assists"] as const).map((k) => (
-          <div key={k}>
-            <span style={{ textTransform: "capitalize" }}>{k}</span>
-            <span className="track">
-              <span style={{ width: `${read.priorities.weights[k] * 100}%` }} />
-            </span>
-            <span className="num r">
-              <Src k="ahp">{read.priorities.weights[k].toFixed(2)}</Src>
-            </span>
-          </div>
-        ))}
-      </div>
-      <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>
-        Each need sets the <Term k="ahp">AHP</Term> pair judgments, AHP turns them into the weights. <Term k="cr">Consistency ratio</Term>{" "}
-        <Src k="ahp">{read.priorities.cr.toFixed(3)}</Src>.
-      </p>
-    </>
-  );
-}
-
-// The scouting report: what the ML models predict, and what that means for the plan.
-function Matchup({ read, oppId, oppCity, home }: { read: GameRead; oppId: string; oppCity: string; home: boolean }) {
-  const line = read.team_line;
-  const row = (teamId: string, team: string, l: { points: number; rebounds: number; assists: number }) => (
-    <tr>
-      <td>
-        <span className="with-media">
-          <TeamLogo id={teamId} size={20} />
-          {team}
-        </span>
-      </td>
-      <td className="r num">{l.points.toFixed(1)}</td>
-      <td className="r num">{l.rebounds.toFixed(1)}</td>
-      <td className="r num">{l.assists.toFixed(1)}</td>
-    </tr>
-  );
-  return (
-    <div className="hub-matchup">
-      <section className="board" aria-labelledby="pred-h">
-        <header>
-          <h2 id="pred-h">Scouting report</h2>
-          <span className="note">
-            <Term k="aautia">From the predictions</Term>
-          </span>
-        </header>
-        <div style={{ display: "grid", gap: 16 }}>
-          <div className="faceoff" aria-label={`Boston ${home ? "hosts" : "visits"} ${oppCity}`}>
-            <div className="faceoff-team">
-              <TeamLogo id={MY_TEAM_ID} size={56} />
-              <b>Boston</b>
-              <span className="faint">{home ? "Home" : "Away"}</span>
-            </div>
-            <span className="faceoff-vs">{home ? "vs" : "at"}</span>
-            <div className="faceoff-team">
-              <TeamLogo id={oppId} size={56} />
-              <b>{oppCity}</b>
-              <span className="faint">{home ? "Away" : "Home"}</span>
-            </div>
-          </div>
-          <div>
-            <p className="dim" style={{ fontSize: 13, marginBottom: 6 }}>
-              <Term k="winChance">Game result model</Term>, before any plan
-            </p>
-            <WinBar p={read.win.win_probability} us="Boston" them={oppCity} usId={MY_TEAM_ID} themId={oppId} />
-          </div>
-          <DriverBars drivers={read.win.drivers} />
-          <div>
-            <p className="dim" style={{ fontSize: 13, marginBottom: 6 }}>
-              <Term k="plays">Chance to play</Term>
-            </p>
-            <p style={{ fontSize: 14 }}>
-              <Src k="availability">{read.availability.likely} players</Src> will play.
-              {read.availability.out.length > 0 && <span className="dim"> Not playing: {read.availability.out.map(lastName).join(", ")}.</span>}
-            </p>
-          </div>
-          <div>
-            <p className="dim" style={{ fontSize: 13, marginBottom: 6 }}>
-              <Src k="teamLine">Expected team line</Src>, per 240 minutes
-            </p>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th />
-                  <th className="r">Points</th>
-                  <th className="r">Rebounds</th>
-                  <th className="r">Assists</th>
-                </tr>
-              </thead>
-              <tbody>
-                {row(MY_TEAM_ID, "Boston", line.us)}
-                {row(oppId, oppCity, line.them)}
-              </tbody>
-            </table>
-            <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>
-              Production only. The win chance also reads the margin ratings, rest and home court, which is why it can favour the team with the smaller line.
-            </p>
-          </div>
-          <Link to="/predict" className="dim" style={{ fontSize: 13 }}>
-            Every player prediction
-          </Link>
-        </div>
-      </section>
-      <section className="board" aria-labelledby="needs-h">
-        <header>
-          <h2 id="needs-h">What this game needs</h2>
-          <span className="note">
-            <Term k="plntdia">Feeds the planner</Term>
-          </span>
-        </header>
-        <Reasons read={read} />
-      </section>
-    </div>
   );
 }

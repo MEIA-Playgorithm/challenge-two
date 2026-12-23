@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MY_TEAM_ID, getGamePlayers, getWinChance, type GamePlayer, type Range } from "../api";
+import { getGamePlayers, getWinChance, type GamePlayer, type Range } from "../api";
 import { DriverBars, WinBar } from "../components/charts";
 import { Await, Bar, Empty, Segmented, Src, StatusBadge, Term } from "../components/ui";
 import { PlayerAvatar } from "../components/Media";
@@ -23,8 +23,9 @@ export function PredictView() {
 }
 
 function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp: { city: string; name: string; abbr: string }; oppId: string; home: boolean; date: string; tip: string | null }) {
-  const win = useResource(() => getWinChance(MY_TEAM_ID, gameId), [gameId]);
-  const ours = useResource(() => getGamePlayers(MY_TEAM_ID, gameId), [gameId]);
+  const { team } = useReplay();
+  const win = useResource(() => getWinChance(team.id, gameId), [team.id, gameId]);
+  const ours = useResource(() => getGamePlayers(team.id, gameId), [team.id, gameId]);
   const theirs = useResource(() => getGamePlayers(oppId, gameId), [gameId, oppId]);
   const [side, setSide] = useState<"us" | "them">("us");
   const p = win.data?.win_probability;
@@ -35,10 +36,10 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
         <div>
           <h1>
             {p === undefined ? (
-              <>Boston against {opp.city}</>
+              <>{team.city} against {opp.city}</>
             ) : p >= 0.5 ? (
               <>
-                Boston is{" "}
+                {team.city} is{" "}
                 <Src k="win">
                   <b>{pct(p)}</b>
                 </Src>{" "}
@@ -46,7 +47,7 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
               </>
             ) : (
               <>
-                Boston is the underdog:{" "}
+                {team.city} is the underdog:{" "}
                 <Src k="win">
                   <b>{pct(p)}</b>
                 </Src>{" "}
@@ -57,7 +58,7 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
           <p className="sub">
             {home ? "Home game" : `Away at ${opp.city}`}, {longDay(date)}
             {tip ? `, ${tip} US Eastern` : ""}. <Term k="cutoff">Injury reports read up to 00:00 US Eastern of {day(date)}</Term>
-            {ours.data?.report_time ? ` (last Boston report: ${reportTime(ours.data.report_time)}).` : "."}
+            {ours.data?.report_time ? ` (last ${team.city} report: ${reportTime(ours.data.report_time)}).` : "."}
           </p>
         </div>
         <div className="aside">
@@ -74,16 +75,16 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
           </header>
           <Await r={win} what="the win chance">
             {(w) => (
-              <div style={{ display: "grid", gap: 18 }}>
-                <WinBar p={w.win_probability} us="Boston" them={opp.city} usId={MY_TEAM_ID} themId={oppId} />
+              <div style={{ display: "grid", gap: 10 }}>
+                <WinBar p={w.win_probability} us={team.city} them={opp.city} usId={team.id} themId={oppId} />
                 <div>
                   {w.drivers?.length > 0 && (
-                    <p className="dim" style={{ fontSize: 14, marginBottom: 10 }}>
-                      The 5 largest pushes on the predicted margin, in points. Up helps Boston.
+                    <p className="dim" style={{ fontSize: 14, marginBottom: 6 }}>
+                      The 5 largest pushes on the predicted margin, in points. Up helps {team.city}.
                     </p>
                   )}
                   <DriverBars drivers={w.drivers} />
-                  <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>
+                  <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>
                     Predicted margin: <Src k="win">{w.margin >= 0 ? "+" : ""}{w.margin.toFixed(1)}</Src> points, with a typical miss of{" "}
                     {w.sigma.toFixed(1)}. Home edge and other terms: {w.intercept >= 0 ? "+" : ""}
                     {w.intercept.toFixed(1)}.{" "}
@@ -107,14 +108,14 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
                 value={side}
                 onChange={setSide}
                 options={[
-                  { value: "us", label: `Boston${ours.data ? ` (${ours.data.players.length})` : ""}` },
+                  { value: "us", label: `${team.city}${ours.data ? ` (${ours.data.players.length})` : ""}` },
                   { value: "them", label: `${opp.name}${theirs.data ? ` (${theirs.data.players.length})` : ""}` },
                 ]}
               />
             </div>
           </header>
           {side === "us" ? (
-            <Await r={ours} what="Boston players" isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a recent Boston game, and nobody is on the report.</Empty>}>
+            <Await r={ours} what={`${team.city} players`} isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a recent {team.city} game, and nobody is on the report.</Empty>}>
               {(d) => <PlayerTable players={d.players} tone="mint" />}
             </Await>
           ) : (
@@ -128,10 +129,10 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
   );
 }
 
-function RangeCell({ r, digits = 1, src = "stats" }: { r: Range | undefined; digits?: number; src?: "stats" | "minutes" }) {
-  if (!r) return <td className="r faint">n/a</td>;
+function RangeCell({ label, r, digits = 1, src = "stats" }: { label: string; r: Range | undefined; digits?: number; src?: "stats" | "minutes" }) {
+  if (!r) return <td className="r faint" data-label={label}>n/a</td>;
   return (
-    <td className="r num">
+    <td className="r num" data-label={label}>
       <Src k={src} cell>
         <b style={{ fontWeight: 600 }}>{r.value.toFixed(digits)}</b>
       </Src>
@@ -147,7 +148,7 @@ function RangeCell({ r, digits = 1, src = "stats" }: { r: Range | undefined; dig
 function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | "ball" }) {
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="Player predictions">
-      <table className="table">
+      <table className="table fold">
         <thead>
           <tr>
             <th>Player</th>
@@ -191,17 +192,17 @@ function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | 
                   </div>
                 </div>
               </td>
-              <td className="num" style={{ whiteSpace: "nowrap" }}>
+              <td className="num" data-label="Plays" style={{ whiteSpace: "nowrap" }}>
                 <Bar value={p.availability} tone={tone} label={`${pct(p.availability)} to play`} /> <Src k="availability" cell>
                   {pct(p.availability)}
                 </Src>
               </td>
               {p.prediction ? (
                 <>
-                  <RangeCell r={p.minutes_prediction ?? undefined} src="minutes" />
-                  <RangeCell r={p.ranges?.points} />
-                  <RangeCell r={p.ranges?.rebounds} />
-                  <RangeCell r={p.ranges?.assists} />
+                  <RangeCell label="Min" r={p.minutes_prediction ?? undefined} src="minutes" />
+                  <RangeCell label="Pts" r={p.ranges?.points} />
+                  <RangeCell label="Reb" r={p.ranges?.rebounds} />
+                  <RangeCell label="Ast" r={p.ranges?.assists} />
                 </>
               ) : (
                 <td colSpan={4} className="dim">

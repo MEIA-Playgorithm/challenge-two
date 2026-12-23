@@ -3,11 +3,11 @@ import { CompareBars, DiagonalPlot } from "../components/charts";
 import { Src, Term } from "../components/ui";
 import { ALGORITHM_NAME, pct, season, signed } from "../lib/format";
 
-// The evidence boards of one target of the active version. Page: Models.
-export function ModelEvidence({ e, m, main }: { e: Evidence; m: ModelVersion; main: { key: string; label: string; digits: number } }) {
+// The evidence boards of one target of the active version, in 2 views. Page: Models (Results and Checks).
+export function ModelEvidence({ e, m, main, view }: { e: Evidence; m: ModelVersion; main: { key: string; label: string; digits: number }; view: "results" | "checks" }) {
   const fmt = (v: number) => v.toFixed(main.digits);
-  return (
-    <div className="models-grid fill">
+  return view === "results" ? (
+    <div className="models-results fill">
       <section className="board">
         <header>
           <h2>
@@ -46,8 +46,22 @@ export function ModelEvidence({ e, m, main }: { e: Evidence; m: ModelVersion; ma
         </p>
       </section>
 
-      <section className="board">{e.outcome ? <Outcome outcome={e.outcome} /> : <Residuals points={e.residuals} />}</section>
+      {e.forward && (
+        <section className="board">
+          <Forward forward={e.forward} unit={e.outcome ? "games" : "player lines"} main={main} />
+        </section>
+      )}
 
+      {e.outcome ? (
+        <Outcome outcome={e.outcome} />
+      ) : (
+        <section className="board">
+          <Residuals points={e.residuals} />
+        </section>
+      )}
+    </div>
+  ) : (
+    <div className="models-checks fill">
       <section className="board">
         <header>
           <h2>
@@ -57,13 +71,13 @@ export function ModelEvidence({ e, m, main }: { e: Evidence; m: ModelVersion; ma
             {e.leakage.filter((l) => l.passed).length} of {e.leakage.length} pass
           </span>
         </header>
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8, fontSize: 14 }}>
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 4, fontSize: 14, lineHeight: 1.3 }}>
           {e.leakage.map((l) => (
             <li key={l.test} style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: 8 }}>
               <span className={`badge ${l.passed ? "ok" : "bad"}`}>{l.passed ? "Pass" : "Fail"}</span>
               <span>
                 {l.test}
-                <div className="sub dim" style={{ fontSize: 12.5 }}>
+                <div className="sub dim" style={{ fontSize: 12.5, lineHeight: 1.25 }}>
                   {l.detail}
                 </div>
               </span>
@@ -86,8 +100,8 @@ export function ModelEvidence({ e, m, main }: { e: Evidence; m: ModelVersion; ma
 
       <section className="board">
         <header>
-          <h2>Linear or ridge, 2 folds</h2>
-          <span className="note">Each fold trains on the earlier seasons</span>
+          <h2>Linear or ridge</h2>
+          <span className="note">2 folds, trained on earlier seasons</span>
         </header>
         <table className="table">
           <thead>
@@ -116,8 +130,7 @@ export function ModelEvidence({ e, m, main }: { e: Evidence; m: ModelVersion; ma
       </section>
 
       <section className="board">
-        {e.forward && <Forward forward={e.forward} unit={e.outcome ? "games" : "player lines"} main={main} />}
-        <header style={e.forward ? { marginTop: 16 } : undefined}>
+        <header>
           <h2>
             <Src k="metrics" extra="Each coefficient times the spread (standard deviation) of its feature.">
               Largest coefficients
@@ -181,6 +194,7 @@ function Forward({ forward, unit, main }: { forward: NonNullable<Evidence["forwa
 function Outcome({ outcome: { calibration, roc, confusion } }: { outcome: NonNullable<Evidence["outcome"]> }) {
   return (
     <>
+      <section className="board">
       <header>
         <h2>
           <Term k="calibration">Calibration</Term>
@@ -195,42 +209,42 @@ function Outcome({ outcome: { calibration, roc, confusion } }: { outcome: NonNul
         xLabel="said"
         yLabel="happened"
       />
-      <div className="strip" style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, alignItems: "center" }}>
-        <div>
-          <h3 style={{ fontSize: 14, fontWeight: 500 }} className="dim">
+      </section>
+
+      <section className="board">
+        <header>
+          <h2>
             <Term k="roc">ROC curve</Term>
-          </h3>
-          <DiagonalPlot points={roc.map(([x, y]) => ({ x, y }))} label="ROC curve" xLabel="false alarms" yLabel="hits" dots={false} />
-        </div>
-        <div>
-          <h3 style={{ fontSize: 14, fontWeight: 500 }} className="dim">
-            Confusion, test
-          </h3>
-          <table className="table num" style={{ fontSize: 13 }}>
-            <thead>
-              <tr>
-                <th />
-                <th className="r">
-                  <Src k="metrics">Said no</Src>
-                </th>
-                <th className="r">Said yes</th>
+          </h2>
+        </header>
+        <DiagonalPlot points={roc.map(([x, y]) => ({ x, y }))} label="ROC curve" xLabel="false alarms" yLabel="hits" dots={false} />
+        <h3 style={{ fontSize: 14, fontWeight: 500, marginTop: 8 }} className="dim">
+          Confusion, test
+        </h3>
+        <table className="table num" style={{ fontSize: 13 }}>
+          <thead>
+            <tr>
+              <th />
+              <th className="r">
+                <Src k="metrics">Said no</Src>
+              </th>
+              <th className="r">Said yes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {confusion.map((row, i) => (
+              <tr key={i}>
+                <td className="dim">{i ? "Was yes" : "Was no"}</td>
+                {row.map((v, j) => (
+                  <td key={j} className="r" style={{ fontWeight: i === j ? 700 : 400 }}>
+                    {v.toLocaleString("en")}
+                  </td>
+                ))}
               </tr>
-            </thead>
-            <tbody>
-              {confusion.map((row, i) => (
-                <tr key={i}>
-                  <td className="dim">{i ? "Was yes" : "Was no"}</td>
-                  {row.map((v, j) => (
-                    <td key={j} className="r" style={{ fontWeight: i === j ? 700 : 400 }}>
-                      {v.toLocaleString("en")}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </>
   );
 }
@@ -249,6 +263,7 @@ function Residuals({ points }: { points: Evidence["residuals"] }) {
         <h2>Residuals</h2>
         <span className="note">real minus predicted, {points.length} sampled rows</span>
       </header>
+      <div className="plot">
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Residuals against predicted value, centred on zero">
         <line x1={p} x2={W - 8} y1={H / 2} y2={H / 2} stroke="var(--line-strong)" />
         {points.map((d, i) => (
@@ -258,6 +273,7 @@ function Residuals({ points }: { points: Evidence["residuals"] }) {
           predicted
         </text>
       </svg>
+      </div>
     </>
   );
 }

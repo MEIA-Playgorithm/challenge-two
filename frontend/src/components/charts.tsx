@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import type { SeasonGame } from "../api";
+import { useSize } from "../hooks/useSize";
 import { TeamLogo } from "./Media";
 import { Src } from "./ui";
 import type { SourceKey } from "../lib/sources";
@@ -11,15 +13,16 @@ export function SeasonRibbon({
   played,
   abbr,
   onPick,
-  height = 150,
 }: {
   games: SeasonGame[];
   played: number;
   abbr: (id: string) => string;
   onPick?: (playedAfter: number) => void;
-  height?: number;
 }) {
-  const W = 1000;
+  // Drawn at the size of its box, so it can shrink without shrinking its text.
+  const box = useRef<HTMLDivElement>(null);
+  const { width: W, height: boxHeight } = useSize(box, 1000, 168);
+  const height = boxHeight - 18;
   const n = Math.max(games.length, 1);
   const step = W / n;
   const mid = height / 2;
@@ -30,7 +33,8 @@ export function SeasonRibbon({
     if (i === 0 || games[i - 1]?.date.slice(0, 7) !== m) months.push({ x: i * step, label: day(g.date, false).split(" ")[1] ?? m });
   });
   return (
-    <svg viewBox={`0 0 ${W} ${height + 18}`} width="100%" role="img" aria-label={`Season results: ${played} of ${games.length} games played`}>
+    <div ref={box} className="ribbon">
+    <svg viewBox={`0 0 ${W} ${boxHeight}`} role="img" aria-label={`Season results: ${played} of ${games.length} games played`}>
       <line x1="0" x2={W} y1={mid} y2={mid} stroke="var(--line-strong)" />
       {games.map((g, i) => {
         const x = i * step + 1;
@@ -65,6 +69,7 @@ export function SeasonRibbon({
         </text>
       ))}
     </svg>
+    </div>
   );
 }
 
@@ -103,7 +108,7 @@ export function DriverBars({ drivers }: { drivers: { label: string; points: numb
   if (!drivers?.length) return <p className="faint" style={{ fontSize: 14 }}>The model explanation is not available yet.</p>;
   const max = Math.max(2, ...drivers.map((d) => Math.abs(d.points)));
   return (
-    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {drivers.map((d) => {
         const w = (Math.abs(d.points) / max) * 50;
         const up = d.points >= 0;
@@ -304,6 +309,14 @@ export function Scatter({
   const X = (v: number) => p + ((v - x0) / (x1 - x0)) * (W - 2 * p);
   const Y = (v: number) => H - p - ((v - y0) / (y1 - y0)) * (H - 2 * p);
   const shapes = Object.keys(colors);
+  const placed: { x: number; y: number; width: number }[] = [];
+  const labelY = (x: number, y: number, text: string) => {
+    const width = text.length * 6.5;
+    let at = y;
+    while (placed.some((p) => Math.abs(p.y - at) < 12 && x < p.x + p.width && p.x < x + width)) at += 12;
+    placed.push({ x, y: at, width });
+    return at;
+  };
   return (
     <div className="plot">
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label}>
@@ -323,9 +336,11 @@ export function Scatter({
             ) : (
               <rect x={cx - 4.5} y={cy - 4.5} width={9} height={9} fill={c} transform={shape === 3 ? `rotate(45 ${cx} ${cy})` : undefined} />
             )}
-            <text x={cx + 8} y={cy + 4} fontSize="12" fill="var(--chalk)">
-              {d.short ?? d.label}
-            </text>
+            {(d.short ?? d.label) && (
+              <text x={cx + 8} y={labelY(cx + 8, cy + 4, d.short ?? d.label)} fontSize="12" fill="var(--chalk)">
+                {d.short ?? d.label}
+              </text>
+            )}
           </g>
         );
       })}

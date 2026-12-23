@@ -15,7 +15,7 @@ export function ModelVersions({
   const { versions, pending, error, train, activate } = useModelVersions(name, onActivated);
   const score = (scores: Record<string, number>) => scores[metric.key]?.toFixed(metric.digits) ?? "n/a";
   return (
-    <section className="board versions" aria-labelledby="versions-h">
+    <section className="board versions fill" aria-labelledby="versions-h">
       <header>
         <h2 id="versions-h">Versions</h2>
         <span className="note">A new version is not active until you activate it</span>
@@ -38,7 +38,7 @@ export function ModelVersions({
       <Await r={versions} what="the versions" isEmpty={(d) => d.length === 0} empty={<Empty title="No versions yet" />}>
         {(list) => (
           <div className="scroll" tabIndex={0} role="region" aria-label="Model versions">
-            <table className="table">
+            <table className="table fold">
               <thead>
                 <tr>
                   <th>Version</th>
@@ -56,10 +56,10 @@ export function ModelVersions({
                 {list.map((v) => (
                   <tr key={v.version}>
                     <td className="num">{v.version}</td>
-                    <td className="num dim">{longDay(v.created_at.slice(0, 10))}</td>
-                    <td className="r num">{score(v.validation)}</td>
-                    <td className="r num">{score(v.test)}</td>
-                    <td className="r">
+                    <td className="num dim" data-label="Trained">{longDay(v.created_at.slice(0, 10))}</td>
+                    <td className="r num" data-label="Validation">{score(v.validation)}</td>
+                    <td className="r num" data-label="Test">{score(v.test)}</td>
+                    <td className="r" data-label="Active">
                       {v.active ? (
                         <span className="badge ok">Active</span>
                       ) : (

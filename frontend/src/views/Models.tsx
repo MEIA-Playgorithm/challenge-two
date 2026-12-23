@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { getModels, type ModelVersion } from "../api";
 import { AvailabilityRule } from "../components/AvailabilityRule";
 import { ModelVersions } from "../components/ModelVersions";
-import { Await, Empty, Src, Tabs } from "../components/ui";
+import { Await, Empty, Segmented, Src, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { ALGORITHM_NAME, season } from "../lib/format";
 import { SeasonGate } from "../state/replay";
@@ -24,10 +24,26 @@ const MAIN_METRIC: Record<string, { target: string; key: string; label: string; 
   player_performance: { target: "points", key: "mae_points", label: "points MAE", digits: 2 },
 };
 
+const VIEWS = [
+  { value: "results", label: "Results" },
+  { value: "checks", label: "Checks" },
+  { value: "versions", label: "Versions" },
+] as const;
+type View = (typeof VIEWS)[number]["value"];
+
 export function ModelsView() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((t) => t.id === params.get("model"))?.id ?? "game_result";
   const name = tab === "player_minutes" ? "player_performance" : tab; // 1 model predicts the stats and the minutes
+  const view = VIEWS.find((v) => v.value === params.get("view"))?.value ?? "results";
+  const setView = (v: View) =>
+    setParams(
+      (p) => {
+        p.set("view", v);
+        return p;
+      },
+      { replace: true },
+    );
   const models = useResource(getModels, []);
   return (
     <div className="page">
@@ -43,17 +59,20 @@ export function ModelsView() {
           <Await r={models} what="the models">
             {(ms) => {
               const m = ms.find((x) => x.name === name);
-              return m ? <ModelPage key={tab} m={m} main={MAIN_METRIC[tab]!} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;
+              return m ? <ModelPage key={tab} m={m} main={MAIN_METRIC[tab]!} view={view} setView={setView} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;
             }}
           </Await>
-          <ModelVersions key={tab} name={name} metric={MAIN_METRIC[tab]!} onActivated={models.retry} />
+          {/* With no active version, the versions are the only way to get one. */}
+          {(view === "versions" || (models.data && !models.data.some((x) => x.name === name))) && (
+            <ModelVersions key={tab} name={name} metric={MAIN_METRIC[tab]!} onActivated={models.retry} />
+          )}
         </>
       )}
     </div>
   );
 }
 
-function ModelPage({ m, main }: { m: ModelVersion; main: (typeof MAIN_METRIC)[string] }) {
+function ModelPage({ m, main, view, setView }: { m: ModelVersion; main: (typeof MAIN_METRIC)[string]; view: View; setView: (v: View) => void }) {
   const e = m.evidence.find((x) => x.target === main.target);
   if (!e) return <Empty title="No evidence for this version. Train a new version." />;
   const test = season(m.test_season);
@@ -89,8 +108,11 @@ function ModelPage({ m, main }: { m: ModelVersion; main: (typeof MAIN_METRIC)[st
             {m.rows.validation.toLocaleString("en")} rows, {main.label} {(m.validation[main.key] ?? 0).toFixed(main.digits)}), tested on {test} ({m.rows.test.toLocaleString("en")} rows).
           </p>
         </div>
+        <div className="aside">
+          <Segmented label="Model view" value={view} onChange={setView} options={[...VIEWS]} />
+        </div>
       </section>
-      <ModelEvidence e={e} m={m} main={main} />
+      {view !== "versions" && <ModelEvidence e={e} m={m} main={main} view={view} />}
     </>
   );
 }

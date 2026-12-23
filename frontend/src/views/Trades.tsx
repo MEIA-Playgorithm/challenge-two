@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MY_TEAM_ID, getGamePlayers, postTrade, type GamePlayers, type PlanResult, type ProfileName, type SeasonGame, type TradeRequest } from "../api";
+import { getGamePlayers, postTrade, type GamePlayers, type PlanResult, type ProfileName, type SeasonGame, type TradeRequest } from "../api";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { Await, Empty, Segmented, Src } from "../components/ui";
 import { useResource, type Resource } from "../hooks/useResource";
@@ -22,15 +22,15 @@ export function TradesView() {
 }
 
 function Trade({ game }: { game: SeasonGame }) {
-  const { opponent } = useReplay();
+  const { team, opponent } = useReplay();
   const opp = opponent(game.opponent_id);
-  const ours = useResource(() => getGamePlayers(MY_TEAM_ID, game.game_id), []);
+  const ours = useResource(() => getGamePlayers(team.id, game.game_id), [team.id]);
   const theirs = useResource(() => getGamePlayers(game.opponent_id, game.game_id), []);
   const [send, setSend] = useState<string[]>([]);
   const [receive, setReceive] = useState<string[]>([]);
   const [profile, setProfile] = useState<ProfileName>("balanced");
   const [request, setRequest] = useState<TradeRequest | null>(null); // the trade on screen; a new pick clears it
-  const result = useResource(() => (request ? postTrade(MY_TEAM_ID, game.game_id, request) : Promise.resolve(null)), [request]);
+  const result = useResource(() => (request ? postTrade(team.id, game.game_id, request) : Promise.resolve(null)), [request]);
   const toggle = (set: (f: (list: string[]) => string[]) => void) => (id: string) => {
     set((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
     setRequest(null);
@@ -65,10 +65,10 @@ function Trade({ game }: { game: SeasonGame }) {
         <section className="board" aria-labelledby="send-h">
           <header>
             <h2 id="send-h" className="with-media">
-              <TeamLogo id={MY_TEAM_ID} size={26} /> Send from Boston
+              <TeamLogo id={team.id} size={26} /> Send from {team.city}
             </h2>
           </header>
-          <Picks r={ours} what="Boston players" legend="Players to send" picked={send} onToggle={toggle(setSend)} />
+          <Picks r={ours} what={`${team.city} players`} legend="Players to send" picked={send} onToggle={toggle(setSend)} />
         </section>
         <section className="board" aria-labelledby="get-h">
           <header>
@@ -81,10 +81,8 @@ function Trade({ game }: { game: SeasonGame }) {
         </section>
 
         <section className="board" aria-labelledby="res-h">
-          <header>
-            <h2 id="res-h">Before and after</h2>
-          </header>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 14 }}>
+          <h2 id="res-h" className="sr-only">Before and after</h2>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
             <Segmented
               small
               label="Priority profile"
@@ -106,7 +104,7 @@ function Trade({ game }: { game: SeasonGame }) {
               {(data) =>
                 data && (
                   <>
-                    <p style={{ marginBottom: 12 }}>
+                    <p style={{ marginBottom: 8 }}>
                       Sending {send.map((id) => names.get(id)).join(", ") || "nobody"}, receiving {receive.map((id) => names.get(id)).join(", ") || "nobody"}:{" "}
                       {data.value_change === null ? (
                         "no comparison, because one of the 2 plans does not exist."
@@ -140,19 +138,21 @@ function Picks({ r, what, legend, picked, onToggle }: { r: Resource<GamePlayers>
   return (
     <Await r={r} what={what}>
       {(d) => (
-        <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 6 }}>
-          <legend className="sr-only">{legend}</legend>
-          {d.players
-            .filter((p) => p.prediction)
-            .map((p) => (
-              <label key={p.player_id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input type="checkbox" checked={picked.includes(p.player_id)} onChange={() => onToggle(p.player_id)} />
-                <PlayerAvatar id={p.player_id} size={30} />
-                {p.name} <span className="dim">{p.position}</span>
-                {p.status === "Out" && <span className="badge bad">Out</span>}
-              </label>
-            ))}
-        </fieldset>
+        <div className="scroll">
+          <fieldset style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: 6 }}>
+            <legend className="sr-only">{legend}</legend>
+            {d.players
+              .filter((p) => p.prediction)
+              .map((p) => (
+                <label key={p.player_id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <input type="checkbox" checked={picked.includes(p.player_id)} onChange={() => onToggle(p.player_id)} />
+                  <PlayerAvatar id={p.player_id} size={30} />
+                  {p.name} <span className="dim">{p.position}</span>
+                  {p.status === "Out" && <span className="badge bad">Out</span>}
+                </label>
+              ))}
+          </fieldset>
+        </div>
       )}
     </Await>
   );
@@ -162,7 +162,7 @@ function PlanSummary({ title, r, names, highlight }: { title: string; r: PlanRes
   if (!r.plan) return <Empty title={title}>{r.lock_error}</Empty>;
   const starters = new Set(r.plan.starters.map((s) => s.player_id));
   return (
-    <div className="board sunk" style={{ padding: 12 }}>
+    <div className="board sunk">
       <h3 style={{ fontFamily: "var(--font-display)", fontSize: 18 }}>
         {title}:{" "}
         <Src k="plan">

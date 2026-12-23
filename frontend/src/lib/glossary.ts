@@ -33,7 +33,6 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   leakage: { title: "Leakage", text: "Information from the game itself or from later sneaking into a prediction. Each test below checks one rule against it." },
   simulation: { title: "Season simulation", text: "Plays the remaining games 10,000 times with the win chances." },
   target: { title: "Win target", text: "The number of wins you want. The app shows how often the simulation reaches it." },
-  aautia: { title: "Machine learning (AAUTIA)", text: "The prediction models: game result and player performance (points, rebounds, assists and minutes). They read only games and injury reports from before game day." },
   plntdia: { title: "Planning and decision (PLNTDIA)", text: "A genetic algorithm plans the starters and the minutes, and a Markov decision process orders the substitutions and picks the effort of the next games." },
 };
 

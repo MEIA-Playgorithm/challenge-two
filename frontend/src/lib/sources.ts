@@ -31,7 +31,7 @@ export const SOURCES = {
   },
   teamLine: {
     title: "Player performance model and chance to play rule",
-    text: "Each player's predicted stats times his chance to play, summed and scaled so the minutes add up to 240. It shows production only: the win chance also reads ratings, rest and home court.",
+    text: "Each player's predicted stats times his chance to play, summed and scaled so the minutes add up to 240. It shows production only: the win chance also reads the margin ratings, rest and home court, which is why it can favour the team with the smaller line.",
   },
   needs: {
     title: "Rules on the predictions",

@@ -1,6 +1,6 @@
 # Playgorithm frontend
 
-The web app for the coach, with the real 2025-26 Boston Celtics season. It reads every number from the backend.
+The web app for the coach, with the real 2025-26 NBA season. On Home, you pick 1 of the 30 teams and use the app as its coach. It reads every number from the backend.
 
 ## Run it
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The app opens on the demo replay point: 51 games played, the next game is Miami at home on 6 February 2026.
+Open http://localhost:5173. On a first visit, the app opens as the coach of Boston with 51 games played: the next game is Miami at home on 6 February 2026. The browser keeps your team and your replay point.
 
 | Task | Command |
 |---|---|
@@ -34,7 +34,7 @@ To preview a screen state, add `?state=loading`, `slow` (every call takes 7 seco
 
 | Route | What it shows |
 |---|---|
-| `/` | Home: team, replay point and services |
+| `/` | Home: replay point, team choice, services and models |
 | `/season` | The season so far, with the Results, Roster, Prediction errors and Expected wins tabs |
 | `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games |
 | `/predict` | The predictions for the next game |
@@ -47,13 +47,13 @@ Any other address shows a Not found page.
 
 ## Demo
 
-1. **Start.** Open `/`. The replay point stops before Miami on 6 February. Nothing after it shows.
+1. **Start.** Open `/` with Boston picked. The replay point stops before Miami on 6 February. Nothing after it shows.
 2. **Season.** Open **Expected wins** and move the win target. Open **Prediction errors** to show how good the earlier predictions were.
 3. **Game plan.** Read **Matchup**. In **Rotation**, lock a player Out. In **Strategy**, pick Rebounding. Click **Refresh win %**.
 4. **Substitutions and next games.** Switch the context to **Need passing**. Open **Next games** and click **Use tonight's minutes as caps**.
 5. **Front office.** In **Trades**, pick players and click **Evaluate trade**. In **Models**, read the evidence, then click **Train new version** and **Activate**. Open **Data**.
 
-To repeat the demo, click **Back to the demo point (before Miami)** on Home.
+To repeat the demo, pick **Boston Celtics** and click **Back to game 51** on Home.
 
 ## Design
 
@@ -70,7 +70,8 @@ To repeat the demo, click **Back to the demo point (before Miami)** on Home.
 - **Navigation.** The header shows the Game plan step as a numbered strip. Season, Predictions, Trades, Models and Data sit apart as the front office. Under 1200 pixels the front office moves into a More menu. The replay chip on the right always says where you are.
 - **One answer per view.** The big sentence at the top is the answer. The evidence sits below, and every model or basketball word has a dotted underline: hover it or focus it with the keyboard for a plain explanation.
 - **Colour never alone.** Wins go up and losses go down. Badges have a shape (dot, diamond, dash) and a word. Role points have different shapes.
-- **Checked at** 1440x900, 1280x720 and 375x812, with no horizontal scroll.
+- **No page scroll** on windows wider than 1100 pixels, from 1280x720 and 1366x650 up. A view that does not fit is split with a switch. Only a long list of rows scrolls, inside its panel. At 1100 pixels and under, the panels stack and the page scrolls.
+- **No sideways scroll on tables**, except the raw, processed and features tables of the Data page. On a phone, a table with the `fold` class stacks each row: the first cell on top, and the other values under it with their labels (`data-label`).
 
 ### Libraries
 
@@ -88,7 +89,7 @@ No component library and no chart library. Every chart here is a small, specific
 |---|---|
 | `src/main.tsx` | Loads the fonts and the CSS, and builds the router |
 | `src/api/` | The only data access. Views import from `src/api/index.ts`. Read the [frontend data map](../docs/FRONTEND_DATA_MAP.md). |
-| `src/state/replay.tsx` | The replay point (kept in local storage) and the game plan of the next game |
+| `src/state/replay.tsx` | The chosen team and the replay point (both kept in local storage) and the game plan of the next game |
 | `src/views/` | The views |
 | `src/components/` | The shell, the court, the rotation grid, the charts and small UI parts |
 | `src/hooks/` | The logic of the views, for example `useResource.ts` |

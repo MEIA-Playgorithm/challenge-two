@@ -16,7 +16,7 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
   const total = [...minutes.values()].reduce((a, b) => a + b, 0);
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="Minutes by player">
-      <table className="table">
+      <table className="table fold">
         <thead>
           <tr>
             <th>Player</th>
@@ -62,7 +62,7 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
                     </div>
                   </div>
                 </td>
-                <td>
+                <td data-label="Lock">
                   <Segmented
                     small
                     label={`Lock for ${p.name}`}
@@ -75,14 +75,14 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
                     ]}
                   />
                 </td>
-                <td className="num" style={{ whiteSpace: "nowrap" }}>
+                <td className="num" data-label="Minutes" style={{ whiteSpace: "nowrap" }}>
                   <span className="mins" aria-hidden="true">
                     {m !== undefined && <span className={starters.has(p.player_id) ? "starter" : undefined} style={{ width: `${(m / max) * 100}%` }} />}
                     <i style={{ left: `${Math.min(1, p.predicted_minutes / max) * 100}%` }} />
                   </span>{" "}
                   <b style={{ display: "inline-block", width: 26, textAlign: "right" }}>{m ?? 0}</b>
                 </td>
-                <td className="r num">{p.value_per_minute.toFixed(2)}</td>
+                <td className="r num" data-label="Value/min">{p.value_per_minute.toFixed(2)}</td>
               </tr>
             );
           })}
