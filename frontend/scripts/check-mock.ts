@@ -59,27 +59,30 @@ for (const game of [gameById(DEMO_GAME_ID)!, GAMES[20]!, GAMES[60]!]) {
 const custom = ahp({ pairs: [{ a: "points", b: "rebounds", value: 3 }, { a: "points", b: "assists", value: 2 }, { a: "assists", b: "rebounds", value: 2 }] });
 assert.ok(Math.abs(custom.weights.points + custom.weights.rebounds + custom.weights.assists - 1) < 1e-9, "weights sum to 1");
 assert.ok(!("actual_final_wins" in expectedWins(51, 50)), "the real final total never reaches the screen");
+const EFFORT_MINUTES = { light: 28, normal: 32, push: 36 };
 for (const i of [20, 51, 75]) {
   const h = horizon(GAMES[i]!.game_id, { games: 3, target: 2, locks: {}, profile: "balanced", max_rotation: 12 });
+  assert.deepEqual(h.strategies.map((s) => s.name), ["mdp", "closest_game", "game_by_game"]);
+  const managed = new Set(h.players.filter((p) => p.load_managed).map((p) => p.player_id));
   for (const s of h.strategies) {
-    const total = new Map<string, number>();
+    const caps = s.games.map((g) => EFFORT_MINUTES[g.effort]);
+    assert.ok(caps.reduce((a, b) => a + b, 0) <= h.budget, `${s.name}: horizon budget`);
     s.games.forEach((g, k) => {
-      assert.equal(g.minutes.reduce((a, m) => a + m.minutes, 0), 240, `${s.name} game ${k + 1}: 240 minutes`);
-      for (const m of g.minutes) total.set(m.player_id, (total.get(m.player_id) ?? 0) + m.minutes);
-      if (h.games[k]!.back_to_back)
-        for (const m of g.minutes) {
-          const before = s.games[k - 1]!.minutes.find((x) => x.player_id === m.player_id)?.minutes ?? 0;
-          assert.ok(before + m.minutes <= h.back_to_back_budget, "back-to-back budget");
-        }
+      if (g.minutes.length) assert.equal(g.minutes.reduce((a, m) => a + m.minutes, 0), 240, `${s.name} game ${k + 1}: 240 minutes`);
+      for (const m of g.minutes) assert.ok(m.minutes <= caps[k]!, "effort cap");
+      if (h.games[k]!.back_to_back) {
+        assert.ok(caps[k - 1]! + caps[k]! <= h.back_to_back_budget, "back-to-back budget");
+        assert.ok(!g.minutes.some((m) => managed.has(m.player_id)), "load managed players rest");
+      }
     });
-    for (const m of total.values()) assert.ok(m <= h.budget, "horizon budget per player");
     assert.ok(Math.abs(s.expected_wins - s.games.reduce((a, g) => a + g.win_probability, 0)) < 0.002, "expected wins add up");
   }
   const best = h.strategies[0]!;
+  assert.equal(best.policy.length, 6, "a policy for each game and number of wins");
   assert.ok(h.games.every((g) => g.swing >= 0 && g.swing <= 1), "swing is a probability gap");
   assert.ok(h.strategies.every((s) => best.target_probability >= s.target_probability), "best strategy has the best goal chance");
 }
-const last = horizon(GAMES[GAMES.length - 1]!.game_id, { games: 3, target: 3, locks: {}, profile: "balanced", max_rotation: 12 });
+const last = horizon(GAMES[GAMES.length - 1]!.game_id, { games: 3, target: 1, locks: {}, profile: "balanced", max_rotation: 12 });
 assert.equal(last.games.length, 1, "the last game plans 1 game");
 assert.ok(Math.abs(atLeast([0.5, 0.5], 1) - 0.75) < 1e-9 && Math.abs(atLeast([0.5, 0.5, 0.5], 3) - 0.125) < 1e-9, "goal chance convolution");
 const trained = trainVersion("game_result");

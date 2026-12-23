@@ -9,13 +9,14 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   average: { title: "Average", text: "The player has fewer than 5 games this season, so the app shows the average of his last 10 games instead of a model prediction." },
   plays: { title: "Chance to play", text: "A rule on the official injury report: a player listed Out or Doubtful does not play (0%), every other listed player plays (100%). A coach lock wins." },
   startingFive: { title: "Starting five", text: "The 5 players on court at tip-off: 2 guards (G), 2 forwards (F) and 1 centre (C)." },
-  loadManaged: { title: "Load managed", text: "A player aged 33 or more. He plays at most one night of a back-to-back, and rests on the night that matters less for the goal." },
+  loadManaged: { title: "Load managed", text: "A player aged 33 or older. He sits out the second game of a back-to-back." },
+  effort: { title: "Effort", text: "The most minutes a player can play in a game: light 28, normal 32 or push 36. All games together add up to at most 32 per game, and 64 over a back-to-back." },
   rotation: { title: "Rotation", text: "The players who get minutes. A plan uses up to 12 players (the largest NBA rotation) and exactly 240 minutes: 5 players on court for 48 minutes." },
   vpm: { title: "Value per minute", text: "Predicted production (points + 1.2 x rebounds + 1.5 x assists) divided by predicted minutes, with the coach priorities." },
   planValue: { title: "Plan score", text: "Value per minute times minutes times position fit, summed over the players, minus a cost for straying from the predicted minutes. It can be negative for one player." },
   lock: { title: "Lock", text: "Free lets the plan decide. Starter forces a player into the starting five. Out keeps him off the plan. A player listed Out on the report starts locked Out." },
   ga: { title: "Genetic algorithm", text: "A search that breeds and mutates 200 candidate plans per generation for 300 generations and keeps the best ones. The decisions service runs it." },
-  mdp: { title: "Substitution order (MDP)", text: "A Markov decision process picks who is on court in each 4-minute block, one for each quarter. It trades value on court against the cost of a substitution." },
+  mdp: { title: "Markov decision process (MDP)", text: "Picks the best action step by step, when results are uncertain. For the substitution order, it picks who is on court in each 4-minute block. For the next games, it picks the effort of each game to reach your win goal." },
   context: { title: "Context", text: "A coach scenario for the game, not a forecast: what if you need more passing, or more rebounds? Each gives its own order with the same minutes." },
   priorities: { title: "Coach priorities", text: "How much the coach values points, rebounds and assists. A custom profile comes from pair comparisons (AHP)." },
   ahp: { title: "AHP", text: "Analytic hierarchy process. You compare stats in pairs from 1 (equal) to 9. The weights come from the comparisons. A consistency ratio of 0.1 or more is rejected." },
@@ -37,7 +38,7 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   simulation: { title: "Season simulation", text: "Plays the remaining games 10,000 times with the win chances, plus one random shift of team strength per run." },
   target: { title: "Win target", text: "The number of wins you want. The app shows how often the simulation reaches it." },
   aautia: { title: "Machine learning (AAUTIA)", text: "The prediction models: game result and player performance (points, rebounds, assists and minutes). They read only games and injury reports from before game day." },
-  plntdia: { title: "Planning and decision (PLNTDIA)", text: "A genetic algorithm plans the starters and the minutes, and a Markov decision process orders the substitutions." },
+  plntdia: { title: "Planning and decision (PLNTDIA)", text: "A genetic algorithm plans the starters and the minutes, and a Markov decision process orders the substitutions and picks the effort of the next games." },
 };
 
 export type GlossaryKey = keyof typeof GLOSSARY;

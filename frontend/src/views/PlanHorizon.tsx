@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { MY_TEAM_ID, postHorizon, type HorizonPlan, type PlanRequest } from "../api";
+import { MY_TEAM_ID, postHorizon, type Effort, type HorizonPlan, type PlanRequest } from "../api";
 import { Await, Segmented, Src, Term } from "../components/ui";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
@@ -8,16 +8,17 @@ import { day, lastName, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 const GAMES = 3;
-const STRATEGY_LABEL = { goal_search: "Best split for the goal", weighted: "Split by closeness", game_by_game: "Game by game" } as const;
+const STRATEGY_LABEL = { mdp: "Best plan for the goal", closest_game: "Push the closest game", game_by_game: "Game by game" } as const;
 const STRATEGY_NOTE = {
-  goal_search: "searched over every split of the budget in steps of 8 minutes",
-  weighted: "each budget split by 4p(1-p) + 0.5: a close game gets more",
-  game_by_game: "full strength now, whatever is left later",
+  mdp: "the effort follows the results; the table shows the more likely result of each game",
+  closest_game: "the most effort for the game nearest to 50%, inside the rules",
+  game_by_game: "in each game, the most effort that the rules allow",
 } as const;
+const EFFORT_LABEL: Record<Effort, string> = { light: "Light", normal: "Normal", push: "Push" };
 const TIE = 0.01; // under 1 point of goal chance, the plans are a tie
 
-// The next games planned together: one minute budget per player, back-to-back limits and a win goal.
-// Game 1 is the plan shown in the hub. The best split can become minute caps for tonight's plan.
+// The next games planned together: an effort for each game inside one minute budget, and a win goal.
+// Game 1 uses the choices of the plan shown in the hub. Its minutes can become caps for tonight's plan.
 export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId: string; request: PlanRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
   const { games, played } = useReplay();
   const left = Math.max(1, Math.min(GAMES, games.length - played));
@@ -35,10 +36,24 @@ export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId:
   const req = { games: GAMES, target: Math.min(target, left), locks: request.locks, profile: request.profile, max_rotation: request.max_rotation };
   const plan = useResource(() => postHorizon(MY_TEAM_ID, gameId, req), [gameId, JSON.stringify(req)]);
   return (
-    <Await r={plan} what={`the next ${left} games`} slowNote="The planner plays every split of the budget.">
+    <Await r={plan} what={`the next ${left} games`} slowNote="The planner plans every game at 3 efforts.">
       {(h) => <Horizon h={h} target={req.target} setTarget={setTarget} planLabel={planLabel} onUseCaps={onUseCaps} />}
     </Await>
   );
+}
+
+// The MDP policy in words: tonight's effort, then each later game after each number of wins.
+function policyText(h: HorizonPlan): string {
+  return h.games
+    .map((g, i) => {
+      const cases = h.strategies[0]!.policy.filter((p) => p.game_id === g.game_id).sort((a, b) => b.wins - a.wins);
+      const efforts = [...new Set(cases.map((c) => c.effort))];
+      const label = i === 0 ? "Tonight" : `Game ${i + 1}`;
+      if (efforts.length === 1) return `${label}: ${efforts[0]}${i === 0 ? "" : " in every case"}.`;
+      const after = (wins: number) => (i === 1 ? (wins ? "a win" : "a loss") : wins === 0 ? "no wins" : wins === 1 ? "1 win" : `${wins} wins`);
+      return `${label}: ${efforts.map((e) => `${e} after ${cases.filter((c) => c.effort === e).map((c) => after(c.wins)).join(" or ")}`).join(", ")}.`;
+    })
+    .join(" ");
 }
 
 function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPlan; target: number; setTarget: (t: number) => void; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
@@ -60,7 +75,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
         <header>
           <h2 id="hz-h">Next {n === 1 ? "game: the last of the season" : `${n} games`}</h2>
           <span className="note">
-            One budget: {h.budget} minutes per player, {h.back_to_back_budget} over a back-to-back
+            {n === 1 ? "No budget limit with 1 game left" : `One budget: ${h.budget} minutes per player, ${h.back_to_back_budget} over a back-to-back`}
           </span>
           {n > 1 && (
             <div className="right">
@@ -87,8 +102,18 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                 </b>
                 <span className="num">
                   Win model <Src k={i === 0 ? "win" : "winHorizon"}>{pct(g.win_chance)}</Src>, with the plan{" "}
-                  <Src k={i === 0 ? "winPlan" : "winHorizon"} extra="With the minutes of the best split.">
+                  <Src k={i === 0 ? "winPlan" : "winHorizon"} extra="With the effort of the best plan for the goal.">
                     <b>{pct(best.games[i]!.win_probability)}</b>
+                  </Src>
+                </span>
+                <span className="faint num" style={{ fontSize: 12 }}>
+                  <Src k="horizon" extra="Win chance with the plan of each effort.">
+                    {Object.entries(EFFORT_LABEL)
+                      .map(([effort, label]) => {
+                        const p = g.effort_chances[effort as Effort];
+                        return `${label} ${p === null ? "-" : pct(p, 1)}`;
+                      })
+                      .join(", ")}
                   </Src>
                 </span>
                 <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -111,7 +136,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
             </>
           ) : (
             <>
-              <b>{STRATEGY_LABEL.goal_search}</b> gives{" "}
+              <b>{STRATEGY_LABEL.mdp}</b> gives{" "}
               <Src k="goal">
                 <b className="mint">{pct(best.target_probability, 1)}</b>
               </Src>{" "}
@@ -120,9 +145,10 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
             </>
           )}
         </p>
+        <p style={{ marginTop: 6 }}>{policyText(h)}</p>
         <p className="faint" style={{ fontSize: 13, marginTop: 4 }}>
-          Tonight is {planLabel}. Later games use the win model as of tonight with rest from the schedule and no injury report: nothing after the replay point is read. Games move together
-          through one shared shift of team strength (sigma {h.sigma}); as independent games the goal chance would be {pct(best.independent_probability, 1)}. Searched {h.searched} splits.
+          Tonight uses the locks, priorities and rotation size of {planLabel}. Later games read nothing after the replay point and use the same players and forecasts as tonight. Games count as
+          independent. The <Term k="mdp">MDP</Term> solved {h.states.toLocaleString("en")} states.
         </p>
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
           <button className="btn small" onClick={() => !tie && onUseCaps(caps)} aria-disabled={tie} aria-describedby="caps-why">
@@ -130,8 +156,8 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
           </button>
           <span id="caps-why" className="faint" style={{ fontSize: 12 }}>
             {tie
-              ? "Not needed: the split does not change the goal chance, so tonight's plan stays uncapped."
-              : "Sends the best split's minutes for tonight to the Rotation tab as caps; refresh there to see the win chance."}
+              ? "Not needed: the efforts do not change the goal chance, so tonight's plan stays uncapped."
+              : "Sends the best plan's minutes for tonight to the Rotation tab as caps; refresh there to see the win chance."}
           </span>
         </div>
       </section>
@@ -139,6 +165,9 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
       <section className="board" aria-labelledby="hz-cmp-h">
         <header>
           <h2 id="hz-cmp-h">Three ways to spend the minutes</h2>
+          <span className="note">
+            With the <Term k="effort">effort</Term> of each game
+          </span>
         </header>
         <table className="table">
           <thead>
@@ -165,14 +194,12 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
               <tr key={x.name}>
                 <td>
                   {STRATEGY_LABEL[x.name]} {i === 0 && <span className={`badge ${tie ? "info" : "ok"}`}>{tie ? "Tie" : "Recommended"}</span>}
-                  <div className="sub">
-                    {STRATEGY_NOTE[x.name]}
-                    {x.shares && x.name === "goal_search" ? `: ${x.shares.join(" / ")} minutes` : ""}
-                  </div>
+                  <div className="sub">{STRATEGY_NOTE[x.name]}</div>
                 </td>
                 {x.games.map((g) => (
                   <td key={g.game_id} className="r num">
                     {pct(g.win_probability)}
+                    <div className="sub">{EFFORT_LABEL[g.effort]}</div>
                   </td>
                 ))}
                 <td className="r num">{x.expected_wins.toFixed(2)}</td>

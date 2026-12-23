@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from ai.decision.game_read_service import GameReadService
+from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
@@ -140,3 +141,10 @@ def get_box_score_service(request: Request) -> BoxScoreService:
 
 
 BoxScoreServiceDep = Annotated[BoxScoreService, Depends(get_box_score_service)]
+
+
+def get_next_games_service(request: Request) -> NextGamesService:
+    return request.app.state.next_games_service
+
+
+NextGamesServiceDep = Annotated[NextGamesService, Depends(get_next_games_service)]

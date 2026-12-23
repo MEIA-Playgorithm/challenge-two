@@ -416,3 +416,16 @@ decision:
     max_tired: 32
     min_starter: 20
     step: 4
+  # The plan of the next games. See docs/NEXT_GAMES.md.
+  next_games:
+    # The most minutes of a player in a game of each effort, from the lightest to the hardest.
+    efforts:
+      light: 28
+      normal: 32
+      push: 36
+    # The most minutes of the efforts of all the games add up to at most this value times the number of games.
+    budget_per_game: 32
+    # The most minutes of 2 games on 2 days in a row add up to at most this value.
+    back_to_back_budget: 64
+    # A player of this age or more sits out the second game of a back-to-back.
+    load_management_age: 33

@@ -15,6 +15,11 @@ def production_weight(model: ModelVersion) -> float:
     return dict(zip(model.features, model.model["coefficients"][0], strict=True)).get("diff_plan", 0.0)
 
 
+def plan_win_chance(model: ModelVersion, margin: float, change: float) -> float:
+    """Return the win chance when a plan adds this production to a team with this predicted margin."""
+    return margin_win_chance(model, margin + production_weight(model) * change)
+
+
 def production_change(game_players: GamePlayers, result: PlanResult) -> float | None:
     """Return the standard production of the plan minus the one of the usual rotation, or None without both.
 
@@ -60,5 +65,5 @@ class PlanScoreService:
         if change is None:
             return PlanScore(request, result, 0.0, 0.0, None)
         margin_change = production_weight(model) * change
-        chance = margin_win_chance(model, win.margin + margin_change)
+        chance = plan_win_chance(model, win.margin, change)
         return PlanScore(request, result, round(change, 2), round(margin_change, 2), round(chance, 3))

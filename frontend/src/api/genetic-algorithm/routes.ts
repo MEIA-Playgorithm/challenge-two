@@ -1,11 +1,10 @@
 // Genetic algorithm routes: the game plan.
 import { DEMO_GAME_ID } from "../mock/facts";
-import { horizon } from "../mock/horizon";
 import { LIMITS, planChecks, poolFrom, solve } from "../mock/plan";
 import { gameOrThrow, gamePlayers } from "../mock/predict";
 import { USE_MOCK } from "../../config";
 import { checkTeam, postJson, respond } from "../client";
-import type { HorizonPlan, HorizonRequest, PlanChecks, PlanRequest, PlanResult, TradeRequest, TradeResult } from "./types";
+import type { PlanChecks, PlanRequest, PlanResult, TradeRequest, TradeResult } from "./types";
 
 // Input of the mock planner, shared with the MDP route (the MDP reads the GA plan).
 export function planInput(gameId: string, req: PlanRequest) {
@@ -32,16 +31,6 @@ export const postPlanChecks = (teamId: string, gameId: string, req: PlanRequest)
         return planChecks(planInput(gameId, req));
       }, { delay: 700 })
     : postJson<PlanChecks>(`/season/${teamId}/games/${gameId}/plan/checks`, req);
-
-// GA: the minutes split over the next games. Page: Plan (Next games).
-// Proposed: POST /season/{team_id}/games/{game_id}/horizon. The next games planned together.
-export const postHorizon = (teamId: string, gameId: string, req: HorizonRequest) =>
-  USE_MOCK
-    ? respond<HorizonPlan>(() => {
-        checkTeam(teamId);
-        return horizon(gameId, req);
-      }, { delay: 600 })
-    : postJson<HorizonPlan>(`/season/${teamId}/games/${gameId}/horizon`, req);
 
 // GA: the plan before and after a trade. Page: Trades.
 // POST /trades/evaluate

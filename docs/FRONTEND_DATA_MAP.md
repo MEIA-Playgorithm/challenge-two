@@ -26,8 +26,8 @@ Real data ──► Ridge (player stats and minutes) ──► GA (minutes and s
 | None (real data and backend rules) | `data/` | Season, roster, player facts, injuries, chance to play, model versions, tables | Home, Season, Predict, Plan, Trades, Data |
 | Linear regression | `linear-regression/` | Win chance before and with the plan, expected wins | Predict, Plan, Season, Models |
 | Ridge | `ridge/` | Points, rebounds, assists and minutes of each player | Predict, Plan, Trades, Season, Models |
-| Genetic algorithm | `genetic-algorithm/` | Starters and minutes of one game, and of the next games | Plan, Trades |
-| MDP | `mdp/` | Substitution order in 12 blocks of 4 minutes | Plan |
+| Genetic algorithm | `genetic-algorithm/` | Starters and minutes of one game | Plan, Trades |
+| MDP | `mdp/` | Substitution order in 12 blocks of 4 minutes, and the effort of each of the next games | Plan |
 | None: the coach's choice, set with AHP | `ahp/` | Weights of points, rebounds and assists | Plan |
 | Not decided | `undecided/` | Player roles | Predict, Models |
 
@@ -76,7 +76,7 @@ Input: the team features and the planned minutes of each player. Output: the pre
 |---|---|---|---|
 | Win chance before any plan | Predict, Plan (Matchup) | `GET /season/{team_id}/win-chance/{game_id}` | `WinChance { game_id, home, win_probability, margin, sigma, algorithm, model_version, cutoff, drivers: { feature, label, points }[], intercept }` |
 | Win chance of a plan | Plan (header, side panel, plan list) | `POST /season/{team_id}/games/{game_id}/plan/win-chance` | `PlanScore { request: PlanRequest, result: PlanResult, production_change, margin_change, win_probability }` |
-| Win chance of each next game | Plan (Next games) | proposed `POST .../horizon` (see GA) | `HorizonGame { game_id, date, opponent_id, home, back_to_back, win_chance, weight, swing }` |
+| Win chance of each next game, by effort | Plan (Next games) | `POST .../horizon` (see MDP) | `HorizonGame { game_id, date, opponent_id, home, back_to_back, win_chance, effort_chances: { light, normal, push }, swing }` |
 | Win accuracy, log loss, Brier score per game | Season (Prediction errors) | `GET /season/{team_id}/prediction-errors` | `OutcomeErrors { win_chance, won, correct, log_loss, brier }` (part of `PredictionErrorGame`) |
 | Expected final wins and their range | Season (Expected wins) | `GET /season/{team_id}/games/{game_id}/expected-wins?target=` | `ExpectedWins { wins_so_far, games_left, games: { game_id, win_chance }[], mean, std, interval: { low, high }, distribution: { wins, simulated }[], simulations, seed, sigma, target_probability }` |
 | Model evidence | Models (Game result) | `GET /training/models/game_result/evidence` | `Evidence { baselines, tuning, calibration, curves, residuals, leakage, ablation, coefficients, forward }` |
@@ -113,17 +113,17 @@ Input: the Ridge predictions, the locks and the weights. Output: the starters an
 | Spread over 10 runs | Plan (Why this plan, Seeds) | `POST /season/{team_id}/games/{game_id}/plan/checks` | `PlanChecks.runs { mean, spread, feasible_share }` |
 | Plan if a player is out | Plan (Why this plan, If out) | same route | `PlanChecks.contingencies { player_id, value_change }[]` |
 | Plan before and after a trade | Trades | `POST /trades/evaluate` | `TradeResult { before: PlanResult, after: PlanResult, value_change }` |
-| Minutes split over the next games | Plan (Next games) | proposed `POST /season/{team_id}/games/{game_id}/horizon` | `HorizonPlan { games: HorizonGame[], players, budget, back_to_back_budget, target, strategies: HorizonStrategy[], best, searched, sigma }`; `HorizonStrategy { name, games: { game_id, win_probability, minutes, resting }[], expected_wins, target_probability, shares }` |
 
 Request of `/plan`, `/plan/win-chance`, `/plan/checks` and `/substitutions`: `PlanRequest { locks, profile, max_rotation, caps }`.
 
-## 5. MDP: substitution order
+## 5. MDP: substitution order and next games
 
-Input: the GA minutes. Output: the 5 players on court in each 4-minute block.
+Substitution order: the input is the GA minutes, and the output is the 5 players on court in each 4-minute block. Next games: the input is the win chance of each effort, and the output is the effort of each game. Read [NEXT_GAMES.md](NEXT_GAMES.md).
 
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
 | Lineup grid per context | Plan (Substitutions) | `POST /season/{team_id}/games/{game_id}/substitutions` | `SubstitutionsResult { block_minutes, blocks, contexts, paths: { context, lineups: string[][] }[], expected_value, states, seconds, error, lock_error }` |
+| Effort of each of the next games | Plan (Next games) | `POST /season/{team_id}/games/{game_id}/horizon` | `HorizonPlan { games: HorizonGame[], players, budget, back_to_back_budget, target, strategies: HorizonStrategy[], states }`; `HorizonStrategy { name, games: { game_id, effort, win_probability, minutes, resting }[], expected_wins, target_probability, policy: { game_id, wins, effort }[] }` |
 
 Request: `PlanRequest` (see the genetic algorithm).
 

@@ -11,7 +11,7 @@ export const SOURCES = {
   },
   winHorizon: {
     title: "Game result model, as of the next game",
-    text: "Later games use the margin ratings frozen at the replay point, rest from the published schedule and no injury report, so no result after the replay point is read. Game 1 starts from your game plan's win chance.",
+    text: "The genetic algorithm plans the game with the effort as the cap of every player, and the plan moves the predicted margin. Later games use the same players and forecasts as tonight, with the rest days of the schedule, so nothing after the replay point is read.",
   },
   availability: {
     title: "Chance to play rule",
@@ -58,12 +58,12 @@ export const SOURCES = {
     text: "A Markov decision process for each quarter picks the five of each 4-minute block. Reward: the value of the 5 players in the game context, minus a cost for each player who comes on. The context stays the same with chance 0.6, or changes to one of the other 2.",
   },
   horizon: {
-    title: "3-game planner (PLNTDIA)",
-    text: "A search over how to split the minute budget (32 a game per player, one split shared by the roster) across the games, with back-to-back limits. Each split plays the games with the plan solvers and keeps the highest chance of the goal; expected wins break ties.",
+    title: "Next games MDP (PLNTDIA)",
+    text: "A Markov decision process picks 1 effort for each game, the most minutes of a player: light 28, normal 32, push 36. Budget: 32 minutes per game, 64 over a back-to-back. The genetic algorithm plans each game at each effort. The reward is reaching the goal.",
   },
   goal: {
     title: "Chance of the goal",
-    text: "Chance of at least k wins over the games: the win chances combined by convolution, with one shared shift of team strength (sigma 0.35 log odds, as the season simulation).",
+    text: "Chance of at least k wins over the games, with the efforts of the strategy. The games count as independent.",
   },
   sim: {
     title: "Season simulation",

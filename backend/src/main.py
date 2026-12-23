@@ -10,10 +10,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from ai.decision.game_read_service import GameReadService
+from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
-from ai.decision.routes import game_read, plan, priorities, substitutions
+from ai.decision.routes import game_read, next_games, plan, priorities, substitutions
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decisions_client import DecisionsClient
 from ai.ml_client import MlClient
@@ -35,6 +36,7 @@ from config import (
     load_expected_wins_settings,
     load_game_data_schema,
     load_minutes_settings,
+    load_next_games_settings,
     load_rotation_settings,
     load_split_seasons,
     load_substitution_settings,
@@ -119,6 +121,16 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         horizon_chance_service,
         model_repository,
     )
+    next_games_service = NextGamesService(
+        load_next_games_settings(settings.config_file),
+        data_view_settings,
+        season_service,
+        horizon_chance_service,
+        game_players_service,
+        plan_service,
+        model_repository,
+        decisions_client,
+    )
     substitution_mdp_service = SubstitutionMdpService(
         rotation_settings,
         load_substitution_settings(settings.config_file),
@@ -154,6 +166,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.plan_score_service = plan_score_service
     app.state.plan_checks_service = plan_checks_service
     app.state.game_read_service = game_read_service
+    app.state.next_games_service = next_games_service
     app.state.box_score_service = box_score_service
     app.state.substitution_mdp_service = substitution_mdp_service
     app.state.training_service = training_service
@@ -192,6 +205,7 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
     app.include_router(plan.router)
     app.include_router(substitutions.router)
     app.include_router(game_read.router)
+    app.include_router(next_games.router)
     app.include_router(priorities.router)
     app.include_router(training.router)
     return app

@@ -71,8 +71,9 @@ export function SeasonRibbon({
 // Win chance as a split bar between the two teams.
 // usId and themId add the team logos next to the names.
 export function WinBar({ p, us, them, src = "win", extra, usId, themId }: { p: number; us: string; them: string; src?: SourceKey; extra?: string; usId?: string; themId?: string }) {
+  const shown = Number((p * 100).toFixed(0)); // the second number is 100 minus this one, so both add up
   return (
-    <div role="img" aria-label={`${us} ${pct(p)}, ${them} ${pct(1 - p)}`}>
+    <div role="img" aria-label={`${us} ${shown}%, ${them} ${100 - shown}%`}>
       <div style={{ display: "flex", height: 18, borderRadius: 999, overflow: "hidden", gap: 3 }}>
         <div style={{ width: `${p * 100}%`, background: "var(--mint)" }} />
         <div style={{ flex: 1, background: "repeating-linear-gradient(135deg, var(--ball) 0 6px, #c96a30 6px 9px)" }} />
@@ -89,7 +90,7 @@ export function WinBar({ p, us, them, src = "win", extra, usId, themId }: { p: n
           {them}
           {themId && <TeamLogo id={themId} size={18} />}
           <Src k={src} extra={extra}>
-            <b className="ball num">{pct(1 - p)}</b>
+            <b className="ball num">{100 - shown}%</b>
           </Src>
         </span>
       </div>

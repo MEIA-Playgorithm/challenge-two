@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from ai.decision.next_games import NextGamesSettings
 from ai.decision.planning import (
     DecisionSettings,
     MinutesSettings,
@@ -156,6 +157,12 @@ def load_minutes_settings(config_file: Path) -> MinutesSettings:
     """Read the limits of the minutes plan from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]["minutes"]
     return MinutesSettings(**config)
+
+
+def load_next_games_settings(config_file: Path) -> NextGamesSettings:
+    """Read the efforts and the rules of the plan of the next games from the config file."""
+    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]["next_games"]
+    return NextGamesSettings(**config)
 
 
 def load_expected_wins_settings(config_file: Path) -> ExpectedWinsSettings:

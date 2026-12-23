@@ -1,11 +1,8 @@
 from collections.abc import Callable
 from threading import Lock
-from typing import Generic, TypeVar
-
-Result = TypeVar("Result")
 
 
-class RequestCache(Generic[Result]):  # noqa: UP046
+class RequestCache[Result]:
     """Keep the last results of a service, keyed by the request inputs.
 
     The cache lives in the memory of one process. Each process has its own. Results are frozen dataclasses.

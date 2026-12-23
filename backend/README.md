@@ -71,6 +71,7 @@ The endpoints read the raw data in `DATA_DIR`, call the ML service to train and 
 | `GET /priorities/profiles` | The fixed coach priorities. | none |
 | `POST /priorities/ahp` | Weights from pair comparisons of the coach. Body: `pairs`. | none |
 | `POST /season/{team_id}/games/{game_id}/substitutions` | The substitution order of the plan, 1 MDP (Markov decision process) for each quarter. See [Plan the substitutions](#plan-the-substitutions). Body: `PlanRequest`. The answer holds `lock_error`, `error`, `block_minutes`, `blocks`, `contexts`, `paths`, `expected_value`, `states` and `seconds`. Status 404 when the game is not a game of the team and 422 for invalid data. | the plan and the decisions service |
+| `POST /season/{team_id}/games/{game_id}/horizon` | How hard to play the next games, to win at least a number of them. See [Plan the next games](#plan-the-next-games). Body: `games` (1 to 5), `target`, `locks`, `profile` and `max_rotation`. Status 404 when the game is not a played game of the team and 422 for invalid data. | the players of the game, the win chances of the games, the decisions service |
 | `GET /season/{team_id}/prediction-errors` | The running error of the predictions: one row for each game of the team in 2025-26, in date order, with the win chance scores (`win_chance`, `won`, `correct`, `log_loss`, `brier`), the mean absolute error of the player stats (`stats`: `points`, `rebounds`, `assists` and `players`) and the availability counts (`availability`). The top level holds `game_result_algorithm` and `player_algorithm`. See [Score the predictions](#score-the-predictions). The service builds the result on each call and reads the 3 active models once for the call. A call can take minutes. Status 404 when the team is not found or a model has no active version and 422 for invalid data. | the win chance and the players of every game, and the real box scores (see `PredictionErrorService`) |
 | `GET /season/{team_id}/games/{game_id}/expected-wins` | The spread of the final wins of the team, where `game_id` is the next game. See [Simulate the expected wins](#simulate-the-expected-wins). The answer holds `wins_so_far`, `games_played`, `games_left`, `games` (the remaining games with `win_chance`), `mean`, `simulated_mean`, `std`, `interval` (`low` and `high`), `distribution` (`wins`, `exact` and `simulated`), `max_difference`, `simulations`, `seed`, `seconds`, `sigma` (always 0: the games are simulated as independent) and `target_probability`. The optional query `target` (an integer) gives `target_probability`, the chance of at least `target` final wins, from the exact distribution. It is null without a target. The first call after a start takes about 1.5 to 2 minutes. Status 404 when the game is not a game of the team and 422 for invalid data. | the win chances of the remaining games (see `ExpectedWinsService` and `HorizonChanceService`) |
 | `GET /season/{team_id}/games/{game_id}/box-score` | The real box score of the team in one game: for each player `player_id`, `name`, `played`, `minutes`, `points`, `rebounds` and `assists`. A player who did not play has 0 in every value. Lines are sorted by minutes. The Season page uses it only in the game review. Status 404 when the game is not a game of the team, or has no result yet (a game that is only in the schedule). | prepared games and player games tables |
@@ -186,6 +187,22 @@ Known limits:
 - **Context.** It stays the same with the chance `substitutions.persistence` (0.6).
 
 The answer holds `paths` (the lineups when the context stays the same all game), `expected_value` (the sum over the quarters from a balanced start), `states` (all the states sent) and `seconds`. A plan with 12 players sends about 250,000 states and takes about 10 s. A plan with 10 players takes about 2 s.
+
+### Plan the next games
+
+[docs/NEXT_GAMES.md](../docs/NEXT_GAMES.md) holds the efforts, the 2 rules, the MDP, the strategies and the JSON. The settings are in `decision.next_games` of `config.yaml`.
+
+| File (`src/ai/decision/`) | What it does |
+|---|---|
+| `next_games.py` | The dataclasses: the settings, `HorizonRequest` and the answer. |
+| `effort_plans.py` | Plans each game with each effort with the GA. Games that are the same problem are planned once. |
+| `effort_states.py` | The 2 rules, the states of the MDP and the forward pass. |
+| `next_games_service.py` | `NextGamesService`: the chances, the 3 strategies and the answer. |
+
+- **Load management.** A player aged 33 or more is out in the second game of a back-to-back. This wins over a starter lock.
+- **`closest_game`.** The most effort goes to the game with the model win chance nearest to 50%, then to the next nearest.
+- **Policy.** When 2 ways to the same number of wins leave different minutes, the answer shows the effort of the more likely way.
+- **Time.** Each plan is 1 run of the GA. 3 games take about 12 s, or 17 s with a back-to-back.
 
 ### Score the predictions
 
@@ -320,7 +337,8 @@ src/
                     game_players_service.py, box_score_service.py, win_chance_service.py, horizon_chance_service.py,
                     prediction_error_service.py, expected_wins.py, expected_wins_service.py, routes/
   ai/decision/      the files of Plan the game, substitution_timeline.py, substitution_states.py,
-                    substitution_mdp_service.py, request_cache.py, routes/
+                    substitution_mdp_service.py, the files of Plan the next games,
+                    request_cache.py, routes/
   data/             health.py, season.py, season_service.py, table_service.py, table_view.py, routes/
 tests/              tests run with pytest
 ```
@@ -331,7 +349,7 @@ What each folder does:
 - **`features/`** builds the model inputs and targets: the game and player features and the fixtures.
 - **`ai/training/`** trains with the ML service, scores the model and keeps its versions. It holds no model code. See [Train the models](#train-the-models).
 - **`ai/prediction/`** reads the active model versions and sends them to the ML service to predict. It gives the win chance, the horizon chances, the players, the prediction errors and the expected wins.
-- **`ai/decision/`** holds the plan, its win chance and checks, the game read and the substitution order. The backend writes the problems. The decisions service runs the genetic algorithm and the MDP.
+- **`ai/decision/`** holds the plan, its win chance and checks, the game read, the substitution order and the plan of the next games. The backend writes the problems. The decisions service runs the genetic algorithm and the MDP.
 - **`data/`** reads the tables for the web app: the season, the health check and the tables of the Data page.
 
 Caches in memory (each process has its own):
