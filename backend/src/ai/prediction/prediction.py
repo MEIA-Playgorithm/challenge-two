@@ -213,3 +213,36 @@ class ExpectedWins:
     seconds: float
     sigma: float
     target_probability: float | None
+
+
+@dataclass(frozen=True)
+class RoleCentre:
+    """The mean rates of the players of a role, for 36 minutes."""
+
+    points_per_36: float
+    rebounds_per_36: float
+    assists_per_36: float
+
+
+@dataclass(frozen=True)
+class RoleSummary:
+    role: str
+    centre: RoleCentre
+
+
+@dataclass(frozen=True)
+class RolePlayer:
+    """x and y place the player on the chart of the roles."""
+
+    player_id: str
+    name: str
+    own_team: bool
+    role: str
+    x: float
+    y: float
+
+
+@dataclass(frozen=True)
+class PlayerRoles:
+    roles: list[RoleSummary]
+    players: list[RolePlayer]

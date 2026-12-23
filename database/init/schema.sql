@@ -223,6 +223,7 @@ CREATE TABLE model_versions (
     test JSONB NOT NULL,
     residual_std JSONB NOT NULL,
     model JSONB NOT NULL,
+    evidence JSONB NOT NULL,
     PRIMARY KEY (name, version)
 );
 -- A name has at most 1 active version.

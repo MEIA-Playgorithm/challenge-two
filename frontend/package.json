@@ -10,9 +10,7 @@
     "dev": "vite",
     "start:dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview",
-    "extract": "python3 scripts/extract_data.py",
-    "check:mock": "tsx scripts/check-mock.ts"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
@@ -25,7 +23,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
-    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^6.4.6"
   }

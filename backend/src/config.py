@@ -23,8 +23,7 @@ from ai.training.training import SplitSeasons, TrainingSpec
 class GameDataSchema:
     """The schema of the data.
 
-    feature_columns are the base model columns. model_columns adds the strength and plan columns to them. features
-    holds the key columns and every model column.
+    model_columns are the model columns of the game features. features holds the key columns and every model column.
     """
 
     games_file: str
@@ -57,7 +56,6 @@ class GameDataSchema:
     injury_audit: dict[str, str]
     first_season: int
     metrics: list[str]
-    feature_columns: list[str]
     model_columns: list[str]
     features: dict[str, str]
     player_targets: list[str]
@@ -118,7 +116,6 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         injury_audit=config["prepared"]["injury_audit"]["columns"],
         first_season=features["first_season"],
         metrics=features["metrics"],
-        feature_columns=feature_columns,
         model_columns=all_columns,
         features={**features["keys"], **dict.fromkeys(all_columns, "float64")},
         player_targets=player_features["targets"],

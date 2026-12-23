@@ -1,5 +1,7 @@
 # Playgorithm spec, short version
 
+**The app no longer follows this proposal.** For what it does today, read [Architecture](ARCHITECTURE.md).
+
 Status: proposal of 14 December 2026. The team has not agreed it. [SPEC.md](SPEC.md) stays unchanged and holds the experiment tables, reasons and screen wireframes. When the team agrees this file, it replaces SPEC.md as the baseline.
 
 This document says what we build and when an item is done. It does not describe the frontend layout, because we will replace the frontend. It does not assign owners.

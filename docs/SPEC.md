@@ -1,5 +1,7 @@
 # Playgorithm spec: the baseline for the rest of the project
 
+**The app no longer follows this draft.** For what it does today, read [Architecture](ARCHITECTURE.md).
+
 Status: draft 3 of 14 December 2026 (experiments of 14 December added, then model cards, screen cards, data contract, game-flow edge cases, build checklist and open questions). The team has not signed it off yet. [Section 9](#9-open-decisions-and-risks) records the choices taken on 14 December; the team can still change them.
 
 Playgorithm is an NBA (National Basketball Association) decision support app for a coach and a general manager. It predicts what will happen, then recommends what to do. This document is the single reference for **what** we build, what each model predicts, what each decision does and what each screen shows. It says what "done" means for each item. It does not say how to write the code. When another guide disagrees with this one, this one wins until the team changes it.

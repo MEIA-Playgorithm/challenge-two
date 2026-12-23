@@ -198,8 +198,9 @@ def test_the_schema_has_the_45_model_columns_in_the_poc_order() -> None:
     ]
     expected = [f"diff_{window}_{metric}" for window in ("last5", "last10", "season") for metric in metrics] + context
 
-    assert len(SCHEMA.feature_columns) == 45
-    assert SCHEMA.feature_columns == expected
+    # The 45 base columns come before the strength and plan columns.
+    assert SCHEMA.model_columns[: len(expected)] == expected
+    assert len(expected) == 45
 
 
 def prepared_player_games(*rows: dict) -> pd.DataFrame:

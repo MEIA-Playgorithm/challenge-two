@@ -1,1 +1,1 @@
-"""Planning: the starting five and the minutes (genetic algorithm) and the substitution order (MDP)."""
+"""Decisions: the plan of a game, the trades, the substitution order and the plan of the next games."""

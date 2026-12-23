@@ -21,7 +21,7 @@ You need [uv](https://docs.astral.sh/uv/). uv installs Python 3.13 for you if yo
 1. Go to the folder: `cd backend`
 2. Install the dependencies: `uv sync`
 3. Start the database and the ML service (see the [ML service README](../ml/README.md)).
-4. Start the decisions service (see the [decisions README](../decisions/README.md)). The plan and substitutions routes need it.
+4. Start the decisions service (see the [decisions README](../decisions/README.md)). The plan, game read, substitutions, next games and trade routes need it.
 5. Fill the tables and train the models: `uv run python src/prepare.py`, then `uv run python src/train.py`
 6. Start the server with auto-reload: `uv run src/main.py --dev`
 
@@ -56,7 +56,7 @@ The endpoints read the raw data in `DATA_DIR`, call the ML service to train and 
 | `GET /training/models/{name}/versions` | Every version of one model, newest first. An empty list for an unknown name. | the table `model_versions` |
 | `POST /training/models/{name}/versions/{version}/activate` | Make this version the active one and return it. Status 404 when it does not exist. | the table `model_versions` |
 | `GET /data/catalogue` | Every CSV file in `DATA_DIR`, with its source, size and column count. It reads only the file headers. | CSV files in `DATA_DIR` |
-| `GET /data/injury-audit` | One entry for each season with a report file: `season` (start year), `rows`, `player_rows`, `matched_ids` and `games_with_report`. Preparation computes the counts and stores them in the table `injury_audit`, so the route reads a few rows. The list is empty before the first preparation. | the table `injury_audit` of the database |
+| `GET /data/injury-audit` | One entry for each season with a report file, up to the last season of the games: `season` (start year), `rows`, `player_rows`, `matched_ids` and `games_with_report`. Preparation computes the counts and stores them in the table `injury_audit`, so the route reads a few rows. The list is empty before the first preparation. | the table `injury_audit` of the database |
 | `GET /data/raw` | The 4 raw tables that training reads | raw CSV files in `DATA_DIR` |
 | `GET /data/raw/{name}/summary` | Summary of one raw table: rows, column types and missing values | raw CSV file in `DATA_DIR` |
 | `GET /data/raw/{name}/rows` | Rows of one raw table. Query: `limit` and `offset`. | raw CSV file in `DATA_DIR` |
@@ -64,6 +64,8 @@ The endpoints read the raw data in `DATA_DIR`, call the ML service to train and 
 | `GET /data/processed/{name}/summary` | Summary of one prepared table: rows, column types and missing values | raw CSV files in `DATA_DIR` |
 | `GET /data/processed/{name}/rows` | Rows of one prepared table. Query: `limit` and `offset`. | raw CSV files in `DATA_DIR` |
 | `GET /season/{team_id}/games/{game_id}/players` | The players of one game, for either team of the game, with their form before the game, a prediction and whether each player plays (`availability`). See [Describe the players of a game](#describe-the-players-of-a-game). Status 404 when the game is not a game of the team, 422 for invalid data. | prepared games and player games tables, raw players table, the active `player_performance` model |
+| `GET /season/{team_id}/games/{game_id}/roles` | The players of both teams with 8 or more predicted minutes, each with a role and a place on a chart. See [docs/MODELS.md](../docs/MODELS.md). | the players of both teams |
+| `POST /season/{team_id}/games/{game_id}/trade` | The plan of the game before and after a trade with the opponent. Body: `send`, `receive` and `profile`. See [docs/GAME_PLAN.md](../docs/GAME_PLAN.md). Status 422 for a player who is not in the right team and for a trade with nobody. | the players of both teams and the decisions service |
 | `POST /season/{team_id}/games/{game_id}/plan` | The starting five and the minutes, chosen by the genetic algorithm (GA) of the decisions service. See [Plan the game](#plan-the-game). Body: `PlanRequest`. Status 404 when the game is not a game of the team and 422 for invalid data. | the players of the game and the decisions service |
 | `POST /season/{team_id}/games/{game_id}/plan/win-chance` | The plan with its win chance (`PlanScore`). | the plan and the active `game_result` model |
 | `POST /season/{team_id}/games/{game_id}/plan/checks` | 10 new runs of the GA and the plan without each `Questionable` player. | the plan |
@@ -72,7 +74,7 @@ The endpoints read the raw data in `DATA_DIR`, call the ML service to train and 
 | `POST /priorities/ahp` | Weights from pair comparisons of the coach. Body: `pairs`. | none |
 | `POST /season/{team_id}/games/{game_id}/substitutions` | The substitution order of the plan, 1 MDP (Markov decision process) for each quarter. See [Plan the substitutions](#plan-the-substitutions). Body: `PlanRequest`. The answer holds `lock_error`, `error`, `block_minutes`, `blocks`, `contexts`, `paths`, `expected_value`, `states` and `seconds`. Status 404 when the game is not a game of the team and 422 for invalid data. | the plan and the decisions service |
 | `POST /season/{team_id}/games/{game_id}/horizon` | How hard to play the next games, to win at least a number of them. See [Plan the next games](#plan-the-next-games). Body: `games` (1 to 5), `target`, `locks`, `profile` and `max_rotation`. Status 404 when the game is not a played game of the team and 422 for invalid data. | the players of the game, the win chances of the games, the decisions service |
-| `GET /season/{team_id}/prediction-errors` | The running error of the predictions: one row for each game of the team in 2025-26, in date order, with the win chance scores (`win_chance`, `won`, `correct`, `log_loss`, `brier`), the mean absolute error of the player stats (`stats`: `points`, `rebounds`, `assists` and `players`) and the availability counts (`availability`). The top level holds `game_result_algorithm` and `player_algorithm`. See [Score the predictions](#score-the-predictions). The service builds the result on each call and reads the 3 active models once for the call. A call can take minutes. Status 404 when the team is not found or a model has no active version and 422 for invalid data. | the win chance and the players of every game, and the real box scores (see `PredictionErrorService`) |
+| `GET /season/{team_id}/prediction-errors` | The running error of the predictions: one row for each game of the team in 2025-26, in date order, with the win chance scores (`win_chance`, `won`, `correct`, `log_loss`, `brier`), the mean absolute error of the player stats (`stats`: `points`, `rebounds`, `assists` and `players`) and the availability counts (`availability`). The top level holds `game_result_algorithm` and `player_algorithm`. See [Score the predictions](#score-the-predictions). The service builds the result on each call and reads the 2 active models once for the call. A call can take minutes. Status 404 when the team is not found or a model has no active version and 422 for invalid data. | the win chance and the players of every game, and the real box scores (see `PredictionErrorService`) |
 | `GET /season/{team_id}/games/{game_id}/expected-wins` | The spread of the final wins of the team, where `game_id` is the next game. See [Simulate the expected wins](#simulate-the-expected-wins). The answer holds `wins_so_far`, `games_played`, `games_left`, `games` (the remaining games with `win_chance`), `mean`, `simulated_mean`, `std`, `interval` (`low` and `high`), `distribution` (`wins`, `exact` and `simulated`), `max_difference`, `simulations`, `seed`, `seconds`, `sigma` (always 0: the games are simulated as independent) and `target_probability`. The optional query `target` (an integer) gives `target_probability`, the chance of at least `target` final wins, from the exact distribution. It is null without a target. The first call after a start takes about 1.5 to 2 minutes. Status 404 when the game is not a game of the team and 422 for invalid data. | the win chances of the remaining games (see `ExpectedWinsService` and `HorizonChanceService`) |
 | `GET /season/{team_id}/games/{game_id}/box-score` | The real box score of the team in one game: for each player `player_id`, `name`, `played`, `minutes`, `points`, `rebounds` and `assists`. A player who did not play has 0 in every value. Lines are sorted by minutes. The Season page uses it only in the game review. Status 404 when the game is not a game of the team, or has no result yet (a game that is only in the schedule). | prepared games and player games tables |
 | `GET /season/{team_id}/win-chance/{game_id}` | The chance that the team wins one game of the last season of the data view. The answer holds `game_id`, `home`, `win_probability`, `margin`, `sigma`, `algorithm`, `model_version`, `cutoff` (the day before the game: the last day of data the prediction may use), `drivers` and `intercept`. The active `game_result` model predicts the home margin from the feature row of that game. `margin` is that margin from the side of the team. `sigma` is the standard deviation of the validation errors of the margin, and `win_probability` is the chance that a normal margin with this mean and `sigma` is above 0. `drivers` holds the 5 largest pushes on the margin: each is the coefficient of a feature times its distance from the train mean, in points, with a `label`. `intercept` holds the home edge and the other features, so `intercept` plus the driver points is `margin`. Status 404 when the game is not a game of the team or the model has no active version, 422 for invalid data. | prepared game features and the ML service |
@@ -104,13 +106,25 @@ The choices of features come from [the feature study](../notebooks/03_feature_st
 
 `TrainingService` (`src/ai/training/training_service.py`) does these steps:
 
-1. Read the rows of the feature table from `first_season` to the test season. Skip the rows with a missing target.
+1. Read the rows of the feature table from `first_season` to the season after the test season. That last season only scores the evidence (`forward`). Skip the rows with a missing target.
 2. Split them by season: train (before `training.validation_season`), validation and test (`training.test_season`).
 3. Fit on the train rows and score the validation rows. Keep the standard deviation of the validation errors of each target (`residual_std`).
 4. Fit again on the train and validation rows, and score that model on the test rows.
-5. Save the model as a new version.
+5. Measure the evidence of each target, and save the model and its evidence as a new version.
 
 The scores are `mae_<target>`, `rmse_<target>`, `r2_<target>` and `mean_mae` (`src/ai/training/scores.py`).
+
+The evidence is described in [docs/MODELS.md](../docs/MODELS.md). The version routes return it in `evidence`. A spec also holds `baselines` (for each target, the `name` and the `column` of its simple rule) and `ablation` (the feature groups by name). The other fits of the evidence use the same rows, and 1 fit gives all the targets.
+
+| File (`src/ai/training/`) | What it does |
+|---|---|
+| `evidence.py` | Builds the entry of each target: baselines, algorithms, ablation, coefficients, residuals and the season after the test season (`forward`). |
+| `evidence_types.py` | The dataclasses of the entry. |
+| `outcome.py` | The calibration, the confusion and the ROC curve of the win chances. |
+| `leakage.py` | The 3 leakage checks. The third one builds 1 day of the test season again with the functions of the app. |
+| `fitting.py` | Sends the rows of a frame to the ML service. |
+
+A training takes about 5 s for `game_result` and 50 s for `player_performance`. The `algorithms` list is empty when no season comes before the 2 scored seasons.
 
 `ModelRepository` (`src/ai/training/model_repository.py`) keeps the versions in the table `model_versions`. The versions of a name are 1, 2, 3 and so on. They are never overwritten or deleted. The first version of a name is active. A later one is active only after you activate it. The prediction and decision routes use the active version, so an activation takes effect at once.
 
@@ -146,8 +160,8 @@ No model predicts the chance to play. A player with the status `Out` or `Doubtfu
 - **Value per minute.** `value_per_minute` is the predicted production (points, rebounds and assists times the `rotation.weights`) over the predicted minutes. A player with too few games this season uses the averages of his last 10 games. It is null for a player with no prediction.
 - **Injury status.** `status` and `status_reason` come from the `injury_reports` table: the last report before 00:00 US Eastern of the day of the game. `report_time` of the answer is the time of that report. `report_time` null means that no report was read for the team. `status` null with a `report_time` means that the player was not on the last report. See [Chance to play](#chance-to-play) for what a status means. The names of players who are only on the report are turned from `Last, First` into `First Last`. A played game takes its date from the `games` table. The schedule date counts only for a game with no result.
 - **Minutes.** `minutes_prediction` is `{value, low, high}` from the same `player_performance` model, for a player with a model prediction. The 80% range uses the validation MAE of minutes. It is null for the other players.
-- **Not read yet.** `role` is null: no player roles exist yet. `cutoff` is the day before the game.
-
+- **Role.** `role` comes from fixed rules on the prediction (`ai/prediction/roles.py`, see [docs/MODELS.md](../docs/MODELS.md)). It is null with no prediction or fewer than 4 predicted minutes.
+- **Cutoff.** `cutoff` is the day before the game.
 - **Availability.** Each player also has `availability`, 0 or 1. See [Chance to play](#chance-to-play).
 The answer holds `game_id`, `team_id`, `date`, `algorithm`, `model_versions` (model name to version), `report_time` and `players`. The first call after a start also builds the prepared tables and the player tables.
 
@@ -199,7 +213,7 @@ The answer holds `paths` (the lineups when the context stays the same all game),
 | `effort_states.py` | The 2 rules, the states of the MDP and the forward pass. |
 | `next_games_service.py` | `NextGamesService`: the chances, the 3 strategies and the answer. |
 
-- **Load management.** A player aged 33 or more is out in the second game of a back-to-back. This wins over a starter lock.
+- **Load management.** A player aged 33 or more is out in the second game of a back-to-back. A lock of the coach on the first game wins over this rule.
 - **`closest_game`.** The most effort goes to the game with the model win chance nearest to 50%, then to the next nearest.
 - **Policy.** When 2 ways to the same number of wins leave different minutes, the answer shows the effort of the more likely way.
 - **Time.** Each plan is 1 run of the GA. 3 games take about 12 s, or 17 s with a back-to-back.
@@ -217,19 +231,7 @@ The answer holds `paths` (the lineups when the context stays the same all game),
 
 **Pool the rows.** The MAE of a stat over several games is the mean of the game values weighted by `players`. Log loss and Brier are means over the games. The Season page does this for the games before the replay point.
 
-**Time.** The service builds the result on each call. It keeps no cache, so an activated model takes effect at once. The first call after a start also builds the prepared tables and the player tables. Status 404 when the team is not found or a model has no active version and 422 for invalid data. We have not timed the call with active models.
-
-**Result.** Boston, measured with older models (logistic regression for the game result and for the chance to play, linear regression for the player stats). The current models and rules differ, so the numbers can differ:
-
-| Measure | Full season | After 2 games |
-|---|---|---|
-| Win accuracy | 70.7% (58 of 82) | 50.0% (1 of 2) |
-| Log loss | 0.587 | 0.731 |
-| Brier | 0.199 | 0.269 |
-| MAE points | 4.74 | 5.12 |
-| MAE rebounds | 2.10 | 1.69 |
-| MAE assists | 1.29 | 1.09 |
-| Availability accuracy | 85.3%, against 80.1% for "always plays" | 55.6%, against 81.5% for "always plays" |
+**Time.** The service builds the result on each call. It keeps no cache, so an activated model takes effect at once. The first call after a start also builds the prepared tables and the player tables. Status 404 when the team is not found or a model has no active version and 422 for invalid data. The call takes about 25 s.
 
 Known limits:
 
@@ -250,15 +252,6 @@ The answer also holds `games` (for each remaining game: `game_id`, `date`, `oppo
 
 **Time.** The service keeps the result for each team, game and version of the `game_result` model in a `RequestCache`. The first call after a start takes about 1.5 to 2 minutes. A warm call with a new game takes under 10 s, and a cached call is instant. Status 404 when the game is not a game of the team and 422 for invalid data.
 
-**Result.** Boston, with a real final record of 56-26:
-
-| Start point | Record before | Exact mean | 90% range | Largest gap |
-|---|---|---|---|---|
-| First game | 0-0 | 45.1 | 38 to 52 | 0.6 points |
-| Game 56 (2026-02-22) | 36-19 | 52.8 | 49 to 57 | 0.6 points |
-
-At the season start, the real 56 wins fall outside the 90% range. The features at the cutoff hold no game of the current season, only the strength of the previous season, and the forecast of the whole season stays frozen at that point. From game 56, the real 56 wins fall inside the range. Phase 6 will check this calibration across seasons.
-
 Known limits:
 
 - The chances of all the remaining games stay frozen at the cutoff, so the form of the team does not update during the simulated season.
@@ -271,9 +264,9 @@ The data schema lives in `config.yaml`. `src/config.py` holds its types and load
 | Section | What it holds |
 |---|---|
 | `raw` | For `games`, `team_statistics`, `player_statistics`, `players`, `injury_reports` and `teams`: the `file` path relative to `DATA_DIR` and the `columns` to read. The path of `injury_reports` holds `{year}`. `schedule` is a list of files, each with its `columns`. The other columns are ignored. IDs are read as text. |
-| `prepared` | The prepared tables, with snake_case names. `games` has one row for each regular season game, with `season_start`, `home_win` and `split`. `team_games` has one box score row for each team in each game. `player_games` has one box score row for each player in each game, with `minutes`, `plus_minus` and `participation_status`. `schedule`, `teams`, `injury_reports` and `injury_audit` are described in the [data guide](../docs/DATA_GUIDE.md). Each table has `rename` (raw name to prepared name) and `columns`. |
-| `features` | The feature table. `keys` are the key columns (`game_id`, `game_date`, `season_start`, team IDs, `home_win`, `split`). `windows`, `metrics` and `context` build the 45 base model columns: `diff_<window>_<metric>` for each window and metric, then the context columns. `strength` holds the 3 extra columns, home minus away (see [Game result features](#game-result-features)). Features use only games on earlier days. |
-| `player_features` | The player feature table. `targets` are the statistics to predict. `history` are the statistics that are averaged over the `windows` (the last 5 and the last 10 games of the player in the season). `min_games` is the number of earlier games that a row needs. They build the 17 model columns: `home`, `history_count`, `rest_days`, then `<stat>_last<window>`. |
+| `prepared` | The prepared tables, with snake_case names. `games` has one row for each regular season game, with `season_start` and the scores. `team_games` has one box score row for each team in each game. `player_games` has one box score row for each player in each game, with `minutes` and `plus_minus`. `schedule`, `teams`, `injury_reports` and `injury_audit` are described in the [data guide](../docs/DATA_GUIDE.md). Each table has `rename` (raw name to prepared name) and `columns`. |
+| `features` | The feature table. `keys` are the key columns (`game_id`, `game_date`, `season_start`, team IDs, `home_win`, `home_margin`). `windows`, `metrics` and `context` build the 45 base model columns: `diff_<window>_<metric>` for each window and metric, then the context columns. `strength` holds the 3 extra columns, home minus away (see [Game result features](#game-result-features)). Features use only games on earlier days. |
+| `player_features` | The player feature table. `targets` are the statistics to predict. `history` are the statistics that are averaged over the `windows` (the last 5 and the last 10 games of the player in the season). `min_games` is the number of earlier games that a row needs. They build the 19 model columns: `home`, `history_count`, `rest_days`, then `<stat>_last<window>`. |
 
 The `training` section holds the validation season, the test season and the model specs. Preparation (`src/preparation/clean_data.py`) drops a row that breaks a rule, for example a game with a tied score, a team that is not in the game, a box score that does not match the game score, or a player row with a missing player ID or negative minutes. A missing team ID of a player is repaired only when the home flag and the city and name of both teams match the game.
 
@@ -328,17 +321,19 @@ src/
   config.py         the types and loaders of config.yaml
   errors.py         the error classes
   train.py          python src/train.py: trains and activates every model of the config
-  preparation/      clean_data.py, raw_data_repository.py, raw_data_service.py, prepared_data_service.py
+  preparation/      clean_data.py, raw_data_repository.py, raw_data_service.py, preparation_service.py, routes/
   features/         game_features.py, player_features.py, usual_rotation.py
   ai/               ml_client.py (MlClient, the client of the ML service),
                     decisions_client.py (DecisionsClient, the client of the decisions service)
-  ai/training/      training.py, training_service.py, model_repository.py, scores.py, routes/
+  ai/training/      training.py, training_service.py, model_repository.py, scores.py, evidence.py, evidence_types.py,
+                    outcome.py, leakage.py, fitting.py, routes/
   ai/prediction/    prediction.py, player_reader.py, player_predictor.py, player_description.py, production.py,
                     game_players_service.py, box_score_service.py, win_chance_service.py, horizon_chance_service.py,
-                    prediction_error_service.py, expected_wins.py, expected_wins_service.py, routes/
+                    prediction_error_service.py, expected_wins.py, expected_wins_service.py, roles.py,
+                    roles_service.py, routes/
   ai/decision/      the files of Plan the game, substitution_timeline.py, substitution_states.py,
                     substitution_mdp_service.py, the files of Plan the next games,
-                    request_cache.py, routes/
+                    trade.py, trade_service.py, request_cache.py, routes/
   data/             health.py, season.py, season_service.py, table_service.py, table_view.py, routes/
 tests/              tests run with pytest
 ```
@@ -348,8 +343,8 @@ What each folder does:
 - **`preparation/`** applies only the common fixes of the raw CSV files: types, renames, ids, dates, missing ids and scores, duplicates, regular season games and minutes. It builds the `games`, `team_games` and `player_games` tables, and writes them with the 2 feature tables to the database.
 - **`features/`** builds the model inputs and targets: the game and player features and the fixtures.
 - **`ai/training/`** trains with the ML service, scores the model and keeps its versions. It holds no model code. See [Train the models](#train-the-models).
-- **`ai/prediction/`** reads the active model versions and sends them to the ML service to predict. It gives the win chance, the horizon chances, the players, the prediction errors and the expected wins.
-- **`ai/decision/`** holds the plan, its win chance and checks, the game read, the substitution order and the plan of the next games. The backend writes the problems. The decisions service runs the genetic algorithm and the MDP.
+- **`ai/prediction/`** reads the active model versions and sends them to the ML service to predict. It gives the win chance, the horizon chances, the players and their roles, the prediction errors and the expected wins.
+- **`ai/decision/`** holds the plan, its win chance and checks, the game read, the substitution order, the plan of the next games and the trades. The backend writes the problems. The decisions service runs the genetic algorithm and the MDP.
 - **`data/`** reads the tables for the web app: the season, the health check and the tables of the Data page.
 
 Caches in memory (each process has its own):

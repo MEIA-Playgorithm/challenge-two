@@ -28,7 +28,7 @@ Then fill the tables again with `python src/prepare.py` and train with `python s
 | `teams` | The current name of each franchise. | Backend preparation | Season service, Data page |
 | `injury_reports` | The last injury report of each team before each game. | Backend preparation | Season, prediction and decision services, Data page |
 | `injury_audit` | The counts of the injury report files. | Backend preparation | Injury audit route |
-| `model_versions` | Every trained version of each model, with its scores. At most 1 version of a model is active. | Backend training | Prediction and decision services, training routes, health check |
+| `model_versions` | Every trained version of each model, with its scores and evidence. At most 1 version of a model is active. | Backend training | Prediction and decision services, training routes, health check |
 
 The backend preparation is `python src/prepare.py` or `POST /preparation`. It empties each table that it writes and copies the new rows in. It never touches `model_versions`.
 

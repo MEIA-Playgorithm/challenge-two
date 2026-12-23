@@ -10,10 +10,12 @@ from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
+from ai.decision.trade_service import TradeService
 from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction_error_service import PredictionErrorService
+from ai.prediction.roles_service import RolesService
 from ai.prediction.win_chance_service import WinChanceService
 from ai.training.model_repository import ModelRepository
 from ai.training.training_service import TrainingService
@@ -148,3 +150,17 @@ def get_next_games_service(request: Request) -> NextGamesService:
 
 
 NextGamesServiceDep = Annotated[NextGamesService, Depends(get_next_games_service)]
+
+
+def get_roles_service(request: Request) -> RolesService:
+    return request.app.state.roles_service
+
+
+RolesServiceDep = Annotated[RolesService, Depends(get_roles_service)]
+
+
+def get_trade_service(request: Request) -> TradeService:
+    return request.app.state.trade_service
+
+
+TradeServiceDep = Annotated[TradeService, Depends(get_trade_service)]

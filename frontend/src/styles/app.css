@@ -1,4 +1,4 @@
-/* Playgorithm prototype. Direction: "Hardwood night": the app is drawn like a court at night.
+/* Playgorithm. Direction: "Hardwood night": the app is drawn like a court at night.
    Floor green is the brand #061713, court lines are mint #2ef2b3, the opponent is ball orange.
    Barlow Condensed carries numbers and headlines like a scoreboard; Barlow carries the reading text. */
 
@@ -112,21 +112,8 @@ table { border-collapse: collapse; }
 .rc-progress { position: absolute; left: 12px; right: 12px; bottom: -3px; height: 3px; border-radius: 2px; background: var(--floor-sunk); overflow: hidden; }
 .rc-progress > span { display: block; height: 100%; background: var(--mint); }
 
-.main { overflow: auto; padding: 18px var(--pad) 56px; }
+.main { overflow: auto; padding: 18px var(--pad); }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1680px; margin: 0 auto; }
-
-/* Prototype marker: on every view */
-.mock-marker {
-  position: fixed; left: 16px; bottom: 14px; z-index: 20;
-  display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px;
-  border-radius: 999px; background: #1a1608; border: 1px solid rgba(255, 209, 102, 0.45); color: var(--amber);
-  font-size: 13px; font-weight: 600;
-}
-.mock-marker .tape {
-  width: 28px; height: 18px; border-radius: 999px;
-  background: repeating-linear-gradient(135deg, var(--amber) 0 5px, #1a1608 5px 10px);
-}
-.mock-marker button { background: none; border: 0; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; font-weight: 500; }
 
 /* Hero answer: one main answer per screen */
 .answer { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; padding: 6px 2px 4px; }
@@ -223,7 +210,7 @@ input[type="checkbox"] { accent-color: var(--mint); width: 16px; height: 16px; }
 .faceoff-team { display: grid; justify-items: center; gap: 2px; min-width: 96px; }
 .faceoff-team b { font-family: var(--font-display); font-size: 20px; }
 .faceoff-team .faint { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
-/* The team card of the home page, in the team colour (Boston green, the only team of the prototype). */
+/* The team card of the home page, in the team colour (Boston green, the only team of the app). */
 .team-card { --team: #007a33; background: linear-gradient(155deg, rgba(0, 122, 51, 0.38), var(--floor-raised) 62%); border-color: rgba(0, 122, 51, 0.7); }
 .team-hero { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
 .team-name { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.05; }
@@ -382,8 +369,7 @@ main:focus, h1:focus { outline: none; }
   .replay-chip { margin-left: auto; }
   .story { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 25; height: 52px; background: var(--floor); }
   .story a { flex: 1; justify-content: center; }
-  .main { padding-bottom: 120px; }
-  .mock-marker { bottom: 68px; left: 8px; font-size: 12px; }
+  .main { padding-bottom: 76px; }
 }
 
 /* Plan hub additions */
@@ -403,13 +389,11 @@ main:focus, h1:focus { outline: none; }
   .formulation dl { grid-template-columns: 1fr; }
 }
 
-/* Review fixes: keep the mock badge off the last controls, mobile reflow, touch targets */
-.main { padding-bottom: 64px; scroll-padding-bottom: 72px; }
-.mock-marker button { min-height: 24px; padding: 4px 6px; }
+/* Review fixes: mobile reflow, touch targets */
 .table a { display: inline-block; min-height: 24px; line-height: 24px; }
 input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; height: 18px; }
 @media (max-width: 700px) {
-  .main { scroll-padding-bottom: 140px; }
+  .main { scroll-padding-bottom: 76px; }
   .board { overflow-x: auto; }
   .answer .aside, .board header .right { flex-wrap: wrap; }
   .badge { white-space: normal; }
@@ -438,7 +422,7 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
 }
 
 @media (min-width: 1101px) {
-  .main { display: flex; flex-direction: column; padding: 14px var(--pad) 56px; scroll-padding-bottom: 0; }
+  .main { display: flex; flex-direction: column; padding: 14px var(--pad); }
   .main > .notice { flex: none; margin-bottom: 12px; }
   .main > .page { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 12px; }
   .fill { flex: 1 1 0; min-height: 0; }

@@ -47,7 +47,6 @@ export type ExpectedWins = {
   seconds: number;
   sigma: number;
   target_probability: number | null;
-  // actual_final_wins is removed on purpose (spec section 5): it must never reach the screen.
 };
 
 // Linear regression: the win chance of a plan. The plan itself (result) comes from the genetic algorithm.

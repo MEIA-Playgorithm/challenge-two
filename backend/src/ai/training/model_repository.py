@@ -14,12 +14,13 @@ from settings import DatabaseSettings
 SAVE = """
     INSERT INTO model_versions (
         name, version, active, data, algorithm, features, targets, first_season, validation_season, test_season,
-        rows, validation, test, residual_std, model
+        rows, validation, test, residual_std, model, evidence
     )
     SELECT
         %(name)s, COALESCE(MAX(version), 0) + 1, COUNT(*) = 0, %(data)s, %(algorithm)s, %(features)s, %(targets)s,
         %(first_season)s, %(validation_season)s, %(test_season)s,
-        %(rows)s, %(validation)s, %(test)s, %(residual_std)s, %(model)s
+        %(rows)s, %(validation)s, %(test)s, %(residual_std)s, %(model)s,
+        %(evidence)s
     FROM model_versions WHERE name = %(name)s
     RETURNING *
 """
@@ -32,7 +33,7 @@ class ModelRepository:
     def save(self, model: ModelVersion) -> ModelVersion:
         """Save a new version and return it as saved."""
         values = asdict(model)
-        for column in ("rows", "validation", "test", "residual_std", "model"):
+        for column in ("rows", "validation", "test", "residual_std", "model", "evidence"):
             values[column] = Jsonb(values[column])
         with connect(self._database) as conn, conn.cursor(row_factory=class_row(ModelVersion)) as cursor:
             return cursor.execute(SAVE, values).fetchall()[0]

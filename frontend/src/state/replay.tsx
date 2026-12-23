@@ -97,7 +97,7 @@ export function ReplayProvider({ children }: { children: ReactNode }) {
       nextGame,
       lastGame: bounded > 0 ? (games[bounded - 1] ?? null) : null,
       opponent: (id) => {
-        const t = season.data?.teams?.[id];
+        const t = season.data?.teams[id];
         if (!t) return { city: id, name: id, abbr: id.slice(-3) };
         return { ...t, abbr: t.abbr || t.name || t.city || id }; // an empty abbr shows the team name, never an invented code
       },

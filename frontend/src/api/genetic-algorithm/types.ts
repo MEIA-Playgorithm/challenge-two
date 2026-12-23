@@ -64,7 +64,7 @@ export type PlanChecks = {
 };
 
 // GA. Page: Trades.
-export type TradeRequest = { team_id: string; game_id: string; out: string[]; in: string[]; profile: Profile };
+export type TradeRequest = { send: string[]; receive: string[]; profile: Profile };
 
 // GA: the plan before and after a trade. Page: Trades.
-export type TradeResult = { before: PlanResult; after: PlanResult; value_change: number };
+export type TradeResult = { before: PlanResult; after: PlanResult; value_change: number | null }; // null: a plan does not exist

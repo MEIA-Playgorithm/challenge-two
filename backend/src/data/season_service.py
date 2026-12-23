@@ -22,6 +22,8 @@ from settings import DatabaseSettings
 
 # The position flags of the players file, in the order of the position label (G-F, F-C).
 POSITIONS = (("G", "guard"), ("F", "forward"), ("C", "center"))
+# A game has 240 player minutes for a team and an overtime adds 25.
+OVERTIME_MINUTES = 250
 
 
 class SeasonService:
@@ -58,8 +60,12 @@ class SeasonService:
             team_ids = list({*games["home_team_id"], *games["away_team_id"]})
             abbreviations = read_frame(conn, queries.TEAM_ABBRS, (team_ids,), self._teams_dtypes)
             tips = read_frame(conn, queries.SCHEDULE_TIPS, (games["game_id"].tolist(),), self._schedule_dtypes)
+            played = read_frame(
+                conn, queries.TEAM_GAME_MINUTES, (team_id, games["game_id"].tolist()), self._played_dtypes
+            )
         abbr = dict(zip(abbreviations["team_id"], abbreviations["abbr"], strict=True))
         tip = dict(zip(tips["game_id"], tips["tip"], strict=True))
+        minutes = dict(zip(played["game_id"], played["minutes"], strict=True))
         season_games = []
         teams = {}
         for row in games.to_dict("records"):
@@ -77,6 +83,7 @@ class SeasonService:
                     team_score=int(row["home_score"] if home else row["away_score"]),
                     opponent_score=int(row["away_score"] if home else row["home_score"]),
                     tip=tip.get(row["game_id"]),
+                    overtime=bool(minutes.get(row["game_id"], 0) >= OVERTIME_MINUTES),
                 )
             )
         return TeamSeason(season_start, team_id, season_games, teams)

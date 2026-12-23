@@ -1,5 +1,5 @@
 class InvalidDataError(Exception):
-    """The data cannot be used for training."""
+    """The data or the request cannot be used."""
 
 
 class ModelNotFoundError(Exception):

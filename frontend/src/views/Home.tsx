@@ -139,9 +139,9 @@ export function HomeView() {
           )}
           <label className="field" style={{ marginTop: 12 }}>
             Change team
-            <select className="select" value="1610612738" onChange={() => undefined} aria-describedby="team-note">
-              <option value="1610612738">Boston Celtics</option>
-              <option disabled>Other teams are not in the prototype data</option>
+            <select className="select" value={MY_TEAM_ID} onChange={() => undefined} aria-describedby="team-note">
+              <option value={MY_TEAM_ID}>Boston Celtics</option>
+              <option disabled>The app covers Boston only</option>
             </select>
           </label>
           <p id="team-note" className="dim" style={{ marginTop: 10, fontSize: 14 }}>
@@ -153,7 +153,6 @@ export function HomeView() {
         <section className="board" aria-labelledby="svc-h">
           <header>
             <h2 id="svc-h">Services</h2>
-            <span className="note">Add ?state=offline to see a stopped service</span>
           </header>
           <Await r={health} what="service status">
             {(h) => (

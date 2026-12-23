@@ -85,3 +85,14 @@ SubstitutionsResult { lock_error, error, block_minutes, blocks, contexts, paths,
 - `runs` repeats the genetic algorithm 10 times. The players come in a different order each time, so the search takes a different path.
 - `contingencies` plans the game again without each `Questionable` player of the plan.
 - `reasons` are simple rules that compare the 2 teams: what we lose to injuries, their rebounds and passing against ours, their best player out, and a low win chance. Each one gives a need and a judgment from 2 to 5. The judgments become the pairs and the weights of the plan named `matchup`.
+
+## Trades
+
+`POST /season/{team_id}/games/{game_id}/trade` plans the game twice: with the players of the team, then with the players after a trade with the opponent.
+
+```
+TradeRequest { send: player_id[], receive: player_id[], profile }
+TradeResult  { before: PlanResult, after: PlanResult, value_change: number | null }
+```
+
+`value_change` is the plan score after the trade minus the one before. It is null when one of the 2 plans does not exist. A received player keeps his own predictions, his injury status and his days of rest. A player who is not in the right team gives status 422, and so does a trade with nobody.

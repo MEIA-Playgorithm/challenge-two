@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { MY_TEAM_ID, previewState, type SeasonGame } from "../api";
-import { USE_MOCK } from "../config";
+import { MY_TEAM_ID, type SeasonGame } from "../api";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { TeamLogo } from "./Media";
 import { ScheduleCalendar } from "./ScheduleCalendar";
@@ -20,7 +19,7 @@ const OFFICE = [
   { to: "/data", label: "Data" },
 ];
 
-export function Logo({ size = 30 }: { size?: number }) {
+function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <circle cx="16" cy="16" r="14.5" fill="none" stroke="var(--mint)" strokeWidth="1.8" />
@@ -39,7 +38,6 @@ export function Shell() {
   const { played, nextGame, opponent, games } = useReplay();
   const total = games.length || 82;
   const wins = games.slice(0, played).filter((g) => g.team_score > g.opponent_score).length;
-  const dialog = useRef<HTMLDialogElement>(null);
   const { search, pathname } = useLocation();
   const keep = search.includes("state=") ? search : ""; // keep ?state= while moving between views
   // A title per screen, and focus on its heading after a move, so a screen reader hears the new screen.
@@ -60,7 +58,6 @@ export function Shell() {
     }, 50);
     return () => window.clearTimeout(id);
   }, [pathname]);
-  const offline = previewState() === "offline";
   return (
     <div className="shell">
       <a href="#main" className="skip">
@@ -152,39 +149,10 @@ export function Shell() {
         </NavLink>
       </header>
       <main className="main" id="main" tabIndex={-1}>
-        {offline && (
-          <div className="notice" role="alert">
-            The decisions service is offline: plans, substitutions and the next games cannot be solved. Predictions still load.
-          </div>
-        )}
         <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>
       </main>
-      {USE_MOCK && (
-        <div className="mock-marker" role="note">
-          <span className="tape" aria-hidden="true" />
-          Prototype: predictions are mock data
-          <button onClick={() => dialog.current?.showModal()}>What is real?</button>
-        </div>
-      )}
-      <dialog ref={dialog} aria-labelledby="real-title">
-        <h2 id="real-title">What is real in this prototype</h2>
-        <p>
-          <b className="mint">Real</b>, from data/csv/: the 2025-26 Boston schedule and results, rosters, box scores, trades
-          seen in the box scores, and the official injury reports.
-        </p>
-        <p style={{ marginTop: 10 }}>
-          <b className="ball">Invented</b>: every prediction, win chance, plan, substitution order, season simulation, model score
-          and trade value. They follow the spec rules (240 minutes, up to 12 players, 2 G, 2 F, 1 C) so they are consistent, not
-          right.
-        </p>
-        <div className="actions">
-          <button className="btn primary" onClick={() => dialog.current?.close()}>
-            Close
-          </button>
-        </div>
-      </dialog>
     </div>
   );
 }

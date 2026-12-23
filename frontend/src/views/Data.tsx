@@ -2,7 +2,7 @@ import { useState } from "react";
 import { getCatalogue, getInjuryAudit, getTableRows, getTableSummary, getTables } from "../api";
 import { Await, Empty, Segmented, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { bytes, pct } from "../lib/format";
+import { bytes, pct, season } from "../lib/format";
 
 type Kind = "raw" | "processed" | "features";
 const PAGE = 25;
@@ -25,7 +25,7 @@ export function DataView() {
             )}
           </h1>
           <p className="sub">
-            Regular season games from 2019-20 to 2025-26. Train on 2019-20 to 2023-24, tune on 2024-25, test on 2025-26. Play-by-play is used only in offline experiments.
+            The game result model trains on 2019-20 to 2023-24 and the player model on 2014-15 to 2023-24. Both are validated on 2024-25 and tested on 2025-26.
           </p>
         </div>
       </section>
@@ -34,7 +34,7 @@ export function DataView() {
           <section className="board" aria-labelledby="cat-h">
             <header>
               <h2 id="cat-h">Catalogue</h2>
-              <span className="note">Real file sizes and column counts</span>
+              <span className="note">File sizes and column counts</span>
             </header>
             <Await r={catalogue} what="the catalogue" isEmpty={(d) => d.length === 0} empty={<Empty title="No data files">Run data/unzip.sh to rebuild data/csv/.</Empty>}>
               {(d) => (
@@ -71,7 +71,7 @@ export function DataView() {
           <section className="board" aria-labelledby="inj-h">
             <header>
               <h2 id="inj-h">Injury report audit</h2>
-              <span className="note">Real counts from sportsdataverse_injuries</span>
+              <span className="note">Counts from sportsdataverse_injuries</span>
             </header>
             <Await r={audit} what="the injury audit" isEmpty={(d) => d.length === 0}>
               {(d) => (
@@ -88,9 +88,7 @@ export function DataView() {
                   <tbody>
                     {d.map((a) => (
                       <tr key={a.season}>
-                        <td className="num">
-                          {a.season - 1}-{String(a.season).slice(2)}
-                        </td>
+                        <td className="num">{season(a.season)}</td>
                         <td className="r num">{a.rows.toLocaleString("en")}</td>
                         <td className="r num">{a.player_rows.toLocaleString("en")}</td>
                         <td className="r num">{a.player_rows ? pct(a.matched_ids / a.player_rows, 1) : "n/a"}</td>
@@ -102,7 +100,7 @@ export function DataView() {
               )}
             </Await>
             <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>
-              Rows excluded at each <Term k="cutoff">cutoff</Term> are not counted yet: the spec asks for them, the prototype data does not hold them.
+              The audit does not count the rows left out at each <Term k="cutoff">cutoff</Term>.
             </p>
           </section>
         </div>
@@ -166,7 +164,7 @@ function TableBrowser() {
               {(s) =>
                 s && (
                   <p className="dim" style={{ fontSize: 14, marginBottom: 8 }}>
-                    {s.row_count ? `${s.row_count.toLocaleString("en")} rows in the prototype data. ` : ""}
+                    {s.row_count.toLocaleString("en")} rows.{" "}
                     {s.columns.filter((c) => c.missing_count > 0).length} columns with missing values.
                   </p>
                 )
@@ -176,13 +174,7 @@ function TableBrowser() {
               r={rows}
               what="the rows"
               isEmpty={(p) => !p || p.rows.length === 0}
-              empty={
-                <Empty title="No rows in the prototype">
-                  Raw files are too large to ship with the prototype. The real backend pages through them. Columns:{" "}
-                  {ts.find((t) => t.name === name)?.columns.slice(0, 12).map((c) => c.name).join(", ")}
-                  {(ts.find((t) => t.name === name)?.columns.length ?? 0) > 12 ? ", and more" : ""}.
-                </Empty>
-              }
+              empty={<Empty title="No rows" />}
             >
               {(p) =>
                 p && (

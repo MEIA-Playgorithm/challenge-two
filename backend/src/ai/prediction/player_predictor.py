@@ -1,6 +1,5 @@
 """Predict the points, rebounds, assists and minutes of the players of a game."""
 
-from collections import deque
 from dataclasses import dataclass
 
 import pandas as pd
@@ -11,7 +10,7 @@ from ai.prediction.prediction import PlayerPrediction, Range
 from ai.prediction.production import eighty_percent_range
 from ai.training.training import ModelVersion
 from config import GameDataSchema
-from features.player_features import player_feature_row
+from features.player_features import player_feature_row, season_history
 from features.usual_rotation import RECENT_GAMES
 
 
@@ -49,11 +48,8 @@ class PlayerPredictor:
         forecasts = {player_id: average_forecast(games) for player_id, games in roster.played.items()}
         rows = {}
         for player_id, games in roster.played.items():
-            season = games[games["season_start"] == roster.season_start].tail(max(self._schema.player_windows))
-            if len(season) >= self._schema.player_min_games:
-                history = deque(
-                    zip(season["game_date"], season[self._schema.player_history].to_numpy().tolist(), strict=True)
-                )
+            history = season_history(games, roster.season_start, self._schema)
+            if len(history) >= self._schema.player_min_games:
                 rows[player_id] = player_feature_row(history, roster.day, int(roster.home), self._schema)
         if not rows:
             return forecasts

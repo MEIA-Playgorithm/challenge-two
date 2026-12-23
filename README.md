@@ -4,22 +4,45 @@
 
 # challenge-two
 
-We use NBA (National Basketball Association) data to build prediction models and test search algorithms such as A*. This is an academic machine learning project.
+Playgorithm helps a basketball coach plan the minutes of the players. It uses NBA (National Basketball Association) data to predict the players and the games, and it plans 1 game or the next games together. This is an academic machine learning project.
 
 To find out what each data file contains, read the [data guide](docs/DATA_GUIDE.md).
 
 ## What is in this repository
 
 ```
+frontend/                 the web app
+backend/                  the API: data, models, predictions and plans
+ml/                       the service that fits and predicts (linear and ridge regression)
+decisions/                the service that decides (genetic algorithm and Markov decision process)
+database/                 the PostgreSQL schema
+scripts/, reports/        the experiments of the written report, and their results
 data/archive/             the data, zipped and split into 95 MB parts
 data/unzip.sh, unzip.ps1  scripts that rebuild data/csv/ from data/archive/
 data/csv/<source>/        the data as CSV files (created by the unzip scripts, not stored in git)
-docs/DATA_GUIDE.md        what each data file contains
+docs/                     the guides
 docs/assets/              images used in the docs, such as the team logo
 notebooks/                analysis notebooks
 ```
 
 The notebook `01_data_overview` shows file sizes, row and column counts, sample rows, missing values and the years each source covers.
+
+## Run the app
+
+1. [Get the data](#get-the-data).
+2. Run `docker compose up -d --build`.
+3. Run `curl -X POST http://localhost:8000/preparation`. It fills the database in about 7 minutes.
+4. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models.
+5. Open http://localhost:4173.
+
+| Guide | What it explains |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | The services and how they work together |
+| [Plan one game](docs/GAME_PLAN.md) | Each metric, the method behind it, and how a plan is made |
+| [Plan the next games](docs/NEXT_GAMES.md) | How the app chooses the effort of each game |
+| [Models](docs/MODELS.md) | The training, the versions and the proof that a model works |
+
+The next sections describe the experiments in `scripts/`. The app does not use them.
 
 ## Prepare datasets for machine learning
 

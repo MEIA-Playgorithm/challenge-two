@@ -1,4 +1,7 @@
-// Small types shared by several algorithms. They belong to no single algorithm.
+// Small types and constants shared by several algorithms. They belong to no single algorithm.
+
+export const MY_TEAM_ID = "1610612738"; // the Boston Celtics, the team of the app
+export const SEASON = 2025; // the start year of the replay season
 
 export type Algorithm = "linear_regression" | "ridge";
 export type Lock = "out" | "starter";
@@ -10,17 +13,26 @@ export type StatLine = { points: number; rebounds: number; assists: number };
 export type Range = { value: number; low: number; high: number };
 export type Stat = "points" | "rebounds" | "assists";
 
-// Model evidence, shared by linear regression (Models, Game result) and ridge (Models, Minutes and Player stats).
-// Route: GET /training/models/{name}/evidence (served by linear-regression/routes.ts).
+// The evidence of a model version for one target, shared by linear regression (Models, Game result)
+// and ridge (Models, Minutes and Player stats). It comes inside ModelVersion.
 export type Evidence = {
-  model: string;
-  baselines: { name: string; metrics: Record<string, number>; gap_interval: [number, number] | null }[];
-  tuning: { parameters: Record<string, unknown>; fold_a: number; fold_b: number; mean: number }[];
-  calibration: { bins: { predicted: number; observed: number; n: number }[]; ece: number } | null;
-  curves: { confusion: number[][]; roc: [number, number][]; pr: [number, number][] } | null;
-  residuals: { predicted: number; residual: number; date: string }[] | null;
-  leakage: { test: string; passed: boolean; detail: string }[];
+  target: string;
+  baselines: { name: string; mae: number; gap_interval: [number, number] }[];
+  algorithms: { algorithm: Algorithm; fold_a: number; fold_b: number; mean: number }[];
   ablation: { group: string; score: number }[];
-  coefficients: { feature: string; value: number }[] | null;
-  forward: { metrics: Record<string, number>; games: number; frozen: Record<string, unknown> } | null;
+  coefficients: { feature: string; value: number }[];
+  leakage: { test: string; passed: boolean; detail: string }[];
+  residuals: { predicted: number; residual: number }[];
+  forward: {
+    season: number;
+    rows: number;
+    mae: number;
+    winner_right: number | null; // only for the home margin
+    baselines: { name: string; mae: number; gap_interval: [number, number] }[];
+  } | null; // the season after the test season; null when the data has none
+  outcome: {
+    calibration: { bins: { predicted: number; observed: number; n: number }[]; ece: number };
+    confusion: [[number, number], [number, number]];
+    roc: [number, number][];
+  } | null; // only for the home margin, which gives a win chance
 };

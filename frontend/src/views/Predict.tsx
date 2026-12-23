@@ -22,7 +22,7 @@ export function PredictView() {
   return <Predict key={nextGame.game_id} gameId={nextGame.game_id} opp={opponent(nextGame.opponent_id)} oppId={nextGame.opponent_id} home={nextGame.home} date={nextGame.date} tip={nextGame.tip} />;
 }
 
-function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp: { city: string; name: string; abbr: string }; oppId: string; home: boolean; date: string; tip?: string }) {
+function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp: { city: string; name: string; abbr: string }; oppId: string; home: boolean; date: string; tip: string | null }) {
   const win = useResource(() => getWinChance(MY_TEAM_ID, gameId), [gameId]);
   const ours = useResource(() => getGamePlayers(MY_TEAM_ID, gameId), [gameId]);
   const theirs = useResource(() => getGamePlayers(oppId, gameId), [gameId, oppId]);
@@ -87,7 +87,7 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
                     Predicted margin: <Src k="win">{w.margin >= 0 ? "+" : ""}{w.margin.toFixed(1)}</Src> points, with a typical miss of{" "}
                     {w.sigma.toFixed(1)}. Home edge and other terms: {w.intercept >= 0 ? "+" : ""}
                     {w.intercept.toFixed(1)}.{" "}
-                    {ALGORITHM_NAME[w.algorithm]}. The <Term k="margin">margin rating</Term> uses games before {day(date)} only.
+                    {ALGORITHM_NAME[w.algorithm]}. The model reads only games before {day(date)}.
                   </p>
                 </div>
               </div>
@@ -114,7 +114,7 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
             </div>
           </header>
           {side === "us" ? (
-            <Await r={ours} what="Boston players" isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a Boston game in the last 30 days, and nobody is on the report.</Empty>}>
+            <Await r={ours} what="Boston players" isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a recent Boston game, and nobody is on the report.</Empty>}>
               {(d) => <PlayerTable players={d.players} tone="mint" />}
             </Await>
           ) : (
@@ -181,7 +181,6 @@ function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | 
                     <div className="sub" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
                       <StatusBadge status={p.status} availability={p.availability} />
                       {p.status_reason && <span title={p.status_reason}>{shortReason(p.status_reason)}</span>}
-                      {p.note && <span className="badge info">{p.note}</span>}
                       {p.prediction?.source === "average" && (
                         <span className="badge warn">
                           <Term k="average">average</Term>

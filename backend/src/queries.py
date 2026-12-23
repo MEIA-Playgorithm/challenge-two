@@ -40,6 +40,13 @@ SCHEDULE_TIPS = """
     WHERE game_id = ANY(%s)
 """
 
+# The minutes of all the players of the team in each game. Parameters: team, game ids.
+TEAM_GAME_MINUTES = """
+    SELECT game_id, COALESCE(SUM(minutes), 0) AS minutes FROM player_games
+    WHERE team_id = %s AND game_id = ANY(%s)
+    GROUP BY game_id
+"""
+
 # The last injury report of the team before the game, one row for each player. Parameters: game, team.
 GAME_TEAM_INJURIES = """
     SELECT * FROM injury_reports
@@ -77,6 +84,13 @@ TEAM_FIXTURES = """
     SELECT * FROM games
     WHERE season_start = %s AND game_id = ANY(%s) AND (home_team_id = %s OR away_team_id = %s)
     ORDER BY game_date, game_id
+"""
+
+# Parameters: season, day.
+GAMES_OF_DAY = """
+    SELECT * FROM games
+    WHERE season_start = %s AND game_date = %s
+    ORDER BY game_id
 """
 
 # Parameters: first season, day.

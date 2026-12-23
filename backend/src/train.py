@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from ai.ml_client import MlClient
 from ai.training.model_repository import ModelRepository
 from ai.training.training_service import TrainingService
-from config import load_game_data_schema, load_split_seasons, load_training_specs
+from config import load_game_data_schema, load_rotation_settings, load_split_seasons, load_training_specs
 from settings import load_settings
 
 
@@ -25,6 +25,7 @@ def main() -> None:
         load_game_data_schema(settings.config_file),
         load_split_seasons(settings.config_file),
         settings.database,
+        load_rotation_settings(settings.config_file).weights,
     )
     for spec in specs:
         trained = service.train(spec.name)

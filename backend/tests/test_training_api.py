@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+from psycopg import sql
 
 from ai.training.scores import score
 from conftest import (
@@ -47,13 +48,36 @@ def test_training_splits_the_rows_by_season(season_client: TestClient, ml: FakeM
     train, validation, test = games_of_seasons(2021), games_of_seasons(2022), games_of_seasons(2023)
     assert body["rows"] == {"train": train, "validation": validation, "final": train + validation, "test": test}
     # The model that is scored on the validation season learns from the train season. The saved one learns from both.
-    assert [len(request["inputs"]) for request in ml.trained] == [train, train + validation]
+    # The fits of the evidence also learn from the train season.
+    assert [len(request["inputs"]) for request in ml.trained][:3] == [train, train + validation, train]
     assert (body["validation_season"], body["test_season"], body["first_season"]) == (2022, 2023, 2019)
     assert body["data"] == "game_features"
     assert body["algorithm"] == "linear_regression"
     assert body["targets"] == body["model"]["targets"] == ["home_margin"]
     assert set(body["validation"]) == {"mae_home_margin", "rmse_home_margin", "r2_home_margin", "mean_mae"}
     assert body["residual_std"]["home_margin"] > 0
+
+
+@pytest.mark.parametrize(
+    ("name", "table", "column"),
+    [("game_result", "game_features", "home_games_played"), ("player_performance", "player_features", "points_last5")],
+)
+def test_a_stored_feature_that_the_past_does_not_give_fails_the_leakage_check(
+    season_client: TestClient, name: str, table: str, column: str
+) -> None:
+    def earlier_games_check() -> dict:
+        body = season_client.post(f"/training/models/{name}").json()
+        return body["evidence"][0]["leakage"][2]
+
+    clean = earlier_games_check()
+    with connect(TEST_DATABASE) as conn:
+        query = sql.SQL("UPDATE {} SET {} = {} + 1 WHERE season_start = 2023")
+        conn.execute(query.format(sql.Identifier(table), sql.Identifier(column), sql.Identifier(column)))
+    leaking = earlier_games_check()
+
+    assert clean["passed"], clean["detail"]
+    assert not leaking["passed"]
+    assert column in leaking["detail"]
 
 
 def test_a_model_without_features_uses_every_model_column(season_client: TestClient) -> None:

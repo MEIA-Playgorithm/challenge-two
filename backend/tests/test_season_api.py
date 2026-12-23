@@ -94,11 +94,39 @@ def test_team_games_are_sorted_and_seen_from_the_team(tmp_path: Path) -> None:
         "opponent_score": 99,
         # The schedule files hold no game of the season 2021.
         "tip": None,
+        "overtime": False,
     }
     home_game = next(g for g in games if g["game_id"] == "0022100004")
     assert home_game["home"] is True
     assert home_game["opponent_id"] == "1610612740"
     assert (home_game["team_score"], home_game["opponent_score"]) == (110, 102)
+
+
+def test_a_game_with_250_team_minutes_or_more_went_to_overtime() -> None:
+    games = pd.DataFrame(
+        {
+            "game_id": ["g1", "g2"],
+            "game_date": pd.to_datetime(["2025-10-22", "2025-10-25"]),
+            "season_start": [2025, 2025],
+            "home_team_id": ["A", "A"],
+            "away_team_id": ["B", "B"],
+            "home_score": [100, 110],
+            "away_score": [95, 108],
+        }
+    )
+    player_games = pd.DataFrame(
+        {
+            "game_id": ["g1", "g1", "g2", "g2"],
+            "player_id": ["10", "20", "10", "11"],
+            # The minutes of the other team do not count.
+            "team_id": ["A", "B", "A", "A"],
+            "minutes": [240.0, 265.0, 200.0, 65.0],
+        }
+    )
+
+    season = service_with(2025, games, player_games).team_season("A")
+
+    assert [game.overtime for game in season.games] == [False, True]
 
 
 def test_unknown_team_returns_404(client: TestClient) -> None:

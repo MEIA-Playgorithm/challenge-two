@@ -154,7 +154,7 @@ function Roster({ before }: { before: string }) {
       {(d) => (
         <>
           <p className="dim" style={{ marginBottom: 10, fontSize: 14 }}>
-            Real averages from Boston games before {day(d.before)}. Players who left keep their row until the replay point. Click a name to open the player.
+            Averages from Boston games before {day(d.before)}. Players who left keep their row until the replay point. Click a name to open the player.
           </p>
           <div className="scroll" tabIndex={0} role="region" aria-label="Roster">
             <table className="table">
@@ -201,13 +201,13 @@ function Roster({ before }: { before: string }) {
 
 function Errors({ played }: { played: number }) {
   const { games } = useReplay();
-  const r = useResource(() => getPredictionErrors(MY_TEAM_ID, played), [played]);
+  const r = useResource(() => getPredictionErrors(MY_TEAM_ID), []);
   const cutoff = games[played]?.date ?? "9999";
   return (
     <Await
       r={r}
       what="prediction errors"
-      slowNote="The first run scores every game and takes about 3.5 minutes. Later runs are stored."
+      slowNote="The backend scores every game, so this can take some minutes."
       isEmpty={(d) => d.games.filter((g) => g.date < cutoff).length === 0}
       empty={<Empty title="Nothing to score yet">Errors appear after the first game is played.</Empty>}
     >
@@ -319,7 +319,7 @@ function Wins({ gameId }: { gameId: string }) {
   const [target, setTarget] = useState(50);
   const r = useResource(() => getExpectedWins(MY_TEAM_ID, gameId, target), [gameId, target]);
   return (
-    <Await r={r} what="the season simulation" slowNote="The first run takes about 2 minutes. Later runs are stored.">
+    <Await r={r} what="the season simulation" slowNote="The first run can take some minutes. The backend keeps the result while it runs.">
       {(d) => (
         <div className="wins-grid fill">
           <div style={{ display: "grid", gap: 16 }}>
@@ -344,7 +344,7 @@ function Wins({ gameId }: { gameId: string }) {
               </div>
             )}
             <p className="faint" style={{ fontSize: 13 }}>
-              The real final total is never shown. Future games use today's ratings and no injury information.
+              The real final total is never shown. Later games use only what is known on the day of the next game.
             </p>
           </div>
           <div>

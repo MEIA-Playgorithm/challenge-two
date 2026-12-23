@@ -75,7 +75,7 @@ raw:
       forward: float64
       center: float64
   # The injury reports of the NBA, one file for each season. {year} is the year in which the season ends.
-  # The files of the seasons from first_season (below, not the one of the features) to the last season of data_view
+  # The files of the seasons from first_season (below, not the one of the features) to the last season of the games
   # are read. The reports start with the season 2019-20.
   injury_reports:
     file: sportsdataverse_injuries/injury_report_{year}.csv
@@ -360,6 +360,16 @@ training:
         - diff_plan
       # The first season with injury reports, which diff_plan needs.
       first_season: 2019
+      # For the evidence of each version: the simple rule of each target, and the feature groups of the ablation.
+      baselines:
+        home_margin: {name: Season margin, column: diff_season_margin}
+      ablation:
+        season margin: [diff_season_margin, diff_opponent_adjusted_margin]
+        recent margins: [diff_last5_margin, diff_last10_margin]
+        last season: [diff_previous_win, diff_previous_margin]
+        rest and schedule:
+          [home_games_played, away_games_played, home_rest_days, away_rest_days, home_back_to_back, away_back_to_back]
+        usual rotation: [diff_plan]
     # The player model uses about 10 seasons: all the rows go to the ML service in the request.
     - name: player_performance
       data: player_features
@@ -367,6 +377,18 @@ training:
       # The minutes are the ones of a game that the player plays.
       targets: [points, rebounds_total, assists, minutes]
       first_season: 2014
+      baselines:
+        points: {name: Last 10 games, column: points_last10}
+        rebounds_total: {name: Last 10 games, column: rebounds_total_last10}
+        assists: {name: Last 10 games, column: assists_last10}
+        minutes: {name: Last 10 games, column: minutes_last10}
+      ablation:
+        minutes: [minutes_last5, minutes_last10]
+        scoring: [points_last5, points_last10, field_goals_attempted_last5, field_goals_attempted_last10]
+        rebounds and assists: [rebounds_total_last5, rebounds_total_last10, assists_last5, assists_last10]
+        defence and turnovers:
+          [steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10]
+        rest and home: [home, history_count, rest_days]
 
 # The season (start year) that the Season page shows.
 data_view:

@@ -21,6 +21,4 @@ function answerHealth(req: IncomingMessage, res: ServerResponse, next: () => voi
 
 export default defineConfig({
   plugins: [react(), health],
-  // The real data JSON (about 250 KB) ships inside the bundle on purpose: no backend.
-  build: { chunkSizeWarningLimit: 900 },
 });

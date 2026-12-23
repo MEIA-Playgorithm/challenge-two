@@ -100,13 +100,13 @@ Predictor = Callable[[list[dict]], list[list[float]]]
 
 def game_result_margins(rows: list[dict]) -> list[list[float]]:
     """Give each game a home margin that grows with the games played by the home team."""
-    return [[-3.0 + 0.1 * row["home_games_played"]] for row in rows]
+    return [[-3.0 + 0.1 * row.get("home_games_played", 0)] for row in rows]
 
 
 def player_stats(rows: list[dict]) -> list[list[float]]:
     """Give each player his last-10 average of points, rebounds, assists and minutes."""
     stats = ["points", "rebounds_total", "assists", "minutes"]
-    return [[row[f"{stat}_last10"] or 0.0 for stat in stats] for row in rows]
+    return [[row.get(f"{stat}_last10") or 0.0 for stat in stats] for row in rows]
 
 
 class FakeMlClient(MlClient):

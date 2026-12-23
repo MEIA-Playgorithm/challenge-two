@@ -1,7 +1,5 @@
-// Helpers shared by every route function. With VITE_USE_MOCK on, a route answers from the mock layer (./mock);
-// with it off, a route calls the backend with getJson or postJson.
+// The helpers that every route function uses to call the backend.
 import { API_URL } from "../config";
-import { BOS } from "./mock/facts";
 
 export class RequestError extends Error {
   constructor(
@@ -12,35 +10,13 @@ export class RequestError extends Error {
   }
 }
 
-// ?state=loading|empty|error|slow|offline previews the screen states without a backend.
-export type PreviewState = "loading" | "empty" | "error" | "slow" | "offline" | null;
-export function previewState(): PreviewState {
+// ?state=loading, slow or error previews that screen state.
+type PreviewState = "loading" | "slow" | "error" | null;
+function previewState(): PreviewState {
   const s = new URLSearchParams(window.location.search).get("state");
-  return s === "loading" || s === "empty" || s === "error" || s === "slow" || s === "offline" ? s : null;
+  return s === "loading" || s === "slow" || s === "error" ? s : null;
 }
 
-export function respond<T>(make: () => T, opts: { empty?: () => T; delay?: number } = {}): Promise<T> {
-  const state = previewState();
-  if (state === "loading") return new Promise<T>(() => {});
-  const delay = state === "slow" ? 7000 : (opts.delay ?? 220);
-  return new Promise<T>((resolve, reject) => {
-    window.setTimeout(() => {
-      if (state === "error") return reject(new RequestError(503, "The backend did not answer. This is the error preview (?state=error)."));
-      try {
-        resolve(state === "empty" && opts.empty ? opts.empty() : make());
-      } catch (e) {
-        const err = e as { status?: number; detail?: string };
-        reject(new RequestError(err.status ?? 500, err.detail ?? String(e)));
-      }
-    }, delay);
-  });
-}
-
-export function checkTeam(teamId: string) {
-  if (teamId !== BOS) throw { status: 404, detail: `The prototype data covers the Boston Celtics only, not team ${teamId}.` };
-}
-
-// Live mode. ?state=loading, slow and error work here too; empty and offline are mock-only.
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const state = previewState();
   if (state === "loading") return new Promise<T>(() => {});

@@ -14,7 +14,7 @@ type ClockPlayer = { name: string; position: string };
 
 // Puts the 5 players of a lineup in the G, G, F, F and C spots of the court. A player goes to a spot of his own
 // position when one is free; the others fill the spots left, so he shows "off position" on the court.
-export function assignSlots(ids: string[], positionOf: (id: string) => string): { id: string; slot: string }[] {
+function assignSlots(ids: string[], positionOf: (id: string) => string): { id: string; slot: string }[] {
   const free = [...SLOTS] as string[];
   const placed: { id: string; slot: string }[] = [];
   const rest: string[] = [];

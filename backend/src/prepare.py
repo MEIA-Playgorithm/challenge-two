@@ -2,7 +2,7 @@
 
 from dotenv import load_dotenv
 
-from config import load_data_view_settings, load_game_data_schema, load_rotation_settings
+from config import load_game_data_schema, load_rotation_settings
 from preparation.preparation_service import PreparationService
 from preparation.raw_data_repository import RawDataRepository
 from settings import load_settings
@@ -14,7 +14,6 @@ def main() -> None:
     schema = load_game_data_schema(settings.config_file)
     service = PreparationService(
         schema,
-        load_data_view_settings(settings.config_file),
         RawDataRepository(settings.data_dir),
         settings.database,
         load_rotation_settings(settings.config_file).weights,

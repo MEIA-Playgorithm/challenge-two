@@ -1,1 +1,1 @@
-"""Training: the model classes, the training runs and their saved results."""
+"""Training: the training runs, their evidence and the saved model versions."""

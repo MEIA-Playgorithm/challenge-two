@@ -267,7 +267,6 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
               </div>
             )}
             {tab === "strategy" && (
-              // TODO: Check if TOPSIS ranks the coach priorities better than AHP.
               <div className="hub-strategy">
                 <Priorities
                   key={`${current}-${tried.length}`}
@@ -487,13 +486,11 @@ function Matchup({ read, oppId, oppCity, home }: { read: GameRead; oppId: string
               </thead>
               <tbody>
                 {row(MY_TEAM_ID, "Boston", line.us)}
-                {line.them && row(oppId, oppCity, line.them)}
+                {row(oppId, oppCity, line.them)}
               </tbody>
             </table>
             <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>
-              {line.them
-                ? `Production only. The win chance also reads the margin ratings, rest and home court, which is why it can favour the team with the smaller line.`
-                : "Opponent players are in the prototype data for the Miami game only."}
+              Production only. The win chance also reads the margin ratings, rest and home court, which is why it can favour the team with the smaller line.
             </p>
           </div>
           <Link to="/predict" className="dim" style={{ fontSize: 13 }}>

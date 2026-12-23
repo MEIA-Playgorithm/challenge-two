@@ -9,6 +9,7 @@ from ai.prediction.player_predictor import Forecast
 from ai.prediction.player_reader import GameRoster
 from ai.prediction.prediction import GamePlayer, PlayerRanges, StatLine
 from ai.prediction.production import eighty_percent_range, weighted_production
+from ai.prediction.roles import player_role
 from features.usual_rotation import NOT_PLAYING, RECENT_GAMES
 
 POSITIONS = ["G", "F", "C"]
@@ -102,9 +103,9 @@ def describe_player(
         minutes_prediction=minutes_prediction,
         ranges=ranges,
         value_per_minute=None,
-        # No player roles yet.
         role=None,
     )
+    player = replace(player, role=player_role(prediction, player.predicted_minutes, player.position))
     if prediction is None or not player.predicted_minutes or player.predicted_minutes <= 0:
         return player
     return replace(player, value_per_minute=weighted_production(prediction, weights) / player.predicted_minutes)

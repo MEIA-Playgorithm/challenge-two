@@ -1,4 +1,4 @@
-// AHP: the coach priorities. Static mock data. TODO: check if TOPSIS ranks the priorities better.
+// AHP: the coach priorities.
 import type { Stat, Weights } from "../common";
 
 // AHP: pair comparisons. Page: Plan (Strategy).

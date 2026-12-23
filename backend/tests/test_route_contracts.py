@@ -96,7 +96,7 @@ def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> Non
     for player in players:
         assert "plus_minus_per_48" not in player
         assert player["status"] in {None, "Out", "Probable", "Doubtful", "Questionable"}
-        assert player["role"] is None
+        assert player["role"] in {None, "Creator", "Interior big", "Scoring wing", "Connector"}
         if player["prediction"] is not None and player["prediction"]["source"] == "model":
             # The value per minute uses the predicted minutes.
             minutes = player["minutes_prediction"]

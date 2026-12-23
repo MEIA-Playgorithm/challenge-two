@@ -2,7 +2,7 @@
 
 ## The new MDP in the app (plan step 4.4)
 
-The Season page no longer uses the MDP described below. It uses a new MDP in `backend/src/planning/substitution_mdp.py`. Read the [implementation plan](IMPLEMENTATION_PLAN.md) (step 4.4) for the design and the result. The rest of this guide is history.
+The app does not use this script. It orders the substitutions with another Markov decision process: read [Plan one game](GAME_PLAN.md). The rest of this guide describes the script.
 
 The new MDP differs from the legacy one in 3 ways:
 

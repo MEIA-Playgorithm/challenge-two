@@ -13,7 +13,8 @@ class TrainingSpec:
     """What to train. It comes from training.models of config.yaml.
 
     data is the feature table. features are the model columns to use: empty means every model column of the table.
-    first_season is the first season of the train rows.
+    first_season is the first season of the train rows. For the evidence: baselines holds for each target the name and
+    the column of its simple rule, and ablation holds the feature groups by name.
     """
 
     name: str
@@ -21,6 +22,8 @@ class TrainingSpec:
     algorithm: Algorithm
     targets: list[str]
     first_season: int
+    baselines: dict[str, dict[str, str]]
+    ablation: dict[str, list[str]]
     features: list[str] = field(default_factory=list)
 
 
@@ -40,6 +43,7 @@ class ModelVersion:
     validation: the scores of the model fit on the train rows. test: the scores of the saved model.
     residual_std: the standard deviation of the validation errors of each target.
     model: the answer of the ML service, the model fit on the train and validation rows.
+    evidence: 1 entry for each target (ai.training.evidence.Evidence), as saved in the database.
     """
 
     name: str
@@ -58,3 +62,4 @@ class ModelVersion:
     version: int = 0
     created_at: datetime | None = None
     active: bool = False
+    evidence: list[dict] = field(default_factory=list)

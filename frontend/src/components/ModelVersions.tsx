@@ -20,6 +20,11 @@ export function ModelVersions({
         <h2 id="versions-h">Versions</h2>
         <span className="note">A new version is not active until you activate it</span>
         <div className="right">
+          {pending === "train" && (
+            <span className="note" role="status">
+              Training can take a few minutes.
+            </span>
+          )}
           <button className="btn small primary" onClick={train} disabled={pending !== null}>
             {pending === "train" ? "Training" : "Train new version"}
           </button>

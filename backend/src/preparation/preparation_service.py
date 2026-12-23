@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from config import DataViewSettings, GameDataSchema
+from config import GameDataSchema
 from db import connect, write_table
 from features.game_features import build_features
 from features.player_features import build_player_features
@@ -42,14 +42,12 @@ class PreparationService:
     def __init__(
         self,
         game_data_schema: GameDataSchema,
-        data_view_settings: DataViewSettings,
         raw_data_repository: RawDataRepository,
         database: DatabaseSettings,
         weights: dict[str, float],
     ) -> None:
         self._schema = game_data_schema
         self._weights = weights
-        self._settings = data_view_settings
         self._repository = raw_data_repository
         self._database = database
 
@@ -70,7 +68,7 @@ class PreparationService:
             schema,
         )
         teams = prepare_teams(self._repository.read(schema.teams_file, schema.raw_teams), schema)
-        injury_reports, audit = self._injury_tables()
+        injury_reports, audit = self._injury_tables(int(games["season_start"].max()))
         # The feature tables cover the seasons from the first season of the config.
         feature_games = games[games["season_start"] >= schema.first_season]
         player_features = build_player_features(player_games, feature_games, schema)
@@ -98,15 +96,15 @@ class PreparationService:
                 write_table(conn, name, frame)
         return PreparationResult([TableCount(name, len(frame)) for name, frame in tables.items()])
 
-    def _injury_tables(self) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Read the report file of each season from the first season of the reports to the last season of the data view.
+    def _injury_tables(self, last_season: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Read the report file of each season from the first season of the reports to the last season of the games.
 
         Each file is cleaned before the next one is read, so the raw rows of all seasons are never in memory together.
         """
         schema = self._schema
         usable = []
         counts = []
-        for season_start in range(schema.injury_reports_first_season, self._settings.last_season + 1):
+        for season_start in range(schema.injury_reports_first_season, last_season + 1):
             # The file name holds the year in which the season ends.
             raw = self._repository.read(
                 schema.injury_reports_file.format(year=season_start + 1), schema.raw_injury_reports

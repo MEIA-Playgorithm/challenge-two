@@ -8,10 +8,10 @@ import { NBA_CDN_URL } from "../config";
 // so the local silhouettes only show when the CDN cannot be reached. An unknown team id gives an error,
 // so the local crest also shows for a team with no logo.
 export const headshotUrl = (playerId: string) => `${NBA_CDN_URL}/headshots/nba/latest/260x190/${playerId}.png`;
-export const teamLogoUrl = (teamId: string) => `${NBA_CDN_URL}/logos/nba/${teamId}/global/L/logo.svg`;
+const teamLogoUrl = (teamId: string) => `${NBA_CDN_URL}/logos/nba/${teamId}/global/L/logo.svg`;
 
 // Returns the image source, or the fallback once that source failed to load. A new source tries again.
-export function useFallback(src: string, fallback: string) {
+function useFallback(src: string, fallback: string) {
   const [failed, setFailed] = useState<string>();
   return { src: failed === src ? fallback : src, onError: () => setFailed(src) };
 }

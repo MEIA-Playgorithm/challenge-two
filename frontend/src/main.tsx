@@ -32,7 +32,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="plan" element={<SeasonGate><PlanView /></SeasonGate>} />
             <Route path="predict" element={<SeasonGate><PredictView /></SeasonGate>} />
             <Route path="decide" element={<Navigate to="/plan?tab=subs" replace />} />
-            <Route path="trades" element={<TradesView />} />
+            <Route path="trades" element={<SeasonGate><TradesView /></SeasonGate>} />
             <Route path="models" element={<ModelsView />} />
             <Route path="data" element={<DataView />} />
             <Route path="*" element={<NotFoundView />} />

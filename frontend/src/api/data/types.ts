@@ -1,6 +1,6 @@
 // Real data: no algorithm. The backend reads these items from its tables.
 // The model versions and the chance to play (a backend rule) are here too.
-import type { Algorithm } from "../common";
+import type { Algorithm, Evidence } from "../common";
 
 // Real data. Pages: Home, Season, Predict, Plan, Trades.
 export type SeasonGame = {
@@ -10,9 +10,8 @@ export type SeasonGame = {
   opponent_id: string;
   team_score: number;
   opponent_score: number;
-  // prototype: tip time and overtime flag (the real TeamSeason route has neither)
-  tip?: string;
-  overtime?: boolean;
+  tip: string | null; // the start time, US Eastern
+  overtime: boolean;
 };
 
 // Real data. Pages: Home, Season (Results), header chip.
@@ -20,8 +19,7 @@ export type TeamSeason = {
   season_start: number;
   team_id: string;
   games: SeasonGame[];
-  // prototype: team names, the real app reads them from its own table
-  teams?: Record<string, { city: string; name: string; abbr: string }>;
+  teams: Record<string, { city: string; name: string; abbr: string }>;
 };
 
 // Real data. Page: Season (Roster).
@@ -42,7 +40,7 @@ export type RosterPlayer = {
 export type TeamRoster = { season_start: number; team_id: string; before: string; players: RosterPlayer[] };
 
 // Real data: the facts of one player before a game. Pages: Predict, Plan, Trades.
-// The other parts of GamePlayer come from ridge, the chance to play rule and the player roles.
+// The other parts of GamePlayer come from ridge and the chance to play rule.
 export type PlayerFacts = {
   player_id: string;
   name: string;
@@ -58,7 +56,6 @@ export type PlayerFacts = {
   status: string | null;
   status_reason: string | null;
   cutoff: string;
-  note?: string | null; // prototype: "Joined by trade from Chicago" and similar
 };
 
 // Backend rule: a player listed Out or Doubtful does not play (0), every other listed player plays (1).
@@ -70,20 +67,6 @@ export type AvailabilityErrors = { hits: number; total: number; played: number }
 
 // The rule summed over one game. Part of GameRead. Page: Plan (Matchup).
 export type GameAvailability = { likely: number; listed: number; out: string[] };
-
-// Real data: the real box score of a played game. Page: Season (game review).
-export type BoxScorePlayer = {
-  player_id: string;
-  name: string;
-  played: boolean;
-  minutes: number;
-  points: number;
-  rebounds: number;
-  assists: number;
-};
-
-// Real data. Page: Season (game review).
-export type GameBoxScore = { game_id: string; team_id: string; players: BoxScorePlayer[] };
 
 // Real data. Page: Home (service and model status).
 export type Health = {
@@ -119,6 +102,7 @@ export type ModelVersion = {
     intercepts: number[];
     coefficients: number[][]; // one row for each target
   };
+  evidence: Evidence[]; // one entry for each target; empty for a version with no evidence
 };
 
 // Real data. Page: Data (Catalogue).

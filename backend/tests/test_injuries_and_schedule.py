@@ -195,9 +195,9 @@ def test_the_teams_table_has_the_current_name_of_each_franchise_without_spaces_i
     ]
 
 
-def make_client(tmp_path: Path, data_dir: Path = FIXTURE_RAW) -> TestClient:
+def make_client(tmp_path: Path, data_dir: Path = FIXTURE_RAW, last_season: int = 2023) -> TestClient:
     config = tmp_path / "config.yaml"
-    config.write_text(fixture_config_text())
+    config.write_text(fixture_config_text(last_season))
     return trained_client(make_settings(data_dir, config))
 
 
@@ -213,11 +213,12 @@ def test_the_games_route_has_the_abbreviations_and_the_tip_of_each_game(tmp_path
 
 
 def test_the_injury_audit_route_reads_the_counts_of_the_preparation(tmp_path: Path) -> None:
-    client = make_client(tmp_path)
+    # The web app shows the season 2021. The preparation still reads the reports up to the last season of the games.
+    client = make_client(tmp_path, last_season=2021)
 
     audit = client.get("/data/injury-audit").json()
 
-    # The seasons 2019 to 2023 (the last season of the test config) have a file each. Only the file of the season 2023 has rows.
+    # The seasons 2019 to 2023 (the last season of the games) have a file each. Only the file of the season 2023 has rows.
     assert [row["season"] for row in audit] == list(range(2019, 2024))
     assert {row["season"]: row for row in audit}[2023] == {
         "season": 2023,

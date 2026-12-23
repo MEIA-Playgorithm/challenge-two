@@ -67,7 +67,7 @@ export const SOURCES = {
   },
   sim: {
     title: "Season simulation",
-    text: "Plays the remaining games 10,000 times with the game result model's chances, plus one random shift of team strength per season. Seed 42.",
+    text: "Plays the remaining games 10,000 times with the game result model's chances. Seed 42.",
   },
   errors: {
     title: "Prediction errors",
@@ -75,7 +75,7 @@ export const SOURCES = {
   },
   metrics: {
     title: "Model evaluation",
-    text: "Scores of the trained model on validation and test seasons, split by season so no game leaks.",
+    text: "Scores of the trained model on validation, test and later seasons, split by season so no game leaks.",
   },
   trade: {
     title: "Plan score before and after",
