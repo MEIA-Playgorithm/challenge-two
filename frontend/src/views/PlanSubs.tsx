@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MY_TEAM_ID, postPlan, postSubstitutions, type GamePlayers, type PlanResult, type PlanScoreRequest, type SubstitutionsResult } from "../api";
+import { MY_TEAM_ID, postPlanChecks, postSubstitutions, type GamePlayers, type PlanRequest, type PlanResult, type SubstitutionsResult } from "../api";
 import { CompareBars, LineChart } from "../components/charts";
 import { GameClock } from "../components/GameClock";
 import { Timeline } from "../components/Timeline";
@@ -7,32 +7,30 @@ import { Await, Empty, Segmented, Src, TabPanel, Tabs, Term } from "../component
 import { useResource, type Resource } from "../hooks/useResource";
 import { pct, signed } from "../lib/format";
 
-const RHO = 0.04;
 
 // The Substitutions tab of the hub: the MDP substitution order of the plan shown, and why the plan is
-// what it is (simple rules, the GA search, seeds, contingencies, and both formulations).
-export function PlanSubs({ gameId, request, result, roster }: { gameId: string; request: PlanScoreRequest; result: PlanResult; roster: GamePlayers }) {
-  const req = { locks: request.locks, profile: request.profile, rho: RHO, availability_threshold: 0.5, max_rotation: request.max_rotation, caps: request.caps };
-  const subs = useResource(() => postSubstitutions(MY_TEAM_ID, gameId, req), [gameId, JSON.stringify(req)]);
+// what it is (simple rules, the GA search, 10 runs, contingencies, and both formulations).
+export function PlanSubs({ gameId, request, result, roster }: { gameId: string; request: PlanRequest; result: PlanResult; roster: GamePlayers }) {
+  const subs = useResource(() => postSubstitutions(MY_TEAM_ID, gameId, request), [gameId, JSON.stringify(request)]);
   const names = useMemo(() => new Map(roster.players.map((x) => [x.player_id, x])), [roster]);
   return (
     <div className="hub-subs">
       <section className="board" aria-labelledby="order-h">
         <SubstitutionOrder subs={subs} plan={result} names={names} />
       </section>
-      <WhyPanel gameId={gameId} request={req} result={result} names={names} />
+      <WhyPanel gameId={gameId} request={request} result={result} names={names} />
     </div>
   );
 }
 
 type Why = "rules" | "search" | "seeds" | "sits" | "how";
 
-function WhyPanel({ gameId, request, result, names }: { gameId: string; request: Omit<Parameters<typeof postPlan>[2], "seeds">; result: PlanResult; names: Map<string, { name: string }> }) {
+function WhyPanel({ gameId, request, result, names }: { gameId: string; request: PlanRequest; result: PlanResult; names: Map<string, { name: string }> }) {
   const [tab, setTab] = useState<Why>("rules");
-  const [seeds, setSeeds] = useState(false);
-  const tenSeeds = useResource(() => (seeds ? postPlan(MY_TEAM_ID, gameId, { ...request, seeds: 10 }) : Promise.resolve(null)), [seeds, gameId, JSON.stringify(request)]);
+  const [wanted, setWanted] = useState(false); // the checks take 10 runs, so they load only when asked for
+  const checks = useResource(() => (wanted ? postPlanChecks(MY_TEAM_ID, gameId, request) : Promise.resolve(null)), [wanted, gameId, JSON.stringify(request)]);
   const plan = result.plan;
-  const ga = result.ga;
+  const firstValid = plan?.history.findIndex((score) => score !== null) ?? -1;
   return (
     <section className="board" aria-labelledby="why-h">
       <header>
@@ -42,7 +40,10 @@ function WhyPanel({ gameId, request, result, names }: { gameId: string; request:
         id="why"
         label="Evidence for the plan"
         value={tab}
-        onChange={setTab}
+        onChange={(t) => {
+          setTab(t);
+          if (t === "sits") setWanted(true);
+        }}
         tabs={[
           ["rules", "Rules"],
           ["search", "Search"],
@@ -57,46 +58,38 @@ function WhyPanel({ gameId, request, result, names }: { gameId: string; request:
         ) : tab === "rules" ? (
           <>
             <p className="dim" style={{ fontSize: 13, marginBottom: 10 }}>
-              Same players and starters, scored with the same <Term k="planValue">plan value</Term>.
+              Same players and starters, scored with the same <Term k="planValue">plan score</Term>.
             </p>
-            <CompareBars rows={[{ name: "This plan", value: plan.objective, tag: result.solver === "ga" ? "GA" : "Greedy" }, ...result.rule_plans.map((r) => ({ name: r.name, value: r.objective }))]} format={(v) => v.toFixed(1)} />
+            <CompareBars rows={[{ name: "This plan", value: plan.objective, tag: "GA" }, ...result.rule_plans.map((r) => ({ name: r.name, value: r.objective }))]} format={(v) => v.toFixed(1)} />
           </>
         ) : tab === "search" ? (
           <div style={{ display: "grid", gap: 10 }}>
             <div className="stats">
               <div className="stat">
                 <small>
-                  <Term k="ga">Genetic algorithm</Term>
+                  <Term k="planValue">Plan score</Term>
                 </small>
-                <strong className="num">{ga ? (ga.feasible ? ga.objective.toFixed(1) : "No plan") : "-"}</strong>
-              </div>
-              <div className="stat">
-                <small>Greedy start</small>
-                <strong className="num">{result.greedy_value?.toFixed(1) ?? "-"}</strong>
-              </div>
-              <div className="stat">
-                <small>Plan used</small>
-                <strong className="mint">
-                  <Src k="plan">{result.solver === "ga" ? "GA" : "Greedy"}</Src>
+                <strong className="num mint">
+                  <Src k="plan">{plan.objective.toFixed(1)}</Src>
                 </strong>
+              </div>
+              <div className="stat">
+                <small>First valid plan</small>
+                <strong className="num">{plan.history[firstValid]?.toFixed(1) ?? "-"}</strong>
+              </div>
+              <div className="stat">
+                <small>Time</small>
+                <strong className="num">{(plan.seconds * 1000).toFixed(0)} ms</strong>
               </div>
             </div>
             <p className="dim" style={{ fontSize: 13 }}>
-              The GA runs with the settings of the decisions service ({ga ? `${ga.settings.population} plans, ${ga.settings.generations} generations, seed ${ga.settings.seed}` : "-"}) in{" "}
-              {ga ? `${(ga.seconds * 1000).toFixed(0)} ms` : "-"}.{" "}
-              {ga && result.greedy_value
-                ? !ga.feasible
-                  ? "It found no plan inside every limit, so the plan uses the greedy one."
-                  : ga.objective > result.greedy_value + 1e-6
-                    ? `It starts from the greedy plan and improves it by ${((ga.objective / result.greedy_value - 1) * 100).toFixed(2)}%.`
-                    : "It starts from the greedy plan (a warm start) and finds nothing better in 300 generations: the greedy plan is a local optimum for its crossover and mutation. From a random start only, as in the backend, it ends 1 to 5% below."
-                : ""}
+              The <Term k="ga">genetic algorithm</Term> of the decisions service breeds 200 plans per generation for 300 generations, with seed 42.
             </p>
-            {plan.history.length > 0 && ga?.first_feasible !== null && ga?.first_feasible !== undefined && (
+            {firstValid >= 0 && (
               <>
-                <LineChart series={[{ name: "best", values: plan.history.slice(ga.first_feasible), color: "var(--mint)" }]} label="Best plan value of the GA by generation" />
+                <LineChart series={[{ name: "best", values: plan.history.filter((score) => score !== null), color: "var(--mint)" }]} label="Best plan score of the genetic algorithm by generation" />
                 <p className="faint" style={{ fontSize: 12 }}>
-                  Best plan value of each generation, from generation {ga.first_feasible + 1}, the first with a plan inside every limit. Before it, the penalty of 1,000 per unit outside a limit dominates.
+                  Best plan score found so far in each generation, from generation {firstValid + 1}. Before that generation, no plan was inside every limit.
                 </p>
               </>
             )}
@@ -104,44 +97,46 @@ function WhyPanel({ gameId, request, result, names }: { gameId: string; request:
         ) : tab === "seeds" ? (
           <div style={{ display: "grid", gap: 10 }}>
             <p className="dim" style={{ fontSize: 13 }}>
-              The GA draws random numbers. 10 <Term k="seeds">seeds</Term> (42 to 51) show how much its answer depends on luck.
+              The GA draws random numbers. In each of <Term k="seeds">10 runs</Term>, the players come in a different order, so the search takes a different path.
             </p>
-            {!seeds ? (
-              <button className="btn small" onClick={() => setSeeds(true)}>
-                Run 10 seeds
+            {!wanted ? (
+              <button className="btn small" onClick={() => setWanted(true)}>
+                Run 10 times
               </button>
             ) : (
-              <Await r={tenSeeds} what="10 GA runs">
-                {(r) =>
-                  r?.seeds ? (
+              <Await r={checks} what="10 GA runs">
+                {(c) =>
+                  c && (
                     <p>
-                      Mean <b className="num">{r.seeds.mean.toFixed(1)}</b>, spread <b className="num">{r.seeds.spread.toFixed(1)}</b>, {pct(r.seeds.feasible_share)} of the runs inside every limit. Greedy check{" "}
-                      <b className="num">{r.greedy_value?.toFixed(1)}</b>.
+                      Mean <b className="num">{c.runs.mean.toFixed(1)}</b>, spread <b className="num">{c.runs.spread.toFixed(1)}</b>, {pct(c.runs.feasible_share)} of the runs inside every limit.
                     </p>
-                  ) : (
-                    <p className="dim">No seed run for this plan.</p>
                   )
                 }
               </Await>
             )}
           </div>
         ) : tab === "sits" ? (
-          result.contingencies.length ? (
-            <ul style={{ margin: 0, paddingLeft: 18 }}>
-              {result.contingencies.map((c) => (
-                <li key={c.player_id}>
-                  Without {names.get(c.player_id)?.name}: plan value{" "}
-                  <Src k="plan" extra="The plan solved again with this player locked Out.">
-                    {signed(c.value_change)}
-                  </Src>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="dim">
-              No one in the rotation is Questionable or Doubtful on the report, so there is no <Term k="contingency">contingency plan</Term> for this game.
-            </p>
-          )
+          <Await r={checks} what="the contingency plans">
+            {(c) =>
+              c &&
+              (c.contingencies.length ? (
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {c.contingencies.map((x) => (
+                    <li key={x.player_id}>
+                      Without {names.get(x.player_id)?.name}: plan score{" "}
+                      <Src k="plan" extra="The change when the game is planned again without this player.">
+                        {signed(x.value_change)}
+                      </Src>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="dim">
+                  No player in the plan is Questionable, so there is no <Term k="contingency">contingency plan</Term> for this game.
+                </p>
+              ))
+            }
+          </Await>
         ) : (
           <Formulations />
         )}
@@ -150,7 +145,7 @@ function WhyPanel({ gameId, request, result, names }: { gameId: string; request:
   );
 }
 
-// The two decision problems, stated as in the PLNTDIA slides.
+// The two decision problems that the decisions service solves.
 function Formulations() {
   return (
     <div className="formulation">
@@ -158,29 +153,27 @@ function Formulations() {
       <dl>
         <dt>Chromosome</dt>
         <dd>1 gene per player: bench, play m minutes (8 to 36, steps of 4), or start in slot G, F or C with m minutes (20 or more).</dd>
+        <dt>Plan score</dt>
+        <dd>Value per minute times minutes times position fit (1 in his position, 0.8 in another starting slot), minus a cost for straying from the predicted minutes. A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none.</dd>
         <dt>Fitness</dt>
-        <dd>Plan value of the options, minus 1,000 times the distance outside the limits.</dd>
+        <dd>Plan score, minus a penalty for each broken limit, in proportion to how far outside it the plan is.</dd>
         <dt>Limits</dt>
-        <dd>240 minutes; 5 to N players (your rotation size); exactly 2 G, 2 F, 1 C starters. Caps per player: 28 when tired, predicted minutes + 10.</dd>
-        <dt>Prototype changes</dt>
-        <dd>Against backend/config.yaml: values per minute over the league rate with 4% less per extra 4 minutes (the backend is linear), 5 to 12 players (8 to 10), a G-F player may start at G or F (exact match), the cap of predicted + 10 minutes, and the greedy warm start.</dd>
+        <dd>240 minutes; no more players than your rotation size; exactly 2 G, 2 F, 1 C starters; at most 36 minutes per player, or 32 when he played the day before; the caps from the next games, if you use them.</dd>
         <dt>Operators</dt>
-        <dd>Tournament of 3, uniform crossover, random reset of a gene with chance 0.05, 2 elites, 100 plans, 300 generations, seed 42.</dd>
-        <dt>Warm start</dt>
-        <dd>A greedy allocation of 4-minute blocks over the 30 best starting fives, a heuristic, is one chromosome of the first generation; the other 99 are random.</dd>
+        <dd>Tournament of 3, uniform crossover, random reset of a gene with chance 0.1, 2 elites, 200 plans per generation, 300 generations, seed 42. The first generation is random.</dd>
       </dl>
       <h3>Substitution order: a finite-horizon MDP</h3>
       <dl>
+        <dt>Timeline</dt>
+        <dd>The minutes of the plan never change. A timeline spreads them over the 4 quarters, and 1 MDP solves each quarter.</dd>
         <dt>States</dt>
-        <dd>Block of the quarter, blocks left for each player, run of blocks in a row for each player, previous lineup, game context.</dd>
+        <dd>Block, blocks left for each player in the quarter, lineup before, game context (balanced, need passing, need rebounds).</dd>
         <dt>Actions</dt>
-        <dd>The five on court for the next 4 minutes, among those with blocks left. A player with as many blocks left as the quarter must play.</dd>
+        <dd>A lineup of 5 that still lets every player spend his blocks. The first lineup of the game is the starting five.</dd>
         <dt>Transitions</dt>
-        <dd>Deterministic for the minutes; the context (balanced, need passing, need rebounds) stays with chance 0.6, else moves to another.</dd>
+        <dd>The context stays with chance 0.6, else changes to one of the other 2.</dd>
         <dt>Reward</dt>
-        <dd>Value on court times (1 - 0.08 x run), plus a context bonus, minus 0.15 per player who enters.</dd>
-        <dt>Solution</dt>
-        <dd>Exact backward induction (memoised value iteration) for each quarter; the streaks reset at each break. The policy is played once per context.</dd>
+        <dd>Value of the 5 players in the context, minus a cost for each player who comes on. No cost after a break between quarters.</dd>
       </dl>
     </div>
   );
@@ -216,11 +209,6 @@ function SubstitutionOrder({ subs, plan, names }: { subs: Resource<Substitutions
           if (!path) return <Empty title="No MDP plan">The MDP returned no lineups.</Empty>;
           return (
             <>
-              {s.fallback && (
-                <div className="notice" style={{ marginBottom: 10 }}>
-                  {s.fallback}
-                </div>
-              )}
               <GameClock
                 lineups={path.lineups}
                 players={new Map([...names].map(([id, p]) => [id, { name: p.name, position: p.position ?? "" }]))}
@@ -236,7 +224,7 @@ function SubstitutionOrder({ subs, plan, names }: { subs: Resource<Substitutions
                 onSelect={(b) => setMinute(b * (48 / path.lineups.length))}
               />
               <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>
-                MDP solve: {s.states.toLocaleString("en")} states, {Math.round(s.seconds * 1000)} ms in this browser. Expected value{" "}
+                MDP solve: {s.states.toLocaleString("en")} states, {Math.round(s.seconds * 1000)} ms. Expected value{" "}
                 <Src k="mdp" extra="Sum over the 4 quarters, each from a balanced start.">
                   {s.expected_value.toFixed(1)}
                 </Src>

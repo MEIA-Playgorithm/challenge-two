@@ -2,15 +2,13 @@
 // Output: the starters and the minutes.
 import type { Locks, Profile } from "../common";
 
-// GA. Page: Plan (Strategy, Rotation).
+// GA: the choices of the coach, sent to /plan, /plan/win-chance, /plan/checks and /substitutions.
+// Page: Plan.
 export type PlanRequest = {
   locks: Locks;
   profile: Profile;
-  rho: number;
-  seeds: 1 | 10;
-  availability_threshold: number;
-  max_rotation?: number;
-  caps?: Record<string, number>; // most minutes per player, from the 3-game plan
+  max_rotation: number;
+  caps: Record<string, number>; // most minutes per player, from the 3-game plan; {} is none
 };
 
 // GA: one player as the plan reads him (the production comes from ridge). Page: Plan (Rotation).
@@ -33,7 +31,7 @@ export type GamePlan = {
   objective: number;
   feasible: boolean;
   seconds: number;
-  history: number[];
+  history: (number | null)[]; // the best plan score so far in each generation; null before the first valid plan
 };
 
 // GA: the limits of a plan. Page: Plan (Rotation).
@@ -48,20 +46,21 @@ export type PlanLimits = {
   step: number;
 };
 
-// GA: the plan with its checks. Pages: Plan (Rotation, Why this plan), Trades.
+// GA: the plan of one game. Pages: Plan (Rotation, Why this plan), Trades.
 export type PlanResult = {
   lock_error: string | null;
+  model_versions: Record<string, number>; // the ridge model versions the plan read
   players: PlanPlayer[];
   plan: GamePlan | null;
   limits: PlanLimits;
-  seeds: { mean: number; spread: number; feasible_share: number } | null; // 10 GA runs with seeds 42 to 51
-  contingencies: { player_id: string; plan: GamePlan; value_change: number }[];
   rule_plans: { name: string; objective: number }[];
-  model_versions: Record<string, number>; // the ridge model versions the plan read
-  // The genetic algorithm run (the decisions service, seed 42) and the greedy check. The plan is the better one.
-  ga: { objective: number; feasible: boolean; seconds: number; first_feasible: number | null; settings: Record<string, number> } | null;
-  greedy_value: number | null;
-  solver: "ga" | "greedy" | null;
+};
+
+// GA: the checks of a plan: 10 runs, and the plan without each Questionable player.
+// Page: Plan (Why this plan).
+export type PlanChecks = {
+  runs: { mean: number; spread: number; feasible_share: number };
+  contingencies: { player_id: string; value_change: number }[];
 };
 
 // GA. Page: Trades.

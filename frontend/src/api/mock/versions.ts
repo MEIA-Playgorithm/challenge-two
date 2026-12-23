@@ -53,32 +53,19 @@ let versions: ModelVersion[] = [
     },
   ),
   firstVersion(
-    "player_minutes",
-    "player_features",
-    "ridge",
-    ["minutes_last_10", "minutes_season", "starts_last_10", "days_since_last_game", "teammates_out_minutes", "games_with_team"],
-    ["minutes"],
-    PLAYER_ROWS,
-    {
-      validation: { mae_minutes: 4.46, rmse_minutes: 6.02, r2_minutes: 0.69, mean_mae: 4.46 },
-      test: { mae_minutes: 4.49, rmse_minutes: 6.08, r2_minutes: 0.68, mean_mae: 4.49 },
-      residual_std: { minutes: 6.02 },
-    },
-  ),
-  firstVersion(
     "player_performance",
     "player_features",
     "ridge",
     [
-      "points_weighted", "rebounds_weighted", "assists_weighted", "points_previous_season", "minutes_predicted",
+      "points_weighted", "rebounds_weighted", "assists_weighted", "points_previous_season", "minutes_last_10", "minutes_season",
       "opponent_points_allowed", "opponent_rebounds_allowed", "teammates_out_production", "home",
     ],
-    ["points", "rebounds_total", "assists"],
+    ["points", "rebounds_total", "assists", "minutes"],
     PLAYER_ROWS,
     {
-      validation: { mae_points: 4.5, mae_rebounds_total: 1.92, mae_assists: 1.37, rmse_points: 5.9, rmse_rebounds_total: 2.5, rmse_assists: 1.8, r2_points: 0.55, r2_rebounds_total: 0.5, r2_assists: 0.52, mean_mae: 2.6 },
-      test: { mae_points: 4.52, mae_rebounds_total: 1.94, mae_assists: 1.39, rmse_points: 5.93, rmse_rebounds_total: 2.52, rmse_assists: 1.82, r2_points: 0.54, r2_rebounds_total: 0.49, r2_assists: 0.51, mean_mae: 2.62 },
-      residual_std: { points: 5.9, rebounds_total: 2.5, assists: 1.8 },
+      validation: { mae_points: 4.5, mae_rebounds_total: 1.92, mae_assists: 1.37, rmse_points: 5.9, rmse_rebounds_total: 2.5, rmse_assists: 1.8, r2_points: 0.55, r2_rebounds_total: 0.5, r2_assists: 0.52, mae_minutes: 4.46, rmse_minutes: 6.02, r2_minutes: 0.69, mean_mae: 3.06 },
+      test: { mae_points: 4.52, mae_rebounds_total: 1.94, mae_assists: 1.39, rmse_points: 5.93, rmse_rebounds_total: 2.52, rmse_assists: 1.82, r2_points: 0.54, r2_rebounds_total: 0.49, r2_assists: 0.51, mae_minutes: 4.49, rmse_minutes: 6.08, r2_minutes: 0.68, mean_mae: 3.09 },
+      residual_std: { points: 5.9, rebounds_total: 2.5, assists: 1.8, minutes: 6.02 },
     },
   ),
 ];
@@ -96,11 +83,8 @@ export function activeVersion(name: string): ModelVersion {
   return found;
 }
 
-// The versions of the 2 player models, as the players and the plan answers report them.
-export const playerVersions = () => ({
-  player_performance: activeVersion("player_performance").version,
-  player_minutes: activeVersion("player_minutes").version,
-});
+// The version of the player model, as the players and the plan answers report it.
+export const playerVersions = () => ({ player_performance: activeVersion("player_performance").version });
 
 // Training again on the same data gives the same linear model, so the new version keeps the scores.
 export function trainVersion(name: string): ModelVersion {

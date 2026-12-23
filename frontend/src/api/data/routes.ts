@@ -28,7 +28,7 @@ export const getHealth = () =>
           status: offline ? "degraded" : "ok",
           version: "prototype",
           services: { ml: true, decisions: !offline, database: true },
-          models: { game_result: true, player_minutes: true, player_performance: true },
+          models: { game_result: true, player_performance: true },
         };
       }, { delay: 120 })
     : getJson<Health>("/health");

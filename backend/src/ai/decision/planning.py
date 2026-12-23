@@ -1,4 +1,13 @@
-from dataclasses import dataclass
+"""The dataclasses of the plan and of the substitution order: the settings, the request and the answers."""
+
+from dataclasses import dataclass, field
+from typing import Annotated, Literal
+
+from pydantic import Field
+
+from ai.decision.priorities import ProfileName, Weights
+
+Lock = Literal["out", "starter"]
 
 
 @dataclass(frozen=True)
@@ -11,13 +20,13 @@ class RotationSettings:
 @dataclass(frozen=True)
 class SubstitutionSettings:
     persistence: float
-    fatigue: float
     substitution_cost: float
 
 
 @dataclass(frozen=True)
 class DecisionSettings:
     off_position_fit: float
+    minutes_change_cost: float
 
 
 @dataclass(frozen=True)
@@ -28,11 +37,19 @@ class MinutesSettings:
     min_player: int
     max_player: int
     min_rotation: int
-    max_rotation: int
     max_tired: int
     min_starter: int
     step: int
-    tired_fatigue: float
+
+
+@dataclass(frozen=True)
+class PlanRequest:
+    """The body of every plan route. caps is the most minutes of a player."""
+
+    locks: dict[str, Lock] = field(default_factory=dict)
+    profile: ProfileName | Weights = "balanced"
+    max_rotation: Annotated[int, Field(ge=5, le=12)] = 10
+    caps: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -63,7 +80,7 @@ class PlayerMinutes:
 
 
 @dataclass(frozen=True)
-class MinutesLimits:
+class PlanLimits:
     """The limits of the minutes plan, as the response shows them."""
 
     total: int
@@ -78,29 +95,61 @@ class MinutesLimits:
 
 @dataclass(frozen=True)
 class GamePlan:
+    """minutes lists only the players who play. objective is the plan score."""
+
     starters: tuple[Starter, ...]
     minutes: tuple[PlayerMinutes, ...]
     objective: float
     feasible: bool
     seconds: float
-    history: tuple[float, ...]
+    history: tuple[float | None, ...]
+
+
+@dataclass(frozen=True)
+class RulePlan:
+    name: str
+    objective: float
 
 
 @dataclass(frozen=True)
 class PlanResult:
     lock_error: str | None
-    players: tuple[PlanPlayer, ...]
-    plan: GamePlan | None
-    limits: MinutesLimits
     # The version of each model behind the predictions, by name.
     model_versions: dict[str, int]
+    players: tuple[PlanPlayer, ...]
+    plan: GamePlan | None
+    limits: PlanLimits
+    rule_plans: tuple[RulePlan, ...]
 
 
 @dataclass(frozen=True)
-class SubstitutionMdpSettings:
-    """The limit of the substitution order MDP. It comes from substitution_mdp."""
+class PlanScore:
+    """The win chance of a plan. production_change and margin_change compare it with the usual rotation."""
 
-    max_states: int
+    request: PlanRequest
+    result: PlanResult
+    production_change: float
+    margin_change: float
+    win_probability: float | None
+
+
+@dataclass(frozen=True)
+class PlanRuns:
+    mean: float
+    spread: float
+    feasible_share: float
+
+
+@dataclass(frozen=True)
+class Contingency:
+    player_id: str
+    value_change: float
+
+
+@dataclass(frozen=True)
+class PlanChecks:
+    runs: PlanRuns
+    contingencies: tuple[Contingency, ...]
 
 
 @dataclass(frozen=True)

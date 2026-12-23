@@ -8,8 +8,8 @@ import {
   type GamePlayers,
   type GameRead,
   type Lock,
+  type PlanRequest,
   type PlanScore,
-  type PlanScoreRequest,
   type Stat,
 } from "../api";
 import { DriverBars, WinBar } from "../components/charts";
@@ -79,18 +79,18 @@ const toSlider = (x: number) => (x >= 1 ? Math.round(x - 1) : -Math.round(1 / x 
 type Tab = "matchup" | "rotation" | "strategy" | "subs" | "horizon";
 const TABS = ["matchup", "rotation", "strategy", "subs", "horizon"] as const;
 
-const sameRequest = (d: PlanDraft, r: PlanScoreRequest) =>
-  JSON.stringify([d.locks, d.profile, d.max_rotation, d.caps ?? null]) === JSON.stringify([r.locks, r.profile, r.max_rotation, r.caps ?? null]);
+const sameRequest = (d: PlanDraft, r: PlanRequest) =>
+  JSON.stringify([d.locks, d.profile, d.max_rotation, d.caps]) === JSON.stringify([r.locks, r.profile, r.max_rotation, r.caps]);
 
 // What a plan changes against the model plan, in a few words.
-function summarize(r: PlanScoreRequest, model: PlanScoreRequest, roster: GamePlayers): string {
+function summarize(r: PlanRequest, model: PlanRequest, roster: GamePlayers): string {
   const name = (id: string) => lastName(roster.players.find((p) => p.player_id === id)?.name ?? id);
   const parts: string[] = [];
   for (const [id, lock] of Object.entries(r.locks)) if (model.locks[id] !== lock) parts.push(lock === "out" ? `${name(id)} out` : `${name(id)} starts`);
   for (const id of Object.keys(model.locks)) if (!r.locks[id]) parts.push(`${name(id)} free`);
   if (JSON.stringify(r.profile) !== JSON.stringify(model.profile)) parts.push(typeof r.profile === "string" ? r.profile : "custom weights");
   if (r.max_rotation !== model.max_rotation) parts.push(`at most ${r.max_rotation} players`);
-  if (r.caps) parts.push("3-game caps");
+  if (Object.keys(r.caps).length) parts.push("3-game caps");
   return parts.length ? parts.join(", ") : "same as the model plan";
 }
 
@@ -139,7 +139,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
     setBusy(true);
     setError(null);
     try {
-      const request: PlanScoreRequest = { locks: draft.locks, profile: draft.profile, max_rotation: draft.max_rotation, ...(draft.caps ? { caps: draft.caps } : {}) };
+      const request: PlanRequest = { locks: draft.locks, profile: draft.profile, max_rotation: draft.max_rotation, caps: draft.caps };
       const score = await postPlanWinChance(MY_TEAM_ID, gameId, request);
       update((s) => ({
         ...s,
@@ -252,11 +252,11 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
                   </label>
                   <p className="faint" style={{ fontSize: 12, margin: "-6px 0 10px" }}>
                     From {read.smallest_rotation ?? 5}: fewer players cannot fill 240 minutes inside their minute caps.
-                    {draft.caps && (
+                    {Object.keys(draft.caps).length > 0 && (
                       <>
                         {" "}
                         Minute caps from the 3-game plan apply.{" "}
-                        <button className="linklike" onClick={() => setDraft((d) => ({ ...d, caps: null }))}>
+                        <button className="linklike" onClick={() => setDraft((d) => ({ ...d, caps: {} }))}>
                           Remove them
                         </button>
                       </>
@@ -312,11 +312,11 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
             <Src k="win">
               <span className="num">{pct(read.win.win_probability)}</span>
             </Src>
-            , plan fit to the matchup{" "}
-            <Src k="winPlan" extra={`Lever: ${read.plan_edge} log odds per 100% more matchup value.`}>
-              <span className="num">{signed(shown.score.fit * 100)}%</span>
-            </Src>
-            .
+            , your plan adds{" "}
+            <Src k="winPlan" extra={`Production weight: 1 unit of production is worth ${read.production_weight.toFixed(2)} points of margin.`}>
+              <span className="num">{signed(shown.score.margin_change)}</span>
+            </Src>{" "}
+            points to the predicted margin.
           </p>
           {dirty && (
             <div className="notice" role="status" style={{ marginBottom: 10 }}>

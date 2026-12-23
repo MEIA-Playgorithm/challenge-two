@@ -5,8 +5,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ai.decision.plan_service import build_limits, build_player, player_options, read_choices
-from ai.decision.planning import PlanPlayer, PlayerMinutes, Starter
+from ai.decision.plan_problem import (
+    build_limits,
+    build_player,
+    player_cap,
+    player_options,
+    read_choices,
+    smallest_rotation,
+)
+from ai.decision.planning import PlanPlayer, PlanRequest, PlayerMinutes, Starter
 from ai.prediction.prediction import GamePlayer, PlayerPrediction
 from config import load_decision_settings, load_minutes_settings, load_rotation_settings
 from conftest import (
@@ -22,8 +29,9 @@ TEAM = "1610612738"
 LAST_GAME = "0022300048"
 MINUTES = load_minutes_settings(CONFIG_FILE)
 DECISION = load_decision_settings(CONFIG_FILE)
-ROTATION = load_rotation_settings(CONFIG_FILE)
+WEIGHTS = load_rotation_settings(CONFIG_FILE).weights
 FIT = DECISION.off_position_fit
+COST = DECISION.minutes_change_cost
 
 
 def game_player(**changes) -> GamePlayer:
@@ -36,7 +44,7 @@ def game_player(**changes) -> GamePlayer:
         points=20.0,
         rebounds=5.0,
         assists=5.0,
-        fatigue=50.0,
+        fatigue=150.0,
         days_since_last_game=3,
         form=0.0,
         status=None,
@@ -69,132 +77,93 @@ def plan_player(**changes) -> PlanPlayer:
     return replace(player, **changes)
 
 
-def built(player: GamePlayer, lock: str | None = None) -> PlanPlayer:
-    result = build_player(player, lock, ROTATION, MINUTES)
-    assert result is not None
-    return result
-
-
-def names(options: list[dict]) -> list[str]:
-    return [option["name"] for option in options]
+def options_of(player: PlanPlayer, lock: str | None = None) -> dict[str, dict]:
+    cap = player_cap(player, {}, MINUTES)
+    return {option["name"]: option for option in player_options(player, lock, cap, MINUTES, DECISION)}
 
 
 def test_a_player_has_a_bench_option_and_play_and_start_options_for_each_minute() -> None:
-    options = player_options(plan_player(), None, MINUTES, FIT)
+    options = options_of(plan_player())
 
-    assert names(options)[0] == "bench"
-    plays = [option for option in options if option["name"].startswith("play_")]
-    starts = [option for option in options if option["name"].startswith("start_")]
     # A free player plays 8 to 36 minutes in steps of 4. A starter plays 20 to 36 minutes in each of the 3 slots.
-    assert [option["uses"]["minutes"] for option in plays] == list(range(8, 37, 4))
-    assert sorted({option["uses"]["minutes"] for option in starts}) == list(range(20, 37, 4))
-    assert len(starts) == 3 * len(range(20, 37, 4))
-    assert options[0] == {"name": "bench", "value": 0.0, "uses": {}}
-    assert next(option for option in plays if option["name"] == "play_12") == {
-        "name": "play_12",
-        "value": 12.0,
-        "uses": {"minutes": 12, "players": 1},
-    }
-    assert next(option for option in starts if option["name"] == "start_G_20")["uses"] == {
-        "minutes": 20,
-        "players": 1,
-        "start_G": 1,
-    }
+    plays = [option["uses"]["minutes"] for name, option in options.items() if name.startswith("play_")]
+    assert plays == list(range(8, 37, 4))
+    assert len([name for name in options if name.startswith("start_")]) == 3 * len(range(20, 37, 4))
+    assert options["start_G_20"]["uses"] == {"minutes": 20, "players": 1, "start_G": 1}
 
 
-def test_a_tired_player_plays_at_most_the_tired_cap() -> None:
-    options = player_options(plan_player(tired=True), None, MINUTES, FIT)
+def test_an_option_loses_value_as_the_minutes_move_away_from_the_predicted_minutes() -> None:
+    options = options_of(plan_player(value_per_minute=2.0, predicted_minutes=30.0))
 
-    assert max(option["uses"].get("minutes", 0) for option in options) == MINUTES.max_tired
-
-
-def test_a_starter_plays_at_least_the_starter_floor() -> None:
-    options = player_options(plan_player(), None, MINUTES, FIT)
-
-    assert min(o["uses"]["minutes"] for o in options if o["name"].startswith("start_")) == MINUTES.min_starter
+    assert options["bench"]["value"] == pytest.approx(-COST * 30**2)
+    assert options["play_28"]["value"] == pytest.approx(56.0 - COST * 2**2)
+    assert options["start_G_20"]["value"] == pytest.approx(40.0 - COST * 10**2)
+    assert options["start_F_20"]["value"] == pytest.approx(40.0 * FIT - COST * 10**2)
 
 
-def test_a_player_in_a_slot_off_position_counts_the_fit() -> None:
-    options = {
-        option["name"]: option for option in player_options(plan_player(value_per_minute=2.0), None, MINUTES, FIT)
-    }
-
-    assert options["start_G_20"]["value"] == pytest.approx(40.0)
-    assert options["start_F_20"]["value"] == pytest.approx(40.0 * FIT)
-    assert options["start_C_20"]["value"] == pytest.approx(40.0 * FIT)
+def test_the_cap_is_the_tired_rule_or_the_coach_cap() -> None:
+    assert player_cap(plan_player(), {}, MINUTES) == MINUTES.max_player
+    assert player_cap(plan_player(tired=True), {}, MINUTES) == MINUTES.max_tired
+    assert player_cap(plan_player(), {"p1": 22}, MINUTES) == 20
 
 
-def test_a_player_locked_out_has_only_the_bench() -> None:
-    assert names(player_options(plan_player(can_start=False), "out", MINUTES, FIT)) == ["bench"]
+def test_the_locks_choose_the_options() -> None:
+    # A player who is out has no cost.
+    assert options_of(plan_player(), "out") == {"bench": {"name": "bench", "value": 0.0, "uses": {}}}
+    assert all(name.startswith("start_") for name in options_of(plan_player(), "starter"))
 
 
-def test_a_player_locked_as_a_starter_has_only_start_options() -> None:
-    options = player_options(plan_player(), "starter", MINUTES, FIT)
+def test_the_player_data_uses_the_predicted_minutes_and_the_priorities() -> None:
+    player = build_player(game_player(), None, WEIGHTS)
 
-    assert options
-    assert all(name.startswith("start_") for name in names(options))
-
-
-def test_a_player_who_cannot_start_has_no_start_option() -> None:
-    options = player_options(plan_player(can_start=False), None, MINUTES, FIT)
-
-    assert all(not name.startswith("start_") for name in names(options))
-    assert "play_8" in names(options)
-
-
-def test_a_starter_whose_cap_is_under_the_floor_has_no_option() -> None:
-    settings = replace(MINUTES, min_starter=32)
-
-    assert player_options(plan_player(tired=True), "starter", settings, FIT) == []
-
-
-def test_the_player_data_comes_from_the_prediction() -> None:
-    player = built(game_player())
-
-    assert player.production == pytest.approx(33.5)
+    assert player is not None
     assert player.value_per_minute == pytest.approx(33.5 / 30)
-    assert player.predicted_minutes == 30.0
-    assert not player.tired
-    assert player.can_start
+    assert (player.predicted_minutes, player.tired, player.can_start) == (30.0, False, True)
+    points_only = build_player(game_player(), None, {"points": 3.0, "rebounds_total": 0.0, "assists": 0.0})
+    assert points_only is not None
+    assert points_only.production == 60.0
+    assert build_player(game_player(prediction=None), None, WEIGHTS) is None
+    assert build_player(game_player(days_since_last_game=None), None, WEIGHTS) is None
 
 
-def test_a_player_is_tired_from_the_fatigue_or_with_no_rest_day() -> None:
-    assert built(game_player(fatigue=100.0), None).tired
-    assert built(game_player(days_since_last_game=1), None).tired
-    assert not built(game_player(fatigue=99.0, days_since_last_game=2), None).tired
+def test_only_a_player_who_played_the_day_before_is_tired() -> None:
+    tired = build_player(game_player(days_since_last_game=1), None, WEIGHTS)
 
-
-def test_a_player_with_no_prediction_or_no_earlier_game_is_left_out() -> None:
-    assert build_player(game_player(prediction=None), None, ROTATION, MINUTES) is None
-    assert build_player(game_player(days_since_last_game=None), None, ROTATION, MINUTES) is None
-    assert build_player(game_player(minutes=None), None, ROTATION, MINUTES) is None
+    assert tired is not None
+    assert tired.tired
 
 
 def test_the_limits_are_the_total_the_rotation_and_the_slots() -> None:
-    assert build_limits(MINUTES) == [
+    assert build_limits(10, MINUTES) == [
         {"resource": "minutes", "lower": 240, "upper": 240},
-        {"resource": "players", "lower": 8, "upper": 10},
+        {"resource": "players", "lower": 5, "upper": 10},
         {"resource": "start_G", "lower": 2, "upper": 2},
         {"resource": "start_F", "lower": 2, "upper": 2},
         {"resource": "start_C", "lower": 1, "upper": 1},
     ]
 
 
-def test_the_choices_give_the_starters_and_the_minutes() -> None:
+def test_the_choices_give_the_starters_and_the_minutes_of_the_players_who_play() -> None:
     players = [plan_player(player_id=name) for name in ["a", "b", "c"]]
 
     starters, minutes = read_choices(players, {"a": "start_F_24", "b": "play_8", "c": "bench"})
 
     assert starters == [Starter("a", "F")]
-    assert minutes == [PlayerMinutes("a", 24), PlayerMinutes("b", 8), PlayerMinutes("c", 0)]
+    assert minutes == [PlayerMinutes("a", 24), PlayerMinutes("b", 8)]
 
 
-def make_client(tmp_path: Path, total: int, decisions: FakeDecisionsClient | None = None) -> TestClient:
-    # The fixture team has 6 players and they all had no rest day, so each one is tired.
-    # min_rotation is 5 in decision.minutes, because the replace changes every match.
+def test_the_smallest_rotation_fills_240_minutes_with_the_caps() -> None:
+    players = [plan_player(player_id=str(i), tired=True) for i in range(10)]
+
+    # 32 minutes each: 8 players give 256, 7 give 224.
+    assert smallest_rotation(players, PlanRequest(), MINUTES) == 8
+    assert smallest_rotation(players[:7], PlanRequest(), MINUTES) is None
+
+
+def make_client(tmp_path: Path, decisions: FakeDecisionsClient | None = None) -> TestClient:
+    # The fixture team has 6 players and they all had no rest day, so each one is tired: the total is 120.
     config = tmp_path / "config.yaml"
-    text = fixture_config_text().replace("total: 240", f"total: {total}")
-    config.write_text(text.replace("min_rotation: 8", "min_rotation: 5"))
+    config.write_text(fixture_config_text().replace("total: 240", "total: 120"))
     return trained_client(make_settings(copy_fixture_with_absences(tmp_path), config), decisions)
 
 
@@ -205,7 +174,7 @@ def decisions() -> FakeDecisionsClient:
 
 @pytest.fixture
 def season_client(tmp_path: Path, decisions: FakeDecisionsClient) -> TestClient:
-    return make_client(tmp_path, 120, decisions)
+    return make_client(tmp_path, decisions)
 
 
 def plan_path(game: str = LAST_GAME) -> str:
@@ -213,134 +182,126 @@ def plan_path(game: str = LAST_GAME) -> str:
 
 
 def test_the_plan_route(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
-    response = season_client.post(plan_path(), json={"locks": {}})
+    response = season_client.post(plan_path(), json={})
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"lock_error", "players", "plan", "limits", "model_versions"}
-    assert body["model_versions"] == {"player_performance": 1, "player_minutes": 1}
+    assert set(body) == {"lock_error", "model_versions", "players", "plan", "limits", "rule_plans"}
+    assert body["model_versions"] == {"player_performance": 1}
     assert body["lock_error"] is None
-    assert body["limits"]["total"] == 120
-    assert body["limits"]["min_rotation"] == 5
-    players = body["players"]
-    assert len(players) == 6
-    assert set(players[0]) == {
-        "player_id",
-        "name",
-        "position",
-        "production",
-        "availability",
-        "predicted_minutes",
-        "value_per_minute",
-        "tired",
-        "can_start",
-    }
-    values = [player["value_per_minute"] for player in players]
-    assert values == sorted(values, reverse=True)
+    assert body["limits"]["max_rotation"] == 10
     plan = body["plan"]
     assert set(plan) == {"starters", "minutes", "objective", "feasible", "seconds", "history"}
-    assert plan["feasible"]
-    assert plan["seconds"] >= 0
-    # The scripted answer starts the first 5 players of the request in the slots G, G, F, F and C.
-    assert [starter["player_id"] for starter in plan["starters"]] == [player["player_id"] for player in players[:5]]
     assert [starter["slot"] for starter in plan["starters"]] == ["G", "G", "F", "F", "C"]
-    assert [item["player_id"] for item in plan["minutes"]] == [player["player_id"] for player in players]
-    assert [item["minutes"] for item in plan["minutes"]] == [20] * 5 + [0]
-    assert plan["history"] == [plan["objective"]]
+    assert all(item["minutes"] > 0 for item in plan["minutes"])
+    assert [rule["name"] for rule in body["rule_plans"]] == [
+        "Best 5 play most",
+        "Equal minutes",
+        "Predicted minutes",
+    ]
     assert len(decisions.requests) == 1
 
 
-def test_the_plan_route_sends_the_items_and_the_limits(
+def test_a_player_who_is_out_does_not_play_unless_the_coach_starts_him(
     season_client: TestClient, decisions: FakeDecisionsClient
 ) -> None:
-    body = season_client.post(plan_path(), json={"locks": {}}).json()
-
-    sent = decisions.requests[0]
-    assert [limit["resource"] for limit in sent["limits"]] == ["minutes", "players", "start_G", "start_F", "start_C"]
-    assert sent["limits"][0]["lower"] == sent["limits"][0]["upper"] == 120
-    assert [item["name"] for item in sent["items"]] == [player["player_id"] for player in body["players"]]
-    # The 6 players are tired: no play option above 28 minutes.
-    minutes = {option["uses"].get("minutes", 0) for item in sent["items"] for option in item["options"]}
-    assert max(minutes) == 28
-
-
-def test_a_lock_is_sent_as_the_options_of_the_player(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
-    players = season_client.post(plan_path(), json={"locks": {}}).json()["players"]
-    out, starter = players[-1]["player_id"], players[0]["player_id"]
-
-    body = season_client.post(plan_path(), json={"locks": {out: "out", starter: "starter"}}).json()
-
-    assert body["lock_error"] is None
-    options = {item["name"]: names(item["options"]) for item in decisions.requests[-1]["items"]}
-    assert options[out] == ["bench"]
-    assert all(name.startswith("start_") for name in options[starter])
-    assert next(item for item in body["plan"]["minutes"] if item["player_id"] == out)["minutes"] == 0
-    assert next(item for item in body["players"] if item["player_id"] == out)["can_start"] is False
-
-
-def test_a_player_who_is_out_on_the_injury_report_does_not_play(
-    season_client: TestClient, decisions: FakeDecisionsClient
-) -> None:
-    # The fixture injury report has player 380 as Out and player 382 as Probable for this game.
-    body = season_client.post(plan_path(), json={"locks": {}}).json()
-
-    assert body["lock_error"] is None
-    options = {item["name"]: names(item["options"]) for item in decisions.requests[-1]["items"]}
-    assert options["380"] == ["bench"]
-    assert next(item for item in body["plan"]["minutes"] if item["player_id"] == "380")["minutes"] == 0
-    assert all(starter["player_id"] != "380" for starter in body["plan"]["starters"])
-    assert next(item for item in body["players"] if item["player_id"] == "380")["can_start"] is False
-    assert "bench" in options["382"]
-    assert any(name.startswith("start_") for name in options["382"])
-
-
-def test_a_coach_lock_wins_over_the_out_status(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
+    # The fixture injury report has player 380 as Out for this game.
+    season_client.post(plan_path(), json={})
     season_client.post(plan_path(), json={"locks": {"380": "starter"}})
 
-    options = {item["name"]: names(item["options"]) for item in decisions.requests[-1]["items"]}
-    assert all(name.startswith("start_") for name in options["380"])
+    first, second = ({item["name"]: item["options"] for item in sent["items"]} for sent in decisions.requests)
+    assert [option["name"] for option in first["380"]] == ["bench"]
+    assert all(option["name"].startswith("start_") for option in second["380"])
 
 
-def test_an_infeasible_answer_is_a_plan_with_feasible_false(
+def test_an_infeasible_answer_is_a_lock_error_with_no_plan(
     season_client: TestClient, decisions: FakeDecisionsClient
 ) -> None:
-    decisions.answer = lambda request: {
-        "choices": {item["name"]: "bench" for item in request["items"]},
-        "value": 0.0,
-        "feasible": False,
-        "history": [-50.0, -40.0],
-    }
+    decisions.answer = lambda _request: {"choices": {}, "value": 0.0, "feasible": False, "history": []}
 
-    body = season_client.post(plan_path(), json={"locks": {}}).json()
+    body = season_client.post(plan_path(), json={}).json()
 
-    assert body["lock_error"] is None
-    assert body["plan"]["feasible"] is False
-    assert body["plan"]["starters"] == []
-    assert body["plan"]["history"] == [-50.0, -40.0]
+    assert "no plan" in body["lock_error"]
+    assert body["plan"] is None
+    assert body["rule_plans"] == []
 
 
-def test_impossible_locks_give_a_lock_error_and_no_plan(
-    season_client: TestClient, decisions: FakeDecisionsClient
-) -> None:
-    players = season_client.post(plan_path(), json={"locks": {}}).json()["players"]
+def test_impossible_locks_give_a_lock_error(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
+    players = season_client.post(plan_path(), json={}).json()["players"]
     ids = [player["player_id"] for player in players]
     decisions.requests.clear()
 
-    too_many = season_client.post(plan_path(), json={"locks": dict.fromkeys(ids, "starter")}).json()
-    too_few = season_client.post(plan_path(), json={"locks": dict.fromkeys(ids[:2], "out")}).json()
-    unknown = season_client.post(plan_path(), json={"locks": {"nobody": "starter"}}).json()
+    requests = [
+        {"locks": dict.fromkeys(ids, "starter")},
+        {"locks": dict.fromkeys(ids[:2], "out")},
+        {"locks": {"nobody": "starter"}},
+        {"caps": dict.fromkeys(ids, 20)},
+    ]
 
-    assert "Too many starters locked: 6" in too_many["lock_error"]
-    # The 2 locked players and player 380, who is Out on the injury report, are not available.
-    assert "Only 3 players are available" in too_few["lock_error"]
-    assert "nobody" in unknown["lock_error"]
-    for body in (too_many, too_few, unknown):
-        assert body["plan"] is None
-        assert body["limits"]["step"] == 4
+    errors = [season_client.post(plan_path(), json=request).json()["lock_error"] for request in requests]
+    assert "Too many starters locked: 6" in errors[0]
+    assert "Only 3 players are available" in errors[1]
+    assert "nobody" in errors[2]
+    assert "cannot fill 120 minutes" in errors[3]
     assert decisions.requests == []
 
 
 def test_the_plan_route_errors(season_client: TestClient) -> None:
-    assert season_client.post(plan_path("missing"), json={"locks": {}}).status_code == 404
+    assert season_client.post(plan_path("missing"), json={}).status_code == 404
     assert season_client.post(plan_path(), json={"locks": {"1": "x"}}).status_code == 422
-    assert season_client.post(plan_path(), json={}).status_code == 422
+    assert season_client.post(plan_path(), json={"max_rotation": 4}).status_code == 422
+    assert season_client.post(plan_path(), json={"max_rotation": 13}).status_code == 422
+
+
+def test_the_win_chance_of_a_plan_moves_the_margin_by_the_coefficient_of_diff_plan(
+    season_client: TestClient,
+) -> None:
+    body = season_client.post(f"{plan_path()}/win-chance", json={}).json()
+
+    assert set(body) == {"request", "result", "production_change", "margin_change", "win_probability"}
+    assert body["request"]["profile"] == "balanced"
+    # The fake model has the coefficient 0.5 for every feature.
+    assert body["margin_change"] == pytest.approx(0.5 * body["production_change"], abs=0.01)
+    assert 0.0 <= body["win_probability"] <= 1.0
+    # The priorities do not change the production of the same minutes.
+    scoring = season_client.post(f"{plan_path()}/win-chance", json={"profile": "scoring"}).json()
+    assert scoring["production_change"] == body["production_change"]
+
+    none = season_client.post(f"{plan_path()}/win-chance", json={"locks": {"nobody": "starter"}}).json()
+    assert (none["production_change"], none["win_probability"]) == (0.0, None)
+
+
+def test_the_checks_run_the_search_10_times(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
+    body = season_client.post(f"{plan_path()}/checks", json={}).json()
+
+    assert body["runs"]["feasible_share"] == 1.0
+    assert len(decisions.requests) == 11
+    orders = {tuple(item["name"] for item in sent["items"]) for sent in decisions.requests}
+    assert len(orders) > 1
+
+
+def test_the_game_read_route(season_client: TestClient) -> None:
+    body = season_client.get(f"/season/{TEAM}/games/{LAST_GAME}/game-read").json()
+
+    assert set(body) == {
+        "game_id",
+        "win",
+        "availability",
+        "team_line",
+        "reasons",
+        "pairs",
+        "priorities",
+        "options",
+        "smallest_rotation",
+        "production_weight",
+    }
+    assert [option["name"] for option in body["options"]] == [
+        "matchup",
+        "balanced",
+        "scoring",
+        "rebounding",
+        "playmaking",
+    ]
+    assert body["team_line"]["them"]["points"] > 0
+    assert body["priorities"]["name"] == "matchup"
+    assert body["production_weight"] == 0.5

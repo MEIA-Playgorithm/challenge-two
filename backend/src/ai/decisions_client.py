@@ -1,4 +1,4 @@
-"""The client of the decisions service: it runs a genetic algorithm. See docs/DECISIONS_SERVICE.md."""
+"""The client of the decisions service: it runs a genetic algorithm and an MDP. See docs/DECISIONS_SERVICE.md."""
 
 import httpx
 
@@ -7,11 +7,16 @@ from errors import InvalidDataError
 
 class DecisionsClient:
     def __init__(self, base_url: str) -> None:
-        self._client = httpx.Client(base_url=base_url, timeout=60)
+        self._client = httpx.Client(base_url=base_url, timeout=300)
 
     def genetic_algorithm(self, items: list[dict], limits: list[dict]) -> dict:
         """Choose 1 option for each item. Return choices, value, feasible and history. See the contract."""
         response = self._client.post("/genetic-algorithm", json={"items": items, "limits": limits})
+        return self._read(response)
+
+    def mdp(self, start: str, states: dict[str, dict]) -> dict:
+        """Find the best action of each state that start reaches. Return policy and values. See the contract."""
+        response = self._client.post("/mdp", json={"start": start, "states": states})
         return self._read(response)
 
     def check(self, timeout: float) -> None:

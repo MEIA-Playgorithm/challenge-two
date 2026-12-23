@@ -18,7 +18,7 @@ from settings import Settings, load_settings
 
 FIXTURE_RAW = Path(__file__).parent / "fixtures" / "raw"
 CONFIG_FILE = Path(__file__).parents[1] / "config.yaml"
-ALL_MODELS = ["game_result", "player_performance", "player_minutes"]
+ALL_MODELS = ["game_result", "player_performance"]
 SCHEMA = load_game_data_schema(CONFIG_FILE)
 SCHEMA_FILE = Path(__file__).parents[2] / "database" / "init" / "schema.sql"
 TABLES = [
@@ -103,14 +103,10 @@ def game_result_margins(rows: list[dict]) -> list[list[float]]:
     return [[-3.0 + 0.1 * row["home_games_played"]] for row in rows]
 
 
-def player_minutes(rows: list[dict]) -> list[list[float]]:
-    """Give each player his last-10 average of minutes."""
-    return [[row["minutes_last10"] or 0.0] for row in rows]
-
-
 def player_stats(rows: list[dict]) -> list[list[float]]:
-    """Give each player his last-10 average of points, rebounds and assists."""
-    return [[row["points_last10"], row["rebounds_total_last10"], row["assists_last10"]] for row in rows]
+    """Give each player his last-10 average of points, rebounds, assists and minutes."""
+    stats = ["points", "rebounds_total", "assists", "minutes"]
+    return [[row[f"{stat}_last10"] or 0.0 for stat in stats] for row in rows]
 
 
 class FakeMlClient(MlClient):
@@ -125,7 +121,6 @@ class FakeMlClient(MlClient):
         self.predictors: dict[str, Predictor] = {
             "home_margin": game_result_margins,
             "points": player_stats,
-            "minutes": player_minutes,
         }
 
     def train(
@@ -155,18 +150,19 @@ class FakeMlClient(MlClient):
 
 
 def first_five_start(request: dict) -> dict:
-    """Answer the plan problem: the first 5 items start in the slots G, G, F, F and C at their lowest start minutes.
+    """Answer the plan problem: the first 5 items that can start take the slots G, G, F, F and C at the lowest minutes.
 
     The other items go to the bench. The answer has no search: it only checks that the backend reads the choices.
     """
     slots = ["G", "G", "F", "F", "C"]
     choices = {}
     objective = 0.0
-    for i, item in enumerate(request["items"]):
+    for item in request["items"]:
         options = {option["name"]: option for option in item["options"]}
-        if i < len(slots):
-            starts = [name for name in options if name.startswith(f"start_{slots[i]}_")]
-            name = min(starts, key=lambda start: int(start.split("_")[2])) if starts else next(iter(options))
+        starts = [name for name in options if slots and name.startswith(f"start_{slots[0]}_")]
+        if starts:
+            slots.pop(0)
+            name = min(starts, key=lambda start: int(start.split("_")[2]))
         else:
             name = "bench" if "bench" in options else next(iter(options))
         choices[item["name"]] = name
@@ -179,12 +175,13 @@ class FakeDecisionsClient(DecisionsClient):
 
     The genetic algorithm gets the answer of the function in answer, which takes the request (items and limits) and
     returns the answer of the contract. By default it is first_five_start. The requests that the backend sent are in
-    requests.
+    requests. The MDP is solved here, so the lineups of the tests are real ones. Its requests are in mdp_requests.
     """
 
     def __init__(self) -> None:
         super().__init__("http://decisions.test")
         self.requests: list[dict] = []
+        self.mdp_requests: list[dict] = []
         self.answer: Callable[[dict], dict] = first_five_start
 
     def check(self, timeout: float) -> None:
@@ -196,6 +193,21 @@ class FakeDecisionsClient(DecisionsClient):
         json.dumps(request, allow_nan=False)
         self.requests.append(request)
         return self.answer(request)
+
+    def mdp(self, start: str, states: dict[str, dict]) -> dict:
+        json.dumps(states, allow_nan=False)
+        self.mdp_requests.append({"start": start, "states": states})
+        policy = {}
+        values = {}
+        # The backend writes each state before its next states, so the reverse order solves the last ones first.
+        for state, actions in reversed(states.items()):
+            action_values = {
+                name: action["reward"] + sum(chance * values[after] for after, chance in action["next"].items())
+                for name, action in actions.items()
+            }
+            policy[state] = max(action_values, key=lambda name: action_values[name])
+            values[state] = action_values[policy[state]]
+        return {"policy": policy, "values": values}
 
 
 def train_default_models(client: TestClient, names: list[str]) -> None:
@@ -216,7 +228,7 @@ def prepared_client(
 
 
 def trained_client(settings: Settings, decisions: FakeDecisionsClient | None = None) -> TestClient:
-    """Build the app, fill the tables and train the 3 models of the config file on its data."""
+    """Build the app, fill the tables and train the 2 models of the config file on its data."""
     client = prepared_client(settings, decisions=decisions)
     train_default_models(client, ALL_MODELS)
     return client

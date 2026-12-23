@@ -1,6 +1,6 @@
 // Linear regression: game outcome. Input: team features and the planned minutes. Output: win chance.
-import type { Algorithm, Locks, Profile } from "../common";
-import type { PlanResult } from "../genetic-algorithm/types";
+import type { Algorithm } from "../common";
+import type { PlanRequest, PlanResult } from "../genetic-algorithm/types";
 
 // Linear regression: the push of one feature on the predicted margin of the team, in points. Pages: Predict, Plan (Matchup).
 export type Driver = { feature: string; label: string; points: number };
@@ -50,17 +50,12 @@ export type ExpectedWins = {
   // actual_final_wins is removed on purpose (spec section 5): it must never reach the screen.
 };
 
-// Proposed: POST /season/{team_id}/games/{game_id}/plan/win-chance. The coach's own plan, scored by the
-// same win model and the same matchup needs as the model plan.
-// Linear regression. Page: Plan (header, plan list).
-export type PlanScoreRequest = { locks: Locks; profile: Profile; max_rotation: number; caps?: Record<string, number> };
-
 // Linear regression: the win chance of a plan. The plan itself (result) comes from the genetic algorithm.
 // Page: Plan (header, plan list).
 export type PlanScore = {
-  request: PlanScoreRequest;
+  request: PlanRequest;
   result: PlanResult;
-  fit: number; // plan value under the matchup weights, against the balanced plan (0.03 = 3% more)
-  plan_log_odds: number; // the push of this plan on the win chance
+  production_change: number; // team production of the plan minus the one of the usual rotation
+  margin_change: number; // its push on the predicted margin, in points
   win_probability: number | null; // null when there is no plan
 };

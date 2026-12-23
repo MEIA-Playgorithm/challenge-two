@@ -2,7 +2,7 @@
 
 This guide lists every piece of data that the frontend shows. It groups the data by the algorithm that makes it. For each item it gives the page, the route and the data structure.
 
-The frontend runs on mock data today (`frontend/src/api/mock/`). The backend will compute each item with the algorithm named here and serve it on the same route. The code is in `frontend/src/api/`, with one folder for each algorithm. Each route and each type has a comment that names its algorithm. Views import only from [frontend/src/api/index.ts](../frontend/src/api/index.ts), which re-exports every folder.
+The frontend runs on mock data by default (`frontend/src/api/mock/`). With `VITE_USE_MOCK=false` it calls the backend on the same routes. The routes of the Game plan tabs Matchup, Rotation, Strategy and Substitutions follow [GAME_PLAN.md](GAME_PLAN.md). Routes marked "proposed" do not exist in the backend yet. The code is in `frontend/src/api/`, with one folder for each algorithm. Each route and each type has a comment that names its algorithm. Views import only from [frontend/src/api/index.ts](../frontend/src/api/index.ts), which re-exports every folder.
 
 ## The chain
 
@@ -13,7 +13,7 @@ Real data ──► Ridge (player stats and minutes) ──► GA (minutes and s
                                           Linear regression (game outcome) ──► Season simulation
 ```
 
-1. Ridge predicts what each player produces and how long he plays.
+1. Ridge predicts what each player produces and how long he plays, with 1 model (`player_performance`).
 2. The genetic algorithm (GA) plans the starters and the minutes.
 3. The Markov decision process (MDP) orders the substitutions inside those minutes.
 4. Linear regression reads the plan and predicts the game outcome.
@@ -24,11 +24,11 @@ Real data ──► Ridge (player stats and minutes) ──► GA (minutes and s
 | Algorithm | Folder (`src/api/`) | What it makes | Pages |
 |---|---|---|---|
 | None (real data and backend rules) | `data/` | Season, roster, player facts, injuries, chance to play, model versions, tables | Home, Season, Predict, Plan, Trades, Data |
-| Linear regression | `linear-regression/` | Win chance before and after the plan, expected wins | Predict, Plan, Season, Models |
+| Linear regression | `linear-regression/` | Win chance before and with the plan, expected wins | Predict, Plan, Season, Models |
 | Ridge | `ridge/` | Points, rebounds, assists and minutes of each player | Predict, Plan, Trades, Season, Models |
 | Genetic algorithm | `genetic-algorithm/` | Starters and minutes of one game, and of the next games | Plan, Trades |
 | MDP | `mdp/` | Substitution order in 12 blocks of 4 minutes | Plan |
-| AHP (static, see TODO) | `ahp/` | Weights of points, rebounds and assists | Plan |
+| None: the coach's choice, set with AHP | `ahp/` | Weights of points, rebounds and assists | Plan |
 | Not decided | `undecided/` | Player roles | Predict, Models |
 
 Each folder holds `types.ts` and, when the algorithm has its own routes, `routes.ts`. Ridge has no routes: its data comes inside the routes of [combined.ts](#routes-that-mix-algorithms). Other files:
@@ -46,7 +46,7 @@ Each folder holds `types.ts` and, when the algorithm has its own routes, `routes
 |---|---|---|---|
 | `getGamePlayers` | Predict, Plan, Trades | `GamePlayer = PlayerFacts & PlayerPrediction & PlayerAvailability & PlayerRole`; the answer also has `algorithm` and `model_versions` | Real data (`PlayerFacts`), backend rule (`PlayerAvailability`), ridge (`PlayerPrediction`), not decided (`PlayerRole`) |
 | `getPredictionErrors` | Season (Prediction errors) | `PredictionErrorGame = { identity } & OutcomeErrors & { stats: StatErrors; availability: AvailabilityErrors }` | Linear regression (`OutcomeErrors`), ridge (`StatErrors`), backend rule (`AvailabilityErrors`); the answer also has `game_result_algorithm` and `player_algorithm` |
-| `getGameRead` | Plan (Matchup) | `GameRead` | Linear regression (`WinChance`, `PlanScore`), ridge (`TeamLine`), AHP (`GameReason`, `Priorities`), backend rule (`GameAvailability`), GA (`smallest_rotation`) |
+| `getGameRead` | Plan (Matchup) | `GameRead` | Linear regression (`WinChance`, `PlanScore`, `production_weight`), ridge (`TeamLine`), AHP (`GameReason`, `Priorities`), backend rule (`GameAvailability`), GA (`smallest_rotation`) |
 
 ## 1. Real data and backend rules (no algorithm)
 
@@ -75,7 +75,7 @@ Input: the team features and the planned minutes of each player. Output: the pre
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
 | Win chance before any plan | Predict, Plan (Matchup) | `GET /season/{team_id}/win-chance/{game_id}` | `WinChance { game_id, home, win_probability, margin, sigma, algorithm, model_version, cutoff, drivers: { feature, label, points }[], intercept }` |
-| Win chance of a plan | Plan (header, plan list) | proposed `POST /season/{team_id}/games/{game_id}/plan/win-chance` | `PlanScore { request, result: PlanResult, fit, plan_log_odds, win_probability }` |
+| Win chance of a plan | Plan (header, side panel, plan list) | `POST /season/{team_id}/games/{game_id}/plan/win-chance` | `PlanScore { request: PlanRequest, result: PlanResult, production_change, margin_change, win_probability }` |
 | Win chance of each next game | Plan (Next games) | proposed `POST .../horizon` (see GA) | `HorizonGame { game_id, date, opponent_id, home, back_to_back, win_chance, weight, swing }` |
 | Win accuracy, log loss, Brier score per game | Season (Prediction errors) | `GET /season/{team_id}/prediction-errors` | `OutcomeErrors { win_chance, won, correct, log_loss, brier }` (part of `PredictionErrorGame`) |
 | Expected final wins and their range | Season (Expected wins) | `GET /season/{team_id}/games/{game_id}/expected-wins?target=` | `ExpectedWins { wins_so_far, games_left, games: { game_id, win_chance }[], mean, std, interval: { low, high }, distribution: { wins, simulated }[], simulations, seed, sigma, target_probability }` |
@@ -84,8 +84,8 @@ Input: the team features and the planned minutes of each player. Output: the pre
 Notes:
 - The model is a linear regression on the home margin (`game_result` in `backend/config.yaml`). `margin` is the predicted score of the team minus the score of the opponent. `sigma` is the standard deviation of the validation errors of the margin. `win_probability` is the chance that a normal margin with this mean and `sigma` is above 0.
 - A driver is the coefficient of a feature times its distance from the train mean, in points of margin, from the side of the team. The route gives the 5 largest. `intercept` holds the home edge and the other features, so `intercept` plus the driver points is `margin`.
-- The game inputs include `diff_plan`: the expected production of the players of each team (the weighted production of the last 10 games), home minus away. Step 5 puts the planned minutes of the genetic algorithm in it.
-- `PlanScore` still uses log odds in the mock. The plan route will change it with step 5.
+- The game inputs include `diff_plan`: the team production of the usual rotation of the home team minus the one of the away team. A plan moves the margin by `production_weight` (the coefficient of `diff_plan`, part of `GameRead`) times `production_change`. The result is `margin_change`, in points.
+- The mock still pushes the win chance in log odds and converts the push to points for `margin_change`.
 - The expected wins run a season simulation on the win chances. The simulation is not a model of its own.
 
 ## 3. Ridge: player predictions
@@ -95,9 +95,9 @@ Input: the player features of earlier games. Output: the expected points, reboun
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
 | Points, rebounds, assists and their 80% range | Predict, Plan (Rotation) | `GET /season/{team_id}/games/{game_id}/players` (prediction part) | `PlayerPrediction.prediction { points, rebounds, assists, source: "model" \| "average" }`, `PlayerPrediction.ranges { points, rebounds, assists: Range }`, `PlayerPrediction.spread` |
-| Predicted minutes | Predict, Plan (Rotation) | same route | `PlayerPrediction.minutes_prediction: Range { value, low, high }` |
+| Predicted minutes (same model) | Predict, Plan (Rotation) | same route | `PlayerPrediction.minutes_prediction: Range { value, low, high }` |
 | Value per minute | Plan (Rotation), Trades | same route | `PlayerPrediction.value_per_minute` (stats per minute times the weights) |
-| Team stat line (us against them) | Plan (Matchup) | proposed `GET .../game-read` | `TeamLine { us: StatLine, them: StatLine }` (part of `GameRead.team_line`) |
+| Team stat line (us against them) | Plan (Matchup) | `GET .../game-read` | `TeamLine { us: StatLine, them: StatLine }` (part of `GameRead.team_line`) |
 | MAE of points, rebounds and assists per game | Season (Prediction errors) | `GET /season/{team_id}/prediction-errors` | `StatErrors { points, rebounds, assists, players }` (part of `PredictionErrorGame.stats`) |
 | Model evidence | Models (Minutes, Player stats) | `GET /training/models/{name}/evidence` | `Evidence` (same shape as above, with `residuals`) |
 
@@ -107,15 +107,15 @@ Input: the Ridge predictions, the locks and the weights. Output: the starters an
 
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
-| Starters, minutes, plan value | Plan (Rotation), court | `POST /season/{team_id}/games/{game_id}/plan` | `PlanResult { players: PlanPlayer[], plan: GamePlan, limits: PlanLimits, lock_error, model_versions }`; `GamePlan { starters: { player_id, slot }[], minutes: { player_id, minutes }[], objective, feasible, seconds, history }` |
-| Best value per generation | Plan (Substitutions, Why this plan) | same route | `GamePlan.history: number[]` |
-| Spread over 10 seeds | Plan (Why this plan, Seeds) | same route | `PlanResult.seeds { mean, spread, feasible_share }` |
-| Plan if a player is out | Plan (Why this plan, If out) | same route | `PlanResult.contingencies { player_id, plan, value_change }[]` |
-| GA against simple rules and the greedy check | Plan (Why this plan, Rules and Search) | same route | `PlanResult.rule_plans { name, objective }[]`, `ga { objective, feasible, seconds, first_feasible, settings }`, `greedy_value`, `solver` |
+| Starters, minutes, plan score | Plan (Rotation), court | `POST /season/{team_id}/games/{game_id}/plan` | `PlanResult { lock_error, model_versions, players: PlanPlayer[], plan: GamePlan, limits: PlanLimits, rule_plans }`; `GamePlan { starters: { player_id, slot }[], minutes: { player_id, minutes }[], objective, feasible, seconds, history }` |
+| Best plan score so far, by generation | Plan (Why this plan, Search) | same route | `GamePlan.history: (number \| null)[]`, null before the first valid plan |
+| Plan against 3 simple rules | Plan (Why this plan, Rules) | same route | `PlanResult.rule_plans { name, objective }[]` |
+| Spread over 10 runs | Plan (Why this plan, Seeds) | `POST /season/{team_id}/games/{game_id}/plan/checks` | `PlanChecks.runs { mean, spread, feasible_share }` |
+| Plan if a player is out | Plan (Why this plan, If out) | same route | `PlanChecks.contingencies { player_id, value_change }[]` |
 | Plan before and after a trade | Trades | `POST /trades/evaluate` | `TradeResult { before: PlanResult, after: PlanResult, value_change }` |
 | Minutes split over the next games | Plan (Next games) | proposed `POST /season/{team_id}/games/{game_id}/horizon` | `HorizonPlan { games: HorizonGame[], players, budget, back_to_back_budget, target, strategies: HorizonStrategy[], best, searched, sigma }`; `HorizonStrategy { name, games: { game_id, win_probability, minutes, resting }[], expected_wins, target_probability, shares }` |
 
-Request: `PlanRequest { locks, profile, rho, seeds, availability_threshold, max_rotation, caps }`.
+Request of `/plan`, `/plan/win-chance`, `/plan/checks` and `/substitutions`: `PlanRequest { locks, profile, max_rotation, caps }`.
 
 ## 5. MDP: substitution order
 
@@ -123,19 +123,19 @@ Input: the GA minutes. Output: the 5 players on court in each 4-minute block.
 
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
-| Lineup grid per context | Plan (Substitutions) | `POST /season/{team_id}/games/{game_id}/substitutions` | `SubstitutionsResult { block_minutes, blocks, contexts, paths: { context, lineups: string[][] }[], expected_value, states, seconds, max_states, fallback, error, lock_error }` |
+| Lineup grid per context | Plan (Substitutions) | `POST /season/{team_id}/games/{game_id}/substitutions` | `SubstitutionsResult { block_minutes, blocks, contexts, paths: { context, lineups: string[][] }[], expected_value, states, seconds, error, lock_error }` |
 
-Request: `SubstitutionsRequest { locks, profile, rho, availability_threshold, max_rotation, caps }`.
+Request: `PlanRequest` (see the genetic algorithm).
 
-## 6. AHP: coach priorities (static)
+## 6. Coach priorities
 
-AHP stays as static mock data. A TODO in the code says to check if TOPSIS ranks the priorities better.
+The priorities are choices of the coach, not one of the decision algorithms of the app. The coach picks a fixed profile or compares the stats in pairs (AHP, analytic hierarchy process). A TODO in the code says to check if TOPSIS ranks the priorities better.
 
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
 | Fixed profiles | Plan (Strategy) | `GET /priorities/profiles` | `Priorities { name, weights: { points, rebounds, assists }, cr, consistent }[]` |
 | Custom weights from pair comparisons | Plan (Strategy) | `POST /priorities/ahp` | request `{ pairs: { a, b, value }[] }`, answer `Priorities` |
-| Needs of the game and their weights | Plan (Matchup) | proposed `GET .../game-read` | `GameReason { need, title, detail, judgment }` and `Priorities`, inside `GameRead { win, availability, team_line, reasons, pairs, priorities, options, smallest_rotation, plan_edge }` (see [Routes that mix algorithms](#routes-that-mix-algorithms)) |
+| Needs of the game and their weights | Plan (Matchup) | `GET .../game-read` | `GameReason { need, title, detail, judgment }` and `Priorities`, inside `GameRead { win, availability, team_line, reasons, pairs, priorities, options, smallest_rotation, production_weight }` (see [Routes that mix algorithms](#routes-that-mix-algorithms)) |
 
 ## 7. Not decided yet
 
@@ -152,7 +152,7 @@ These items have no algorithm from the agreed list. Decide one, or remove the it
 | Home (`/`) | `/health`, `/season/{team_id}/games` |
 | Season (`/season`) | `/season/{team_id}/games`, `/roster`, `/prediction-errors`, `/expected-wins` |
 | Predictions (`/predict`) | `/win-chance/{game_id}`, `/games/{game_id}/players` |
-| Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/substitutions`, `/horizon`, `/priorities/profiles`, `/priorities/ahp` |
+| Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/plan/checks`, `/substitutions`, `/horizon`, `/priorities/profiles`, `/priorities/ahp` |
 | Trades (`/trades`) | `/games/{game_id}/players`, `/trades/evaluate` |
 | Models (`/models`) | `/training/models`, `/training/models/{name}/versions` (with the train and activate routes), `/training/models/{name}/evidence`, `/players/roles` |
 | Data (`/data`) | `/data/catalogue`, injury audit, `/data/{kind}` and its summary and rows |

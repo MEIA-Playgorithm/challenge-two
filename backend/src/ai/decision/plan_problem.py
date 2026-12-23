@@ -1,0 +1,146 @@
+"""The basketball rules of the plan, written as the items and limits of the genetic algorithm.
+
+The options, the values and the limits are described in docs/DECISIONS_SERVICE.md and docs/GAME_PLAN.md.
+"""
+
+from ai.decision.planning import (
+    DecisionSettings,
+    MinutesSettings,
+    PlanPlayer,
+    PlanRequest,
+    PlayerMinutes,
+    Starter,
+)
+from ai.prediction.prediction import GamePlayer
+from ai.prediction.production import weighted_production
+
+# Starting five: 2 guards, 2 forwards and 1 center.
+STARTER_SLOTS = {"G": 2, "F": 2, "C": 1}
+LINEUP_PLAYERS = sum(STARTER_SLOTS.values())
+BENCH = "bench"
+OUT = "out"
+STARTER = "starter"
+
+
+def build_player(player: GamePlayer, lock: str | None, weights: dict[str, float]) -> PlanPlayer | None:
+    """Return the planning data of a player, or None for a player with no prediction, earlier game or minutes.
+
+    weights are the production weights under the priorities of the coach.
+    """
+    predicted = player.predicted_minutes
+    if player.prediction is None or player.days_since_last_game is None or not predicted or predicted <= 0:
+        return None
+    production = weighted_production(player.prediction, weights)
+    return PlanPlayer(
+        player_id=player.player_id,
+        name=player.name,
+        position=player.position,
+        production=round(production, 2),
+        availability=player.availability,
+        predicted_minutes=predicted,
+        value_per_minute=production / predicted,
+        tired=player.days_since_last_game == 1,
+        can_start=lock != OUT,
+    )
+
+
+def player_cap(player: PlanPlayer, caps: dict[str, int], minutes: MinutesSettings) -> int:
+    """Return the most minutes of a player, a whole number of steps."""
+    rule = minutes.max_tired if player.tired else minutes.max_player
+    return min(rule, caps.get(player.player_id, rule)) // minutes.step * minutes.step
+
+
+def slot_fit(position: str, slot: str, off_position_fit: float) -> float:
+    """Return 1 for a player in a slot of his own position, and off_position_fit for any other slot."""
+    return 1.0 if position == slot else off_position_fit
+
+
+def minutes_value(player: PlanPlayer, played: int, fit: float, change_cost: float) -> float:
+    """Return the value of the minutes of a player, minus the cost of moving him away from his predicted minutes."""
+    return player.value_per_minute * played * fit - change_cost * (played - player.predicted_minutes) ** 2
+
+
+def player_options(
+    player: PlanPlayer, lock: str | None, cap: int, minutes: MinutesSettings, decision: DecisionSettings
+) -> list[dict]:
+    """Return the options of a player: bench, play_<m> and start_<slot>_<m>.
+
+    A player who is out only has bench, with no cost. A player locked as a starter only has start options. A starter
+    plays at least min_starter minutes.
+    """
+    if lock == OUT:
+        return [{"name": BENCH, "value": 0.0, "uses": {}}]
+    cost = decision.minutes_change_cost
+    bench = {"name": BENCH, "value": minutes_value(player, 0, 1.0, cost), "uses": {}}
+    options = []
+    if lock != STARTER:
+        options.append(bench)
+        for played in range(minutes.min_player, cap + 1, minutes.step):
+            uses = {"minutes": played, "players": 1}
+            options.append({"name": f"play_{played}", "value": minutes_value(player, played, 1.0, cost), "uses": uses})
+    for played in range(minutes.min_starter, cap + 1, minutes.step):
+        for slot in STARTER_SLOTS:
+            value = minutes_value(player, played, slot_fit(player.position, slot, decision.off_position_fit), cost)
+            uses = {"minutes": played, "players": 1, f"start_{slot}": 1}
+            options.append({"name": f"start_{slot}_{played}", "value": value, "uses": uses})
+    return options
+
+
+def build_limits(max_rotation: int, minutes: MinutesSettings) -> list[dict]:
+    """Return the limits: the total minutes, the size of the rotation and the slots of the starting five."""
+    limits = [
+        {"resource": "minutes", "lower": minutes.total, "upper": minutes.total},
+        {"resource": "players", "lower": minutes.min_rotation, "upper": max_rotation},
+    ]
+    limits.extend(
+        {"resource": f"start_{slot}", "lower": count, "upper": count} for slot, count in STARTER_SLOTS.items()
+    )
+    return limits
+
+
+def read_choices(players: list[PlanPlayer], choices: dict[str, str]) -> tuple[list[Starter], list[PlayerMinutes]]:
+    """Return the starters with their slots, and the minutes of the players who play."""
+    starters = []
+    minutes = []
+    for player in players:
+        parts = choices[player.player_id].split("_")
+        if parts[0] == BENCH:
+            continue
+        if parts[0] == "start":
+            starters.append(Starter(player.player_id, parts[1]))
+        minutes.append(PlayerMinutes(player.player_id, int(parts[-1])))
+    return starters, minutes
+
+
+def smallest_rotation(players: list[PlanPlayer], request: PlanRequest, minutes: MinutesSettings) -> int | None:
+    """Return the fewest players whose most minutes fill the total, at least min_rotation. None when none do."""
+    caps = sorted(
+        (player_cap(player, request.caps, minutes) for player in players if request.locks.get(player.player_id) != OUT),
+        reverse=True,
+    )
+    for count in range(minutes.min_rotation, len(caps) + 1):
+        if sum(caps[:count]) >= minutes.total:
+            return count
+    return None
+
+
+def lock_problem(players: list[PlanPlayer], request: PlanRequest, minutes: MinutesSettings) -> str | None:
+    """Return a message when the locks, the caps or the players make a plan impossible, or None."""
+    ids = {player.player_id for player in players}
+    for player_id, lock in request.locks.items():
+        if lock == STARTER and player_id not in ids:
+            return f"Player {player_id} is locked but has no prediction for this game."
+    locked = [player for player in players if request.locks.get(player.player_id) == STARTER]
+    if len(locked) > LINEUP_PLAYERS:
+        return f"Too many starters locked: {len(locked)}. The starting five has {LINEUP_PLAYERS}."
+    for player in locked:
+        if player_cap(player, request.caps, minutes) < minutes.min_starter:
+            return f"{player.name} is locked as a starter but cannot play {minutes.min_starter} minutes."
+    available = sum(1 for player in players if request.locks.get(player.player_id) != OUT)
+    if available < minutes.min_rotation:
+        return f"Only {available} players are available. The rotation needs at least {minutes.min_rotation}."
+    smallest = smallest_rotation(players, request, minutes)
+    if smallest is None or smallest > request.max_rotation:
+        needed = f" It needs at least {smallest} players." if smallest else ""
+        return f"At most {request.max_rotation} players cannot fill {minutes.total} minutes.{needed}"
+    return None

@@ -91,6 +91,11 @@ class GamePlayer:
     value_per_minute: float | None
     role: str | None
 
+    @property
+    def predicted_minutes(self) -> float | None:
+        """The minutes of the model, or the average minutes for a prediction from averages."""
+        return self.minutes_prediction.value if self.minutes_prediction else self.minutes
+
 
 @dataclass(frozen=True)
 class GamePlayers:

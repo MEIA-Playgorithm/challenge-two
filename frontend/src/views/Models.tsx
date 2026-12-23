@@ -24,6 +24,7 @@ const MAIN_METRIC: Record<string, { key: string; label: string; lower: boolean; 
 export function ModelsView() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((t) => t.id === params.get("model"))?.id ?? "game_result";
+  const name = tab === "player_minutes" ? "player_performance" : tab; // 1 model predicts the stats and the minutes
   const models = useResource(getModels, []);
   return (
     <div className="page">
@@ -36,20 +37,20 @@ export function ModelsView() {
         <>
           <Await r={models} what="the models">
             {(ms) => {
-              const m = ms.find((x) => x.name === tab);
-              return m ? <ModelPage key={m.name} m={m} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;
+              const m = ms.find((x) => x.name === name);
+              return m ? <ModelPage key={tab} tab={tab} m={m} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;
             }}
           </Await>
-          <ModelVersions key={tab} name={tab} metric={MAIN_METRIC[tab]!} onActivated={models.retry} />
+          <ModelVersions key={tab} name={name} metric={MAIN_METRIC[tab]!} onActivated={models.retry} />
         </>
       )}
     </div>
   );
 }
 
-function ModelPage({ m }: { m: ModelVersion }) {
-  const ev = useResource(() => getEvidence(m.name), [m.name]);
-  const main = MAIN_METRIC[m.name]!;
+function ModelPage({ tab, m }: { tab: string; m: ModelVersion }) {
+  const ev = useResource(() => getEvidence(tab), [tab]);
+  const main = MAIN_METRIC[tab]!;
   const val = m.validation[main.key] ?? 0;
   const test = season(m.test_season);
   return (

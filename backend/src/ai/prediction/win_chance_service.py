@@ -29,14 +29,14 @@ FEATURE_NAMES = {
     "away_rest_days": "Rest days of the away team",
     "home_back_to_back": "Home team on a back-to-back",
     "away_back_to_back": "Away team on a back-to-back",
-    "diff_plan": "Expected production of the players",
+    "diff_plan": "Production of the usual rotations",
 }
 
 
-def home_win_chance(model: ModelVersion, home_margin: float) -> float:
-    """Return the chance that the home team wins, from the predicted home margin and the validation errors."""
+def margin_win_chance(model: ModelVersion, margin: float) -> float:
+    """Return the chance that a team with this predicted margin wins, from the validation errors of the model."""
     sigma = model.residual_std[model.targets[0]]
-    return 1 - NormalDist(home_margin, sigma).cdf(0)
+    return 1 - NormalDist(margin, sigma).cdf(0)
 
 
 class WinChanceService:
@@ -87,7 +87,7 @@ class WinChanceService:
         return WinChance(
             game_id=game_id,
             home=home,
-            win_probability=home_win_chance(model, home_margin) if home else 1 - home_win_chance(model, home_margin),
+            win_probability=margin_win_chance(model, margin),
             margin=round(margin, 2),
             sigma=round(model.residual_std[model.targets[0]], 2),
             algorithm=model.algorithm,

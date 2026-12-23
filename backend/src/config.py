@@ -12,7 +12,6 @@ from ai.decision.planning import (
     DecisionSettings,
     MinutesSettings,
     RotationSettings,
-    SubstitutionMdpSettings,
     SubstitutionSettings,
 )
 from ai.prediction.prediction import ExpectedWinsSettings
@@ -141,12 +140,6 @@ def load_substitution_settings(config_file: Path) -> SubstitutionSettings:
     return SubstitutionSettings(**config["substitutions"])
 
 
-def load_substitution_mdp_settings(config_file: Path) -> SubstitutionMdpSettings:
-    """Read the limits of the substitution order MDP from the config file."""
-    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
-    return SubstitutionMdpSettings(**config["substitution_mdp"])
-
-
 def load_data_view_settings(config_file: Path) -> DataViewSettings:
     """Read the season that the Season page shows from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
@@ -154,9 +147,9 @@ def load_data_view_settings(config_file: Path) -> DataViewSettings:
 
 
 def load_decision_settings(config_file: Path) -> DecisionSettings:
-    """Read the rules of the starting five from the config file."""
+    """Read the fit of the starting five and the cost of a minutes change from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]
-    return DecisionSettings(off_position_fit=config["off_position_fit"])
+    return DecisionSettings(config["off_position_fit"], config["minutes_change_cost"])
 
 
 def load_minutes_settings(config_file: Path) -> MinutesSettings:

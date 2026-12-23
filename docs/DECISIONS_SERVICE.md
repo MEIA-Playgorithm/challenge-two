@@ -32,20 +32,20 @@ It chooses 1 option for each item, so that the total value is as high as possibl
 - `limits`: `lower` and `upper` are optional, but each limit has at least one of them.
 
 ```json
-{"choices": {"a": "play", "b": "bench"}, "value": 5.0, "feasible": true, "history": [5.0, 5.0]}
+{"choices": {"a": "play", "b": "bench"}, "value": 5.0, "feasible": true, "history": [null, 5.0, 5.0]}
 ```
 
 - `choices`: the chosen option of each item.
 - `value`: the sum of the chosen values.
 - `feasible`: true when every limit holds.
-- `history`: the best fitness of each generation.
+- `history`: for each generation, the best value found so far inside every limit. It is null until the first valid choice.
 
 How it works:
 
 1. A chromosome holds the chosen option of each item. The first population is random, with a fixed seed.
-2. The fitness is the total value minus a penalty for each unit outside a limit.
+2. The fitness is the total value minus a penalty for each limit that is broken. The penalty has no fixed size. The distance outside a limit is measured in the largest use of that resource by 1 option. Each such distance costs the largest difference between the best and the worst value of an item. So the units of the resources and the size of the values change nothing.
 3. Each generation keeps the best chromosomes. Children of 2 tournament winners fill the rest, with uniform crossover and a small chance of mutation.
-4. The answer is the best chromosome of the last generation.
+4. The answer is the best valid chromosome of all the generations. When there is none, it is the best chromosome of the last generation, with `feasible` false.
 
 The population size, the number of generations and the other settings are constants in the code.
 

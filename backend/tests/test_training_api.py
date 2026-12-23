@@ -48,7 +48,7 @@ def test_training_splits_the_rows_by_season(season_client: TestClient, ml: FakeM
     assert body["rows"] == {"train": train, "validation": validation, "final": train + validation, "test": test}
     # The model that is scored on the validation season learns from the train season. The saved one learns from both.
     assert [len(request["inputs"]) for request in ml.trained] == [train, train + validation]
-    assert (body["validation_season"], body["test_season"], body["first_season"]) == (2022, 2023, 2004)
+    assert (body["validation_season"], body["test_season"], body["first_season"]) == (2022, 2023, 2019)
     assert body["data"] == "game_features"
     assert body["algorithm"] == "linear_regression"
     assert body["targets"] == body["model"]["targets"] == ["home_margin"]
@@ -60,7 +60,7 @@ def test_a_model_without_features_uses_every_model_column(season_client: TestCli
     body = season_client.post("/training/models/player_performance").json()
 
     assert body["features"] == SCHEMA.player_feature_columns
-    assert set(body["residual_std"]) == {"points", "rebounds_total", "assists"}
+    assert set(body["residual_std"]) == {"points", "rebounds_total", "assists", "minutes"}
 
 
 def test_a_new_version_is_used_only_after_it_is_activated(season_client: TestClient, ml: FakeMlClient) -> None:
@@ -100,7 +100,7 @@ def test_unknown_names_and_versions_are_404(season_client: TestClient) -> None:
     season_client.post("/training/models/game_result")
 
     assert season_client.post("/training/models/missing").status_code == 404
-    assert season_client.get("/training/models/player_minutes").status_code == 404
+    assert season_client.get("/training/models/missing").status_code == 404
     assert season_client.post("/training/models/game_result/versions/9/activate").status_code == 404
     # A failed activation keeps the active version.
     assert season_client.get("/training/models/game_result").json()["version"] == 1

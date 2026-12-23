@@ -29,6 +29,20 @@ def test_genetic_algorithm_sends_the_problem_and_returns_the_answer() -> None:
     assert sent == [("/genetic-algorithm", {"items": items, "limits": limits})]
 
 
+def test_mdp_sends_the_states_and_returns_the_answer() -> None:
+    sent = []
+    answer = {"policy": {"a": "go"}, "values": {"a": 1.0}}
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json=answer)
+
+    states = {"a": {"go": {"reward": 1, "next": {}}}}
+
+    assert make_client(httpx.MockTransport(handle)).mdp("a", states) == answer
+    assert sent == [("/mdp", {"start": "a", "states": states})]
+
+
 def test_a_400_is_an_invalid_data_error() -> None:
     client = make_client(httpx.MockTransport(lambda _request: httpx.Response(400, json={"detail": "no option"})))
 

@@ -85,6 +85,19 @@ GAMES_BEFORE_DAY = """
     WHERE season_start >= %s AND game_date < %s
 """
 
+# The box scores of the games before a day. Parameters: first season, day.
+PLAYER_GAMES_BEFORE_DAY = """
+    SELECT p.* FROM player_games p
+    JOIN games g ON g.game_id = p.game_id
+    WHERE g.season_start >= %s AND g.game_date < %s
+"""
+
+# The injury reports of these games that are known on the day. Parameters: game ids, day.
+INJURIES_OF_GAMES = """
+    SELECT * FROM injury_reports
+    WHERE game_id = ANY(%s) AND game_date <= %s
+"""
+
 # Parameters: season.
 SEASON_SCHEDULE = """
     SELECT game_id, game_date, home_team_id, away_team_id FROM games

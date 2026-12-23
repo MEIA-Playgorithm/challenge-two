@@ -4,8 +4,12 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from ai.decision.game_read_service import GameReadService
+from ai.decision.plan_checks_service import PlanChecksService
+from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
+from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction_error_service import PredictionErrorService
@@ -108,3 +112,31 @@ def get_training_service(request: Request) -> TrainingService:
 
 
 TrainingServiceDep = Annotated[TrainingService, Depends(get_training_service)]
+
+
+def get_plan_score_service(request: Request) -> PlanScoreService:
+    return request.app.state.plan_score_service
+
+
+PlanScoreServiceDep = Annotated[PlanScoreService, Depends(get_plan_score_service)]
+
+
+def get_plan_checks_service(request: Request) -> PlanChecksService:
+    return request.app.state.plan_checks_service
+
+
+PlanChecksServiceDep = Annotated[PlanChecksService, Depends(get_plan_checks_service)]
+
+
+def get_game_read_service(request: Request) -> GameReadService:
+    return request.app.state.game_read_service
+
+
+GameReadServiceDep = Annotated[GameReadService, Depends(get_game_read_service)]
+
+
+def get_box_score_service(request: Request) -> BoxScoreService:
+    return request.app.state.box_score_service
+
+
+BoxScoreServiceDep = Annotated[BoxScoreService, Depends(get_box_score_service)]

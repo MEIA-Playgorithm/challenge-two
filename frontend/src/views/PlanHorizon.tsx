@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { MY_TEAM_ID, postHorizon, type HorizonPlan, type PlanScoreRequest } from "../api";
+import { MY_TEAM_ID, postHorizon, type HorizonPlan, type PlanRequest } from "../api";
 import { Await, Segmented, Src, Term } from "../components/ui";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
@@ -18,7 +18,7 @@ const TIE = 0.01; // under 1 point of goal chance, the plans are a tie
 
 // The next games planned together: one minute budget per player, back-to-back limits and a win goal.
 // Game 1 is the plan shown in the hub. The best split can become minute caps for tonight's plan.
-export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId: string; request: PlanScoreRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
+export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId: string; request: PlanRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
   const { games, played } = useReplay();
   const left = Math.max(1, Math.min(GAMES, games.length - played));
   // The goal lives in the address, so it survives a move to the Rotation tab and back.

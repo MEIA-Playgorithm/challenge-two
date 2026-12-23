@@ -1,7 +1,7 @@
 // Checks that the invented numbers stay internally consistent. Run: npm run check:mock
 import { strict as assert } from "node:assert";
 import { DEMO_GAME_ID, GAMES, gameById } from "../src/api/mock/facts";
-import { ahp, poolFrom, solve } from "../src/api/mock/plan";
+import { ahp, planChecks, poolFrom, solve } from "../src/api/mock/plan";
 import { substitutionOrder } from "../src/api/mock/mdp";
 import { expectedWins, gamePlayers, normalCdf, winChance } from "../src/api/mock/predict";
 import { gameRead, scorePlan } from "../src/api/mock/gameplan";
@@ -15,30 +15,26 @@ for (const game of [gameById(DEMO_GAME_ID)!, GAMES[20]!, GAMES[60]!]) {
   for (const p of players) assert.equal(p.availability, p.status === "Out" || p.status === "Doubtful" ? 0 : 1, `${p.name}: the chance to play follows the rule`);
   const base = Object.fromEntries(players.filter((p) => p.status === "Out").map((p) => [p.player_id, "out" as const]));
   for (const profile of ["balanced", "scoring", "rebounding", "playmaking"] as const) {
-    const input = { pool, locks: base, profile, rho: 0.04, threshold: 0.5, seeds: 1 as const, max_rotation: 12 };
-    const free = solve(input, false);
+    const input = { pool, locks: base, profile, rho: 0.04, threshold: 0.5, max_rotation: 12 };
+    const free = solve(input);
     assert.ok(free.plan, `${game.date} ${profile}: no plan`);
-    assert.ok(free.greedy_value !== null && free.plan.objective >= free.greedy_value - 1e-6, "the plan is at least the greedy check");
-    if (free.ga?.feasible) assert.ok(free.plan.objective >= free.ga.objective - 1e-6, "the plan is at least the GA");
     for (const r of free.rule_plans) assert.ok(free.plan.objective >= r.objective - 1e-6, `rule plan ${r.name} beats the plan`);
     const subs = substitutionOrder(pool, free.plan, profile, null);
     assert.ok(!subs.error, `MDP error: ${subs.error}`);
     for (const path of subs.paths) {
       assert.ok(path.lineups.length === 12 && path.lineups.every((l) => l.length === 5 && new Set(l).size === 5), "12 blocks of 5 different players");
-      if (!subs.fallback) {
-        for (const m of free.plan.minutes) assert.equal(path.lineups.filter((l) => l.includes(m.player_id)).length * 4, m.minutes, "grid matches minutes");
-      }
+      for (const m of free.plan.minutes) assert.equal(path.lineups.filter((l) => l.includes(m.player_id)).length * 4, m.minutes, "grid matches minutes");
     }
     for (const p of pool.filter((x) => x.hasPrediction && !base[x.id])) {
       for (const lock of ["starter", "out"] as const) {
-        const r = solve({ ...input, locks: { ...base, [p.id]: lock }, solver: "greedy" }, false);
+        const r = solve({ ...input, locks: { ...base, [p.id]: lock }, solver: "greedy" });
         solves++;
         if (!r.plan) continue;
         assert.equal(r.plan.minutes.reduce((a, m) => a + m.minutes, 0), 240, "240 minutes");
         assert.ok(r.plan.minutes.length >= 5 && r.plan.minutes.length <= 12, "5 to 12 players");
         assert.equal(r.plan.starters.map((s) => s.slot).sort().join(""), "CFFGG", "2 G, 2 F, 1 C");
-        // The greedy check is a heuristic over the best starting fives, so allow it 0.5%.
-        assert.ok(r.plan.objective <= free.greedy_value! * 1.005, `a ${lock} lock on ${p.name} raised the value`);
+        // The planner is a heuristic, so allow it 0.5%.
+        assert.ok(r.plan.objective <= free.plan.objective * 1.005, `a ${lock} lock on ${p.name} raised the value`);
         if (lock === "starter") assert.ok(r.plan.starters.some((s) => s.player_id === p.id), "Starter lock is honoured");
         if (lock === "out") assert.ok(!r.plan.minutes.some((m) => m.player_id === p.id), "Out lock is honoured");
       }
@@ -47,8 +43,12 @@ for (const game of [gameById(DEMO_GAME_ID)!, GAMES[20]!, GAMES[60]!]) {
   const read = gameRead(game);
   assert.ok(read.priorities.consistent, "game read weights pass the AHP consistency check");
   const model = read.options[0]!.score;
-  for (const o of read.options) assert.ok(model.fit >= o.score.fit - 1e-6, `the ${o.name} plan fits the matchup better than the model plan`);
+  for (const o of read.options) assert.ok(model.production_change >= o.score.production_change - 0.01, `the ${o.name} plan fits the matchup better than the model plan`);
   for (const o of read.options) assert.ok(o.score.win_probability === null || (o.score.win_probability > 0 && o.score.win_probability < 1), "win chance in (0, 1)");
+  for (const o of read.options) assert.ok(Math.sign(o.score.margin_change) === Math.sign(o.score.production_change), "the margin moves with the production");
+  const checks = planChecks({ pool, locks: base, profile: "balanced", rho: 0.04, threshold: 0.5 });
+  assert.ok(checks.runs.feasible_share > 0 && checks.runs.spread >= 0, "the 10 runs find plans");
+  for (const c of checks.contingencies) assert.equal(players.find((p) => p.player_id === c.player_id)?.status, "Questionable", "contingencies are for Questionable players");
   const tight = scorePlan(game, { ...model.request, max_rotation: 8 });
   if (tight.result.plan) assert.ok(tight.result.plan.minutes.length <= 8, "the rotation size choice is honoured");
   const w = winChance(game);

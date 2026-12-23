@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from ai.prediction.game_players_service import first_last_name
+from ai.prediction.player_description import first_last_name
 from conftest import (
     FIXTURE_RAW,
     SCHEMA,

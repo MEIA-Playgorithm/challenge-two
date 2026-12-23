@@ -2,7 +2,7 @@ import pandas as pd
 
 import queries
 from ai.ml_client import MlClient
-from ai.prediction.win_chance_service import home_win_chance
+from ai.prediction.win_chance_service import margin_win_chance
 from ai.training.model_repository import ModelRepository
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
@@ -28,12 +28,14 @@ class HorizonChanceService:
         database: DatabaseSettings,
         ml_client: MlClient,
         model_repository: ModelRepository,
+        weights: dict[str, float],
     ) -> None:
         self._schema = game_data_schema
         self._settings = data_view_settings
         self._database = database
         self._ml = ml_client
         self._models = model_repository
+        self._weights = weights
 
     def horizon_chances(self, team_id: str, game_ids: list[str]) -> tuple[float, ...]:
         """Return the win chance of the team in each game, in the order of game_ids. The game_ids are in date order."""
@@ -58,6 +60,20 @@ class HorizonChanceService:
                 (first_season, fixtures["game_date"].min()),
                 dtypes,
             )
+            first_day = fixtures["game_date"].min()
+            player_games = read_frame(
+                conn,
+                queries.PLAYER_GAMES_BEFORE_DAY,
+                (first_season, first_day),
+                self._schema.player_games,
+            )
+            # Only the reports known on the day of the first game: a later report would be news from the future.
+            injury_reports = read_frame(
+                conn,
+                queries.INJURIES_OF_GAMES,
+                (game_ids, first_day),
+                self._schema.injury_reports,
+            )
             schedule = read_frame(
                 conn,
                 queries.SEASON_SCHEDULE,
@@ -70,11 +86,13 @@ class HorizonChanceService:
                 (first_season,),
                 self._schema.team_games,
             )
-        features = build_fixture_features(history, team_games, fixtures, schedule, self._schema)
+        features = build_fixture_features(
+            history, team_games, fixtures, schedule, self._schema, player_games, injury_reports, self._weights
+        )
         model = self._models.active_model("game_result")
         predictions = self._ml.predict(model.model, features[model.features].to_numpy().tolist())
         home_probabilities = pd.Series(
-            [home_win_chance(model, prediction[0]) for prediction in predictions], index=features.index
+            [margin_win_chance(model, prediction[0]) for prediction in predictions], index=features.index
         )
         chances = []
         for game_id in game_ids:

@@ -4,7 +4,7 @@ import { useResource, type Resource } from "../hooks/useResource";
 import { Await, Empty } from "../components/ui";
 
 const KEY = "playgorithm.replay";
-const PLAN_KEY = "playgorithm.plan"; // the game plan of the next game, kept for the browser tab
+const PLAN_KEY = "playgorithm.plan.v2"; // the game plan of the next game, kept for the browser tab
 export const DEMO_PLAYED = 51; // the replay point just before 6 February 2026 against Miami
 
 function readStored(): number {
@@ -33,7 +33,7 @@ export type PlanDraft = {
   profile: Profile;
   pairs: number[] | null; // AHP sliders behind custom weights
   max_rotation: number;
-  caps: Record<string, number> | null; // minute caps taken from the 3-game plan
+  caps: Record<string, number>; // minute caps taken from the 3-game plan; {} is none
 };
 
 export type TriedPlan = { label: string; summary: string; score: PlanScore; pairs: number[] | null; own: boolean };
@@ -46,7 +46,7 @@ export const draftOf = (score: PlanScore, pairs: number[] | null): PlanDraft => 
   profile: score.request.profile,
   pairs,
   max_rotation: score.request.max_rotation,
-  caps: score.request.caps ?? null,
+  caps: score.request.caps,
 });
 
 type ReplayValue = {

@@ -8,6 +8,7 @@ import type {
   GamePlayer,
   Lock,
   Locks,
+  PlanChecks,
   PlanLimits,
   PlanPlayer,
   PlanResult,
@@ -358,9 +359,12 @@ function greedyPlan(ctx: Ctx, eligible: PoolPlayer[], canStart: (p: PoolPlayer) 
 }
 
 // solver "greedy" skips the GA: the 3-game search scores many plans and only needs their value.
-export type PlanInput = { pool: PoolPlayer[]; locks: Locks; profile: Profile; rho: number; threshold: number; seeds: 1 | 10; max_rotation?: number; caps?: Record<string, number>; solver?: "both" | "greedy" };
+export type PlanInput = { pool: PoolPlayer[]; locks: Locks; profile: Profile; rho: number; threshold: number; max_rotation?: number; caps?: Record<string, number>; solver?: "both" | "greedy" };
 
-export function solve(input: PlanInput, withContingencies = true): PlanResult {
+export const solve = (input: PlanInput) => solveWithChecks(input, false).result;
+export const planChecks = (input: PlanInput) => solveWithChecks(input, true).checks;
+
+function solveWithChecks(input: PlanInput, withChecks: boolean): { result: PlanResult; checks: PlanChecks } {
   const w = profileWeights(input.profile);
   const pool = input.caps ? input.pool.map((p) => (input.caps![p.id] === undefined ? p : { ...p, max: Math.min(p.max ?? Infinity, input.caps![p.id]!) })) : input.pool;
   const ctx: Ctx = { pool, v: new Map(pool.map((p) => [p.id, vpm(p, w)])), rho: input.rho };
@@ -379,7 +383,8 @@ export function solve(input: PlanInput, withContingencies = true): PlanResult {
       tired: p.tired,
       can_start: canStart(p),
     }));
-  const empty = (lock_error: string): PlanResult => ({ lock_error, model_versions: playerVersions(), players, plan: null, limits: LIMITS, seeds: null, contingencies: [], rule_plans: [], ga: null, greedy_value: null, solver: null });
+  const checks: PlanChecks = { runs: { mean: 0, spread: 0, feasible_share: 0 }, contingencies: [] };
+  const empty = (lock_error: string) => ({ result: { lock_error, model_versions: playerVersions(), players, plan: null, limits: LIMITS, rule_plans: [] }, checks });
 
   const starterLocks = Object.entries(input.locks).filter(([, l]) => l === "starter").map(([id]) => id);
   if (starterLocks.length > 5) return empty(`At most 5 players can be locked as Starter. ${starterLocks.length} are locked.`);
@@ -411,19 +416,14 @@ export function solve(input: PlanInput, withContingencies = true): PlanResult {
   if (!useGa && !greedy) return empty(`No plan meets every limit: the genetic algorithm ran ${GA_SETTINGS.generations} generations and the greedy check found none. Free a lock or allow more players.`);
   const { starters, minutes } = useGa ? readChoices(ga!.choices) : { starters: greedy!.starters, minutes: greedy!.minutes };
   const value = Math.round((useGa ? ga!.objective : greedy!.value) * 100) / 100;
-  const firstFeasible = ga ? ga.history.findIndex((h) => h > 0) : -1;
   const plan: GamePlan = {
     starters,
     minutes: [...minutes].map(([player_id, m]) => ({ player_id, minutes: m })).sort((a, b) => b.minutes - a.minutes),
     objective: value,
     feasible: true,
     seconds: ga ? Math.round(ga.seconds * 1000) / 1000 : 0,
-    history: ga?.history ?? [],
+    history: (ga?.history ?? []).map((h) => (h > 0 ? h : null)), // below 0, a limit is broken
   };
-  const gaSummary: PlanResult["ga"] = ga
-    ? { objective: Math.round(ga.objective * 100) / 100, feasible: ga.feasible, seconds: plan.seconds, first_feasible: firstFeasible < 0 ? null : firstFeasible, settings: GA_SETTINGS }
-    : null;
-
   const starterIds = new Set(starters.map((s) => s.player_id));
   const rotationIds = [...minutes.keys()];
   const ranked = rotationIds.slice().sort((a, b) => (ctx.v.get(b) ?? 0) - (ctx.v.get(a) ?? 0));
@@ -478,23 +478,18 @@ export function solve(input: PlanInput, withContingencies = true): PlanResult {
     },
   ];
 
-  const contingencies = withContingencies
-    ? rotationIds
-        .map((id) => pool.find((p) => p.id === id)!)
-        .filter((p) => p.status === "Questionable" || p.status === "Doubtful")
-        .map((p) => {
-          const alt = solve({ ...input, locks: { ...input.locks, [p.id]: "out" } }, false);
-          return alt.plan ? { player_id: p.id, plan: alt.plan, value_change: Math.round((alt.plan.objective - value) * 100) / 100 } : null;
-        })
-        .filter((c): c is NonNullable<typeof c> => c !== null)
-    : [];
-
-  let seeds: PlanResult["seeds"] = null;
-  if (input.seeds === 10) {
+  if (withChecks) {
+    checks.contingencies = rotationIds
+      .map((id) => pool.find((p) => p.id === id)!)
+      .filter((p) => p.status === "Questionable")
+      .flatMap((p) => {
+        const alt = solve({ ...input, locks: { ...input.locks, [p.id]: "out" } }).plan;
+        return alt ? [{ player_id: p.id, value_change: Math.round((alt.objective - value) * 100) / 100 }] : [];
+      });
     const runs = Array.from({ length: 10 }, (_, k) => run(GA_SETTINGS.seed + k));
     const ok = runs.filter((r) => r.feasible).map((r) => r.objective);
     const mean = ok.reduce((a, b) => a + b, 0) / Math.max(1, ok.length);
-    seeds = { mean: Math.round(mean * 100) / 100, spread: ok.length ? Math.round((Math.max(...ok) - Math.min(...ok)) * 100) / 100 : 0, feasible_share: ok.length / runs.length };
+    checks.runs = { mean: Math.round(mean * 100) / 100, spread: ok.length ? Math.round((Math.max(...ok) - Math.min(...ok)) * 100) / 100 : 0, feasible_share: ok.length / runs.length };
   }
-  return { lock_error: null, model_versions: playerVersions(), players, plan, limits: LIMITS, seeds, contingencies, rule_plans, ga: gaSummary, greedy_value: greedy ? Math.round(greedy.value * 100) / 100 : null, solver: useGa ? "ga" : "greedy" };
+  return { result: { lock_error: null, model_versions: playerVersions(), players, plan, limits: LIMITS, rule_plans }, checks };
 }

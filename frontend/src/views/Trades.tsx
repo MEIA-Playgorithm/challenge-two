@@ -37,7 +37,7 @@ export function TradesView() {
                 <Src k="trade">
                   <b>{Math.abs(delta).toFixed(1)}</b>
                 </Src>{" "}
-                plan value, an estimate.
+                plan score, an estimate.
               </>
             ) : (
               <>What changes if we trade?</>
@@ -122,7 +122,7 @@ export function TradesView() {
           {result.status === "ok" && result.data && (
             <>
               <p style={{ marginBottom: 12 }}>
-                Sending {out.map((id) => names.get(id)).join(", ") || "nobody"}, receiving {inn.map((id) => names.get(id)).join(", ") || "nobody"}: plan value{" "}
+                Sending {out.map((id) => names.get(id)).join(", ") || "nobody"}, receiving {inn.map((id) => names.get(id)).join(", ") || "nobody"}: plan score{" "}
                 <Src k="trade">
                   <b className={delta! >= 0 ? "mint" : "ball"}>{signed(delta!)}</b>
                 </Src>{" "}

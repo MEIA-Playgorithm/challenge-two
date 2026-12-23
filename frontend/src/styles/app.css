@@ -466,6 +466,10 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
   .hub-matchup, .hub-strategy, .hub-rotation, .hub-subs, .hub-horizon, .predict-grid { align-items: stretch; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .hub-matchup { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .hub-subs { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  /* Substitutions board: the timeline keeps its height (the board scrolls) and the clock controls fit their column */
+  .hub-subs div:has(> .timeline) { flex: none; }
+  .hub-subs .game-clock-controls > div { flex-wrap: wrap; }
+  .hub-subs .game-clock-range { min-width: 0; }
   .hub-horizon { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: minmax(0, 0.9fr) minmax(0, 1fr); }
   .hub-side { position: static; }
   .hub-side > * { flex: none; }

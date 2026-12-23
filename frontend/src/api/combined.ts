@@ -47,8 +47,8 @@ export type PredictionErrors = {
   games: PredictionErrorGame[];
 };
 
-// Proposed: GET /season/{team_id}/games/{game_id}/game-read. The predictions chained into the planner:
-// matchup needs, their AHP weights, the plan built with them and its win chance. Page: Plan (Matchup).
+// The predictions chained into the planner: matchup needs, their AHP weights, the plan built with them
+// and its win chance. Page: Plan (Matchup).
 export type GameRead = {
   game_id: string;
   win: WinChance; // linear regression: the game result model, before any plan
@@ -59,7 +59,7 @@ export type GameRead = {
   priorities: Priorities; // AHP: the weights of the needs
   options: { name: ProfileName | "matchup"; score: PlanScore }[]; // linear regression (win chance) of a GA plan: the model plan (matchup weights) first, then the fixed profiles
   smallest_rotation: number | null; // GA: the fewest players whose minute caps fill 240 minutes
-  plan_edge: number; // linear regression: log odds per 100% more matchup value than the balanced plan (an assumed lever)
+  production_weight: number; // linear regression: points of margin for 1 unit of team production
 };
 
 // Real data (facts, chance to play) + ridge (prediction) + not decided (role). Pages: Predict, Plan, Trades.
@@ -93,8 +93,7 @@ export const getPredictionErrors = (teamId: string, playedGames: number) =>
     : getJson<PredictionErrors>(`/season/${teamId}/prediction-errors`); // the real route returns every game; playedGames is mock-only
 
 // Linear regression + ridge + AHP (and the GA plan inside the options). Page: Plan (Matchup).
-// Proposed: GET /season/{team_id}/games/{game_id}/game-read. The predictions chained into the planner:
-// matchup needs, their AHP weights, the plan built with them and its win chance.
+// GET /season/{team_id}/games/{game_id}/game-read
 export const getGameRead = (teamId: string, gameId: string) =>
   USE_MOCK
     ? respond<GameRead>(() => {

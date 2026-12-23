@@ -4,8 +4,9 @@ import pandas as pd
 
 from config import DataViewSettings, GameDataSchema
 from db import connect, write_table
-from features.game_features import add_plan_differences, build_features
+from features.game_features import build_features
 from features.player_features import build_player_features
+from features.usual_rotation import add_plan_differences
 from preparation.clean_data import (
     injury_audit,
     injury_file_counts,
@@ -74,7 +75,12 @@ class PreparationService:
         feature_games = games[games["season_start"] >= schema.first_season]
         player_features = build_player_features(player_games, feature_games, schema)
         game_features = add_plan_differences(
-            build_features(feature_games, team_games, schema), player_features, self._weights
+            build_features(feature_games, team_games, schema),
+            player_games,
+            feature_games,
+            injury_reports,
+            self._weights,
+            schema.player_min_games,
         )
         tables = {
             "games": games,

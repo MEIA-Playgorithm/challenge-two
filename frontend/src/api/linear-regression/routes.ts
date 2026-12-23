@@ -6,7 +6,8 @@ import { expectedWins, gameOrThrow, winChance } from "../mock/predict";
 import { USE_MOCK } from "../../config";
 import { checkTeam, getJson, postJson, query, respond } from "../client";
 import type { Evidence } from "../common";
-import type { ExpectedWins, PlanScore, PlanScoreRequest, WinChance } from "./types";
+import type { PlanRequest } from "../genetic-algorithm/types";
+import type { ExpectedWins, PlanScore, WinChance } from "./types";
 
 // Linear regression. Pages: Predict, Plan (Matchup).
 // GET /season/{team_id}/win-chance/{game_id}
@@ -19,9 +20,8 @@ export const getWinChance = (teamId: string, gameId: string) =>
     : getJson<WinChance>(`/season/${teamId}/win-chance/${gameId}`);
 
 // Linear regression: the win chance of the coach's plan. Page: Plan (header, plan list).
-// Proposed: POST /season/{team_id}/games/{game_id}/plan/win-chance. Plans with the coach's choices
-// and scores the plan with the win model and the matchup needs.
-export const postPlanWinChance = (teamId: string, gameId: string, req: PlanScoreRequest) =>
+// POST /season/{team_id}/games/{game_id}/plan/win-chance
+export const postPlanWinChance = (teamId: string, gameId: string, req: PlanRequest) =>
   USE_MOCK
     ? respond<PlanScore>(() => {
         checkTeam(teamId);

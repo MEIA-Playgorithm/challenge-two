@@ -63,12 +63,12 @@ function playGame(ctx: Ctx, g: number, caps: Map<string, number>, playedLastNigh
   const tired = (p: PoolPlayer) => (g === 0 ? p.tired : playedLastNight.has(p.id));
   const pool = ctx.pool.map((p) => ({ ...p, tired: tired(p) }));
   const profile = g === 0 ? ctx.first.profile : "balanced";
-  const input = { locks: ctx.locks[g]!, profile, rho: RHO, threshold: 0.5, seeds: 1 as const, max_rotation: g === 0 ? ctx.first.max_rotation : undefined, solver: "greedy" as const };
+  const input = { locks: ctx.locks[g]!, profile, rho: RHO, threshold: 0.5, max_rotation: g === 0 ? ctx.first.max_rotation : undefined, solver: "greedy" as const };
   const tiredKey = `${g}|${pool.filter((p) => p.tired).map((p) => p.id).join(",")}`;
   const capKey = `${tiredKey}|${[...caps].map(([id, c]) => `${id}:${c}`).join(",")}`;
   const memo = (k: string, make: () => GamePlan | null) => (ctx.memo.has(k) ? ctx.memo.get(k)! : (ctx.memo.set(k, make()), ctx.memo.get(k)!));
-  const capped = memo(capKey, () => solve({ ...input, pool: pool.map((p) => ({ ...p, max: caps.get(p.id) })) }, false).plan);
-  const free = memo(tiredKey, () => solve({ ...input, pool }, false).plan); // same fatigue, no budget
+  const capped = memo(capKey, () => solve({ ...input, pool: pool.map((p) => ({ ...p, max: caps.get(p.id) })) }).plan);
+  const free = memo(tiredKey, () => solve({ ...input, pool }).plan); // same fatigue, no budget
   const w = profileWeights(profile);
   const value = capped ? planValue(pool, capped, w, RHO) : 0;
   const full = free ? planValue(pool, free, w, RHO) : 0;
@@ -170,7 +170,7 @@ export function horizon(gameId: string, req: HorizonRequest): HorizonPlan {
   // Load management is a rule about the player (age), not about one tired night.
   const loadManaged = new Map<string, string>();
   for (const p of players) if (p.prediction && p.status !== "Out" && (p.age ?? 0) >= LOAD_AGE) loadManaged.set(p.player_id, `age ${p.age}`);
-  const hub = scorePlan(first, { locks: req.locks, profile: req.profile, max_rotation: req.max_rotation });
+  const hub = scorePlan(first, { locks: req.locks, profile: req.profile, max_rotation: req.max_rotation, caps: {} });
   const ctx: Ctx = {
     games,
     pool,

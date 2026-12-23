@@ -1,14 +1,13 @@
 // Where every number from a model comes from. A value on screen that a model produced carries one of
 // these as a tooltip, so a coach or a grader can trace it back to its model and its inputs.
-// "Prototype" notes say what is invented here and what the real app reads.
 export const SOURCES = {
   win: {
     title: "Game result model",
-    text: "Linear regression (AAUTIA) on the margin ratings of both teams, home court, rest days and the share of production listed Out on the injury report before 00:00 ET of game day. Prototype: mock coefficients.",
+    text: "Linear regression (AAUTIA) on the margins of both teams, rest days and the gap in team production of their usual rotations, with the injury report before 00:00 ET of game day. The win chance is the chance that the predicted margin, with the spread of the validation errors, is above 0.",
   },
   winPlan: {
     title: "Game result model + your plan",
-    text: "The game result model, plus a push for how well the plan fits the matchup needs: 1 log odds per 25% more matchup value than the balanced plan. That lever is assumed, not fitted.",
+    text: "Your plan moves the predicted margin. The model learned how many points one unit of team production is worth (the production weight). The app multiplies it by what your plan produces over the usual rotation: the 10 available players with the most recent minutes. It always counts standard production, so your priorities cannot raise the win chance by themselves.",
   },
   winHorizon: {
     title: "Game result model, as of the next game",
@@ -19,44 +18,44 @@ export const SOURCES = {
     text: "A rule, not a model: a player listed Out or Doubtful on the official injury report does not play (0%). Every other listed player plays (100%). A coach lock wins.",
   },
   minutes: {
-    title: "Minutes model",
-    text: "Ridge regression (AAUTIA) on the player's recent minutes, starts and rest. Prototype: mock numbers.",
+    title: "Player performance model",
+    text: "Ridge regression (AAUTIA) on the player's earlier games. One model predicts his points, rebounds, assists and minutes.",
   },
   stats: {
-    title: "Player stats model",
-    text: "Ridge regression (AAUTIA) on the player's last games and his minutes. A player with fewer than 5 games shows his last-10 average instead. Prototype: 0.65 times the last-10 mean plus 0.35 times the season mean.",
+    title: "Player performance model",
+    text: "Ridge regression (AAUTIA) on the player's earlier games. A player with too few games this season for the model shows the averages of his last 10 games instead.",
   },
   range: {
-    title: "Player stats model, 80% range",
-    text: "In the real app, the 10th to 90th percentile of the model's validation errors around the prediction. Prototype: plus or minus 1.28 standard deviations of the last 10 games.",
+    title: "Player performance model, 80% range",
+    text: "The range around the prediction where the model expects the real value 8 times out of 10, from its validation errors.",
   },
   teamLine: {
-    title: "Player stats model and chance to play rule",
+    title: "Player performance model and chance to play rule",
     text: "Each player's predicted stats times his chance to play, summed and scaled so the minutes add up to 240. It shows production only: the win chance also reads ratings, rest and home court.",
   },
   needs: {
     title: "Rules on the predictions",
-    text: "The game read compares the predicted lines of both teams, the stats lost to injuries, the opponent's missing players and the win chance. Each finding becomes an AHP pair judgment (PLNTDIA).",
+    text: "The game read compares the predicted lines of both teams, the stats lost to injuries, the opponent's missing players and the win chance. Each finding becomes an AHP pair judgment.",
   },
   ahp: {
-    title: "AHP (PLNTDIA)",
+    title: "AHP, the coach's weights",
     text: "Analytic hierarchy process: the pair judgments become weights for points, rebounds and assists through the principal eigenvector. A consistency ratio under 0.1 is accepted.",
   },
   vpm: {
     title: "Value per minute",
-    text: "Predicted points, rebounds and assists per minute (player stats and minutes models), each against the league rate, weighted by the coach priorities, times the chance to play (the injury report rule).",
+    text: "Predicted production per predicted minute: points + 1.2 x rebounds + 1.5 x assists. Your priorities multiply each stat by 3 x its weight.",
   },
   plan: {
-    title: "Genetic algorithm + greedy check (PLNTDIA)",
-    text: "The genetic algorithm of the decisions service picks 1 option per player (bench, play or start in a slot, with minutes). A greedy allocation warm-starts it (one chromosome of the first generation). Value: value per minute times minutes, 4% less for each extra 4 minutes.",
+    title: "Genetic algorithm (PLNTDIA)",
+    text: "The genetic algorithm of the decisions service picks 1 option per player: bench, play, or start in a slot, with minutes. Plan score: value per minute times minutes times position fit, minus a cost for straying from the predicted minutes.",
   },
   planMinutes: {
     title: "Game plan (PLNTDIA)",
-    text: "Minutes from the plan solvers: 240 in total, 8 to 36 per player, 28 when tired, 20 or more for a starter, at most 10 over the predicted minutes, and the rotation size you set.",
+    text: "Minutes from the genetic algorithm: 240 in total, 8 to 36 per player, at most 32 when he played the day before, 20 or more for a starter, and no more players than the rotation size you set.",
   },
   mdp: {
     title: "Substitution MDP (PLNTDIA)",
-    text: "A finite-horizon Markov decision process picks the five of each 4-minute block, solved exactly within each quarter (streaks reset at the breaks). It trades value on court against fatigue (8% per block in a row) and 0.15 per player who enters, while the game context changes as a Markov chain.",
+    text: "A Markov decision process for each quarter picks the five of each 4-minute block. Reward: the value of the 5 players in the game context, minus a cost for each player who comes on. The context stays the same with chance 0.6, or changes to one of the other 2.",
   },
   horizon: {
     title: "3-game planner (PLNTDIA)",
@@ -76,10 +75,10 @@ export const SOURCES = {
   },
   metrics: {
     title: "Model evaluation",
-    text: "Scores of the trained model on validation and test seasons, split by season so no game leaks. Prototype: illustrative numbers, not a real training run.",
+    text: "Scores of the trained model on validation and test seasons, split by season so no game leaks.",
   },
   trade: {
-    title: "Plan value before and after",
+    title: "Plan score before and after",
     text: "The game plan solved with the roster before and after the trade, same priorities and limits. The difference is the trade value for that game.",
   },
 } as const;

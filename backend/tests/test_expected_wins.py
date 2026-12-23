@@ -142,7 +142,11 @@ def fixture_features(prepared: pd.DataFrame, team_games: pd.DataFrame) -> pd.Dat
     history = prepared[prepared["game_date"] < opener["game_date"].iloc[0]]
     schedule = prepared[prepared["season_start"] == 2022]
     columns = ["game_id", "game_date", "season_start", "home_team_id", "away_team_id"]
-    return build_fixture_features(history, team_games, opener[columns], schedule, SCHEMA)
+    no_players = pd.DataFrame(columns=list(SCHEMA.player_games))
+    no_reports = pd.DataFrame(columns=list(SCHEMA.injury_reports))
+    return build_fixture_features(
+        history, team_games, opener[columns], schedule, SCHEMA, no_players, no_reports, {"points": 1.0}
+    )
 
 
 def test_a_season_opener_fixture_has_the_rest_days_of_training() -> None:

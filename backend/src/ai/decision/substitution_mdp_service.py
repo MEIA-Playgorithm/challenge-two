@@ -1,17 +1,22 @@
-from time import perf_counter
+"""The substitution order of a game: 1 MDP for each quarter, solved by the decisions service."""
 
-import numpy as np
+from time import perf_counter
 
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import (
     ContextPath,
+    GamePlan,
+    PlanPlayer,
+    PlanRequest,
     RotationSettings,
-    SubstitutionMdpSettings,
     SubstitutionSettings,
     SubstitutionsResult,
 )
-from ai.decision.substitution_mdp import CONTEXTS, Lineup, StateLimitError, SubstitutionMdp, build_timeline
+from ai.decision.substitution_states import CONTEXTS, blocks_after, quarter_states, state_name
+from ai.decision.substitution_timeline import Lineup, build_timeline
+from ai.decisions_client import DecisionsClient
 from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.prediction import GamePlayer
 
 QUARTERS = 4
 LINEUP_SIZE = 5
@@ -21,115 +26,132 @@ CONTEXT_BONUS = 0.4
 
 
 class SubstitutionMdpService:
-    """Plan the substitution order of a game from its minutes plan."""
+    """Plan the substitution order of a game from its minutes plan. The minutes of the plan never change."""
 
     def __init__(
         self,
         rotation_settings: RotationSettings,
         substitution_settings: SubstitutionSettings,
-        settings: SubstitutionMdpSettings,
         plan_service: PlanService,
         game_players_service: GamePlayersService,
+        decisions_client: DecisionsClient,
     ) -> None:
         self._rotation = rotation_settings
         self._substitution = substitution_settings
-        self._settings = settings
-        self._plan_service = plan_service
+        self._plans = plan_service
         self._game_players = game_players_service
+        self._decisions = decisions_client
 
-    def substitutions(self, team_id: str, game_id: str, locks: dict[str, str]) -> SubstitutionsResult:
-        """Return the lineups of the MDP for the plan in use. A lock error or a problem gives no lineups."""
-        result = self._plan_service.plan(team_id, game_id, locks)
-        if result.lock_error:
+    def substitutions(self, team_id: str, game_id: str, request: PlanRequest) -> SubstitutionsResult:
+        """Return the lineups of the MDP for the plan of the request. A problem gives no lineups."""
+        game_players = self._game_players.players(team_id, game_id)
+        result = self._plans.plan_with(game_players, request)
+        if result.plan is None:
             return self._empty(result.lock_error, None)
-        plan = result.plan
-        if plan is None or not plan.feasible:
-            return self._empty(None, "The minutes plan breaks a limit, so it has no substitution order.")
-        starting = {starter.player_id for starter in plan.starters}
-        predictions = {
-            player.player_id: player.prediction
-            for player in self._game_players.players(team_id, game_id).players
-            if player.prediction is not None
-        }
-        playing = [(item.player_id, item.minutes) for item in plan.minutes if item.minutes > 0]
-        ids = [player_id for player_id, _ in playing]
+        ids = [item.player_id for item in result.plan.minutes]
+        quarters = self._quarter_budgets(result.plan)
+        if quarters is None:
+            return self._empty(None, "The minutes plan has no timeline: the starters or the blocks do not fit.")
+        values = self._block_values(ids, result.players, game_players.players)
+        starting = tuple(
+            i for i, player_id in enumerate(ids) if player_id in {s.player_id for s in result.plan.starters}
+        )
+
         started = perf_counter()
-        blocks = GAME_MINUTES // self._rotation.block_minutes
+        quarter_blocks = self._blocks() // QUARTERS
+        paths: list[list[Lineup]] = [[] for _ in CONTEXTS]
+        expected_value = 0.0
+        state_count = 0
+        for quarter, budget in enumerate(quarters):
+            states = quarter_states(
+                budget,
+                quarter_blocks,
+                starting if quarter == 0 else (),
+                values,
+                self._substitution.persistence,
+                self._substitution.substitution_cost,
+            )
+            answer = self._decisions.mdp("start", states)
+            state_count += len(states)
+            # The expected value of the quarter is the one of a balanced start.
+            expected_value += answer["values"][state_name(0, budget, (), 0)]
+            for context, path in enumerate(paths):
+                path.extend(self._follow(answer["policy"], budget, quarter_blocks, context))
+        return SubstitutionsResult(
+            lock_error=None,
+            error=None,
+            block_minutes=self._rotation.block_minutes,
+            blocks=self._blocks(),
+            contexts=CONTEXTS,
+            paths=tuple(
+                ContextPath(name, tuple(tuple(ids[i] for i in lineup) for lineup in path))
+                for name, path in zip(CONTEXTS, paths, strict=True)
+            ),
+            expected_value=expected_value,
+            states=state_count,
+            seconds=perf_counter() - started,
+        )
+
+    def _quarter_budgets(self, plan: GamePlan) -> list[Lineup] | None:
+        """Return the blocks of each player in each quarter, from a timeline of the whole game."""
+        starting = {starter.player_id for starter in plan.starters}
         timeline = build_timeline(
-            [played for _, played in playing],
-            [player_id in starting for player_id in ids],
-            blocks,
+            [item.minutes for item in plan.minutes],
+            [item.player_id in starting for item in plan.minutes],
+            self._blocks(),
             self._rotation.block_minutes,
             LINEUP_SIZE,
             self._rotation.max_consecutive_blocks,
         )
         if timeline is None:
-            return self._empty(None, "The minutes plan has no timeline: the starters or the blocks do not fit.")
-        quarter_blocks = blocks // QUARTERS
-        budgets = [
-            [
-                sum(i in lineup for lineup in timeline[q * quarter_blocks : (q + 1) * quarter_blocks])
-                for i in range(len(ids))
-            ]
+            return None
+        size = self._blocks() // QUARTERS
+        return [
+            tuple(sum(i in lineup for lineup in timeline[q * size : (q + 1) * size]) for i in range(len(plan.minutes)))
             for q in range(QUARTERS)
         ]
-        weights = self._rotation.weights
-        base = [
-            weights["points"] * predictions[i].points
-            + weights["rebounds_total"] * predictions[i].rebounds
-            + weights["assists"] * predictions[i].assists
-            for i in ids
-        ]
-        bonus = [
-            [0.0] * len(ids),
-            [CONTEXT_BONUS * predictions[i].assists for i in ids],
-            [CONTEXT_BONUS * predictions[i].rebounds for i in ids],
-        ]
-        persistence = self._substitution.persistence
-        transition = np.full((3, 3), (1 - persistence) / 2)
-        np.fill_diagonal(transition, persistence)
-        mdp = SubstitutionMdp(
-            budgets,
-            [player_id in starting for player_id in ids],
-            base,
-            bonus,
-            transition,
-            self._substitution.fatigue,
-            self._substitution.substitution_cost,
-            self._rotation.block_minutes / GAME_MINUTES,
-            self._rotation.max_consecutive_blocks,
-            self._settings.max_states,
-        )
-        try:
-            expected_value = mdp.value(mdp.initial())
-        except StateLimitError:
-            return self._empty(None, f"The game has more than {self._settings.max_states} states. The solver stopped.")
-        paths = []
-        for context, name in enumerate(CONTEXTS):
-            _, lineups = mdp.play(mdp.mdp_action, [context] * blocks)
-            paths.append(ContextPath(name, self._names(ids, lineups)))
-        return SubstitutionsResult(
-            lock_error=None,
-            error=None,
-            block_minutes=self._rotation.block_minutes,
-            blocks=blocks,
-            contexts=CONTEXTS,
-            paths=tuple(paths),
-            expected_value=expected_value,
-            states=len(mdp.values),
-            seconds=perf_counter() - started,
-        )
 
-    @staticmethod
-    def _names(ids: list[str], lineups: list[Lineup]) -> tuple[tuple[str, ...], ...]:
-        return tuple(tuple(ids[i] for i in lineup) for lineup in lineups)
+    def _block_values(
+        self, ids: list[str], planned: tuple[PlanPlayer, ...], players: list[GamePlayer]
+    ) -> list[list[float]]:
+        """Return the value of each player in a block, for each context.
+
+        It is his value per minute under the priorities of the coach, plus the bonus of the context, times the minutes
+        of a block.
+        """
+        values = {player.player_id: player.value_per_minute for player in planned}
+        by_id = {player.player_id: player for player in players}
+        bonus = [[0.0, 0.0, 0.0] for _ in ids]
+        for index, player_id in enumerate(ids):
+            player = by_id[player_id]
+            if player.prediction and player.predicted_minutes:
+                bonus[index][1] = CONTEXT_BONUS * player.prediction.assists / player.predicted_minutes
+                bonus[index][2] = CONTEXT_BONUS * player.prediction.rebounds / player.predicted_minutes
+        return [
+            [(values[player_id] + bonus[i][context]) * self._rotation.block_minutes for i, player_id in enumerate(ids)]
+            for context in range(len(CONTEXTS))
+        ]
+
+    def _follow(self, policy: dict[str, str], budget: Lineup, quarter_blocks: int, context: int) -> list[Lineup]:
+        """Return the lineups of a quarter when the context stays the same."""
+        left = budget
+        previous: Lineup = ()
+        lineups = []
+        for block in range(quarter_blocks):
+            previous = tuple(int(i) for i in policy[state_name(block, left, previous, context)].split())
+            left = blocks_after(left, previous)
+            lineups.append(previous)
+        return lineups
+
+    def _blocks(self) -> int:
+        return GAME_MINUTES // self._rotation.block_minutes
 
     def _empty(self, lock_error: str | None, error: str | None) -> SubstitutionsResult:
         return SubstitutionsResult(
             lock_error=lock_error,
             error=error,
             block_minutes=self._rotation.block_minutes,
-            blocks=GAME_MINUTES // self._rotation.block_minutes,
+            blocks=self._blocks(),
             contexts=CONTEXTS,
             paths=(),
             expected_value=0.0,

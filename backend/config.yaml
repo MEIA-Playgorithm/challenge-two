@@ -302,9 +302,9 @@ features:
   strength:
     previous_season: [diff_previous_win, diff_previous_margin]
     opponent_adjusted_margin: [diff_opponent_adjusted_margin]
-    # plan: the expected production of the players of each team in the game. For each player, the production per
-    # minute of the last 10 games (with the rotation weights) times the mean minutes of those games. The players are
-    # the ones with a row in player_features for the game. Step 5 puts the planned minutes in place of the mean minutes.
+    # plan: the production of the usual rotation of each team (with the rotation weights), from what is known before
+    # the game. The players whose last game was for the team, without the ones listed Out or Doubtful: the 10 with the
+    # most minutes in their last 10 games of the season, with their minutes scaled to 240. See docs/GAME_PLAN.md.
     plan: [diff_plan]
   # Key columns of the table. The model columns follow them, all float64.
   # The model columns are diff_<window>_<metric> for each window and metric, then the context columns, then the strength columns.
@@ -358,18 +358,14 @@ training:
         - home_back_to_back
         - away_back_to_back
         - diff_plan
-      first_season: 2004
-    # The player models use about 10 seasons: all the rows go to the ML service in the request.
+      # The first season with injury reports, which diff_plan needs.
+      first_season: 2019
+    # The player model uses about 10 seasons: all the rows go to the ML service in the request.
     - name: player_performance
       data: player_features
       algorithm: ridge
-      targets: [points, rebounds_total, assists]
-      first_season: 2014
-    # The minutes of a player in a game that the player plays.
-    - name: player_minutes
-      data: player_features
-      algorithm: ridge
-      targets: [minutes]
+      # The minutes are the ones of a game that the player plays.
+      targets: [points, rebounds_total, assists, minutes]
       first_season: 2014
 
 # The season (start year) that the Season page shows.
@@ -387,20 +383,12 @@ rotation:
     rebounds_total: 1.2
     assists: 1.5
 
-# Settings of the substitution order. It reorders the blocks of a quarter of the rotation.
+# Settings of the substitution order. It picks the lineups of the blocks of each quarter.
 substitutions:
   # The chance that the game context stays the same in the next block. The other 2 contexts share the rest.
   persistence: 0.6
-  # A player loses this share of the utility for each block played in a row.
-  fatigue: 0.08
   # The cost of each player that enters the court.
   substitution_cost: 0.15
-
-# Settings of the substitution order MDP. It reads rotation, substitutions and the plan of the genetic algorithm.
-substitution_mdp:
-  # The solver stops when a game has more states than this (value and completion states together). The route then gives an error message.
-  # A plan with minutes spread over 9 or 10 players can need over 400000 states (about 1 minute). 50000 states take about 5 s.
-  max_states: 50000
 
 # Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their win chances.
 expected_wins:
@@ -414,16 +402,17 @@ decision:
   # The starting five has 2 G, 2 F and 1 C slots.
   # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
   off_position_fit: 0.8
+  # The plan score loses this value times (planned minutes - predicted minutes) squared, for each player.
+  minutes_change_cost: 0.05
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
-  # A player is tired when his fatigue (minutes in his last 3 games) is at least tired_fatigue, or when he has no rest day.
+  # A player is tired when he played the day before.
   minutes:
     total: 240
     min_player: 8
     max_player: 36
-    min_rotation: 8
-    max_rotation: 10
-    max_tired: 28
+    # The most players of the rotation comes with each request (10 by default, 5 to 12).
+    min_rotation: 5
+    max_tired: 32
     min_starter: 20
     step: 4
-    tired_fatigue: 100

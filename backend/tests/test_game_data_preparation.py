@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from conftest import SCHEMA
-from features.game_features import add_plan_differences, build_features
+from features.game_features import build_features
 from features.player_features import PLAYER_KEYS, build_player_features
 from preparation.clean_data import parse_minutes, prepare_games, prepare_player_games, prepare_team_games
 
@@ -460,22 +460,3 @@ def test_previous_season_strength_never_reads_the_results_of_the_season() -> Non
 
     columns = ["diff_previous_win", "diff_previous_margin"]
     pd.testing.assert_frame_equal(base[columns], other[columns])
-
-
-def test_the_plan_difference_is_the_weighted_last_10_production_of_the_home_players_minus_the_away_players() -> None:
-    features = pd.DataFrame({"game_id": ["1", "2"], "home_team_id": ["H", "H"], "away_team_id": ["A", "A"]})
-    players = pd.DataFrame(
-        {
-            "game_id": ["1", "1", "1", "2"],
-            "team_id": ["H", "H", "A", "H"],
-            "points_last10": [10.0, 20.0, 15.0, 10.0],
-            "assists_last10": [2.0, 0.0, 4.0, 2.0],
-            "minutes_last10": [30.0, 25.0, 20.0, 30.0],
-        }
-    )
-
-    result = add_plan_differences(features, players, {"points": 1.0, "assists": 1.5})
-
-    # Home: (10 + 3) + 20 = 33. Away: 15 + 6 = 21. Game 2 has no away players, so it has no plan difference.
-    assert result["diff_plan"].iloc[0] == pytest.approx(12.0)
-    assert pd.isna(result["diff_plan"].iloc[1])

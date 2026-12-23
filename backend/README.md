@@ -63,9 +63,14 @@ The endpoints read the raw data in `DATA_DIR`, call the ML service to train and 
 | `GET /data/processed` | The 3 prepared tables: games, team games and player games | raw CSV files in `DATA_DIR` |
 | `GET /data/processed/{name}/summary` | Summary of one prepared table: rows, column types and missing values | raw CSV files in `DATA_DIR` |
 | `GET /data/processed/{name}/rows` | Rows of one prepared table. Query: `limit` and `offset`. | raw CSV files in `DATA_DIR` |
-| `GET /season/{team_id}/games/{game_id}/players` | The players of one game, for either team of the game, with their form before the game, a prediction and whether each player plays (`availability`). See [Describe the players of a game](#describe-the-players-of-a-game). Status 404 when the game is not a game of the team, 422 for invalid data. | prepared games and player games tables, raw players table, the active `player_performance` and `player_minutes` models |
-| `POST /season/{team_id}/games/{game_id}/plan` | Plan the starting five and the minutes of one game together with the genetic algorithm (GA) of the decisions service. See [Plan the game](#plan-the-game). Body: `locks`. The answer holds `lock_error`, `players`, `plan` (`starters`, `minutes`, `objective`, `feasible`, `seconds` and `history`, or null), the `limits` and `model_versions`. Status 404 when the game is not a game of the team and 422 for invalid data. | the players of the game (see `GamePlayersService`) and the decisions service |
-| `POST /season/{team_id}/games/{game_id}/substitutions` | Plan the substitution order of one game with an exact finite-horizon MDP (Markov decision process), from the GA plan. See [Plan the substitutions](#plan-the-substitutions). Body: `locks`. The answer holds `lock_error`, `error`, `block_minutes`, `blocks`, `contexts`, `paths`, `expected_value`, `states` and `seconds`. Status 404 when the game is not a game of the team and 422 for invalid data. | the GA plan and the players of the game (see `PlanService`) |
+| `GET /season/{team_id}/games/{game_id}/players` | The players of one game, for either team of the game, with their form before the game, a prediction and whether each player plays (`availability`). See [Describe the players of a game](#describe-the-players-of-a-game). Status 404 when the game is not a game of the team, 422 for invalid data. | prepared games and player games tables, raw players table, the active `player_performance` model |
+| `POST /season/{team_id}/games/{game_id}/plan` | The starting five and the minutes, chosen by the genetic algorithm (GA) of the decisions service. See [Plan the game](#plan-the-game). Body: `PlanRequest`. Status 404 when the game is not a game of the team and 422 for invalid data. | the players of the game and the decisions service |
+| `POST /season/{team_id}/games/{game_id}/plan/win-chance` | The plan with its win chance (`PlanScore`). | the plan and the active `game_result` model |
+| `POST /season/{team_id}/games/{game_id}/plan/checks` | 10 new runs of the GA and the plan without each `Questionable` player. | the plan |
+| `GET /season/{team_id}/games/{game_id}/game-read` | The needs of the game, their weights and a plan for each priority. | the players of both teams and the plan |
+| `GET /priorities/profiles` | The fixed coach priorities. | none |
+| `POST /priorities/ahp` | Weights from pair comparisons of the coach. Body: `pairs`. | none |
+| `POST /season/{team_id}/games/{game_id}/substitutions` | The substitution order of the plan, 1 MDP (Markov decision process) for each quarter. See [Plan the substitutions](#plan-the-substitutions). Body: `PlanRequest`. The answer holds `lock_error`, `error`, `block_minutes`, `blocks`, `contexts`, `paths`, `expected_value`, `states` and `seconds`. Status 404 when the game is not a game of the team and 422 for invalid data. | the plan and the decisions service |
 | `GET /season/{team_id}/prediction-errors` | The running error of the predictions: one row for each game of the team in 2025-26, in date order, with the win chance scores (`win_chance`, `won`, `correct`, `log_loss`, `brier`), the mean absolute error of the player stats (`stats`: `points`, `rebounds`, `assists` and `players`) and the availability counts (`availability`). The top level holds `game_result_algorithm` and `player_algorithm`. See [Score the predictions](#score-the-predictions). The service builds the result on each call and reads the 3 active models once for the call. A call can take minutes. Status 404 when the team is not found or a model has no active version and 422 for invalid data. | the win chance and the players of every game, and the real box scores (see `PredictionErrorService`) |
 | `GET /season/{team_id}/games/{game_id}/expected-wins` | The spread of the final wins of the team, where `game_id` is the next game. See [Simulate the expected wins](#simulate-the-expected-wins). The answer holds `wins_so_far`, `games_played`, `games_left`, `games` (the remaining games with `win_chance`), `mean`, `simulated_mean`, `std`, `interval` (`low` and `high`), `distribution` (`wins`, `exact` and `simulated`), `max_difference`, `simulations`, `seed`, `seconds`, `sigma` (always 0: the games are simulated as independent) and `target_probability`. The optional query `target` (an integer) gives `target_probability`, the chance of at least `target` final wins, from the exact distribution. It is null without a target. The first call after a start takes about 1.5 to 2 minutes. Status 404 when the game is not a game of the team and 422 for invalid data. | the win chances of the remaining games (see `ExpectedWinsService` and `HorizonChanceService`) |
 | `GET /season/{team_id}/games/{game_id}/box-score` | The real box score of the team in one game: for each player `player_id`, `name`, `played`, `minutes`, `points`, `rebounds` and `assists`. A player who did not play has 0 in every value. Lines are sorted by minutes. The Season page uses it only in the game review. Status 404 when the game is not a game of the team, or has no result yet (a game that is only in the schedule). | prepared games and player games tables |
@@ -91,9 +96,8 @@ The specs in `config.yaml` are:
 
 | Name | Data | Targets | Algorithm | Features | Seasons |
 |---|---|---|---|---|---|
-| `game_result` | `game_features` | `home_margin` | linear regression | 13: the margins, the strength, the context and `diff_plan` | from 2004 |
-| `player_performance` | `player_features` | `points`, `rebounds_total`, `assists` | ridge regression | all 19 | from 2014 |
-| `player_minutes` | `player_features` | `minutes` | ridge regression | all 19 | from 2014 |
+| `game_result` | `game_features` | `home_margin` | linear regression | 13: the margins, the strength, the context and `diff_plan` | from 2019 |
+| `player_performance` | `player_features` | `points`, `rebounds_total`, `assists`, `minutes` | ridge regression | all 19 | from 2014 |
 
 The choices of features come from [the feature study](../notebooks/03_feature_study.ipynb). A spec holds `name`, `data` (`game_features` or `player_features`), `algorithm` (`linear_regression` or `ridge`), `targets`, `first_season` and, optionally, `features`. Without `features`, the model uses every model column of the table. A feature that is not a model column gives status 422.
 
@@ -118,7 +122,7 @@ The base set has 45 columns. The table `game_features` also holds 4 more columns
 | `diff_previous_win` | The win share in the previous regular season. |
 | `diff_previous_margin` | The margin per game in the previous regular season. |
 | `diff_opponent_adjusted_margin` | The margin per game of the team this season, plus the mean current margin per game of its earlier opponents. These are plain averages, not a rating system. |
-| `diff_plan` | The expected production of the players of the team in the game: for each player with a row in `player_features`, the points, rebounds and assists of his last 10 games times the `rotation.weights`. Step 5 will use the planned minutes. |
+| `diff_plan` | The production of the usual rotation of the home team minus the one of the away team (`features/usual_rotation.py`). The rotation comes from what is known before the game: see [docs/GAME_PLAN.md](../docs/GAME_PLAN.md). A player needs 5 games in the season, and a team needs 5 such players. |
 
 The previous season values are blank for 2019-20, and the ML service fills them with the mean of the train rows (the mean imputer). The previous season of 2020-21 is the shortened 2019-20 bubble season.
 
@@ -138,9 +142,9 @@ No model predicts the chance to play. A player with the status `Out` or `Doubtfu
 - **Prediction.** A player with at least 5 games this season gets the prediction of the active `player_performance` model, with `source` set to `model`. Any other player with an earlier game gets his last-10 averages, with `source` set to `average`. A player with no earlier game has no prediction, and his averages are null.
 - **Spread.** The `spread` of a model prediction is the validation MAE (mean absolute error) of the active `player_performance` model for each statistic. It is null for an average.
 - **Ranges.** `ranges` holds `points`, `rebounds` and `assists`, each as `{value, low, high}`. `value` is the prediction. The 80% range is `value` plus or minus 1.28 x 1.25 x the validation MAE (1.28 is the 80% point of a normal error, and the standard deviation is about 1.25 times the MAE). `low` is not below 0. `ranges` is null for a player with no prediction.
-- **Value per minute.** `value_per_minute` is the predicted points, rebounds and assists times the `rotation.weights`, over `minutes`. The plan uses the same value (`value_per_minute` in `game_players_service.py`). It is null for a player with no prediction or no minutes.
+- **Value per minute.** `value_per_minute` is the predicted production (points, rebounds and assists times the `rotation.weights`) over the predicted minutes. A player with too few games this season uses the averages of his last 10 games. It is null for a player with no prediction.
 - **Injury status.** `status` and `status_reason` come from the `injury_reports` table: the last report before 00:00 US Eastern of the day of the game. `report_time` of the answer is the time of that report. `report_time` null means that no report was read for the team. `status` null with a `report_time` means that the player was not on the last report. See [Chance to play](#chance-to-play) for what a status means. The names of players who are only on the report are turned from `Last, First` into `First Last`. A played game takes its date from the `games` table. The schedule date counts only for a game with no result.
-- **Minutes.** `minutes_prediction` is `{value, low, high}` from the active `player_minutes` model, for a player with a model prediction. The 80% range uses the validation MAE of minutes, like the stat ranges. It is null for the other players.
+- **Minutes.** `minutes_prediction` is `{value, low, high}` from the same `player_performance` model, for a player with a model prediction. The 80% range uses the validation MAE of minutes. It is null for the other players.
 - **Not read yet.** `role` is null: no player roles exist yet. `cutoff` is the day before the game.
 
 - **Availability.** Each player also has `availability`, 0 or 1. See [Chance to play](#chance-to-play).
@@ -148,59 +152,40 @@ The answer holds `game_id`, `team_id`, `date`, `algorithm`, `model_versions` (mo
 
 ### Plan the game
 
-`PlanService` (`src/ai/decision/plan_service.py`) plans the starting five and the minutes of one game together. It uses the players that `GamePlayersService` returns. A player with no prediction, no earlier game or no predicted minutes is left out. The decisions service runs a generic genetic algorithm (GA) and knows no basketball. The backend turns each player into an item with options, sends the problem through `DecisionsClient.genetic_algorithm(items, limits)` (`src/ai/decisions_client.py`) and reads the choices. The setting `DECISIONS_URL` holds the address (default `http://localhost:8002`). The contract is in [docs/DECISIONS_SERVICE.md](../docs/DECISIONS_SERVICE.md). A status 400 from the service becomes an `InvalidDataError` (status 422).
+[docs/GAME_PLAN.md](../docs/GAME_PLAN.md) holds the metrics, the formulas, the routes and the JSON. This section says where each rule lives in `src/ai/decision/`.
 
-- **Options.** Each player has the options `bench` (value 0), `play_<m>` (a bench player plays `m` minutes) and `start_<slot>_<m>` (he starts in the slot G, F or C and plays `m` minutes).
-- **Value.** The value per minute is the production (points + 1.2 rebounds + 1.5 assists) divided by the predicted minutes. The value of `play_<m>` is the value per minute times `m`. A `start_<slot>_<m>` option also multiplies by the fit: 1 in a slot of his own position and `off_position_fit` (0.8) in any other slot.
-- **Minutes.** A player plays 0 minutes, or 8 to 36 in steps of 4. A starter plays at least 20. A tired player plays at most 28. A player is tired when his fatigue is 100 or more, or when he has no rest day.
-- **Limits.** The total is 240 minutes. The rotation has 8 to 10 players. The starting five has 2 G, 2 F and 1 C.
-- **Locks.** A player locked `out` has only `bench`. A player locked `starter` has only `start_*` options. A player who does not play (`availability` 0) gets an automatic `out` lock. A coach lock on that player wins, so the coach can start a `Doubtful` player.
-- **Settings.** The limits are in `decision.minutes` of `config.yaml`. The GA has no settings in the backend. The same request gives the same plan.
+| File | What it does |
+|---|---|
+| `planning.py` | The dataclasses: the settings, `PlanRequest` and the answers. |
+| `priorities.py` | The fixed profiles, the weights of a profile and the AHP (analytic hierarchy process). |
+| `plan_problem.py` | The basketball rules as items and limits of the GA, and the lock errors. |
+| `plan_service.py` | `PlanService`: reads the players, sends the problem and reads the choices. |
+| `rule_plans.py` | Scores the 3 simple rules. |
+| `plan_score_service.py` | `PlanScoreService`: the win chance of a plan. |
+| `plan_checks_service.py` | `PlanChecksService`: 10 runs with the players in another order, and the contingencies. |
+| `game_read.py`, `game_reasons.py`, `game_read_service.py` | The game read. |
 
-`POST /season/{team_id}/games/{game_id}/plan` takes the body `{"locks": {...}}`. `locks` maps a player id to `"out"` or `"starter"`. A player with no lock is free. The answer holds:
-
-- `lock_error`: a text when the locks make a plan impossible, or null. `plan` is then null. A lock error does not fail the call. It happens when a player locked `starter` has no prediction, when more than 5 players are locked `starter`, when fewer players are available than the rotation needs, or when a locked starter cannot play the minimum minutes of a starter.
-- `players`: for each player, `player_id`, `name`, `position`, `production`, `availability`, `predicted_minutes`, `value_per_minute`, `tired` and `can_start`.
-- `plan`: `starters` (`player_id` and `slot`), `minutes` (`player_id` and `minutes` for every player, 0 for the bench), `objective` (the sum of the chosen values, the `value` of the GA answer), `feasible` (true when every limit holds), `seconds` (the time of the GA call, measured by the backend) and `history` (the best fitness of each generation). A plan that breaks a limit is not an error. It comes back with `feasible` set to false.
-- `limits`: the limits of the game (`total`, `min_player`, `max_player`, `min_rotation`, `max_rotation`, `max_tired`, `min_starter` and `step`).
-- `model_versions`: the version of each model behind the predictions.
+- **Body.** Every plan route and the substitutions route take `PlanRequest`: `locks`, `profile`, `max_rotation` (5 to 12, default 10) and `caps`. Every field has a default.
+- **Options.** Each player has the options `bench`, `play_<m>` and `start_<slot>_<m>`. The value is the value per minute times the minutes times the position fit, minus `decision.minutes_change_cost` times (minutes - predicted minutes) squared.
+- **Limits.** 240 minutes, 5 to `max_rotation` players, and 2 G, 2 F and 1 C. A player plays 0, or 8 to 36 minutes in steps of 4. A starter plays at least 20. A player who played the day before plays at most 32. A player who is out has no option but the bench, with no cost.
+- **No plan.** `lock_error` says why, and `plan` is null. This also happens when the GA returns a plan that breaks a limit.
 
 Known limits:
 
 - The GA is a heuristic. It does not prove the optimum.
-- The objective is linear in the minutes, so the best players tend to get the cap of 36 minutes.
 
 ### Plan the substitutions
 
-`SubstitutionMdpService` (`src/ai/decision/substitution_mdp_service.py`) plans the order of the substitutions of one game. It reads the GA plan from `PlanService` (see [Plan the game](#plan-the-game)), so the minutes of each player do not change. The MDP (`substitution_mdp.py`) chooses the 5 players of each block. A plan that breaks a limit has no substitution order. The backend has no CP-SAT solver.
+`SubstitutionMdpService` (`src/ai/decision/substitution_mdp_service.py`) orders the substitutions of the plan. The minutes of the plan never change.
 
-**The model:**
+- **Blocks.** A timeline (`substitution_timeline.py`) spreads the minutes over 12 blocks of 4 minutes and gives the blocks of each player in each quarter.
+- **MDP.** `substitution_states.py` writes 1 MDP for each quarter. The decisions service solves it (`POST /mdp`).
+- **State.** The block, the blocks left of each player in the quarter, the lineup before and the context (balanced, playmaking or rebounding).
+- **Reward.** The value of the 5 players in the context, minus `substitutions.substitution_cost` for each player who comes on. The first block of a quarter costs nothing.
+- **Value of a player in a block.** (Value per minute under the coach priorities + context bonus) x 4. The bonus is 0.4 times his assists per minute (playmaking) or rebounds per minute (rebounding).
+- **Context.** It stays the same with the chance `substitutions.persistence` (0.6).
 
-- **Blocks.** The game has 12 blocks of 4 minutes (`rotation.block_minutes`). A player with m minutes plays m/4 blocks.
-- **Budgets.** A greedy timeline (`build_timeline`) spreads the blocks of each player over the game. The MDP keeps only the number of blocks that each player plays in each quarter. The starters play block 0.
-- **State.** The block, the blocks left in the quarter for each player, the streak of each player on court (capped at the rest limit of 3 blocks, `rotation.max_consecutive_blocks`), the current lineup and the context.
-- **Contexts.** Balanced, playmaking and rebounding. The chance that the context stays is `substitutions.persistence` (0.6). The other 2 contexts share the rest.
-- **Action.** Any 5 players with blocks left in the quarter. The rest rule is strict when a lineup that completes the quarter exists.
-- **Reward.** The production weights (`rotation.weights`) times the predictions, plus a context bonus of 0.4 times the assists (playmaking) or the rebounds (rebounding). The fatigue factor (`substitutions.fatigue`) and 4/48 scale it. Each player who enters costs `substitutions.substitution_cost`. Block 0 is free.
-- **Solution.** Backward dynamic programming with memoisation gives the exact policy.
-- **State cap.** `substitution_mdp.max_states` (50,000 in `config.yaml`) counts both memos. A game with more states stops, and `error` holds a message. A plan with minutes spread over 9 or 10 players can exceed the cap.
-
-**The route.** `POST /season/{team_id}/games/{game_id}/substitutions` takes the body `{"locks": {...}}`, like the plan route. The answer holds:
-
-- `lock_error`: the lock problem, or null. `error`: a plan that breaks a limit, no timeline or the state cap, or null. With either one, `paths` is empty.
-- `block_minutes`, `blocks` and `contexts`.
-- `paths`: for each context, the MDP lineups (the player ids of each block) if that context held the whole game.
-- `expected_value`: the exact expected value of the MDP.
-- `states` and `seconds`. `seconds` is the MDP solve time only (timeline and dynamic programming), not the GA plan.
-
-The answer has no fixed timeline, no greedy policy and no simulated gain.
-
-Known limits:
-
-- The contexts and the transition matrix are assumptions. We did not learn them from data.
-- An even minutes plan can exceed the state cap.
-
-The game review of past games still uses the browser `defaultMinutes` and `planMargin`.
+The answer holds `paths` (the lineups when the context stays the same all game), `expected_value` (the sum over the quarters from a balanced start), `states` (all the states sent) and `seconds`. A plan with 12 players sends about 250,000 states and takes about 10 s. A plan with 10 players takes about 2 s.
 
 ### Score the predictions
 
@@ -327,14 +312,15 @@ src/
   errors.py         the error classes
   train.py          python src/train.py: trains and activates every model of the config
   preparation/      clean_data.py, raw_data_repository.py, raw_data_service.py, prepared_data_service.py
-  features/         game_features.py, player_features.py
+  features/         game_features.py, player_features.py, usual_rotation.py
   ai/               ml_client.py (MlClient, the client of the ML service),
                     decisions_client.py (DecisionsClient, the client of the decisions service)
   ai/training/      training.py, training_service.py, model_repository.py, scores.py, routes/
-  ai/prediction/    prediction.py, win_chance_service.py, horizon_chance_service.py, game_players_service.py,
+  ai/prediction/    prediction.py, player_reader.py, player_predictor.py, player_description.py, production.py,
+                    game_players_service.py, box_score_service.py, win_chance_service.py, horizon_chance_service.py,
                     prediction_error_service.py, expected_wins.py, expected_wins_service.py, routes/
-  ai/decision/      planning.py, plan_service.py, substitution_mdp.py, substitution_mdp_service.py,
-                    request_cache.py, routes/
+  ai/decision/      the files of Plan the game, substitution_timeline.py, substitution_states.py,
+                    substitution_mdp_service.py, request_cache.py, routes/
   data/             health.py, season.py, season_service.py, table_service.py, table_view.py, routes/
 tests/              tests run with pytest
 ```
@@ -345,7 +331,7 @@ What each folder does:
 - **`features/`** builds the model inputs and targets: the game and player features and the fixtures.
 - **`ai/training/`** trains with the ML service, scores the model and keeps its versions. It holds no model code. See [Train the models](#train-the-models).
 - **`ai/prediction/`** reads the active model versions and sends them to the ML service to predict. It gives the win chance, the horizon chances, the players, the prediction errors and the expected wins.
-- **`ai/decision/`** holds the plan of the starting five and the minutes, and the MDP of the substitution order. The plan builds the items and limits of a genetic algorithm. The decisions service runs it. The MDP runs in the backend. The backend has no OR-Tools.
+- **`ai/decision/`** holds the plan, its win chance and checks, the game read and the substitution order. The backend writes the problems. The decisions service runs the genetic algorithm and the MDP.
 - **`data/`** reads the tables for the web app: the season, the health check and the tables of the Data page.
 
 Caches in memory (each process has its own):
@@ -359,7 +345,7 @@ Rules for the code:
 - Keep the code plain: no metaclasses, no `setattr` or `getattr` tricks, no dynamic imports and no monkey patching.
 - Pass each dependency in the constructor. `create_app` in `main.py` builds every service by hand and keeps it on `app.state`. It registers one exception handler for each error class in `errors.py` and includes one router for each route file.
 - Routes get a service by injection: `dependencies.py` holds `get_x_service(request)` and the `XServiceDep = Annotated[X, Depends(...)]` alias of each service.
-- A route file has `router = APIRouter(tags=[...])` and one decorated function for each route. A route holds no logic. It returns a dataclass directly. The backend has no response schemas and no `to_*` converters. A request body is a Pydantic class in the route file.
+- A route file has `router = APIRouter(tags=[...])` and one decorated function for each route. A route holds no logic. It returns a dataclass directly. The backend has no response schemas and no `to_*` converters. A request body is a Pydantic class in the route file. `PlanRequest` is a dataclass in `planning.py`, because the services and `PlanScore` use it.
 - Services never import FastAPI. A folder may import another folder (for example, `ai/decision` uses `ai/prediction`).
 - Build the app in tests with `create_app(settings, ml_client, decisions_client)` from `main`. The tests in `tests/` do this in `conftest.py`, with a fake `MlClient` and a `FakeDecisionsClient`. The fake answers the genetic algorithm with a function that the test sets. The default function makes the first 5 players start.
 - Import from the folders directly, for example `from ai.ml_client import MlClient`. The `src` folder is on the Python path, so never write `from src.`.

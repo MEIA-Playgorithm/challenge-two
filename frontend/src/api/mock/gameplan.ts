@@ -1,16 +1,18 @@
 // Mock game read: the predictions (availability, player lines, opponent, win model) decide what this
 // game needs, the needs become AHP judgments, the planner solves with the AHP weights, and the win
 // model gets a push from how well each plan fits the needs.
-import type { GamePlayer, GameRead, GameReason, PlanScore, PlanScoreRequest, ProfileName, SeasonGame, Stat, StatLine } from "../index";
+import type { GamePlayer, GameRead, GameReason, PlanRequest, PlanScore, ProfileName, SeasonGame, Stat, StatLine } from "../index";
 import { lastName } from "../../lib/format";
 import { TEAMS } from "./facts";
 import { LIMITS, ahp, planValue, poolFrom, smallestRotation, solve } from "./plan";
-import { gamePlayers, isDemoGame, winChance } from "./predict";
+import { MARGIN_SIGMA, gamePlayers, isDemoGame, winChance } from "./predict";
 
 const STATS: Stat[] = ["points", "rebounds", "assists"];
 const RHO = 0.04;
 // shortcut: an assumed lever, 1 log odds per 25% more matchup value than the balanced plan; a real app fits it on past games.
 export const PLAN_EDGE = 4;
+// The same push in points of margin: 1 log odds is about MARGIN_SIGMA / 1.7 points.
+const POINTS_PER_LOG_ODDS = MARGIN_SIGMA / 1.7;
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
@@ -118,7 +120,7 @@ function context(game: SeasonGame) {
   const priorities = { ...ahp({ pairs }), name: "matchup" };
   const pool = poolFrom(ours);
   const outLocks = Object.fromEntries(ours.filter((p) => p.status === "Out").map((p) => [p.player_id, "out" as const]));
-  const balanced = solve({ pool, locks: outLocks, profile: "balanced", rho: RHO, threshold: 0.5, seeds: 1 }, false);
+  const balanced = solve({ pool, locks: outLocks, profile: "balanced", rho: RHO, threshold: 0.5 });
   const ref = balanced.plan ? planValue(pool, balanced.plan, priorities.weights, RHO) : 0;
   const logit = Math.log(win.win_probability / (1 - win.win_probability));
   return { ours, theirs, win, reasons, pairs, priorities, pool, outLocks, ref, logit };
@@ -126,27 +128,27 @@ function context(game: SeasonGame) {
 
 type Context = ReturnType<typeof context>;
 
-function score(ctx: Context, request: PlanScoreRequest): PlanScore {
-  const result = solve({ pool: ctx.pool, locks: request.locks, profile: request.profile, rho: RHO, threshold: 0.5, seeds: 1, max_rotation: request.max_rotation, caps: request.caps }, true);
-  if (!result.plan) return { request, result, fit: 0, plan_log_odds: 0, win_probability: null };
+function score(ctx: Context, request: PlanRequest): PlanScore {
+  const result = solve({ ...request, pool: ctx.pool, rho: RHO, threshold: 0.5 });
+  if (!result.plan) return { request, result, production_change: 0, margin_change: 0, win_probability: null };
   const fit = ctx.ref ? planValue(ctx.pool, result.plan, ctx.priorities.weights, RHO) / ctx.ref - 1 : 0;
   const push = PLAN_EDGE * fit;
   return {
     request,
     result,
-    fit: Math.round(fit * 10000) / 10000,
-    plan_log_odds: Math.round(push * 1000) / 1000,
+    production_change: Math.round(fit * ctx.ref * 100) / 100,
+    margin_change: Math.round(push * POINTS_PER_LOG_ODDS * 100) / 100,
     win_probability: Math.round(sigmoid(ctx.logit + push) * 1000) / 1000,
   };
 }
 
-export function scorePlan(game: SeasonGame, request: PlanScoreRequest): PlanScore {
+export function scorePlan(game: SeasonGame, request: PlanRequest): PlanScore {
   return score(context(game), request);
 }
 
 export function gameRead(game: SeasonGame): GameRead {
   const ctx = context(game);
-  const request = (profile: PlanScoreRequest["profile"]) => ({ locks: ctx.outLocks, profile, max_rotation: LIMITS.max_rotation });
+  const request = (profile: PlanRequest["profile"]) => ({ locks: ctx.outLocks, profile, max_rotation: LIMITS.max_rotation, caps: {} });
   const us = teamLine(ctx.ours).expected;
   return {
     game_id: game.game_id,
@@ -165,7 +167,7 @@ export function gameRead(game: SeasonGame): GameRead {
       ...(["balanced", "scoring", "rebounding", "playmaking"] as ProfileName[]).map((name) => ({ name, score: score(ctx, request(name)) })),
     ],
     smallest_rotation: smallestRotation(ctx.pool, ctx.outLocks),
-    plan_edge: PLAN_EDGE,
+    production_weight: ctx.ref ? (PLAN_EDGE * POINTS_PER_LOG_ODDS) / ctx.ref : 0,
   };
 }
 

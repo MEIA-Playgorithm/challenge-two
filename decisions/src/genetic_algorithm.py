@@ -10,12 +10,11 @@ from pydantic import FiniteFloat
 
 from errors import BadRequestError
 
-POPULATION = 100
+POPULATION = 200
 GENERATIONS = 300
 TOURNAMENT = 3
 ELITES = 2
-MUTATION_RATE = 0.05
-PENALTY = 1000
+MUTATION_RATE = 0.1
 SEED = 42
 
 
@@ -44,7 +43,7 @@ class GeneticAlgorithmResult:
     choices: dict[str, str]
     value: float
     feasible: bool
-    history: list[float]
+    history: list[float | None]
 
 
 def check_items(items: list[Item]) -> None:
@@ -76,27 +75,60 @@ def chosen_options(items: list[Item], chromosome: list[int]) -> list[Option]:
     return [item.options[gene] for item, gene in zip(items, chromosome, strict=True)]
 
 
-def distance_outside(options: list[Option], limits: list[Limit]) -> float:
-    """Return the number of units outside the limits, added over all limits."""
+def value_spread(items: list[Item]) -> float:
+    """Return the largest difference between the best and the worst value of an item, or 1 when there is none."""
+    spread = max(
+        max(option.value for option in item.options) - min(option.value for option in item.options) for item in items
+    )
+    return spread or 1
+
+
+def largest_uses(items: list[Item], limits: list[Limit]) -> dict[str, float]:
+    """Return the largest use of each limited resource by 1 option, or 1 when it is not above 0."""
+    largest = {}
+    for limit in limits:
+        use = max(option.uses.get(limit.resource, 0) for item in items for option in item.options)
+        largest[limit.resource] = use if use > 0 else 1
+    return largest
+
+
+def distance_outside(options: list[Option], limits: list[Limit], largest: dict[str, float]) -> float:
+    """Return how far the options are outside the limits, added over all limits. It is 0 inside every limit.
+
+    The distance of a limit is measured in the largest use of its resource by 1 option.
+    """
     distance = 0.0
     for limit in limits:
         total = sum(option.uses.get(limit.resource, 0) for option in options)
         if limit.lower is not None and total < limit.lower:
-            distance += limit.lower - total
+            distance += (limit.lower - total) / largest[limit.resource]
         if limit.upper is not None and total > limit.upper:
-            distance += total - limit.upper
+            distance += (total - limit.upper) / largest[limit.resource]
     return distance
 
 
-def rank(items: list[Item], limits: list[Limit], population: list[list[int]]) -> tuple[list[list[int]], float]:
-    """Return the chromosomes from the best to the worst, and the best fitness."""
+def total_value(options: list[Option]) -> float:
+    return sum(option.value for option in options)
+
+
+def rank(
+    items: list[Item], limits: list[Limit], population: list[list[int]]
+) -> tuple[list[list[int]], list[int] | None]:
+    """Return the chromosomes from the best to the worst fitness, and the best one inside every limit (or None).
+
+    The fitness is the total value minus the value spread for each unit of distance outside the limits. So the units of
+    the resources and the size of the values change nothing.
+    """
+    spread = value_spread(items)
+    largest = largest_uses(items, limits)
     scored = []
     for chromosome in population:
         options = chosen_options(items, chromosome)
-        fitness = sum(option.value for option in options) - PENALTY * distance_outside(options, limits)
-        scored.append((fitness, chromosome))
-    scored.sort(key=lambda pair: pair[0], reverse=True)
-    return [chromosome for _, chromosome in scored], scored[0][0]
+        distance = distance_outside(options, limits, largest)
+        scored.append((total_value(options) - spread * distance, distance, chromosome))
+    scored.sort(key=lambda entry: entry[0], reverse=True)
+    valid = next((chromosome for _, distance, chromosome in scored if distance == 0), None)
+    return [chromosome for _, _, chromosome in scored], valid
 
 
 def make_child(items: list[Item], ranked: list[list[int]], rng: random.Random) -> list[int]:
@@ -119,20 +151,24 @@ def solve(items: list[Item], limits: list[Limit]) -> GeneticAlgorithmResult:
 
     # 1. The first population is random.
     population = [[rng.randrange(len(item.options)) for item in items] for _ in range(POPULATION)]
-    ranked, best_fitness = rank(items, limits, population)
-    history = [best_fitness]
+    ranked, best = rank(items, limits, population)  # best is the best valid chromosome so far.
+    history = [None if best is None else total_value(chosen_options(items, best))]
 
     # 2. Each next generation keeps the best chromosomes. Children fill the rest.
     for _ in range(GENERATIONS - 1):
         children = [make_child(items, ranked, rng) for _ in range(POPULATION - ELITES)]
-        ranked, best_fitness = rank(items, limits, ranked[:ELITES] + children)
-        history.append(best_fitness)
+        ranked, valid = rank(items, limits, ranked[:ELITES] + children)
+        if valid is not None:
+            value = total_value(chosen_options(items, valid))
+            if best is None or value > total_value(chosen_options(items, best)):
+                best = valid
+        history.append(None if best is None else total_value(chosen_options(items, best)))
 
-    # 3. The answer is the best chromosome of the last generation.
-    best = chosen_options(items, ranked[0])
+    # 3. The answer is the best valid chromosome. Without one, it is the best of the last generation.
+    options = chosen_options(items, ranked[0] if best is None else best)
     return GeneticAlgorithmResult(
-        choices={item.name: option.name for item, option in zip(items, best, strict=True)},
-        value=sum(option.value for option in best),
-        feasible=distance_outside(best, limits) == 0,
+        choices={item.name: option.name for item, option in zip(items, options, strict=True)},
+        value=total_value(options),
+        feasible=best is not None,
         history=history,
     )

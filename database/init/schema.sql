@@ -66,7 +66,8 @@ CREATE TABLE player_games (
 );
 
 -- The features of each game, from the games on earlier days. home_win and home_margin are the targets.
--- diff_plan is the expected production of the home players minus the one of the away players.
+-- diff_plan is the production of the usual rotation of the home team minus the one of the away team, from what is known
+-- before the game.
 CREATE TABLE game_features (
     game_id TEXT NOT NULL,
     game_date TIMESTAMP,

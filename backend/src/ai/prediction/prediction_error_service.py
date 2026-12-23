@@ -1,5 +1,6 @@
 from math import log
 
+from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import (
     AvailabilityCounts,
@@ -79,23 +80,24 @@ class PredictionErrorService:
         season_service: SeasonService,
         win_chance_service: WinChanceService,
         game_players_service: GamePlayersService,
+        box_score_service: BoxScoreService,
         model_repository: ModelRepository,
     ) -> None:
         self._season = season_service
         self._win_chance = win_chance_service
         self._game_players = game_players_service
+        self._box_scores = box_score_service
         self._models = model_repository
 
     def prediction_errors(self, team_id: str) -> PredictionErrors:
         season_games = self._season.team_season(team_id).games
         game_result_model = self._models.active_model("game_result")
         player_model = self._models.active_model("player_performance")
-        minutes_model = self._models.active_model("player_minutes")
         games = []
         for game in season_games:
             chance = self._win_chance.win_chance_with(game_result_model, team_id, game.game_id)
-            players = self._game_players.players_with(player_model, minutes_model, team_id, game.game_id)
-            box_score = self._game_players.box_score(team_id, game.game_id)
+            players = self._game_players.players_with(player_model, team_id, game.game_id)
+            box_score = self._box_scores.box_score(team_id, game.game_id)
             won = game.team_score > game.opponent_score
             games.append(
                 GamePredictionError(
