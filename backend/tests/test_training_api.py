@@ -1,32 +1,23 @@
 from pathlib import Path
-from typing import Any
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from ai.training.scores import score
 from conftest import (
     SCHEMA,
+    TEST_DATABASE,
     FakeMlClient,
     copy_fixture_with_absences,
     fixture_config_text,
     make_settings,
     prepared_client,
 )
+from db import connect
 
-GAME_RESULT: dict[str, Any] = {
-    "name": "game_result",
-    "data": "game_features",
-    "target": ["home_win"],
-    "model": "logistic_regression",
-    "parameters": {"C": 0.5},
-}
-PLAYER = {
-    "name": "player_performance",
-    "data": "player_features",
-    "target": ["points", "rebounds_total", "assists"],
-    "model": "ridge",
-    "parameters": {},
-}
+TEAM = "1610612738"
+GAME = "0022300048"
 
 
 @pytest.fixture
@@ -42,79 +33,91 @@ def season_client(tmp_path: Path, ml: FakeMlClient) -> TestClient:
     return prepared_client(make_settings(copy_fixture_with_absences(tmp_path), config), ml)
 
 
-def test_training_sends_the_spec_with_the_features_and_the_split_to_the_ml_service(
-    season_client: TestClient, ml: FakeMlClient
-) -> None:
-    response = season_client.post("/training", json=GAME_RESULT)
+def games_of_seasons(*seasons: int) -> int:
+    with connect(TEST_DATABASE) as conn:
+        query = "SELECT COUNT(*) FROM game_features WHERE season_start = ANY(%s) AND home_margin IS NOT NULL"
+        return conn.execute(query, (list(seasons),)).fetchall()[0][0]
+
+
+def test_training_splits_the_rows_by_season(season_client: TestClient, ml: FakeMlClient) -> None:
+    response = season_client.post("/training/models/game_result")
 
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body == ml.models["game_result"]
-    assert body["table"] == "game_features"
-    assert body["features"] == SCHEMA.model_columns
-    assert body["split"]["first"] is None
-    assert body["split"]["exclude"] == []
-    assert body["target"] == ["home_win"]
-    assert (body["technique"], body["parameters"]) == ("logistic_regression", {"C": 0.5})
+    train, validation, test = games_of_seasons(2021), games_of_seasons(2022), games_of_seasons(2023)
+    assert body["rows"] == {"train": train, "validation": validation, "final": train + validation, "test": test}
+    # The model that is scored on the validation season learns from the train season. The saved one learns from both.
+    assert [len(request["inputs"]) for request in ml.trained] == [train, train + validation]
+    assert (body["validation_season"], body["test_season"], body["first_season"]) == (2022, 2023, 2004)
+    assert body["data"] == "game_features"
+    assert body["algorithm"] == "linear_regression"
+    assert body["targets"] == body["model"]["targets"] == ["home_margin"]
+    assert set(body["validation"]) == {"mae_home_margin", "rmse_home_margin", "r2_home_margin", "mean_mae"}
+    assert body["residual_std"]["home_margin"] > 0
 
 
-def test_training_sends_the_features_and_the_seasons_of_the_spec(season_client: TestClient) -> None:
-    spec = {
-        **GAME_RESULT,
-        "features": ["diff_season_margin", "diff_plan"],
-        "first_season": 2021,
-        "exclude_seasons": [2020],
-    }
+def test_a_model_without_features_uses_every_model_column(season_client: TestClient) -> None:
+    body = season_client.post("/training/models/player_performance").json()
 
-    body = season_client.post("/training", json=spec).json()
-
-    assert body["features"] == ["diff_season_margin", "diff_plan"]
-    assert (body["split"]["first"], body["split"]["exclude"]) == (2021, [2020])
-
-
-def test_training_refuses_a_feature_that_is_not_a_model_column(season_client: TestClient) -> None:
-    response = season_client.post("/training", json={**GAME_RESULT, "features": ["home_margin"]})
-
-    assert response.status_code == 422
-
-
-def test_training_a_regressor_sends_the_player_features(season_client: TestClient) -> None:
-    response = season_client.post("/training", json=PLAYER)
-
-    assert response.status_code == 200, response.text
-    body = response.json()
     assert body["features"] == SCHEMA.player_feature_columns
-    assert set(body["validation"]) == {"mae_points", "mae_rebounds_total", "mae_assists"}
+    assert set(body["residual_std"]) == {"points", "rebounds_total", "assists"}
 
 
-def test_the_models_are_listed_by_name_and_read_one_by_one(season_client: TestClient) -> None:
+def test_a_new_version_is_used_only_after_it_is_activated(season_client: TestClient, ml: FakeMlClient) -> None:
+    first = season_client.post("/training/models/game_result").json()
+    second = season_client.post("/training/models/game_result").json()
+    assert (first["version"], first["active"]) == (1, True)
+    assert (second["version"], second["active"]) == (2, False)
+
+    chance = season_client.get(f"/season/{TEAM}/win-chance/{GAME}").json()
+    assert chance["model_version"] == 1
+    expected = season_client.get(f"/season/{TEAM}/games/{GAME}/expected-wins").json()
+
+    activated = season_client.post("/training/models/game_result/versions/2/activate")
+    # A change of the fake rule stands for a different model.
+    ml.predictors["home_margin"] = lambda rows: [[30.0] for _ in rows]
+
+    assert activated.status_code == 200
+    assert (activated.json()["version"], activated.json()["active"]) == (2, True)
+    assert season_client.get("/training/models/game_result").json()["version"] == 2
+    assert season_client.get(f"/season/{TEAM}/win-chance/{GAME}").json()["model_version"] == 2
+    assert season_client.get(f"/season/{TEAM}/games/{GAME}/expected-wins").json()["mean"] != expected["mean"]
+    versions = season_client.get("/training/models/game_result/versions").json()
+    assert [(model["version"], model["active"]) for model in versions] == [(2, True), (1, False)]
+
+
+def test_the_models_are_listed_by_name_and_preparation_keeps_them(season_client: TestClient) -> None:
     assert season_client.get("/training/models").json() == []
-    season_client.post("/training", json=PLAYER)
-    first = season_client.post("/training", json=GAME_RESULT).json()
+    player = season_client.post("/training/models/player_performance").json()
+    game = season_client.post("/training/models/game_result").json()
 
-    listed = season_client.get("/training/models").json()
-    one = season_client.get("/training/models/game_result")
+    season_client.post("/preparation")
 
-    assert [model["name"] for model in listed] == ["game_result", "player_performance"]
-    assert one.status_code == 200
-    assert one.json() == first
+    assert season_client.get("/training/models").json() == [game, player]
 
 
-def test_a_model_that_was_not_trained_is_404(season_client: TestClient) -> None:
-    response = season_client.get("/training/models/missing")
+def test_unknown_names_and_versions_are_404(season_client: TestClient) -> None:
+    season_client.post("/training/models/game_result")
 
-    assert response.status_code == 404
-    assert "missing" in response.json()["detail"]
+    assert season_client.post("/training/models/missing").status_code == 404
+    assert season_client.get("/training/models/player_minutes").status_code == 404
+    assert season_client.post("/training/models/game_result/versions/9/activate").status_code == 404
+    # A failed activation keeps the active version.
+    assert season_client.get("/training/models/game_result").json()["version"] == 1
 
 
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"name": "../outside"},
-        {"model": "neural_network"},
-        {"data": "games"},
-        {"target": []},
-    ],
-)
-def test_a_bad_spec_is_422(season_client: TestClient, change: dict) -> None:
-    assert season_client.post("/training", json={**GAME_RESULT, **change}).status_code == 422
+def test_the_scores_of_a_regression() -> None:
+    actual = np.array([[1.0, 5.0], [3.0, 5.0]])
+    predicted = np.array([[2.0, 5.0], [3.0, 7.0]])
+
+    assert score(["a", "b"], actual, predicted) == pytest.approx(
+        {
+            "mae_a": 0.5,
+            "rmse_a": 0.5**0.5,
+            "r2_a": 0.5,
+            "mae_b": 1.0,
+            "rmse_b": 2.0**0.5,
+            "r2_b": 0.0,
+            "mean_mae": 0.75,
+        }
+    )

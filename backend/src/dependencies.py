@@ -10,6 +10,7 @@ from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction_error_service import PredictionErrorService
 from ai.prediction.win_chance_service import WinChanceService
+from ai.training.model_repository import ModelRepository
 from ai.training.training_service import TrainingService
 from data.health import HealthService
 from data.injury_audit_service import InjuryAuditService
@@ -93,6 +94,13 @@ def get_substitution_mdp_service(request: Request) -> SubstitutionMdpService:
 
 
 SubstitutionMdpServiceDep = Annotated[SubstitutionMdpService, Depends(get_substitution_mdp_service)]
+
+
+def get_model_repository(request: Request) -> ModelRepository:
+    return request.app.state.model_repository
+
+
+ModelRepositoryDep = Annotated[ModelRepository, Depends(get_model_repository)]
 
 
 def get_training_service(request: Request) -> TrainingService:

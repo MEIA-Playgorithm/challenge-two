@@ -6,11 +6,13 @@ import { substitutionOrder } from "../src/api/mock/mdp";
 import { expectedWins, gamePlayers, normalCdf, winChance } from "../src/api/mock/predict";
 import { gameRead, scorePlan } from "../src/api/mock/gameplan";
 import { atLeast, horizon } from "../src/api/mock/horizon";
+import { activateVersion, activeModels, activeVersion, modelVersions, trainVersion } from "../src/api/mock/versions";
 
 let solves = 0;
 for (const game of [gameById(DEMO_GAME_ID)!, GAMES[20]!, GAMES[60]!]) {
   const players = gamePlayers(game, "us").players;
   const pool = poolFrom(players);
+  for (const p of players) assert.equal(p.availability, p.status === "Out" || p.status === "Doubtful" ? 0 : 1, `${p.name}: the chance to play follows the rule`);
   const base = Object.fromEntries(players.filter((p) => p.status === "Out").map((p) => [p.player_id, "out" as const]));
   for (const profile of ["balanced", "scoring", "rebounding", "playmaking"] as const) {
     const input = { pool, locks: base, profile, rho: 0.04, threshold: 0.5, seeds: 1 as const, max_rotation: 12 };
@@ -80,4 +82,10 @@ for (const i of [20, 51, 75]) {
 const last = horizon(GAMES[GAMES.length - 1]!.game_id, { games: 3, target: 3, locks: {}, profile: "balanced", max_rotation: 12 });
 assert.equal(last.games.length, 1, "the last game plans 1 game");
 assert.ok(Math.abs(atLeast([0.5, 0.5], 1) - 0.75) < 1e-9 && Math.abs(atLeast([0.5, 0.5, 0.5], 3) - 0.125) < 1e-9, "goal chance convolution");
+const trained = trainVersion("game_result");
+assert.ok(!trained.active && activeVersion("game_result").version === 1, "a new version is not active");
+activateVersion("game_result", trained.version);
+assert.equal(activeModels().filter((m) => m.name === "game_result").length, 1, "one active version per model");
+assert.equal(winChance(GAMES[20]!).model_version, trained.version, "the win chance names the active version");
+assert.equal(modelVersions("game_result")[0]!.version, trained.version, "newest first");
 console.log(`mock checks pass (${solves} locked plans)`);

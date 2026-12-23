@@ -230,7 +230,6 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
                     <StartingFive score={shown.score} roster={roster} />
                   </div>
                   {dirty && <p className="note-stale">Out of date: refresh to see the new starting five.</p>}
-                  {shown.score.result.notice && <p className="notice" style={{ marginTop: 8 }}>{shown.score.result.notice}</p>}
                 </section>
                 <section className="board" aria-labelledby="rot-h">
                   <header>
@@ -466,11 +465,11 @@ function Matchup({ read, oppId, oppCity, home }: { read: GameRead; oppId: string
           <DriverBars drivers={read.win.drivers} />
           <div>
             <p className="dim" style={{ fontSize: 13, marginBottom: 6 }}>
-              <Term k="plays">Availability model</Term>
+              <Term k="plays">Chance to play</Term>
             </p>
             <p style={{ fontSize: 14 }}>
-              <Src k="availability">{read.availability.likely} players</Src> likely to play.
-              {read.availability.out.length > 0 && <span className="dim"> Unlikely: {read.availability.out.map(lastName).join(", ")}.</span>}
+              <Src k="availability">{read.availability.likely} players</Src> will play.
+              {read.availability.out.length > 0 && <span className="dim"> Not playing: {read.availability.out.map(lastName).join(", ")}.</span>}
             </p>
           </div>
           <div>

@@ -4,7 +4,7 @@
 export const SOURCES = {
   win: {
     title: "Game result model",
-    text: "Logistic regression (AAUTIA) on the margin ratings of both teams, home court, rest days and the share of production listed Out on the injury report before 00:00 ET of game day. Prototype: mock coefficients.",
+    text: "Linear regression (AAUTIA) on the margin ratings of both teams, home court, rest days and the share of production listed Out on the injury report before 00:00 ET of game day. Prototype: mock coefficients.",
   },
   winPlan: {
     title: "Game result model + your plan",
@@ -15,8 +15,8 @@ export const SOURCES = {
     text: "Later games use the margin ratings frozen at the replay point, rest from the published schedule and no injury report, so no result after the replay point is read. Game 1 starts from your game plan's win chance.",
   },
   availability: {
-    title: "Availability model",
-    text: "Logistic regression (AAUTIA) on the official injury report status and recent minutes. The chance the player gets any minutes. Prototype: the report status sets the chance (Out 2%, Doubtful 22%, Questionable 55%, Probable 86%), else the share of the last 10 team games played.",
+    title: "Chance to play rule",
+    text: "A rule, not a model: a player listed Out or Doubtful on the official injury report does not play (0%). Every other listed player plays (100%). A coach lock wins.",
   },
   minutes: {
     title: "Minutes model",
@@ -31,7 +31,7 @@ export const SOURCES = {
     text: "In the real app, the 10th to 90th percentile of the model's validation errors around the prediction. Prototype: plus or minus 1.28 standard deviations of the last 10 games.",
   },
   teamLine: {
-    title: "Player stats and availability models",
+    title: "Player stats model and chance to play rule",
     text: "Each player's predicted stats times his chance to play, summed and scaled so the minutes add up to 240. It shows production only: the win chance also reads ratings, rest and home court.",
   },
   needs: {
@@ -44,7 +44,7 @@ export const SOURCES = {
   },
   vpm: {
     title: "Value per minute",
-    text: "Predicted points, rebounds and assists per minute (player stats and minutes models), each against the league rate, weighted by the coach priorities, times the chance to play (availability model).",
+    text: "Predicted points, rebounds and assists per minute (player stats and minutes models), each against the league rate, weighted by the coach priorities, times the chance to play (the injury report rule).",
   },
   plan: {
     title: "Genetic algorithm + greedy check (PLNTDIA)",

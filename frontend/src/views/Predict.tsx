@@ -5,7 +5,7 @@ import { DriverBars, WinBar } from "../components/charts";
 import { Await, Bar, Empty, Segmented, Src, StatusBadge, Term } from "../components/ui";
 import { PlayerAvatar } from "../components/Media";
 import { useResource } from "../hooks/useResource";
-import { day, longDay, pct, reportTime } from "../lib/format";
+import { ALGORITHM_NAME, day, longDay, pct, reportTime } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 export function PredictView() {
@@ -87,7 +87,7 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
                     Predicted margin: <Src k="win">{w.margin >= 0 ? "+" : ""}{w.margin.toFixed(1)}</Src> points, with a typical miss of{" "}
                     {w.sigma.toFixed(1)}. Home edge and other terms: {w.intercept >= 0 ? "+" : ""}
                     {w.intercept.toFixed(1)}.{" "}
-                    {w.technique ? `${w.technique}. ` : ""}The <Term k="margin">margin rating</Term> uses games before {day(date)} only.
+                    {ALGORITHM_NAME[w.algorithm]}. The <Term k="margin">margin rating</Term> uses games before {day(date)} only.
                   </p>
                 </div>
               </div>

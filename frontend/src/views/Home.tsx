@@ -10,7 +10,6 @@ import { DEMO_PLAYED, useReplay } from "../state/replay";
 
 const MODEL_LABEL: Record<string, string> = {
   game_result: "Game result",
-  availability: "Availability",
   player_minutes: "Player minutes",
   player_performance: "Player stats",
 };

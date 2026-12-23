@@ -9,11 +9,9 @@ class DecisionsClient:
     def __init__(self, base_url: str) -> None:
         self._client = httpx.Client(base_url=base_url, timeout=60)
 
-    def genetic_algorithm(self, items: list[dict], limits: list[dict], settings: dict) -> dict:
-        """Choose 1 option for each item. Return choices, objective, feasible, history and seconds. See the contract."""
-        response = self._client.post(
-            "/genetic-algorithm", json={"items": items, "limits": limits, "settings": settings}
-        )
+    def genetic_algorithm(self, items: list[dict], limits: list[dict]) -> dict:
+        """Choose 1 option for each item. Return choices, value, feasible and history. See the contract."""
+        response = self._client.post("/genetic-algorithm", json={"items": items, "limits": limits})
         return self._read(response)
 
     def check(self, timeout: float) -> None:

@@ -1,9 +1,11 @@
 import { useSearchParams } from "react-router-dom";
-import { SEASON, getEvidence, getModels, getPlayerRoles, type Evidence, type ModelSummary } from "../api";
+import { SEASON, getEvidence, getModels, getPlayerRoles, type Evidence, type ModelVersion } from "../api";
+import { AvailabilityRule } from "../components/AvailabilityRule";
 import { CompareBars, DiagonalPlot, Scatter } from "../components/charts";
+import { ModelVersions } from "../components/ModelVersions";
 import { Await, Empty, Src, Tabs, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName } from "../lib/format";
+import { ALGORITHM_NAME, lastName, season } from "../lib/format";
 
 const TABS = [
   { id: "game_result", label: "Game result" },
@@ -14,9 +16,8 @@ const TABS = [
 ] as const;
 
 const MAIN_METRIC: Record<string, { key: string; label: string; lower: boolean; digits: number }> = {
-  game_result: { key: "log_loss", label: "log loss", lower: true, digits: 4 },
-  availability: { key: "log_loss", label: "log loss", lower: true, digits: 4 },
-  player_minutes: { key: "mae", label: "minutes MAE", lower: true, digits: 2 },
+  game_result: { key: "mae_home_margin", label: "margin MAE", lower: true, digits: 2 },
+  player_minutes: { key: "mae_minutes", label: "minutes MAE", lower: true, digits: 2 },
   player_performance: { key: "mae_points", label: "points MAE", lower: true, digits: 2 },
 };
 
@@ -29,43 +30,49 @@ export function ModelsView() {
       <Tabs id="models" label="Models" value={tab} onChange={(id) => setParams({ model: id })} tabs={TABS.map((t) => [t.id, t.label] as const)} />
       {tab === "roles" ? (
         <Roles />
+      ) : tab === "availability" ? (
+        <AvailabilityRule />
       ) : (
-        <Await r={models} what="the models" isEmpty={(d) => d.length === 0} empty={<Empty title="No model is trained">Run python src/train.py from backend/ to train the models.</Empty>}>
-          {(ms) => {
-            const m = ms.find((x) => x.name === tab);
-            return m ? <ModelPage key={m.name} m={m} /> : <Empty title="Not trained">This model has no stored version yet.</Empty>;
-          }}
-        </Await>
+        <>
+          <Await r={models} what="the models">
+            {(ms) => {
+              const m = ms.find((x) => x.name === tab);
+              return m ? <ModelPage key={m.name} m={m} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;
+            }}
+          </Await>
+          <ModelVersions key={tab} name={tab} metric={MAIN_METRIC[tab]!} onActivated={models.retry} />
+        </>
       )}
     </div>
   );
 }
 
-function ModelPage({ m }: { m: ModelSummary }) {
+function ModelPage({ m }: { m: ModelVersion }) {
   const ev = useResource(() => getEvidence(m.name), [m.name]);
   const main = MAIN_METRIC[m.name]!;
   const val = m.validation[main.key] ?? 0;
+  const test = season(m.test_season);
   return (
     <>
       <Await r={ev} what="the evidence">
         {(e) => {
           const simple = e.baselines.filter((b) => !b.name.includes("tuned"));
-          const bestSimple = simple.reduce((a, b) => ((b.metrics[main.key] ?? 9) < (a.metrics[main.key] ?? 9) ? b : a));
+          const bestSimple = simple.reduce((a, b) => ((b.metrics[main.key] ?? Infinity) < (a.metrics[main.key] ?? Infinity) ? b : a));
           const gain = (bestSimple.metrics[main.key] ?? 0) - (m.test[main.key] ?? 0);
           return (
             <>
               <section className="answer">
                 <div>
                   <h1>
-                    On the 2025-26 test, {m.technique} beats the best simple baseline ({bestSimple.name}) by{" "}
+                    On the {test} test, {ALGORITHM_NAME[m.algorithm]} beats the best simple baseline ({bestSimple.name}) by{" "}
                     <Src k="metrics">
-                      <b>{gain.toFixed(main.digits === 4 ? 3 : 2)}</b>
+                      <b>{gain.toFixed(main.digits)}</b>
                     </Src>{" "}
                     {main.label}.
                   </h1>
                   <p className="sub">
-                    Target {m.target.join(", ")}. Trained on 2019-20 to 2023-24 ({m.rows.train?.toLocaleString("en")} rows), tuned on 2024-25 (
-                    {m.rows.validation?.toLocaleString("en")} rows, {main.label} {val.toFixed(main.digits)}), tested on 2025-26 ({m.rows.test?.toLocaleString("en")} rows){" "}
+                    Target {m.targets.join(", ")}. Trained on {season(m.first_season)} to {season(m.validation_season - 1)} ({m.rows.train.toLocaleString("en")} rows), tuned on {season(m.validation_season)} (
+                    {m.rows.validation.toLocaleString("en")} rows, {main.label} {val.toFixed(main.digits)}), tested on {test} ({m.rows.test.toLocaleString("en")} rows){" "}
                     <span className="badge warn">
                       <Term k="inspected">inspected</Term>
                     </span>{" "}
@@ -84,7 +91,7 @@ function ModelPage({ m }: { m: ModelSummary }) {
   );
 }
 
-function Evidence({ e, m, main }: { e: Evidence; m: ModelSummary; main: { key: string; label: string; lower: boolean; digits: number } }) {
+function Evidence({ e, m, main }: { e: Evidence; m: ModelVersion; main: { key: string; label: string; lower: boolean; digits: number } }) {
   const fmt = (v: number) => v.toFixed(main.digits);
   return (
     <div className="models-grid fill">
@@ -93,11 +100,11 @@ function Evidence({ e, m, main }: { e: Evidence; m: ModelSummary; main: { key: s
           <h2>
             Against <Term k="baseline">baselines</Term>
           </h2>
-          <span className="note">2025-26, same games</span>
+          <span className="note">{season(m.test_season)}, same games</span>
         </header>
         <CompareBars
           lowerIsBetter={main.lower}
-          rows={[{ name: m.technique, value: m.test[main.key] ?? 0, tag: "deployed" }, ...e.baselines.map((b) => ({ name: b.name, value: b.metrics[main.key] ?? 0 }))]}
+          rows={[{ name: ALGORITHM_NAME[m.algorithm], value: m.test[main.key] ?? 0, tag: "deployed" }, ...e.baselines.map((b) => ({ name: b.name, value: b.metrics[main.key] ?? 0 }))]}
           format={fmt}
         />
         <table className="table" style={{ marginTop: 14 }}>
@@ -119,8 +126,7 @@ function Evidence({ e, m, main }: { e: Evidence; m: ModelSummary; main: { key: s
           </tbody>
         </table>
         <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>
-          Negative gap: the deployed model is better. Block bootstrap over game days. A tree model replaces the linear one only when it wins on both folds by 0.002 log loss
-          or 2% MAE.
+          Negative gap: the deployed model is better. Block bootstrap over game days. A tree model replaces the linear one only when it wins on both folds by 2% MAE.
         </p>
       </section>
 
@@ -223,7 +229,9 @@ function Evidence({ e, m, main }: { e: Evidence; m: ModelSummary; main: { key: s
           <h2>
             <Term k="ablation">Ablation</Term>
           </h2>
-          <span className="note">2024-25 validation {main.label}</span>
+          <span className="note">
+            {season(m.validation_season)} validation {main.label}
+          </span>
         </header>
         <CompareBars lowerIsBetter rows={e.ablation.map((a) => ({ name: a.group, value: a.score }))} format={fmt} />
       </section>
@@ -238,8 +246,8 @@ function Evidence({ e, m, main }: { e: Evidence; m: ModelSummary; main: { key: s
             <thead>
               <tr>
                 <th>Parameters</th>
-                <th className="r">Fold 2023-24</th>
-                <th className="r">Fold 2024-25</th>
+                <th className="r">Fold {season(m.validation_season - 1)}</th>
+                <th className="r">Fold {season(m.validation_season)}</th>
                 <th className="r">
                   <Src k="metrics">Mean</Src>
                 </th>
@@ -275,24 +283,26 @@ function Evidence({ e, m, main }: { e: Evidence; m: ModelSummary; main: { key: s
               <h2>
                 <Term k="forward">Forward holdout</Term>
               </h2>
-              <span className="note">{e.forward.games} games of 2026-27, scored once</span>
+              <span className="note">
+                {e.forward.games} games of {season(m.test_season + 1)}, scored once
+              </span>
             </header>
             <div className="stats">
               <div className="stat">
-                <small>Log loss</small>
+                <small>Margin MAE, points</small>
                 <strong>
-                  <Src k="metrics">{e.forward.metrics.log_loss?.toFixed(3)}</Src>
+                  <Src k="metrics">{e.forward.metrics.mae_home_margin?.toFixed(2)}</Src>
                 </strong>
               </div>
               <div className="stat">
-                <small>Accuracy</small>
+                <small>Winner right</small>
                 <strong>
                   <Src k="metrics">{((e.forward.metrics.accuracy ?? 0) * 100).toFixed(1)}%</Src>
                 </strong>
               </div>
             </div>
             <p className="dim" style={{ fontSize: 14, marginTop: 10 }}>
-              Gap to Elo: {e.forward.metrics.log_loss_gap_to_elo_low?.toFixed(3)} to {e.forward.metrics.log_loss_gap_to_elo_high?.toFixed(3)}. The interval includes zero, so
+              Gap to Elo: {e.forward.metrics.mae_gap_to_elo_low?.toFixed(2)} to {e.forward.metrics.mae_gap_to_elo_high?.toFixed(2)} points. The interval includes zero, so
               this clean test cannot say the model beats Elo.
             </p>
           </>

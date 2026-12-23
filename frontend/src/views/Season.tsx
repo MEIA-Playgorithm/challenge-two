@@ -5,7 +5,7 @@ import { Histogram, SeasonRibbon } from "../components/charts";
 import { Await, Empty, Src, Tabs, Term } from "../components/ui";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
-import { addDaysIso, day, f1, pct } from "../lib/format";
+import { ALGORITHM_NAME, addDaysIso, day, f1, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 const TABS = [
@@ -221,7 +221,7 @@ function Errors({ played }: { played: number }) {
         return (
           <>
             <p className="dim" style={{ marginBottom: 14, fontSize: 14 }}>
-              {n} games scored, the games before the replay point. Win model: {d.game_result_technique}. Player model: {d.player_technique}.
+              {n} games scored, the games before the replay point. Win model: {ALGORITHM_NAME[d.game_result_algorithm]}. Player model: {ALGORITHM_NAME[d.player_algorithm]}.
             </p>
             <div className="stats">
               <div className="stat">
@@ -249,7 +249,7 @@ function Errors({ played }: { played: number }) {
               <div className="stat">
                 <small>Plays or not, right</small>
                 <strong>
-                  <Src k="errors" extra="Availability model calls, scored on who got minutes.">{pct(hits / total)}</Src> <span className="dim" style={{ fontSize: 16 }}>always plays: {pct(playedRows / total)}</span>
+                  <Src k="errors" extra="The chance to play rule, scored on who got minutes.">{pct(hits / total)}</Src> <span className="dim" style={{ fontSize: 16 }}>always plays: {pct(playedRows / total)}</span>
                 </strong>
               </div>
               <div className="stat">

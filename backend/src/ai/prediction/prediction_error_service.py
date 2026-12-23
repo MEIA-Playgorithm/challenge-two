@@ -1,6 +1,5 @@
 from math import log
 
-from ai.ml_client import MlClient
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import (
     AvailabilityCounts,
@@ -11,6 +10,7 @@ from ai.prediction.prediction import (
     StatErrors,
 )
 from ai.prediction.win_chance_service import WinChanceService
+from ai.training.model_repository import ModelRepository
 from data.season_service import SeasonService
 
 PROBABILITY_CLIP = 1e-15
@@ -79,30 +79,23 @@ class PredictionErrorService:
         season_service: SeasonService,
         win_chance_service: WinChanceService,
         game_players_service: GamePlayersService,
-        ml_client: MlClient,
+        model_repository: ModelRepository,
     ) -> None:
         self._season = season_service
         self._win_chance = win_chance_service
         self._game_players = game_players_service
-        self._ml = ml_client
+        self._models = model_repository
 
     def prediction_errors(self, team_id: str) -> PredictionErrors:
         season_games = self._season.team_season(team_id).games
-        game_result_model = self._ml.get_model("game_result")
-        player_model = self._ml.get_model("player_performance")
-        availability_model = self._ml.get_model("availability")
-        minutes_model = self._ml.get_model("player_minutes")
-        game_result_technique = ""
-        player_technique = ""
+        game_result_model = self._models.active_model("game_result")
+        player_model = self._models.active_model("player_performance")
+        minutes_model = self._models.active_model("player_minutes")
         games = []
         for game in season_games:
             chance = self._win_chance.win_chance_with(game_result_model, team_id, game.game_id)
-            players = self._game_players.players_with(
-                player_model, availability_model, minutes_model, team_id, game.game_id
-            )
+            players = self._game_players.players_with(player_model, minutes_model, team_id, game.game_id)
             box_score = self._game_players.box_score(team_id, game.game_id)
-            game_result_technique = chance.technique
-            player_technique = players.technique
             won = game.team_score > game.opponent_score
             games.append(
                 GamePredictionError(
@@ -119,4 +112,4 @@ class PredictionErrorService:
                     availability=availability_counts(players, box_score),
                 ),
             )
-        return PredictionErrors(team_id, game_result_technique, player_technique, games)
+        return PredictionErrors(team_id, game_result_model.algorithm, player_model.algorithm, games)

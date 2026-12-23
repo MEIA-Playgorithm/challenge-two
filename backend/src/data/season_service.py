@@ -174,7 +174,7 @@ class SeasonService:
         facts = {}
         for row, name in zip(players.to_dict("records"), names, strict=True):
             flags = [letter for letter, column in POSITIONS if row.get(column) == 1]
-            birth = pd.to_datetime(row.get("birthDate"), errors="coerce")
+            birth = pd.to_datetime(row["birthDate"], errors="coerce")
             facts[row["personId"]] = (name, "-".join(flags) or None, None if pd.isna(birth) else birth.date())
         return facts
 

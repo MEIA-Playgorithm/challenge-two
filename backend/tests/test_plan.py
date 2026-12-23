@@ -42,13 +42,13 @@ def game_player(**changes) -> GamePlayer:
         status=None,
         status_reason=None,
         cutoff=date(2023, 12, 31),
-        availability=0.9,
+        availability=1.0,
         prediction=PlayerPrediction(points=20.0, rebounds=5.0, assists=5.0, source="model"),
         spread=None,
         minutes_prediction=None,
         ranges=None,
-        # 20 points + 1.2 * 5 rebounds + 1.5 * 5 assists = 33.5, times 0.9 to play, over 30 minutes.
-        value_per_minute=33.5 * 0.9 / 30,
+        # 20 points + 1.2 * 5 rebounds + 1.5 * 5 assists = 33.5, over 30 minutes.
+        value_per_minute=33.5 / 30,
         role=None,
     )
     return replace(player, **changes)
@@ -70,7 +70,7 @@ def plan_player(**changes) -> PlanPlayer:
 
 
 def built(player: GamePlayer, lock: str | None = None) -> PlanPlayer:
-    result = build_player(player, lock, ROTATION, DECISION, MINUTES)
+    result = build_player(player, lock, ROTATION, MINUTES)
     assert result is not None
     return result
 
@@ -148,12 +148,11 @@ def test_a_starter_whose_cap_is_under_the_floor_has_no_option() -> None:
     assert player_options(plan_player(tired=True), "starter", settings, FIT) == []
 
 
-def test_the_player_data_comes_from_the_prediction_and_the_availability() -> None:
+def test_the_player_data_comes_from_the_prediction() -> None:
     player = built(game_player())
 
-    # 20 points + 1.2 * 5 rebounds + 1.5 * 5 assists = 33.5, times 0.9 to play, over 30 minutes.
     assert player.production == pytest.approx(33.5)
-    assert player.value_per_minute == pytest.approx(33.5 * 0.9 / 30)
+    assert player.value_per_minute == pytest.approx(33.5 / 30)
     assert player.predicted_minutes == 30.0
     assert not player.tired
     assert player.can_start
@@ -165,18 +164,10 @@ def test_a_player_is_tired_from_the_fatigue_or_with_no_rest_day() -> None:
     assert not built(game_player(fatigue=99.0, days_since_last_game=2), None).tired
 
 
-def test_a_doubtful_player_can_start_only_when_locked_as_a_starter() -> None:
-    doubtful = game_player(availability=0.4)
-
-    assert not built(doubtful, None).can_start
-    assert built(doubtful, "starter").can_start
-    assert not built(game_player(), "out").can_start
-
-
 def test_a_player_with_no_prediction_or_no_earlier_game_is_left_out() -> None:
-    assert build_player(game_player(prediction=None), None, ROTATION, DECISION, MINUTES) is None
-    assert build_player(game_player(days_since_last_game=None), None, ROTATION, DECISION, MINUTES) is None
-    assert build_player(game_player(minutes=None), None, ROTATION, DECISION, MINUTES) is None
+    assert build_player(game_player(prediction=None), None, ROTATION, MINUTES) is None
+    assert build_player(game_player(days_since_last_game=None), None, ROTATION, MINUTES) is None
+    assert build_player(game_player(minutes=None), None, ROTATION, MINUTES) is None
 
 
 def test_the_limits_are_the_total_the_rotation_and_the_slots() -> None:
@@ -226,7 +217,8 @@ def test_the_plan_route(season_client: TestClient, decisions: FakeDecisionsClien
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"lock_error", "players", "plan", "limits"}
+    assert set(body) == {"lock_error", "players", "plan", "limits", "model_versions"}
+    assert body["model_versions"] == {"player_performance": 1, "player_minutes": 1}
     assert body["lock_error"] is None
     assert body["limits"]["total"] == 120
     assert body["limits"]["min_rotation"] == 5
@@ -248,7 +240,7 @@ def test_the_plan_route(season_client: TestClient, decisions: FakeDecisionsClien
     plan = body["plan"]
     assert set(plan) == {"starters", "minutes", "objective", "feasible", "seconds", "history"}
     assert plan["feasible"]
-    assert plan["seconds"] == 0.002
+    assert plan["seconds"] >= 0
     # The scripted answer starts the first 5 players of the request in the slots G, G, F, F and C.
     assert [starter["player_id"] for starter in plan["starters"]] == [player["player_id"] for player in players[:5]]
     assert [starter["slot"] for starter in plan["starters"]] == ["G", "G", "F", "F", "C"]
@@ -258,21 +250,12 @@ def test_the_plan_route(season_client: TestClient, decisions: FakeDecisionsClien
     assert len(decisions.requests) == 1
 
 
-def test_the_plan_route_sends_the_items_the_limits_and_the_settings(
+def test_the_plan_route_sends_the_items_and_the_limits(
     season_client: TestClient, decisions: FakeDecisionsClient
 ) -> None:
     body = season_client.post(plan_path(), json={"locks": {}}).json()
 
     sent = decisions.requests[0]
-    assert sent["settings"] == {
-        "population": 100,
-        "generations": 300,
-        "tournament": 3,
-        "elites": 2,
-        "mutation_rate": 0.05,
-        "penalty": 1000,
-        "seed": 42,
-    }
     assert [limit["resource"] for limit in sent["limits"]] == ["minutes", "players", "start_G", "start_F", "start_C"]
     assert sent["limits"][0]["lower"] == sent["limits"][0]["upper"] == 120
     assert [item["name"] for item in sent["items"]] == [player["player_id"] for player in body["players"]]
@@ -295,7 +278,7 @@ def test_a_lock_is_sent_as_the_options_of_the_player(season_client: TestClient, 
     assert next(item for item in body["players"] if item["player_id"] == out)["can_start"] is False
 
 
-def test_a_player_whose_injury_status_is_out_is_treated_like_an_out_lock(
+def test_a_player_who_is_out_on_the_injury_report_does_not_play(
     season_client: TestClient, decisions: FakeDecisionsClient
 ) -> None:
     # The fixture injury report has player 380 as Out and player 382 as Probable for this game.
@@ -323,10 +306,9 @@ def test_an_infeasible_answer_is_a_plan_with_feasible_false(
 ) -> None:
     decisions.answer = lambda request: {
         "choices": {item["name"]: "bench" for item in request["items"]},
-        "objective": 0.0,
+        "value": 0.0,
         "feasible": False,
         "history": [-50.0, -40.0],
-        "seconds": 0.1,
     }
 
     body = season_client.post(plan_path(), json={"locks": {}}).json()
@@ -355,21 +337,6 @@ def test_impossible_locks_give_a_lock_error_and_no_plan(
     for body in (too_many, too_few, unknown):
         assert body["plan"] is None
         assert body["limits"]["step"] == 4
-    assert decisions.requests == []
-
-
-def test_a_game_with_too_few_players_to_start_gives_a_lock_error(tmp_path: Path) -> None:
-    decisions = FakeDecisionsClient()
-    config = tmp_path / "config.yaml"
-    config.write_text(
-        fixture_config_text().replace("min_rotation: 8", "min_rotation: 5").replace("threshold: 0.5", "threshold: 1.1")
-    )
-    client = trained_client(make_settings(copy_fixture_with_absences(tmp_path), config), decisions)
-
-    body = client.post(plan_path(), json={"locks": {}}).json()
-
-    assert body["plan"] is None
-    assert "No starting five fits" in body["lock_error"]
     assert decisions.requests == []
 
 

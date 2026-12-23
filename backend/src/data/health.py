@@ -7,6 +7,7 @@ import psycopg
 
 from ai.decisions_client import DecisionsClient
 from ai.ml_client import MlClient
+from ai.training.model_repository import ModelRepository
 from db import connect
 from settings import DatabaseSettings
 
@@ -38,35 +39,37 @@ class HealthService:
         ml_client: MlClient,
         decisions_client: DecisionsClient,
         database: DatabaseSettings,
+        model_repository: ModelRepository,
         model_names: list[str],
     ) -> None:
         self._version = version
         self._ml = ml_client
         self._decisions = decisions_client
         self._database = database
+        self._models = model_repository
         self._model_names = model_names
 
     def check(self) -> Health:
-        stored = self._stored_models()
+        active = self._active_models()
         services = ServiceStatus(
-            ml=stored is not None,
-            decisions=self._decisions_up(),
+            ml=self._answers(self._ml),
+            decisions=self._answers(self._decisions),
             database=self._database_up(),
         )
-        models = {name: name in (stored or []) for name in self._model_names}
+        models = {name: name in active for name in self._model_names}
         status = "ok" if services.ml and services.decisions and services.database else "degraded"
         return Health(status, self._version, services, models)
 
-    def _stored_models(self) -> list[str] | None:
-        """Return the names of the models of the ML service, or None when the service does not answer."""
+    def _active_models(self) -> list[str]:
+        """Return the names of the models with an active version. The list is empty when the database is down."""
         try:
-            return [model["name"] for model in self._ml.list_models(CHECK_TIMEOUT)]
-        except (httpx.HTTPError, ValueError, KeyError):
-            return None
+            return [model.name for model in self._models.active_models(CHECK_TIMEOUT)]
+        except psycopg.Error:
+            return []
 
-    def _decisions_up(self) -> bool:
+    def _answers(self, client: MlClient | DecisionsClient) -> bool:
         try:
-            self._decisions.check(CHECK_TIMEOUT)
+            client.check(CHECK_TIMEOUT)
         except httpx.HTTPError:
             return False
         return True

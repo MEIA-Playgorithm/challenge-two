@@ -10,11 +10,8 @@ from ai.prediction.game_players_service import first_last_name
 from conftest import (
     FIXTURE_RAW,
     SCHEMA,
-    FakeMlClient,
     fixture_config_text,
     make_settings,
-    prepared_client,
-    train_default_models,
     trained_client,
 )
 from preparation.clean_data import (
@@ -251,8 +248,11 @@ def test_the_players_route_has_the_status_the_reason_and_the_report_time(tmp_pat
     # Not in the last report before the game: the earlier report and the report on the day of the game do not count.
     assert (by_id["381"]["status"], by_id["381"]["status_reason"]) == (None, None)
     assert by_id["383"]["status"] is None
-    # An Out player stays in the list, with his chance to play.
-    assert 0.0 <= by_id["380"]["availability"] <= 1.0
+    # Out and Doubtful players do not play. Every other listed player plays. An Out player stays in the list.
+    assert by_id["380"]["availability"] == 0.0
+    assert by_id["999"]["availability"] == 0.0
+    assert by_id["382"]["availability"] == 1.0
+    assert by_id["381"]["availability"] == 1.0
     # The other team has no usable report.
     assert players_of(make_client(tmp_path), PLAYED_GAME, OTHER_TEAM)["report_time"] is None
 
@@ -363,25 +363,3 @@ def test_the_name_of_an_injury_report_is_turned_into_first_and_last_name() -> No
     assert first_last_name("Coffey, Amir") == "Amir Coffey"
     assert first_last_name("Jones Jr., Tim") == "Tim Jones Jr."
     assert first_last_name("Nene") == "Nene"
-
-
-def test_the_day_before_counts_a_game_that_is_only_in_the_schedule_as_a_back_to_back(tmp_path: Path) -> None:
-    config = tmp_path / "config.yaml"
-    config.write_text(fixture_config_text())
-    ml = FakeMlClient()
-    client = prepared_client(make_settings(FIXTURE_RAW, config), ml)
-    train_default_models(client, ["player_performance", "availability", "player_minutes"])
-
-    # The game 0022300050 is on 2023-11-04. The game of the day before, 0022300049, has no result.
-    players_of(client, "0022300050")
-    after_schedule_game = {row["team_back_to_back"] for row in ml.sent_rows["availability"]}
-    # The game 0022300049 is on 2023-11-03. The day before is the played game 0022300048.
-    players_of(client, FUTURE_GAME)
-    after_played_game = {row["team_back_to_back"] for row in ml.sent_rows["availability"]}
-    # The game 0022300045 is on 2023-11-01. The day before has no game.
-    players_of(client, "0022300045")
-    no_game_before = {row["team_back_to_back"] for row in ml.sent_rows["availability"]}
-
-    assert after_schedule_game == {1}
-    assert after_played_game == {1}
-    assert no_game_before == {0}

@@ -1,77 +1,9 @@
-// Invented model summaries and evidence. Anchored to the numbers in docs/SPEC_V2.md where it gives them
+// Invented model evidence and player roles. Anchored to the numbers in docs/SPEC_V2.md where it gives them
 // (targets, today's scores, the forward holdout run), and kept consistent with each other.
-import type { Evidence, ModelSummary, PlayerRoles } from "../index";
+import type { Evidence, PlayerRoles } from "../index";
 import { DEMO_GAME_ID, PLAYERS, gameById } from "./facts";
 import { gamePlayers, predictPlayer, roleOf } from "./predict";
 import { mulberry32, normal } from "./rng";
-
-const split = { column: "season_start", validation: 2024, test: 2025 };
-
-export const MODELS: ModelSummary[] = [
-  {
-    name: "game_result",
-    table: "game_features",
-    features: [
-      "home", "margin_rating_team", "margin_rating_opponent", "elo_difference", "rest_days_team", "rest_days_opponent",
-      "back_to_back_team", "back_to_back_opponent", "win_share_last_10_team", "win_share_last_10_opponent",
-      "points_for_last_10_team", "points_against_last_10_team", "players_out_team", "players_out_opponent",
-      "missing_production_team", "missing_production_opponent", "report_flag_team", "report_flag_opponent",
-    ],
-    target: ["home_win"],
-    technique: "Logistic regression",
-    parameters: { C: 0.1, half_life_days: 730, imputer: "median", missing_flags: true },
-    task: "classification",
-    split,
-    rows: { train: 5829, validation: 1226, test: 1230 },
-    validation: { log_loss: 0.5932, accuracy: 0.672, brier: 0.2041, auc: 0.731 },
-    test: { log_loss: 0.6044, accuracy: 0.667, brier: 0.2092, auc: 0.714 },
-  },
-  {
-    name: "availability",
-    table: "player_availability_features",
-    features: [
-      "played_share_last_10", "days_since_last_game", "games_with_team", "status_out", "status_doubtful",
-      "status_questionable", "status_probable", "on_report", "minutes_last_5", "back_to_back", "age",
-    ],
-    target: ["played"],
-    technique: "Logistic regression",
-    parameters: { C: 0.3, imputer: "median" },
-    task: "classification",
-    split,
-    rows: { train: 152_340, validation: 31_884, test: 32_106 },
-    validation: { log_loss: 0.2386, accuracy: 0.903, brier: 0.0724, auc: 0.944 },
-    test: { log_loss: 0.2431, accuracy: 0.899, brier: 0.0741, auc: 0.939 },
-  },
-  {
-    name: "player_minutes",
-    table: "player_features",
-    features: ["minutes_last_10", "minutes_season", "starts_last_10", "days_since_last_game", "teammates_out_minutes", "games_with_team"],
-    target: ["minutes"],
-    technique: "Ridge regression",
-    parameters: { alpha: 3.0 },
-    task: "regression",
-    split,
-    rows: { train: 118_502, validation: 25_118, test: 25_402 },
-    validation: { mae: 4.46, rmse: 6.02, coverage_80: 0.81 },
-    test: { mae: 4.49, rmse: 6.08, coverage_80: 0.79 },
-  },
-  {
-    name: "player_performance",
-    table: "player_features",
-    features: [
-      "points_weighted", "rebounds_weighted", "assists_weighted", "points_previous_season", "minutes_predicted",
-      "opponent_points_allowed", "opponent_rebounds_allowed", "teammates_out_production", "home",
-    ],
-    target: ["points", "rebounds", "assists"],
-    technique: "Ridge regression",
-    parameters: { alpha: 1.0, per_target: true },
-    task: "regression",
-    split,
-    rows: { train: 118_502, validation: 25_118, test: 25_402 },
-    validation: { mae_points: 4.5, mae_rebounds: 1.92, mae_assists: 1.37, coverage_80: 0.8 },
-    test: { mae_points: 4.52, mae_rebounds: 1.94, mae_assists: 1.39, coverage_80: 0.78 },
-  },
-];
 
 function rocPoints(auc: number): [number, number][] {
   // Binormal curve with the given AUC (equal variance).
@@ -137,18 +69,16 @@ export const EVIDENCE: Record<string, Evidence> = {
   game_result: {
     model: "game_result",
     baselines: [
-      { name: "Home win rate", metrics: { log_loss: 0.6842, accuracy: 0.551, brier: 0.2455 }, gap_interval: [-0.098, -0.063] },
-      { name: "Elo", metrics: { log_loss: 0.6268, accuracy: 0.648, brier: 0.2189 }, gap_interval: [-0.041, -0.003] },
-      { name: "Random forest (tuned)", metrics: { log_loss: 0.6081, accuracy: 0.661, brier: 0.2103 }, gap_interval: [-0.012, 0.004] },
-      { name: "Gradient boosting (tuned)", metrics: { log_loss: 0.6062, accuracy: 0.664, brier: 0.2098 }, gap_interval: [-0.010, 0.006] },
+      { name: "Average home margin", metrics: { mae_home_margin: 11.42 }, gap_interval: [-1.55, -1.19] },
+      { name: "Elo", metrics: { mae_home_margin: 10.31 }, gap_interval: [-0.39, -0.13] },
+      { name: "Random forest (tuned)", metrics: { mae_home_margin: 10.09 }, gap_interval: [-0.11, 0.03] },
+      { name: "Gradient boosting (tuned)", metrics: { mae_home_margin: 10.07 }, gap_interval: [-0.09, 0.05] },
     ],
-    tuning: [0.01, 0.03, 0.1, 0.3, 1].flatMap((C) =>
-      [365, 730].map((h) => {
-        const a = 0.6 + 0.012 * Math.abs(Math.log10(C) + 1) + (h === 365 ? 0.004 : 0);
-        const b = a - 0.007 + 0.001 * Math.log10(C);
-        return { parameters: { C, half_life_days: h }, fold_a: Math.round(a * 10000) / 10000, fold_b: Math.round(b * 10000) / 10000, mean: Math.round(((a + b) / 2) * 10000) / 10000 };
-      }),
-    ),
+    tuning: [
+      { parameters: { feature_set: "A" }, fold_a: 10.62, fold_b: 10.54, mean: 10.58 },
+      { parameters: { feature_set: "B" }, fold_a: 10.24, fold_b: 10.16, mean: 10.2 },
+      { parameters: { feature_set: "C" }, fold_a: 10.05, fold_b: 9.97, mean: 10.01 },
+    ],
     calibration: calibration(7, 1230, -0.06),
     curves: {
       confusion: [[340, 205], [205, 480]],
@@ -156,59 +86,31 @@ export const EVIDENCE: Record<string, Evidence> = {
       pr: Array.from({ length: 11 }, (_, i) => [i / 10, Math.round((0.86 - 0.3 * (i / 10) ** 1.6) * 1000) / 1000] as [number, number]),
     },
     residuals: null,
-    leakage: leakage([{ test: "Random split against season split", passed: true, detail: "Random split log loss 0.571, season split 0.593: the random split flatters the model" }]),
+    leakage: leakage([{ test: "Random split against season split", passed: true, detail: "Random split margin MAE 9.71, season split 9.97: the random split flatters the model" }]),
     ablation: [
-      { group: "All 38 features (Set C)", score: 0.5932 },
-      { group: "Without margin ratings", score: 0.638 },
-      { group: "Without score history", score: 0.6105 },
-      { group: "Without players Out", score: 0.6012 },
-      { group: "Without report flags", score: 0.5961 },
+      { group: "All 38 features (Set C)", score: 9.97 },
+      { group: "Without margin ratings", score: 10.71 },
+      { group: "Without score history", score: 10.22 },
+      { group: "Without players Out", score: 10.09 },
+      { group: "Without report flags", score: 9.99 },
     ],
     coefficients: [
-      { feature: "margin_rating_team", value: 0.065 },
-      { feature: "margin_rating_opponent", value: -0.065 },
-      { feature: "missing_production_team", value: -2.4 },
-      { feature: "missing_production_opponent", value: 2.4 },
-      { feature: "home", value: 0.3 },
-      { feature: "rest_difference", value: 0.06 },
+      { feature: "margin_rating_team", value: 0.46 },
+      { feature: "margin_rating_opponent", value: -0.46 },
+      { feature: "missing_production_team", value: -17 },
+      { feature: "missing_production_opponent", value: 17 },
+      { feature: "home", value: 2.1 },
+      { feature: "rest_difference", value: 0.42 },
     ],
-    forward: { metrics: { log_loss: 0.581, accuracy: 0.694, log_loss_gap_to_elo_low: -0.024, log_loss_gap_to_elo_high: 0.006 }, games: 160, frozen: { features: "Set C", C: 0.1, half_life_days: 730 } },
-  },
-  availability: {
-    model: "availability",
-    baselines: [
-      { name: "Base rate", metrics: { log_loss: 0.5204, accuracy: 0.781 }, gap_interval: [-0.291, -0.264] },
-      { name: "Today's 9-feature model", metrics: { log_loss: 0.434, accuracy: 0.842 }, gap_interval: [-0.204, -0.178] },
-      { name: "Random forest (tuned)", metrics: { log_loss: 0.2478, accuracy: 0.897 }, gap_interval: [-0.009, 0.0] },
-      { name: "Gradient boosting (tuned)", metrics: { log_loss: 0.2455, accuracy: 0.898 }, gap_interval: [-0.006, 0.002] },
-    ],
-    tuning: [0.03, 0.1, 0.3, 1].map((C, i) => ({ parameters: { C }, fold_a: [0.2512, 0.2441, 0.2405, 0.2418][i]!, fold_b: [0.2478, 0.2409, 0.2372, 0.2389][i]!, mean: [0.2495, 0.2425, 0.2389, 0.2404][i]! })),
-    calibration: calibration(11, 32106, 0.02),
-    curves: { confusion: [[5410, 1622], [1620, 23454]], roc: rocPoints(0.939), pr: Array.from({ length: 11 }, (_, i) => [i / 10, Math.round((0.99 - 0.2 * (i / 10) ** 3) * 1000) / 1000] as [number, number]) },
-    residuals: null,
-    leakage: leakage([{ test: "Report read up to 90 minutes before tip", passed: true, detail: "No report after the cutoff reached a feature" }]),
-    ablation: [
-      { group: "All features", score: 0.2431 },
-      { group: "Without injury status", score: 0.4102 },
-      { group: "Without team game history", score: 0.2694 },
-      { group: "Without rest", score: 0.2459 },
-    ],
-    coefficients: [
-      { feature: "status_out", value: -4.1 },
-      { feature: "status_doubtful", value: -2.2 },
-      { feature: "played_share_last_10", value: 2.6 },
-      { feature: "status_questionable", value: -0.9 },
-      { feature: "games_with_team", value: 0.3 },
-    ],
-    forward: null,
+    forward: { metrics: { mae_home_margin: 9.89, accuracy: 0.694, mae_gap_to_elo_low: -0.38, mae_gap_to_elo_high: 0.06 }, games: 160, frozen: { features: "Set C" } },
   },
   player_minutes: {
     model: "player_minutes",
     baselines: [
-      { name: "Last 10 games mean", metrics: { mae: 5.04 }, gap_interval: [-0.63, -0.47] },
-      { name: "Season mean", metrics: { mae: 5.61 }, gap_interval: [-1.21, -1.02] },
-      { name: "Random forest (tuned)", metrics: { mae: 4.53 }, gap_interval: [-0.08, 0.01] },
-      { name: "Gradient boosting (tuned)", metrics: { mae: 4.5 }, gap_interval: [-0.05, 0.03] },
+      { name: "Last 10 games mean", metrics: { mae_minutes: 5.04 }, gap_interval: [-0.63, -0.47] },
+      { name: "Season mean", metrics: { mae_minutes: 5.61 }, gap_interval: [-1.21, -1.02] },
+      { name: "Random forest (tuned)", metrics: { mae_minutes: 4.53 }, gap_interval: [-0.08, 0.01] },
+      { name: "Gradient boosting (tuned)", metrics: { mae_minutes: 4.5 }, gap_interval: [-0.05, 0.03] },
     ],
     tuning: [0.3, 1, 3, 10].map((alpha, i) => ({ parameters: { alpha }, fold_a: [4.58, 4.52, 4.49, 4.51][i]!, fold_b: [4.51, 4.47, 4.44, 4.47][i]!, mean: [4.545, 4.495, 4.465, 4.49][i]! })),
     calibration: null,

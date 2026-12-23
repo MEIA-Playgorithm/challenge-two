@@ -22,17 +22,6 @@ TEAM_GAME = """
     WHERE season_start = %s AND game_id = %s AND (home_team_id = %s OR away_team_id = %s)
 """
 
-# The games of the team on a day, played or not yet played. A played game has the date of the games table:
-# the schedule date counts only for a game that is not in the games table. Parameters: day, team, team, day, team, team.
-TEAM_GAMES_ON_DAY = """
-    SELECT game_id FROM games
-    WHERE game_date = %s AND (home_team_id = %s OR away_team_id = %s)
-    UNION
-    SELECT game_id FROM schedule
-    WHERE game_date = %s AND (home_team_id = %s OR away_team_id = %s)
-      AND game_id NOT IN (SELECT game_id FROM games)
-"""
-
 # A game of the schedule, played or not. It has no score. Parameters: season, game, team, team.
 SCHEDULE_TEAM_GAME = """
     SELECT game_id, game_date, season_start, home_team_id, away_team_id FROM schedule

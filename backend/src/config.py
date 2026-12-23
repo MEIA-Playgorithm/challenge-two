@@ -10,7 +10,6 @@ import yaml
 
 from ai.decision.planning import (
     DecisionSettings,
-    GeneticAlgorithmSettings,
     MinutesSettings,
     RotationSettings,
     SubstitutionMdpSettings,
@@ -18,7 +17,6 @@ from ai.decision.planning import (
 )
 from ai.prediction.prediction import ExpectedWinsSettings
 from ai.training.training import SplitSeasons, TrainingSpec
-from features.availability_features import AVAILABILITY_FEATURE_COLUMNS
 
 
 @dataclass(frozen=True)
@@ -158,16 +156,7 @@ def load_data_view_settings(config_file: Path) -> DataViewSettings:
 def load_decision_settings(config_file: Path) -> DecisionSettings:
     """Read the rules of the starting five from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]
-    return DecisionSettings(
-        off_position_fit=config["off_position_fit"],
-        availability_threshold=config["availability_threshold"],
-    )
-
-
-def load_genetic_algorithm_settings(config_file: Path) -> GeneticAlgorithmSettings:
-    """Read the settings of the genetic algorithm from the config file."""
-    config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]["genetic_algorithm"]
-    return GeneticAlgorithmSettings(**config)
+    return DecisionSettings(off_position_fit=config["off_position_fit"])
 
 
 def load_minutes_settings(config_file: Path) -> MinutesSettings:
@@ -194,26 +183,6 @@ def load_split_seasons(config_file: Path) -> SplitSeasons:
     return SplitSeasons(config["validation_season"], config["test_season"])
 
 
-def split_request(
-    seasons: SplitSeasons, first_season: int | None = None, exclude_seasons: list[int] | None = None
-) -> dict:
-    """Return the split of the ML service: the train rows are the seasons before the validation season.
-
-    first_season and exclude_seasons narrow the train seasons.
-    """
-    return {
-        "column": "season_start",
-        "validation": seasons.validation_season,
-        "test": seasons.test_season,
-        "first": first_season,
-        "exclude": exclude_seasons or [],
-    }
-
-
 def table_columns(table: str, schema: GameDataSchema) -> list[str]:
     """Return every model column of a feature table. A training spec without features uses them all."""
-    if table == "game_features":
-        return schema.model_columns
-    if table == "player_features":
-        return schema.player_feature_columns
-    return AVAILABILITY_FEATURE_COLUMNS
+    return schema.model_columns if table == "game_features" else schema.player_feature_columns

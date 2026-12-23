@@ -333,19 +333,17 @@ player_features:
 training:
   validation_season: 2024
   test_season: 2025
-  # The models that the app uses. python src/train.py trains and saves them in the models folder.
-  # name: the name of the model. data: the feature table. target: the columns to predict. model: the technique.
-  # parameters: the keyword arguments of the scikit-learn estimator.
+  # The models that the app uses. python src/train.py trains them and saves them in the database.
+  # name: the name of the model. data: the feature table. algorithm: linear_regression or ridge.
+  # targets: the columns to predict. first_season: the first season of the train rows.
   # features (optional): the model columns to use. Without it, the model uses every model column of the table.
-  # first_season and exclude_seasons (optional): narrow the train seasons.
   # The choices come from notebooks/03_feature_study.ipynb.
   models:
     # The home margin (home score minus away score). The win chance comes from the margin and the validation errors.
     - name: game_result
       data: game_features
-      target: [home_margin]
-      model: linear_regression
-      parameters: {}
+      algorithm: linear_regression
+      targets: [home_margin]
       features:
         - diff_season_margin
         - diff_last5_margin
@@ -361,22 +359,18 @@ training:
         - away_back_to_back
         - diff_plan
       first_season: 2004
+    # The player models use about 10 seasons: all the rows go to the ML service in the request.
     - name: player_performance
       data: player_features
-      target: [points, rebounds_total, assists]
-      model: ridge
-      parameters: {}
+      algorithm: ridge
+      targets: [points, rebounds_total, assists]
+      first_season: 2014
     # The minutes of a player in a game that the player plays.
     - name: player_minutes
       data: player_features
-      target: [minutes]
-      model: ridge
-      parameters: {}
-    - name: availability
-      data: availability_features
-      target: [played]
-      model: logistic_regression
-      parameters: {}
+      algorithm: ridge
+      targets: [minutes]
+      first_season: 2014
 
 # The season (start year) that the Season page shows.
 data_view:
@@ -420,17 +414,6 @@ decision:
   # The starting five has 2 G, 2 F and 1 C slots.
   # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
   off_position_fit: 0.8
-  # A player with a chance to play below this value (0 to 1) cannot start, unless the coach locks him as a starter.
-  availability_threshold: 0.5
-  # The genetic algorithm of the decisions service (docs/DECISIONS_SERVICE.md). The same seed gives the same plan.
-  genetic_algorithm:
-    population: 100
-    generations: 300
-    tournament: 3
-    elites: 2
-    mutation_rate: 0.05
-    penalty: 1000
-    seed: 42
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
   # A player is tired when his fatigue (minutes in his last 3 games) is at least tired_fatigue, or when he has no rest day.

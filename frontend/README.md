@@ -44,7 +44,7 @@ Add `?state=` to any address. The state stays while you move between views.
 | `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games |
 | `/predict` | The predictions for the next game |
 | `/trades` | A trade check with before and after plans |
-| `/models` | Model scores and evidence |
+| `/models` | Model scores, evidence and versions, and the chance to play rule |
 | `/data` | The file catalogue and the injury report audit |
 | `/decide` | Redirects to `/plan?tab=subs` |
 
@@ -54,9 +54,9 @@ Any other address shows a Not found page. The prototype has no Game page (a play
 
 1. **Start.** Open `/`. Say: "We replay the real Boston season. The replay point stops before Miami on 6 February. Nothing after it is visible." Point at the season ribbon: wins go up, losses go down. Point at the services and models: all ready.
 2. **Season.** Open **Season**. "33-18 so far." Open **Expected wins**, move the win target to 55 and read the chance. Say that the real final total never shows. Open **Prediction errors** to show how good the predictions were on the 51 games before.
-3. **Game plan.** Open **Game plan**, the game day hub. **Matchup** is the scouting report: the predictions (win model, availability, expected team line) and what the game needs, with their AHP (analytic hierarchy process) weights. Hover any dotted number: the tooltip says which model it comes from. The Game plan panel on the right starts on the model plan and lists the 4 fixed profiles. Open **Rotation**, lock a player Out or set the most players to 9. Open **Strategy**, pick Rebounding. Click **Refresh win %**: "Your plan 1" joins the list with its win chance and a summary such as "Pritchard out, rebounding". Click any plan in the list to load it again.
+3. **Game plan.** Open **Game plan**, the game day hub. **Matchup** is the scouting report: the predictions (win model, chance to play, expected team line) and what the game needs, with their AHP (analytic hierarchy process) weights. Hover any dotted number: the tooltip says which model it comes from. The Game plan panel on the right starts on the model plan and lists the 4 fixed profiles. Open **Rotation**, lock a player Out or set the most players to 9. Open **Strategy**, pick Rebounding. Click **Refresh win %**: "Your plan 1" joins the list with its win chance and a summary such as "Pritchard out, rebounding". Click any plan in the list to load it again.
 4. **Substitutions and next games.** Open **Substitutions**: the MDP (Markov decision process) grid of 12 blocks of 4 minutes, solved exactly per quarter, with its state count and time. Switch the context to **Need passing**: same minutes, new order. **Why this plan** shows the simple rules, the genetic algorithm against the greedy check, 10 seeds, contingency plans, and the GA and MDP formulations. Open **Next games**: the next 3 games planned together, one budget of 32 minutes per game per player (64 over a back-to-back) and a win goal. Click **Use tonight's minutes as caps**, then refresh.
-5. **Front office.** Open **Trades**, send Sam Hauser, receive Andrew Wiggins, click **Evaluate trade**: before and after plans, each number labelled "estimate". Open **Models**: baselines, calibration, leakage tests and the "inspected" label on 2025-26. Open **Data**: the real file catalogue and the injury report audit.
+5. **Front office.** Open **Trades**, send Sam Hauser, receive Andrew Wiggins, click **Evaluate trade**: before and after plans, each number labelled "estimate". Open **Models**: baselines, calibration, leakage tests and the "inspected" label on 2025-26. Click **Train new version**, then **Activate**. Open **Data**: the real file catalogue and the injury report audit.
 
 To repeat the demo, click **Back to the demo point (before Miami)** on the start view.
 
@@ -95,8 +95,9 @@ By default the app runs on mock data. The only data access is `src/api/` (import
 | Coach priorities (Strategy tab, Trades) | Static mock data from AHP. A TODO in `src/api/mock/plan.ts` asks whether TOPSIS ranks the priorities better than AHP. |
 | Next 3 games (Plan view) | Later games use the win model with ratings frozen at the replay point, rest from the schedule and no injury report. Each player has 32 minutes per game over the games left (up to 3) and 64 over a back-to-back. A player aged 33 or more plays one night of a back-to-back. The search tries every split of the budget in steps of 8 minutes (16 to 48 a game) and which night a load-managed player rests. A plan's win chance is the win model plus 4 times its value lost against the uncapped plan with the same fatigue, in log odds. The goal chance shares one strength shift across the games (sigma 0.35, Gauss-Hermite); the independent value is shown too. |
 | Player predictions | 0.65 times the last 10 games mean plus 0.35 times the season mean; 80% range is 1.28 standard deviations of the last 10 games. Fewer than 5 games: last 10 average, labelled "average". |
-| Chance to play | From the report status (Out 2%, Doubtful 22%, Questionable 55%, Probable 86%, Available 93%), or the share of the last 10 team games played. |
-| Win chance | A logistic formula on home court, both margin ratings, production of players Out and rest. The 5 largest terms are the "pushes", and they add up exactly to the win chance. |
+| Chance to play | A backend rule, not a model: a player listed Out or Doubtful does not play (0%), every other listed player plays (100%). A coach lock wins. |
+| Model versions | Version 1 of each model, kept in memory. **Train new version** adds a version with the same scores, because the data does not change. A page reload resets the versions. |
+| Win chance | A margin formula on home court, both margin ratings, production of players Out or Doubtful and rest. The 5 largest terms and the intercept add up to the margin, which gives the win chance. |
 | Game plan | A line-for-line port of the genetic algorithm of `decisions/` with the settings of `backend/config.yaml` (100 plans, 300 generations, seed 42), and a greedy allocation of 4-minute blocks over the 30 best starting fives as a check. The plan is the better of the two; both values show. With these settings the GA ends 1 to 5% below the greedy check. |
 | Substitution order | A port of the exact finite-horizon MDP of `backend/src/ai/decision/substitution_mdp.py`, solved per quarter (the whole game passes the 50,000 state limit at 10 players). The state count and the time are real. |
 | Season simulation | 10,000 runs with seed 42 and a strength shift of 0.35 log odds per run. |
@@ -154,7 +155,7 @@ No component library and no chart library. Every chart here is a small, specific
 | `src/api/<algorithm>/` | One folder for each algorithm: `data/`, `linear-regression/`, `ridge/`, `genetic-algorithm/`, `mdp/`, `ahp/` and `undecided/`. Each holds `types.ts` and, when the algorithm has its own routes, `routes.ts` (one function for each route). Ridge has no `routes.ts`. |
 | `src/api/combined.ts` | The routes that mix algorithms (`getGamePlayers`, `getPredictionErrors`, `getGameRead`). Each type is built from the parts in the algorithm folders. |
 | `src/api/common.ts`, `src/api/client.ts` | `common.ts` holds the small types that several algorithms share. `client.ts` holds the mock request helpers and the `getJson` and `postJson` helpers for the backend. `src/config.ts` reads the 2 build settings. |
-| `src/api/mock/` | The mock layer: real facts (`facts.ts`), predictions (`predict.ts`), plans and coach priorities (`plan.ts`, `gameplan.ts`), the next games (`horizon.ts`), the substitution order (`mdp.ts`), model evidence (`evidence.ts`), data tables (`data.ts`) and the seeded random numbers (`rng.ts`) |
+| `src/api/mock/` | The mock layer: real facts (`facts.ts`), predictions (`predict.ts`), plans and coach priorities (`plan.ts`, `gameplan.ts`), the next games (`horizon.ts`), the substitution order (`mdp.ts`), model evidence (`evidence.ts`), model versions (`versions.ts`), data tables (`data.ts`) and the seeded random numbers (`rng.ts`) |
 | `src/state/replay.tsx` | The replay point (kept in local storage), the locks and the coach priorities |
 | `src/views/` | One file for each view |
 | `src/components/` | The shell, the court, the rotation grid, the charts and small UI parts |

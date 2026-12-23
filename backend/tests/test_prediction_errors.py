@@ -60,7 +60,7 @@ def line(
 
 
 def players_of(*items: GamePlayer) -> GamePlayers:
-    return GamePlayers("g", TEAM, date(2024, 1, 1), "Ridge regression", None, list(items))
+    return GamePlayers("g", TEAM, date(2024, 1, 1), "ridge", {}, None, list(items))
 
 
 def test_log_loss_brier_and_correct_on_hand_data() -> None:
@@ -129,8 +129,8 @@ def test_the_route_gives_one_row_for_each_game_in_date_order(tmp_path: Path) -> 
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["team_id"] == TEAM
-    assert body["game_result_technique"]
-    assert body["player_technique"]
+    assert body["game_result_algorithm"] == "linear_regression"
+    assert body["player_algorithm"] == "ridge"
     rows = body["games"]
     assert [row["game_id"] for row in rows] == [game["game_id"] for game in games]
     assert [row["date"] for row in rows] == sorted(row["date"] for row in rows)

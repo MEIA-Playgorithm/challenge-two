@@ -23,13 +23,13 @@ Real data ──► Ridge (player stats and minutes) ──► GA (minutes and s
 
 | Algorithm | Folder (`src/api/`) | What it makes | Pages |
 |---|---|---|---|
-| None (real data) | `data/` | Season, roster, player facts, injuries, tables | Home, Season, Predict, Plan, Trades, Data |
+| None (real data and backend rules) | `data/` | Season, roster, player facts, injuries, chance to play, model versions, tables | Home, Season, Predict, Plan, Trades, Data |
 | Linear regression | `linear-regression/` | Win chance before and after the plan, expected wins | Predict, Plan, Season, Models |
 | Ridge | `ridge/` | Points, rebounds, assists and minutes of each player | Predict, Plan, Trades, Season, Models |
 | Genetic algorithm | `genetic-algorithm/` | Starters and minutes of one game, and of the next games | Plan, Trades |
 | MDP | `mdp/` | Substitution order in 12 blocks of 4 minutes | Plan |
 | AHP (static, see TODO) | `ahp/` | Weights of points, rebounds and assists | Plan |
-| Not decided | `undecided/` | Chance to play, player roles | Predict, Plan, Models |
+| Not decided | `undecided/` | Player roles | Predict, Models |
 
 Each folder holds `types.ts` and, when the algorithm has its own routes, `routes.ts`. Ridge has no routes: its data comes inside the routes of [combined.ts](#routes-that-mix-algorithms). Other files:
 
@@ -44,13 +44,13 @@ Each folder holds `types.ts` and, when the algorithm has its own routes, `routes
 
 | Route function | Page | Type | Parts |
 |---|---|---|---|
-| `getGamePlayers` | Predict, Plan, Trades | `GamePlayer = PlayerFacts & PlayerPrediction & PlayerAvailability & PlayerRole` | Real data (`PlayerFacts`), ridge (`PlayerPrediction`), not decided (`PlayerAvailability`, `PlayerRole`) |
-| `getPredictionErrors` | Season (Prediction errors) | `PredictionErrorGame = { identity } & OutcomeErrors & { stats: StatErrors; availability: AvailabilityErrors }` | Linear regression (`OutcomeErrors`), ridge (`StatErrors`), not decided (`AvailabilityErrors`) |
-| `getGameRead` | Plan (Matchup) | `GameRead` | Linear regression (`WinChance`, `PlanScore`), ridge (`TeamLine`), AHP (`GameReason`, `Priorities`), not decided (`GameAvailability`), GA (`smallest_rotation`) |
+| `getGamePlayers` | Predict, Plan, Trades | `GamePlayer = PlayerFacts & PlayerPrediction & PlayerAvailability & PlayerRole`; the answer also has `algorithm` and `model_versions` | Real data (`PlayerFacts`), backend rule (`PlayerAvailability`), ridge (`PlayerPrediction`), not decided (`PlayerRole`) |
+| `getPredictionErrors` | Season (Prediction errors) | `PredictionErrorGame = { identity } & OutcomeErrors & { stats: StatErrors; availability: AvailabilityErrors }` | Linear regression (`OutcomeErrors`), ridge (`StatErrors`), backend rule (`AvailabilityErrors`); the answer also has `game_result_algorithm` and `player_algorithm` |
+| `getGameRead` | Plan (Matchup) | `GameRead` | Linear regression (`WinChance`, `PlanScore`), ridge (`TeamLine`), AHP (`GameReason`, `Priorities`), backend rule (`GameAvailability`), GA (`smallest_rotation`) |
 
-## 1. Real data (no algorithm)
+## 1. Real data and backend rules (no algorithm)
 
-The backend reads these items from the tables. It computes nothing.
+The backend reads these items from its tables. The chance to play is a rule, not a model: a player listed Out or Doubtful does not play (0), and every other listed player plays (1). A lock of the coach wins.
 
 | Data | Page (tab) | Route | Structure |
 |---|---|---|---|
@@ -59,7 +59,11 @@ The backend reads these items from the tables. It computes nothing.
 | Player before a date | Season (Roster → player page) | `GET /season/{team_id}/players/{player_id}?before=&season=` | `PlayerHistory { player_id, name, position, birth, age, before, season_start, games: PlayerGame[], seasons: PlayerSeason[], reports: PlayerReport[] }` |
 | Player facts of a game | Predict, Plan, Trades | `GET /season/{team_id}/games/{game_id}/players` (facts part) | `PlayerFacts { player_id, name, position, age, minutes, points, rebounds, assists, fatigue, days_since_last_game, form, status, status_reason, cutoff, note }` |
 | Service and model status (the Models card on Home reads `models`) | Home | `GET /health` | `Health { status, version, services: { ml, decisions, database }, models: Record<name, bool> }` |
-| Trained models list | Models | `GET /training/models` | `ModelSummary { name, table, features, target, technique, parameters, split, rows, validation, test }` |
+| Chance to play (rule) | Predict, Plan, Player, Season (Prediction errors), Models (Availability) | players, `game-read` and `prediction-errors` routes | `PlayerAvailability { availability }`, `AvailabilityErrors { hits, total, played }`, `GameAvailability { likely, listed, out }` |
+| Active version of each model | Models | `GET /training/models`, `GET /training/models/{name}` | `ModelVersion { name, version, created_at, active, data, algorithm, features, targets, first_season, validation_season, test_season, rows, validation, test, residual_std, model }` |
+| All versions of a model, newest first | Models (Versions) | `GET /training/models/{name}/versions` | `ModelVersion[]` |
+| Train a new version (not active) | Models (Versions) | `POST /training/models/{name}` | `ModelVersion` |
+| Activate a version | Models (Versions) | `POST /training/models/{name}/versions/{version}/activate` | `ModelVersion` |
 | File catalogue | Data (Catalogue) | `GET /data/catalogue` | `CatalogueSource { name, size_bytes, files: { path, size_bytes, column_count, table }[] }` |
 | Injury report audit | Data | proposed `GET /data/injury-audit` | `InjuryAudit { season, rows, player_rows, matched_ids, games_with_report }` |
 | Raw, prepared and feature tables | Data | `GET /data/{kind}`, `.../{name}/summary`, `.../{name}/rows` | `Table`, `TableSummary { row_count, columns: { name, dtype, missing_count, missing_share }[] }`, `TablePage { total, limit, offset, columns, rows }` |
@@ -70,7 +74,7 @@ Input: the team features and the planned minutes of each player. Output: the pre
 
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
-| Win chance before any plan | Predict, Plan (Matchup) | `GET /season/{team_id}/win-chance/{game_id}` | `WinChance { game_id, home, win_probability, margin, sigma, technique, cutoff, drivers: { feature, label, points }[], intercept }` |
+| Win chance before any plan | Predict, Plan (Matchup) | `GET /season/{team_id}/win-chance/{game_id}` | `WinChance { game_id, home, win_probability, margin, sigma, algorithm, model_version, cutoff, drivers: { feature, label, points }[], intercept }` |
 | Win chance of a plan | Plan (header, plan list) | proposed `POST /season/{team_id}/games/{game_id}/plan/win-chance` | `PlanScore { request, result: PlanResult, fit, plan_log_odds, win_probability }` |
 | Win chance of each next game | Plan (Next games) | proposed `POST .../horizon` (see GA) | `HorizonGame { game_id, date, opponent_id, home, back_to_back, win_chance, weight, swing }` |
 | Win accuracy, log loss, Brier score per game | Season (Prediction errors) | `GET /season/{team_id}/prediction-errors` | `OutcomeErrors { win_chance, won, correct, log_loss, brier }` (part of `PredictionErrorGame`) |
@@ -103,7 +107,7 @@ Input: the Ridge predictions, the locks and the weights. Output: the starters an
 
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
-| Starters, minutes, plan value | Plan (Rotation), court | `POST /season/{team_id}/games/{game_id}/plan` | `PlanResult { players: PlanPlayer[], plan: GamePlan, limits: PlanLimits, lock_error, notice }`; `GamePlan { starters: { player_id, slot }[], minutes: { player_id, minutes }[], objective, feasible, seconds, history }` |
+| Starters, minutes, plan value | Plan (Rotation), court | `POST /season/{team_id}/games/{game_id}/plan` | `PlanResult { players: PlanPlayer[], plan: GamePlan, limits: PlanLimits, lock_error, model_versions }`; `GamePlan { starters: { player_id, slot }[], minutes: { player_id, minutes }[], objective, feasible, seconds, history }` |
 | Best value per generation | Plan (Substitutions, Why this plan) | same route | `GamePlan.history: number[]` |
 | Spread over 10 seeds | Plan (Why this plan, Seeds) | same route | `PlanResult.seeds { mean, spread, feasible_share }` |
 | Plan if a player is out | Plan (Why this plan, If out) | same route | `PlanResult.contingencies { player_id, plan, value_change }[]` |
@@ -139,7 +143,6 @@ These items have no algorithm from the agreed list. Decide one, or remove the it
 
 | Data | Page (tab) | Today in the mock | Structure |
 |---|---|---|---|
-| Chance that a player plays | Predict, Plan, Season (Prediction errors) | Logistic regression on the injury report | `PlayerAvailability { availability }`, `AvailabilityErrors { hits, total, played }`, `GameAvailability { likely, listed, out }` |
 | Player roles | Models (Player roles) | Fixed rules on per-36 rates | `PlayerRole { role }`, `PlayerRoles { roles: { role, centre }[], players: { player_id, name, role, x, y }[] }` |
 
 ## Pages and their routes
@@ -151,5 +154,5 @@ These items have no algorithm from the agreed list. Decide one, or remove the it
 | Predictions (`/predict`) | `/win-chance/{game_id}`, `/games/{game_id}/players` |
 | Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/substitutions`, `/horizon`, `/priorities/profiles`, `/priorities/ahp` |
 | Trades (`/trades`) | `/games/{game_id}/players`, `/trades/evaluate` |
-| Models (`/models`) | `/training/models`, `/training/models/{name}/evidence`, `/players/roles` |
+| Models (`/models`) | `/training/models`, `/training/models/{name}/versions` (with the train and activate routes), `/training/models/{name}/evidence`, `/players/roles` |
 | Data (`/data`) | `/data/catalogue`, injury audit, `/data/{kind}` and its summary and rows |

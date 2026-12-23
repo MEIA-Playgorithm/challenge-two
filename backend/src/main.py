@@ -20,6 +20,7 @@ from ai.prediction.horizon_chance_service import HorizonChanceService
 from ai.prediction.prediction_error_service import PredictionErrorService
 from ai.prediction.routes import expected_wins, players, prediction_errors, win_chance
 from ai.prediction.win_chance_service import WinChanceService
+from ai.training.model_repository import ModelRepository
 from ai.training.routes import training
 from ai.training.training_service import TrainingService
 from config import (
@@ -27,7 +28,6 @@ from config import (
     load_decision_settings,
     load_expected_wins_settings,
     load_game_data_schema,
-    load_genetic_algorithm_settings,
     load_minutes_settings,
     load_rotation_settings,
     load_split_seasons,
@@ -73,6 +73,8 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     raw_data_service = RawDataService(game_data_schema, raw_data_repository)
     data_view_settings = load_data_view_settings(settings.config_file)
     database = settings.database
+    model_repository = ModelRepository(database)
+    training_specs = load_training_specs(settings.config_file)
     preparation_service = PreparationService(
         game_data_schema, data_view_settings, raw_data_repository, database, rotation_settings.weights
     )
@@ -80,32 +82,35 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     split_seasons = load_split_seasons(settings.config_file)
     injury_audit_service = InjuryAuditService(database)
     season_service = SeasonService(game_data_schema, data_view_settings, database, raw_data_service)
-    win_chance_service = WinChanceService(game_data_schema, data_view_settings, database, ml_client)
+    win_chance_service = WinChanceService(game_data_schema, data_view_settings, database, ml_client, model_repository)
     game_players_service = GamePlayersService(
         game_data_schema,
         data_view_settings,
         database,
         raw_data_service,
         ml_client,
+        model_repository,
         rotation_settings.weights,
     )
     prediction_error_service = PredictionErrorService(
-        season_service, win_chance_service, game_players_service, ml_client
+        season_service, win_chance_service, game_players_service, model_repository
     )
     plan_service = PlanService(
         rotation_settings,
         load_decision_settings(settings.config_file),
         load_minutes_settings(settings.config_file),
-        load_genetic_algorithm_settings(settings.config_file),
         game_players_service,
         decisions_client,
     )
-    horizon_chance_service = HorizonChanceService(game_data_schema, data_view_settings, database, ml_client)
+    horizon_chance_service = HorizonChanceService(
+        game_data_schema, data_view_settings, database, ml_client, model_repository
+    )
     expected_wins_service = ExpectedWinsService(
         load_expected_wins_settings(settings.config_file),
         data_view_settings,
         season_service,
         horizon_chance_service,
+        model_repository,
     )
     substitution_mdp_service = SubstitutionMdpService(
         rotation_settings,
@@ -120,9 +125,12 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         ml_client,
         decisions_client,
         settings.database,
-        [spec.name for spec in load_training_specs(settings.config_file)],
+        model_repository,
+        [spec.name for spec in training_specs],
     )
-    training_service = TrainingService(ml_client, game_data_schema, split_seasons)
+    training_service = TrainingService(
+        ml_client, model_repository, training_specs, game_data_schema, split_seasons, database
+    )
 
     app.state.ml_client = ml_client
     app.state.decisions_client = decisions_client
@@ -138,6 +146,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.plan_service = plan_service
     app.state.substitution_mdp_service = substitution_mdp_service
     app.state.training_service = training_service
+    app.state.model_repository = model_repository
 
 
 def create_app(settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> FastAPI:

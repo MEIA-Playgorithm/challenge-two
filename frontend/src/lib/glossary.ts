@@ -7,8 +7,7 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   cutoff: { title: "Report cutoff", text: "The win model reads injury reports published before 00:00 US Eastern of game day. Later reports are ignored, so the prediction could be made the night before." },
   range80: { title: "80% range", text: "The model expects the real value inside this range 8 times out of 10." },
   average: { title: "Average", text: "The player has fewer than 5 games this season, so the app shows the average of his last 10 games instead of a model prediction." },
-  plays: { title: "Chance to play", text: "The chance the player gets any minutes, from the availability model and the official injury report." },
-  doubtful: { title: "Doubtful", text: "Under 50% to play. A doubtful player starts only when the coach locks him as Starter." },
+  plays: { title: "Chance to play", text: "A rule on the official injury report: a player listed Out or Doubtful does not play (0%), every other listed player plays (100%). A coach lock wins." },
   startingFive: { title: "Starting five", text: "The 5 players on court at tip-off: 2 guards (G), 2 forwards (F) and 1 centre (C)." },
   loadManaged: { title: "Load managed", text: "A player aged 33 or more. He plays at most one night of a back-to-back, and rests on the night that matters less for the goal." },
   rotation: { title: "Rotation", text: "The players who get minutes. A plan uses up to 12 players (the largest NBA rotation) and exactly 240 minutes: 5 players on court for 48 minutes." },
@@ -37,7 +36,7 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   leakage: { title: "Leakage", text: "Information from the game itself or from later sneaking into a prediction. Each test below proves one rule against it." },
   simulation: { title: "Season simulation", text: "Plays the remaining games 10,000 times with the win chances, plus one random shift of team strength per run." },
   target: { title: "Win target", text: "The number of wins you want. The app shows how often the simulation reaches it." },
-  aautia: { title: "Machine learning (AAUTIA)", text: "The prediction models: game result, availability, minutes and player stats. They read only games and injury reports from before game day." },
+  aautia: { title: "Machine learning (AAUTIA)", text: "The prediction models: game result, minutes and player stats. They read only games and injury reports from before game day." },
   plntdia: { title: "Planning and decision (PLNTDIA)", text: "The needs become AHP weights; a genetic algorithm and a greedy check plan the minutes; an MDP orders the substitutions; a search plans the next 3 games." },
 };
 

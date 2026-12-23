@@ -6,7 +6,7 @@ import pandas as pd
 import psycopg
 
 import queries
-from ai.ml_client import MlClient, feature_rows
+from ai.ml_client import MlClient
 from ai.prediction.prediction import (
     BoxScoreLine,
     GameBoxScore,
@@ -17,14 +17,11 @@ from ai.prediction.prediction import (
     Range,
     StatLine,
 )
+from ai.training.model_repository import ModelRepository
+from ai.training.training import ModelVersion
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
-from features.availability_features import (
-    AVAILABILITY_FEATURE_COLUMNS,
-    PlayerAvailabilityHistory,
-    availability_feature_row,
-)
 from features.player_features import player_feature_row
 from preparation.raw_data_service import RawDataService
 from settings import DatabaseSettings
@@ -34,6 +31,8 @@ RECENT_GAMES = 10
 FORM_GAMES = 3
 FATIGUE_GAMES = 3
 FATIGUE_DAYS = 7
+# The injury report statuses of a player who does not play.
+NOT_PLAYING = ("Out", "Doubtful")
 # A player is listed for a game when his last game before it was for the team and one of its last games.
 ROSTER_TEAM_GAMES = 10
 PLAYED_COLUMNS = [
@@ -47,15 +46,12 @@ PLAYED_COLUMNS = [
     "assists",
 ]
 
-LISTED_COLUMNS = ["player_id", "game_date", "season_start", "minutes"]
-
 
 @dataclass(frozen=True)
 class PlayerTables:
-    """The played games and the listed games of each player of a roster before a day, oldest first, and the facts of each player from the raw players table."""
+    """The played games of each player of a roster before a day, oldest first, and the facts of each player from the raw players table."""
 
     played: dict[str, pd.DataFrame]
-    listed: dict[str, pd.DataFrame]
     names: dict[str, str]
     birth_dates: dict[str, pd.Timestamp]
     flag_positions: dict[str, str]
@@ -79,15 +75,15 @@ def weighted_production(prediction: PlayerPrediction, weights: dict[str, float])
 
 
 def value_per_minute(
-    prediction: PlayerPrediction | None, availability: float, minutes: float | None, weights: dict[str, float]
+    prediction: PlayerPrediction | None, minutes: float | None, weights: dict[str, float]
 ) -> float | None:
-    """Return the weighted production per minute of a player, times his chance to play.
+    """Return the weighted production per minute of a player.
 
     The plan and the players route both use it. It is None for a player with no prediction or no minutes.
     """
     if prediction is None or not minutes:
         return None
-    return weighted_production(prediction, weights) * availability / minutes
+    return weighted_production(prediction, weights) / minutes
 
 
 def eighty_percent_range(value: float, validation_mae: float) -> Range:
@@ -132,6 +128,7 @@ class GamePlayersService:
         database: DatabaseSettings,
         raw_data_service: RawDataService,
         ml_client: MlClient,
+        model_repository: ModelRepository,
         weights: dict[str, float],
     ) -> None:
         self._schema = game_data_schema
@@ -139,6 +136,7 @@ class GamePlayersService:
         self._database = database
         self._raw_data = raw_data_service
         self._ml = ml_client
+        self._models = model_repository
         self._weights = weights
         self._games_dtypes = game_data_schema.games
         self._schedule_dtypes = game_data_schema.schedule
@@ -150,32 +148,27 @@ class GamePlayersService:
         }
 
     def players(self, team_id: str, game_id: str) -> GamePlayers:
-        player_model = self._ml.get_model("player_performance")
-        availability_model = self._ml.get_model("availability")
-        minutes_model = self._ml.get_model("player_minutes")
-        return self.players_with(player_model, availability_model, minutes_model, team_id, game_id)
+        player_model = self._models.active_model("player_performance")
+        minutes_model = self._models.active_model("player_minutes")
+        return self.players_with(player_model, minutes_model, team_id, game_id)
 
     def players_with(
-        self, model: dict, availability_model: dict, minutes_model: dict, team_id: str, game_id: str
+        self, player_model: ModelVersion, minutes_model: ModelVersion, team_id: str, game_id: str
     ) -> GamePlayers:
-        """Describe the players with the model summaries that the caller has read.
-
-        The summaries are of the player performance, the availability and the minutes models.
-        """
+        """Describe the players with the player performance and minutes models that the caller has read."""
         with connect(self._database) as conn:
             game = self._find_game(conn, team_id, game_id)
             day = game["game_date"]
             injuries = read_frame(conn, queries.GAME_TEAM_INJURIES, (game_id, team_id), self._injury_dtypes)
             player_ids = self._roster_ids(conn, team_id, day, injuries)
             tables = self._player_tables(conn, player_ids, day)
-            back_to_back = self._played_the_day_before(conn, team_id, day)
         home = int(game["home_team_id"] == team_id)
         injury_rows = {row["person_id"]: row for row in injuries.to_dict("records")}
         report_time = None if injuries.empty else injuries["report_time"].max().to_pydatetime()
         errors = StatLine(
-            points=model["validation"]["mae_points"],
-            rebounds=model["validation"]["mae_rebounds_total"],
-            assists=model["validation"]["mae_assists"],
+            points=player_model.validation["mae_points"],
+            rebounds=player_model.validation["mae_rebounds_total"],
+            assists=player_model.validation["mae_assists"],
         )
 
         earlier_games = {}
@@ -196,19 +189,17 @@ class GamePlayersService:
         if player_rows:
             features = pd.DataFrame.from_dict(player_rows, orient="index")
             predicted = pd.DataFrame(
-                self._ml.predict("player_performance", feature_rows(features, model["features"])),
+                self._ml.predict(player_model.model, features[player_model.features].to_numpy().tolist()),
                 index=features.index,
-                columns=model["target"],
+                columns=player_model.targets,
             )
             model_predictions = predicted.to_dict("index")
-            minutes = self._ml.predict("player_minutes", feature_rows(features, minutes_model["features"]))
-            minutes_mae = minutes_model["validation"]["mae_minutes"]
+            minutes = self._ml.predict(minutes_model.model, features[minutes_model.features].to_numpy().tolist())
+            minutes_mae = minutes_model.validation["mae_minutes"]
             minutes_predictions = {
                 player_id: eighty_percent_range(round(values[0], 1), minutes_mae)
                 for player_id, values in zip(features.index, minutes, strict=True)
             }
-
-        availability = self._availability_chances(availability_model, game, player_ids, tables, back_to_back, home)
 
         players = []
         for player_id in player_ids:
@@ -238,14 +229,14 @@ class GamePlayersService:
                     recent,
                     prediction,
                     errors,
-                    availability[player_id],
                     day,
                     injury_rows.get(player_id),
                     minutes_predictions.get(player_id),
                 ),
             )
         players.sort(key=lambda player: (player.minutes is None, -(player.minutes or 0.0), player.name))
-        return GamePlayers(game_id, team_id, day.date(), model["technique"], report_time, players)
+        versions = {model.name: model.version for model in (player_model, minutes_model)}
+        return GamePlayers(game_id, team_id, day.date(), player_model.algorithm, versions, report_time, players)
 
     def box_score(self, team_id: str, game_id: str) -> GameBoxScore:
         with connect(self._database) as conn:
@@ -273,40 +264,6 @@ class GamePlayersService:
             )
         lines.sort(key=lambda line: (-line.minutes, line.name))
         return GameBoxScore(game_id, team_id, lines)
-
-    def _availability_chances(
-        self,
-        model: dict,
-        game: pd.Series,
-        player_ids: list[str],
-        tables: PlayerTables,
-        back_to_back: int,
-        home: int,
-    ) -> dict[str, float]:
-        """Return the chance that each listed player plays the game, from his listed games on earlier days."""
-        day = game["game_date"]
-        season = int(game["season_start"])
-        if not player_ids:
-            return {}
-        rows = {}
-        for player_id in player_ids:
-            history = PlayerAvailabilityHistory()
-            listed = tables.listed.get(player_id)
-            if listed is not None:
-                for earlier in listed.to_dict("records"):
-                    history.add(
-                        earlier["game_date"],
-                        int(earlier["season_start"]),
-                        earlier["minutes"],
-                        played=earlier["minutes"] > 0,
-                    )
-            rows[player_id] = availability_feature_row(history, day, season, back_to_back, home)
-        features = pd.DataFrame.from_dict(rows, orient="index", columns=AVAILABILITY_FEATURE_COLUMNS)
-        predictions = self._ml.predict("availability", feature_rows(features, model["features"]))
-        return {
-            player_id: round(prediction[0], 2)
-            for player_id, prediction in zip(features.index, predictions, strict=True)
-        }
 
     def _find_played_game(self, conn: psycopg.Connection, team_id: str, game_id: str) -> pd.Series:
         season_start = self._settings.last_season
@@ -354,17 +311,6 @@ class GamePlayersService:
         )
         return sorted({*recent["player_id"], *injuries["person_id"]})
 
-    def _played_the_day_before(self, conn: psycopg.Connection, team_id: str, day: pd.Timestamp) -> int:
-        """Return 1 when the team has a game on the day before."""
-        yesterday = day - pd.Timedelta(days=1)
-        games = read_frame(
-            conn,
-            queries.TEAM_GAMES_ON_DAY,
-            (yesterday, team_id, team_id, yesterday, team_id, team_id),
-            self._games_dtypes,
-        )
-        return int(not games.empty)
-
     def _game_player(
         self,
         player_id: str,
@@ -373,7 +319,6 @@ class GamePlayersService:
         recent: pd.DataFrame | None,
         prediction: PlayerPrediction | None,
         errors: StatLine,
-        availability: float,
         day: pd.Timestamp,
         injury: dict | None,
         minutes_prediction: Range | None,
@@ -404,6 +349,8 @@ class GamePlayersService:
                 rebounds=eighty_percent_range(prediction.rebounds, errors.rebounds),
                 assists=eighty_percent_range(prediction.assists, errors.assists),
             )
+        status = injury["status"] if injury else None
+        availability = 0.0 if status in NOT_PLAYING else 1.0
         return GamePlayer(
             player_id=player_id,
             name=tables.names.get(player_id) or report_name or player_id,
@@ -417,7 +364,7 @@ class GamePlayersService:
             days_since_last_game=days_since_last_game,
             form=form,
             # The status and the reason come from the last injury report before the day of the game.
-            status=injury["status"] if injury else None,
+            status=status,
             status_reason=injury["reason"] if injury and pd.notna(injury["reason"]) else None,
             cutoff=day.date() - timedelta(days=1),
             availability=availability,
@@ -430,7 +377,7 @@ class GamePlayersService:
             # The minutes model predicts the minutes of a player with enough games this season. No player roles yet.
             minutes_prediction=minutes_prediction,
             ranges=ranges,
-            value_per_minute=value_per_minute(prediction, availability, minutes, self._weights),
+            value_per_minute=value_per_minute(prediction, minutes, self._weights),
             role=None,
         )
 
@@ -444,20 +391,19 @@ class GamePlayersService:
 
     def _player_tables(self, conn: psycopg.Connection, player_ids: list[str], day: pd.Timestamp) -> PlayerTables:
         """Read the games of the players on days before the day, oldest first."""
-        listed = read_frame(
+        games = read_frame(
             conn,
             queries.PLAYERS_EARLIER_GAMES,
             (player_ids, day),
             self._player_games_dtypes,
         )
-        played = listed[listed["minutes"] > 0].copy()
+        played = games[games["minutes"] > 0].copy()
         played["starting_position"] = played["starting_position"].fillna("")
         history_columns = [stat for stat in self._schema.player_history if stat not in PLAYED_COLUMNS]
         played = played[PLAYED_COLUMNS + history_columns]
         names, birth_dates, flag_positions = self._player_facts(player_ids)
         return PlayerTables(
             played=dict(iter(played.groupby("player_id"))),
-            listed=dict(iter(listed[LISTED_COLUMNS].groupby("player_id"))),
             names=names,
             birth_dates=birth_dates,
             flag_positions=flag_positions,

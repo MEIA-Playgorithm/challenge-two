@@ -22,7 +22,7 @@ def test_tables_are_listed_from_the_schema_without_reading_files(tmp_path: Path)
         "teams",
         "injury_reports",
     ]
-    assert [table["name"] for table in features] == ["game_features", "player_features", "availability_features"]
+    assert [table["name"] for table in features] == ["game_features", "player_features"]
     assert processed[0]["columns"][1] == {"name": "game_date", "dtype": "datetime64[ns]"}
     assert [c["name"] for c in features[0]["columns"]] == list(SCHEMA.features)
     player_columns = [c["name"] for c in features[1]["columns"]]
@@ -79,7 +79,7 @@ def test_empty_tables_have_no_rows(tmp_path: Path) -> None:
     assert client.get("/data/features/game_features/rows").json()["rows"] == []
 
 
-def test_preparation_returns_the_row_counts_of_the_10_tables(tmp_path: Path) -> None:
+def test_preparation_returns_the_row_counts_of_the_9_tables(tmp_path: Path) -> None:
     client = TestClient(create_app(make_settings(FIXTURE_RAW), FakeMlClient(), FakeDecisionsClient()))
 
     response = client.post("/preparation")
@@ -92,7 +92,6 @@ def test_preparation_returns_the_row_counts_of_the_10_tables(tmp_path: Path) -> 
         "player_games",
         "game_features",
         "player_features",
-        "availability_features",
         "schedule",
         "teams",
         "injury_reports",

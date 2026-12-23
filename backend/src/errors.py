@@ -3,10 +3,10 @@ class InvalidDataError(Exception):
 
 
 class ModelNotFoundError(Exception):
-    """No trained model has this name."""
+    """No trained model or model spec has this name."""
 
     def __init__(self, name: str) -> None:
-        super().__init__(f"Trained model not found: {name}")
+        super().__init__(f"Model not found: {name}")
 
 
 class UnknownTableError(Exception):

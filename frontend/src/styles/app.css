@@ -430,6 +430,8 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
 .wins-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; }
 .roles-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .models-grid, .data-grid { grid-template-columns: minmax(0, 1fr); }
+.versions td { height: 43px; } /* a row with a button and a row with a badge are equally tall */
+.versions .scroll { max-height: 164px; }
 .roles-grid, .trades-grid, .wins-grid { align-items: start; }
 @media (max-width: 1100px) {
   .roles-grid, .trades-grid, .wins-grid { grid-template-columns: minmax(0, 1fr); }
@@ -474,6 +476,8 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
   .hub-horizon .hz-games { grid-template-columns: minmax(0, 1fr); }
 
   .models-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .models-grid.fill { min-height: 420px; }
+  .versions { flex: none; }
   .data-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); }
   .data-grid > .col-stack { grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); min-height: 0; }
   .roles-grid, .trades-grid, .wins-grid { grid-template-rows: minmax(0, 1fr); align-items: stretch; }

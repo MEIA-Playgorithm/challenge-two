@@ -28,14 +28,14 @@ def test_the_range_is_1_28_times_1_25_mae_on_each_side_and_not_below_0() -> None
     assert eighty_percent_range(1.0, 2.0).low == 0.0
 
 
-def test_the_value_per_minute_weights_the_production_and_the_chance_to_play() -> None:
+def test_the_value_per_minute_is_the_weighted_production_over_the_minutes() -> None:
     prediction = PlayerPrediction(points=20.0, rebounds=5.0, assists=5.0, source="model")
 
     assert weighted_production(prediction, WEIGHTS) == pytest.approx(33.5)
-    assert value_per_minute(prediction, 0.9, 30.0, WEIGHTS) == pytest.approx(33.5 * 0.9 / 30)
-    assert value_per_minute(None, 0.9, 30.0, WEIGHTS) is None
-    assert value_per_minute(prediction, 0.9, None, WEIGHTS) is None
-    assert value_per_minute(prediction, 0.9, 0.0, WEIGHTS) is None
+    assert value_per_minute(prediction, 30.0, WEIGHTS) == pytest.approx(33.5 / 30)
+    assert value_per_minute(None, 30.0, WEIGHTS) is None
+    assert value_per_minute(prediction, None, WEIGHTS) is None
+    assert value_per_minute(prediction, 0.0, WEIGHTS) is None
 
 
 def test_the_games_route_names_the_team_and_every_opponent(tmp_path: Path) -> None:
@@ -67,7 +67,8 @@ def test_the_win_chance_route_has_the_cutoff_and_drivers_that_add_up_to_the_marg
         "win_probability",
         "margin",
         "sigma",
-        "technique",
+        "algorithm",
+        "model_version",
         "cutoff",
         "drivers",
         "intercept",
@@ -77,8 +78,9 @@ def test_the_win_chance_route_has_the_cutoff_and_drivers_that_add_up_to_the_marg
     assert body["intercept"] + sum(driver["points"] for driver in body["drivers"]) == pytest.approx(
         body["margin"], abs=0.02
     )
-    # The fake model has a residual spread of 12 points: the chance is the normal chance of a margin above 0.
-    assert body["win_probability"] == pytest.approx(1 - NormalDist(body["margin"], 12.0).cdf(0), abs=1e-3)
+    # The chance is the normal chance of a margin above 0, with the residual spread of the model.
+    assert body["model_version"] == 1
+    assert body["win_probability"] == pytest.approx(1 - NormalDist(body["margin"], body["sigma"]).cdf(0), abs=1e-3)
 
 
 def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> None:
@@ -86,7 +88,12 @@ def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> Non
     games = client.get(f"/season/{TEAM}/games").json()["games"]
     game = next(game for game in games if game["game_id"] == GAME)
 
-    players = client.get(f"/season/{TEAM}/games/{GAME}/players").json()["players"]
+    body = client.get(f"/season/{TEAM}/games/{GAME}/players").json()
+    players = body["players"]
+    assert body["algorithm"] == "ridge"
+    assert body["model_versions"] == {"player_performance": 1, "player_minutes": 1}
+    minutes_mae = client.get("/training/models/player_minutes").json()["validation"]["mae_minutes"]
+    points_mae = client.get("/training/models/player_performance").json()["validation"]["mae_points"]
 
     cutoff = (date.fromisoformat(game["date"]) - timedelta(days=1)).isoformat()
     assert players
@@ -95,10 +102,10 @@ def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> Non
         assert player["status"] in {None, "Out", "Probable", "Doubtful", "Questionable"}
         assert player["role"] is None
         if player["prediction"] is not None and player["prediction"]["source"] == "model":
-            # The fake minutes model gives the last-10 average of minutes and a validation MAE of 2.
+            # The fake minutes model gives the last-10 average of minutes.
             minutes = player["minutes_prediction"]
             assert minutes["low"] <= minutes["value"] <= minutes["high"]
-            assert minutes["high"] == pytest.approx(minutes["value"] + 1.28 * 1.25 * 2.0, abs=0.01)
+            assert minutes["high"] == pytest.approx(minutes["value"] + 1.28 * 1.25 * minutes_mae, abs=0.01)
         assert player["cutoff"] == cutoff
         if player["prediction"] is None:
             assert player["ranges"] is None
@@ -110,14 +117,9 @@ def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> Non
             assert stat_range["value"] == prediction[stat]
             assert 0.0 <= stat_range["low"] <= stat_range["value"] <= stat_range["high"]
         if player["spread"] is not None:
-            # The fake ML service gives a validation MAE of 2 for each target.
-            assert player["ranges"]["points"]["high"] == pytest.approx(prediction["points"] + 1.28 * 1.25 * 2.0)
+            assert player["ranges"]["points"]["high"] == pytest.approx(prediction["points"] + 1.28 * 1.25 * points_mae)
         if player["minutes"]:
-            expected = (
-                weighted_production(PlayerPrediction(**prediction), WEIGHTS)
-                * player["availability"]
-                / player["minutes"]
-            )
+            expected = weighted_production(PlayerPrediction(**prediction), WEIGHTS) / player["minutes"]
             assert player["value_per_minute"] == pytest.approx(expected)
 
 

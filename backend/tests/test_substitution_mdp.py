@@ -125,7 +125,7 @@ def fake_service(settings=MDP_SETTINGS, feasible: bool = True) -> SubstitutionMd
         seconds=0.0,
         history=(),
     )
-    plan_service = MagicMock(plan=lambda *_: PlanResult(None, (), plan, LIMITS))
+    plan_service = MagicMock(plan=lambda *_: PlanResult(None, (), plan, LIMITS, {}))
     players = [
         SimpleNamespace(player_id=player_id, prediction=PlayerPrediction(10 + 2 * i, 3 + i % 4, 2 + i % 3, "model"))
         for i, player_id in enumerate(IDS)

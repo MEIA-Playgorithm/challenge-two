@@ -160,26 +160,6 @@ CREATE TABLE player_features (
     PRIMARY KEY (game_id, player_id)
 );
 
--- The features of each listed player in each game. played is the target.
-CREATE TABLE availability_features (
-    game_id TEXT NOT NULL,
-    player_id TEXT NOT NULL,
-    team_id TEXT,
-    game_date TIMESTAMP,
-    season_start BIGINT,
-    played_share_last5 DOUBLE PRECISION,
-    played_share_last10 DOUBLE PRECISION,
-    played_previous DOUBLE PRECISION,
-    missed_streak BIGINT,
-    days_since_last_played DOUBLE PRECISION,
-    minutes_last10 DOUBLE PRECISION,
-    season_listed_games BIGINT,
-    team_back_to_back BIGINT,
-    home BIGINT,
-    played BIGINT,
-    PRIMARY KEY (game_id, player_id)
-);
-
 -- The regular season games of the league schedule, with games that are not played yet. tip is HH:MM, US Eastern.
 CREATE TABLE schedule (
     game_id TEXT NOT NULL,
@@ -222,6 +202,30 @@ CREATE TABLE injury_audit (
     games_with_report BIGINT,
     PRIMARY KEY (season)
 );
+
+-- The versions of the trained models. Training adds a row; only active changes afterwards. Preparation never empties it.
+-- rows holds the row counts of train, validation, final and test. model is the answer of the ML service.
+CREATE TABLE model_versions (
+    name TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    active BOOLEAN NOT NULL,
+    data TEXT NOT NULL,
+    algorithm TEXT NOT NULL,
+    features TEXT[] NOT NULL,
+    targets TEXT[] NOT NULL,
+    first_season INTEGER NOT NULL,
+    validation_season INTEGER NOT NULL,
+    test_season INTEGER NOT NULL,
+    rows JSONB NOT NULL,
+    validation JSONB NOT NULL,
+    test JSONB NOT NULL,
+    residual_std JSONB NOT NULL,
+    model JSONB NOT NULL,
+    PRIMARY KEY (name, version)
+);
+-- A name has at most 1 active version.
+CREATE UNIQUE INDEX ON model_versions (name) WHERE active;
 
 -- The indexes that the backend queries use. The primary keys cover the game_id lookups.
 CREATE INDEX ON games (season_start, game_date);

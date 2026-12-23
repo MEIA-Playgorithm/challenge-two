@@ -1,7 +1,7 @@
 [project]
 name = "playgorithm-decisions-service"
 version = "0.1.0"
-description = "Playgorithm challenge two decisions service: a generic genetic algorithm (FastAPI)."
+description = "Playgorithm challenge two decisions service: a genetic algorithm and a Markov decision process (FastAPI)."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

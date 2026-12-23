@@ -1,4 +1,6 @@
 // Real data: no algorithm. The backend reads these items from its tables.
+// The model versions and the chance to play (a backend rule) are here too.
+import type { Algorithm } from "../common";
 
 // Real data. Pages: Home, Season, Predict, Plan, Trades.
 export type SeasonGame = {
@@ -40,7 +42,7 @@ export type RosterPlayer = {
 export type TeamRoster = { season_start: number; team_id: string; before: string; players: RosterPlayer[] };
 
 // Real data: the facts of one player before a game. Pages: Predict, Plan, Trades.
-// The other parts of GamePlayer come from ridge, the availability model and the player roles.
+// The other parts of GamePlayer come from ridge, the chance to play rule and the player roles.
 export type PlayerFacts = {
   player_id: string;
   name: string;
@@ -58,6 +60,16 @@ export type PlayerFacts = {
   cutoff: string;
   note?: string | null; // prototype: "Joined by trade from Chicago" and similar
 };
+
+// Backend rule: a player listed Out or Doubtful does not play (0), every other listed player plays (1).
+// A lock of the coach wins. The availability part of GamePlayer. Pages: Predict, Plan, Player.
+export type PlayerAvailability = { availability: number };
+
+// The rule scored on one game. Page: Season (Prediction errors).
+export type AvailabilityErrors = { hits: number; total: number; played: number };
+
+// The rule summed over one game. Part of GameRead. Page: Plan (Matchup).
+export type GameAvailability = { likely: number; listed: number; out: string[] };
 
 // Real data: the real box score of a played game. Page: Season (game review).
 export type BoxScorePlayer = {
@@ -81,23 +93,33 @@ export type Health = {
   models: Record<string, boolean>;
 };
 
-// Real data (the list of trained models). Page: Models.
-export type ModelSummary = {
+// Linear regression and ridge: one trained version of a model. The backend saves, versions and activates them.
+// Page: Models.
+export type ModelVersion = {
   name: string;
-  table: string;
+  version: number;
+  created_at: string;
+  active: boolean;
+  data: string;
+  algorithm: Algorithm;
   features: string[];
-  target: string[];
-  technique: string;
-  parameters: Record<string, unknown>;
-  task: string;
-  split: { column: string; validation: number; test: number };
-  rows: Record<string, number>;
-  validation: Record<string, number>;
+  targets: string[];
+  first_season: number; // season start years: training runs from first_season to the season before validation_season
+  validation_season: number;
+  test_season: number;
+  rows: { train: number; validation: number; final: number; test: number };
+  validation: Record<string, number>; // mae_<target>, rmse_<target>, r2_<target> and mean_mae
   test: Record<string, number>;
+  residual_std: Record<string, number>;
+  model: {
+    algorithm: Algorithm;
+    features: string[];
+    targets: string[];
+    feature_means: number[];
+    intercepts: number[];
+    coefficients: number[][]; // one row for each target
+  };
 };
-
-// Real data. Page: Models (train a model).
-export type TrainingSpec = { name: string; data: string; target: string[]; model: string; parameters: Record<string, unknown> };
 
 // Real data. Page: Data (Catalogue).
 export type CatalogueSource = {

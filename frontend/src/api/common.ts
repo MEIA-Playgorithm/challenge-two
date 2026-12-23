@@ -1,5 +1,6 @@
 // Small types shared by several algorithms. They belong to no single algorithm.
 
+export type Algorithm = "linear_regression" | "ridge";
 export type Lock = "out" | "starter";
 export type Locks = Record<string, Lock>;
 export type ProfileName = "scoring" | "rebounding" | "balanced" | "playmaking";

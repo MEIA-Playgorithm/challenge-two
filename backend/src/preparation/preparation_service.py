@@ -4,7 +4,6 @@ import pandas as pd
 
 from config import DataViewSettings, GameDataSchema
 from db import connect, write_table
-from features.availability_features import build_availability_features
 from features.game_features import add_plan_differences, build_features
 from features.player_features import build_player_features
 from preparation.clean_data import (
@@ -34,7 +33,7 @@ class PreparationResult:
 
 
 class PreparationService:
-    """Clean the raw CSV files, build the features and write the 10 tables to the database.
+    """Clean the raw CSV files, build the features and write 9 tables to the database.
 
     The tables are emptied and filled again at each run. The run is one transaction.
     """
@@ -83,7 +82,6 @@ class PreparationService:
             "player_games": player_games,
             "game_features": game_features,
             "player_features": player_features,
-            "availability_features": build_availability_features(player_games, feature_games),
             "schedule": schedule,
             "teams": teams,
             "injury_reports": injury_reports,

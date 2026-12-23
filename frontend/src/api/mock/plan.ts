@@ -19,6 +19,7 @@ import type {
 } from "../index";
 import { mulberry32 } from "./rng";
 import { LEAGUE_RATE } from "./predict";
+import { playerVersions } from "./versions";
 
 export const PROFILES: Record<ProfileName, Weights> = {
   scoring: { points: 0.54, rebounds: 0.16, assists: 0.3 },
@@ -364,21 +365,7 @@ export function solve(input: PlanInput, withContingencies = true): PlanResult {
   const pool = input.caps ? input.pool.map((p) => (input.caps![p.id] === undefined ? p : { ...p, max: Math.min(p.max ?? Infinity, input.caps![p.id]!) })) : input.pool;
   const ctx: Ctx = { pool, v: new Map(pool.map((p) => [p.id, vpm(p, w)])), rho: input.rho };
   const fitsStart = (p: PoolPlayer) => (p.max ?? Infinity) >= LIMITS.min_starter;
-  // Below 5 players at the availability threshold (the last game of a season, many resting), the most
-  // likely players may start anyway, with a notice.
-  const ready = pool.filter((p) => p.hasPrediction && input.locks[p.id] !== "out" && fitsStart(p) && (input.locks[p.id] === "starter" || p.availability >= input.threshold));
-  let notice: string | null = null;
-  let relaxed = new Set<string>();
-  if (ready.length < 5) {
-    const extra = pool
-      .filter((p) => p.hasPrediction && input.locks[p.id] !== "out" && fitsStart(p) && !ready.includes(p) && p.availability > 0)
-      .sort((a, b) => b.availability - a.availability)
-      .slice(0, 5 - ready.length);
-    relaxed = new Set(extra.map((p) => p.id));
-    if (extra.length)
-      notice = `Only ${ready.length} players are ${Math.round(input.threshold * 100)}% to play or more, so ${extra.map((p) => p.name).join(" and ")} may start too.`;
-  }
-  const canStart = (p: PoolPlayer) => input.locks[p.id] !== "out" && fitsStart(p) && (input.locks[p.id] === "starter" || p.availability >= input.threshold || relaxed.has(p.id));
+  const canStart = (p: PoolPlayer) => input.locks[p.id] !== "out" && fitsStart(p) && (input.locks[p.id] === "starter" || p.availability >= input.threshold);
   const players: PlanPlayer[] = pool
     .filter((p) => p.hasPrediction)
     .map((p) => ({
@@ -392,7 +379,7 @@ export function solve(input: PlanInput, withContingencies = true): PlanResult {
       tired: p.tired,
       can_start: canStart(p),
     }));
-  const empty = (lock_error: string): PlanResult => ({ lock_error, notice, players, plan: null, limits: LIMITS, seeds: null, contingencies: [], rule_plans: [], ga: null, greedy_value: null, solver: null });
+  const empty = (lock_error: string): PlanResult => ({ lock_error, model_versions: playerVersions(), players, plan: null, limits: LIMITS, seeds: null, contingencies: [], rule_plans: [], ga: null, greedy_value: null, solver: null });
 
   const starterLocks = Object.entries(input.locks).filter(([, l]) => l === "starter").map(([id]) => id);
   if (starterLocks.length > 5) return empty(`At most 5 players can be locked as Starter. ${starterLocks.length} are locked.`);
@@ -509,5 +496,5 @@ export function solve(input: PlanInput, withContingencies = true): PlanResult {
     const mean = ok.reduce((a, b) => a + b, 0) / Math.max(1, ok.length);
     seeds = { mean: Math.round(mean * 100) / 100, spread: ok.length ? Math.round((Math.max(...ok) - Math.min(...ok)) * 100) / 100 : 0, feasible_share: ok.length / runs.length };
   }
-  return { lock_error: null, notice, players, plan, limits: LIMITS, seeds, contingencies, rule_plans, ga: gaSummary, greedy_value: greedy ? Math.round(greedy.value * 100) / 100 : null, solver: useGa ? "ga" : "greedy" };
+  return { lock_error: null, model_versions: playerVersions(), players, plan, limits: LIMITS, seeds, contingencies, rule_plans, ga: gaSummary, greedy_value: greedy ? Math.round(greedy.value * 100) / 100 : null, solver: useGa ? "ga" : "greedy" };
 }

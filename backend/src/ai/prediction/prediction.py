@@ -29,7 +29,8 @@ class WinChance:
     win_probability: float
     margin: float
     sigma: float
-    technique: str
+    algorithm: str
+    model_version: int
     cutoff: date
     drivers: list[Driver]
     intercept: float
@@ -96,7 +97,9 @@ class GamePlayers:
     game_id: str
     team_id: str
     date: date
-    technique: str
+    algorithm: str
+    # The version of each model that was used, by name.
+    model_versions: dict[str, int]
     # The time of the injury report that was read for the team (US Eastern), or None when the team has no report.
     report_time: datetime | None
     players: list[GamePlayer]
@@ -155,8 +158,8 @@ class GamePredictionError:
 @dataclass(frozen=True)
 class PredictionErrors:
     team_id: str
-    game_result_technique: str
-    player_technique: str
+    game_result_algorithm: str
+    player_algorithm: str
     games: list[GamePredictionError]
 
 

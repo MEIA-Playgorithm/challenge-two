@@ -54,7 +54,7 @@ export const postTradeEvaluate = (req: TradeRequest) =>
       if (req.in.length && req.game_id !== DEMO_GAME_ID) throw { status: 422, detail: "Incoming players are in the prototype data only for the Miami game." };
       const theirs = req.in.length ? gamePlayers(game, "them").players : [];
       const pool = poolFrom(ours);
-      const incoming = poolFrom(theirs.filter((p) => req.in.includes(p.player_id))).map((p) => ({ ...p, status: null, availability: Math.min(p.availability, 0.85) }));
+      const incoming = poolFrom(theirs.filter((p) => req.in.includes(p.player_id)));
       const after = [...pool.filter((p) => !req.out.includes(p.id)), ...incoming];
       const predicted = after.filter((p) => p.hasPrediction && p.status !== "Out").length;
       if (predicted < LIMITS.min_rotation) throw { status: 422, detail: `This trade leaves ${predicted} players with a prediction. A plan needs ${LIMITS.min_rotation}.` };

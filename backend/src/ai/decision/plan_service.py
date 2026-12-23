@@ -4,12 +4,11 @@ The backend owns the basketball rules. It turns each player into an item with op
 option for each item. The options, the values and the limits are described in docs/DECISIONS_SERVICE.md.
 """
 
-from dataclasses import asdict
+from time import perf_counter
 
 from ai.decision.planning import (
     DecisionSettings,
     GamePlan,
-    GeneticAlgorithmSettings,
     MinutesLimits,
     MinutesSettings,
     PlanPlayer,
@@ -27,8 +26,6 @@ STARTER_SLOTS = {"G": 2, "F": 2, "C": 1}
 BENCH = "bench"
 OUT = "out"
 STARTER = "starter"
-# The injury report status of a player who does not play.
-INJURY_OUT = "Out"
 
 
 def slot_fit(position: str, slot: str, off_position_fit: float) -> float:
@@ -40,7 +37,6 @@ def build_player(
     player: GamePlayer,
     lock: str | None,
     rotation: RotationSettings,
-    decision: DecisionSettings,
     minutes: MinutesSettings,
 ) -> PlanPlayer | None:
     """Return the planning data of a player, or None for a player with no prediction, no earlier game or no minutes."""
@@ -61,7 +57,7 @@ def build_player(
         predicted_minutes=player.minutes,
         value_per_minute=player.value_per_minute,
         tired=player.fatigue >= minutes.tired_fatigue or player.days_since_last_game - 1 == 0,
-        can_start=lock != OUT and (lock == STARTER or player.availability >= decision.availability_threshold),
+        can_start=lock != OUT,
     )
 
 
@@ -125,14 +121,12 @@ class PlanService:
         rotation_settings: RotationSettings,
         decision_settings: DecisionSettings,
         minutes_settings: MinutesSettings,
-        genetic_algorithm_settings: GeneticAlgorithmSettings,
         game_players_service: GamePlayersService,
         decisions_client: DecisionsClient,
     ) -> None:
         self._rotation = rotation_settings
         self._decision = decision_settings
         self._minutes = minutes_settings
-        self._genetic_algorithm = genetic_algorithm_settings
         self._game_players = game_players_service
         self._decisions = decisions_client
 
@@ -141,16 +135,17 @@ class PlanService:
 
         A plan that breaks a limit is not an error: it comes back with feasible set to False.
         """
-        game_players = self._game_players.players(team_id, game_id).players
-        locks = self._locks_with_out_players(game_players, locks)
+        game_players = self._game_players.players(team_id, game_id)
+        versions = game_players.model_versions
+        locks = self._locks_with_out_players(game_players.players, locks)
         built = (
-            build_player(player, locks.get(player.player_id), self._rotation, self._decision, self._minutes)
-            for player in game_players
+            build_player(player, locks.get(player.player_id), self._rotation, self._minutes)
+            for player in game_players.players
         )
         players = sorted((player for player in built if player is not None), key=lambda p: -p.value_per_minute)
         problem = self._lock_problem(players, locks)
         if problem:
-            return PlanResult(problem, tuple(players), None, self._limits())
+            return PlanResult(problem, tuple(players), None, self._limits(), versions)
         items = [
             {
                 "name": player.player_id,
@@ -160,24 +155,26 @@ class PlanService:
             }
             for player in players
         ]
-        answer = self._decisions.genetic_algorithm(items, build_limits(self._minutes), asdict(self._genetic_algorithm))
+        started = perf_counter()
+        answer = self._decisions.genetic_algorithm(items, build_limits(self._minutes))
+        seconds = perf_counter() - started
         starters, minutes = read_choices(players, answer["choices"])
         plan = GamePlan(
             starters=tuple(starters),
             minutes=tuple(minutes),
-            objective=answer["objective"],
+            objective=answer["value"],
             feasible=answer["feasible"],
-            seconds=answer["seconds"],
+            seconds=seconds,
             history=tuple(answer["history"]),
         )
-        return PlanResult(None, tuple(players), plan, self._limits())
+        return PlanResult(None, tuple(players), plan, self._limits(), versions)
 
     def _locks_with_out_players(self, game_players: list[GamePlayer], locks: dict[str, str]) -> dict[str, str]:
-        """Return the locks with an out lock for each player whose injury status is Out.
+        """Return the locks with an out lock for each player who does not play (availability 0).
 
-        A lock of the coach on the player wins. Doubtful and Questionable players stay to the availability rule.
+        A lock of the coach on the player wins.
         """
-        out = {player.player_id: OUT for player in game_players if player.status == INJURY_OUT}
+        out = {player.player_id: OUT for player in game_players if player.availability == 0}
         return {**out, **locks}
 
     def _lock_problem(self, players: list[PlanPlayer], locks: dict[str, str]) -> str | None:
@@ -195,12 +192,6 @@ class PlanService:
         for player in locked:
             if not player_options(player, STARTER, self._minutes, self._decision.off_position_fit):
                 return f"{player.name} is locked as a starter but cannot play {self._minutes.min_starter} minutes."
-        can_start = sum(1 for player in players if player.can_start)
-        if can_start < sum(STARTER_SLOTS.values()):
-            return (
-                f"No starting five fits. Only {can_start} players can start. A player below availability "
-                f"{self._decision.availability_threshold} cannot start unless he is locked as a starter."
-            )
         return None
 
     def _limits(self) -> MinutesLimits:

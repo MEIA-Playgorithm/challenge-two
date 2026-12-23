@@ -31,20 +31,13 @@ import {
   type ReportEntry,
 } from "./facts";
 import { mulberry32, normal } from "./rng";
-
-export const WIN_TECHNIQUE = "Linear regression on the margin (mock)";
-export const PLAYER_TECHNIQUE = "Ridge regression (mock)";
+import { activeVersion, playerVersions } from "./versions";
 
 // League averages per minute over the training seasons (assumed): used to normalise rates.
 export const LEAGUE_RATE = { points: 0.467, rebounds: 0.186, assists: 0.108 };
 
-const STATUS_CHANCE: Record<string, number> = {
-  Out: 0.02,
-  Doubtful: 0.22,
-  Questionable: 0.55,
-  Probable: 0.86,
-  Available: 0.93,
-};
+// The chance to play rule of the backend: a player listed Out or Doubtful does not play.
+const sitsOut = (status: string | undefined) => status === "Out" || status === "Doubtful";
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const sd = (xs: number[]) => {
@@ -153,17 +146,6 @@ function teamGameDates(teamId: string, before: string): string[] {
   return LEAGUE.filter((g) => g.date < before && (g.home === teamId || g.away === teamId)).map((g) => g.date);
 }
 
-function availability(p: PlayerFacts | null, teamId: string, date: string, entry: ReportEntry | null): number {
-  if (entry && STATUS_CHANCE[entry.status] !== undefined) return STATUS_CHANCE[entry.status] ?? 0.9;
-  if (!p) return 0.5;
-  const joined = p.games.find((g) => g.team_id === teamId)?.date;
-  if (!joined || joined >= date) return 0.85; // first game with the new team
-  const dates = teamGameDates(teamId, date).filter((d) => d >= joined).slice(-10);
-  const playedDates = new Set(p.games.filter((g) => g.minutes > 0).map((g) => g.date));
-  const share = dates.filter((d) => playedDates.has(d)).length / Math.max(1, dates.length);
-  return clamp(0.08 + 0.9 * share, 0.08, 0.97);
-}
-
 export function valuePerMinute(pred: Prediction, weights: { points: number; rebounds: number; assists: number }, avail: number) {
   if (pred.minutes <= 0) return 0;
   const rate = (k: "points" | "rebounds" | "assists") => pred[k] / pred.minutes / LEAGUE_RATE[k];
@@ -195,7 +177,7 @@ export function gamePlayers(game: SeasonGame, side: "us" | "them"): GamePlayers 
   const balanced = { points: 1 / 3, rebounds: 1 / 3, assists: 1 / 3 };
   const rows: GamePlayer[] = players.map(({ facts, entry, note, name }) => {
     const pred = facts ? predictPlayer(facts, game.date) : null;
-    const avail = availability(facts, teamId, game.date, entry);
+    const avail = sitsOut(entry?.status) ? 0 : 1;
     const fat = facts ? fatigueOf(facts, game.date) : { fatigue: 0, days: null };
     const season = pred?.played ?? [];
     const age = facts?.birth ? Math.floor(daysBetween(facts.birth, game.date) / 365.25) : null;
@@ -213,7 +195,7 @@ export function gamePlayers(game: SeasonGame, side: "us" | "them"): GamePlayers 
       fatigue: fat.fatigue,
       days_since_last_game: fat.days,
       form: season.length ? round1(prod(season.slice(-5)) / Math.max(1, prod(season))) : 1,
-      availability: Math.round(avail * 100) / 100,
+      availability: avail,
       prediction: pred ? { points: round1(pred.points), rebounds: round1(pred.rebounds), assists: round1(pred.assists), source: pred.source } : null,
       spread: pred ? { points: round1(pred.sd.points), rebounds: round1(pred.sd.rebounds), assists: round1(pred.sd.assists) } : null,
       status: entry?.status ?? null,
@@ -229,7 +211,7 @@ export function gamePlayers(game: SeasonGame, side: "us" | "them"): GamePlayers 
     };
   });
   rows.sort((a, b) => (b.minutes_prediction?.value ?? -1) * b.availability - (a.minutes_prediction?.value ?? -1) * a.availability);
-  return { game_id: game.game_id, team_id: teamId, date: game.date, technique: PLAYER_TECHNIQUE, players: rows, report_time: report?.report_time ?? null };
+  return { game_id: game.game_id, team_id: teamId, date: game.date, algorithm: "ridge", model_versions: playerVersions(), players: rows, report_time: report?.report_time ?? null };
 }
 
 // Win model
@@ -258,9 +240,8 @@ function missingProduction(teamId: string, game: SeasonGame) {
     const pred = facts ? predictPlayer(facts, game.date) : null;
     const prod = pred ? production(pred.points, pred.rebounds, pred.assists) : 0;
     total += prod;
-    const weight = entry?.status === "Out" ? 1 : entry?.status === "Doubtful" ? 0.75 : 0;
-    if (weight > 0) {
-      missing += weight * prod;
+    if (sitsOut(entry?.status)) {
+      missing += prod;
       if (prod > 0) names.push(name.split(" ").slice(-1)[0] ?? name);
     }
   }
@@ -319,7 +300,8 @@ export function winChance(game: SeasonGame, withInjuries = true, ratingsAsOf?: s
     win_probability: Math.round(normalCdf(margin / MARGIN_SIGMA) * 1000) / 1000,
     margin,
     sigma: MARGIN_SIGMA,
-    technique: WIN_TECHNIQUE,
+    algorithm: "linear_regression",
+    model_version: activeVersion("game_result").version,
     cutoff: cutoffFor(game.date),
     drivers: top,
     intercept: margin - top.reduce((a, d) => a + d.points, 0),
@@ -478,7 +460,7 @@ export function predictionErrors(played: number): PredictionErrors {
       availability: { hits, total, played: playedCount },
     };
   });
-  return { team_id: BOS, game_result_technique: WIN_TECHNIQUE, player_technique: PLAYER_TECHNIQUE, games };
+  return { team_id: BOS, game_result_algorithm: "linear_regression", player_algorithm: "ridge", games };
 }
 
 export function expectedWins(played: number, target: number | null): ExpectedWins {

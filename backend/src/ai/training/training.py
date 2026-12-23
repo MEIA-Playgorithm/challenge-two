@@ -1,40 +1,27 @@
-"""The types of training: the spec of a model and the split seasons."""
+"""The types of training: the spec of a model, the split seasons and a saved model version."""
 
-from dataclasses import dataclass
-from typing import Annotated, Any, Literal
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
-
-# A classifier predicts one target, a probability. A regressor predicts one or more numbers.
-Technique = Literal[
-    "logistic_regression",
-    "decision_tree",
-    "random_forest",
-    "k_nearest_neighbours",
-    "linear_regression",
-    "ridge",
-    "lasso",
-]
-Dataset = Literal["game_features", "player_features", "availability_features"]
+Algorithm = Literal["linear_regression", "ridge"]
+Dataset = Literal["game_features", "player_features"]
 
 
-class TrainingSpec(BaseModel):
-    """What to train: the name of the model, the prepared table, the target columns, the technique and its parameters.
+@dataclass(frozen=True)
+class TrainingSpec:
+    """What to train. It comes from training.models of config.yaml.
 
-    features: the model columns to use. Empty means every model column of the table.
-    first_season and exclude_seasons narrow the train seasons. The validation and test seasons stay the same.
+    data is the feature table. features are the model columns to use: empty means every model column of the table.
+    first_season is the first season of the train rows.
     """
 
-    model_config = ConfigDict(frozen=True)
-
-    name: Annotated[str, Field(pattern=r"^[a-z0-9_]+$")]
+    name: str
     data: Dataset
-    target: Annotated[list[str], Field(min_length=1)]
-    model: Technique
-    parameters: dict[str, Any]
-    features: list[str] = []
-    first_season: int | None = None
-    exclude_seasons: list[int] = []
+    algorithm: Algorithm
+    targets: list[str]
+    first_season: int
+    features: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -43,3 +30,31 @@ class SplitSeasons:
 
     validation_season: int
     test_season: int
+
+
+@dataclass(frozen=True)
+class ModelVersion:
+    """One row of the table model_versions. The repository sets version, created_at and active when it saves it.
+
+    rows: the number of rows of train, validation, final (train + validation) and test.
+    validation: the scores of the model fit on the train rows. test: the scores of the saved model.
+    residual_std: the standard deviation of the validation errors of each target.
+    model: the answer of the ML service, the model fit on the train and validation rows.
+    """
+
+    name: str
+    data: str
+    algorithm: str
+    features: list[str]
+    targets: list[str]
+    first_season: int
+    validation_season: int
+    test_season: int
+    rows: dict[str, int]
+    validation: dict[str, float]
+    test: dict[str, float]
+    residual_std: dict[str, float]
+    model: dict
+    version: int = 0
+    created_at: datetime | None = None
+    active: bool = False

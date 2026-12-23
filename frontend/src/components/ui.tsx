@@ -164,15 +164,7 @@ export function Segmented<T extends string>({
 
 export function StatusBadge({ status, availability }: { status: string | null; availability: number }) {
   if (status === "Out") return <span className="badge bad">Out</span>;
-  if (status && status !== "Available") {
-    return (
-      <span className={`badge ${availability < 0.5 ? "bad" : "warn"}`}>
-        {status}
-        {availability < 0.5 && status !== "Doubtful" ? ", doubtful" : ""}
-      </span>
-    );
-  }
-  if (availability < 0.5) return <span className="badge warn"><Term k="doubtful">Doubtful</Term></span>;
+  if (status && status !== "Available") return <span className={`badge ${availability < 0.5 ? "bad" : "warn"}`}>{status}</span>;
   return null;
 }
 

@@ -57,7 +57,7 @@ export type PlanResult = {
   seeds: { mean: number; spread: number; feasible_share: number } | null; // 10 GA runs with seeds 42 to 51
   contingencies: { player_id: string; plan: GamePlan; value_change: number }[];
   rule_plans: { name: string; objective: number }[];
-  notice: string | null; // a rule the plan had to bend, such as who may start
+  model_versions: Record<string, number>; // the ridge model versions the plan read
   // The genetic algorithm run (the decisions service, seed 42) and the greedy check. The plan is the better one.
   ga: { objective: number; feasible: boolean; seconds: number; first_feasible: number | null; settings: Record<string, number> } | null;
   greedy_value: number | null;

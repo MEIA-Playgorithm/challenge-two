@@ -1,8 +1,8 @@
 // Real data routes: no algorithm. They read the tables.
 import * as data from "../mock/data";
-import { MODELS } from "../mock/evidence";
 import { GAMES, SEASON_START, TEAMS, loadGameLogs } from "../mock/facts";
 import { playerHistory, roster } from "../mock/predict";
+import { activateVersion, activeModels, activeVersion, modelVersions, trainVersion } from "../mock/versions";
 import { USE_MOCK } from "../../config";
 import { checkTeam, getJson, postJson, previewState, query, respond } from "../client";
 import type {
@@ -10,13 +10,12 @@ import type {
   PlayerHistory,
   Health,
   InjuryAudit,
-  ModelSummary,
+  ModelVersion,
   Table,
   TablePage,
   TableSummary,
   TeamRoster,
   TeamSeason,
-  TrainingSpec,
 } from "./types";
 
 // Real data. Pages: Home (Models card), header chip.
@@ -29,7 +28,7 @@ export const getHealth = () =>
           status: offline ? "degraded" : "ok",
           version: "prototype",
           services: { ml: true, decisions: !offline, database: true },
-          models: { game_result: true, availability: true, player_minutes: true, player_performance: true },
+          models: { game_result: true, player_minutes: true, player_performance: true },
         };
       }, { delay: 120 })
     : getJson<Health>("/health");
@@ -79,32 +78,36 @@ export const getPlayerHistory = (teamId: string, playerId: string, before: strin
       )
     : getJson<PlayerHistory>(`/season/${teamId}/players/${playerId}${query({ before, season })}`);
 
-// Real data (trains a model). Page: Models.
-// POST /training
-export const postTraining = (spec: TrainingSpec) =>
-  USE_MOCK
-    ? respond<ModelSummary>(() => {
-        const m = MODELS.find((x) => x.name === spec.name);
-        if (!m) throw { status: 422, detail: `The prototype cannot train ${spec.name}.` };
-        return m;
-      }, { delay: 1500 })
-    : postJson<ModelSummary>("/training", spec);
-
-// Real data (the list of trained models). Page: Models.
+// Linear regression and ridge: the active version of each model. Page: Models.
 // GET /training/models
 export const getModels = () =>
-  USE_MOCK ? respond<ModelSummary[]>(() => MODELS, { empty: () => [] }) : getJson<ModelSummary[]>("/training/models");
+  USE_MOCK ? respond<ModelVersion[]>(activeModels, { empty: () => [] }) : getJson<ModelVersion[]>("/training/models");
 
-// Real data (one trained model). Page: Models.
+// Linear regression and ridge: the active version of one model. Page: Models.
 // GET /training/models/{name}
 export const getModel = (name: string) =>
+  USE_MOCK ? respond<ModelVersion>(() => activeVersion(name)) : getJson<ModelVersion>(`/training/models/${name}`);
+
+// Linear regression and ridge: all versions of one model, newest first. Page: Models (Versions).
+// GET /training/models/{name}/versions
+export const getModelVersions = (name: string) =>
   USE_MOCK
-    ? respond<ModelSummary>(() => {
-        const m = MODELS.find((x) => x.name === name);
-        if (!m) throw { status: 404, detail: `Model ${name} is not trained.` };
-        return m;
-      })
-    : getJson<ModelSummary>(`/training/models/${name}`);
+    ? respond<ModelVersion[]>(() => modelVersions(name), { empty: () => [] })
+    : getJson<ModelVersion[]>(`/training/models/${name}/versions`);
+
+// Linear regression and ridge: trains a new version, not active. Page: Models (Versions).
+// POST /training/models/{name}
+export const postTrainVersion = (name: string) =>
+  USE_MOCK
+    ? respond<ModelVersion>(() => trainVersion(name), { delay: 1500 })
+    : postJson<ModelVersion>(`/training/models/${name}`, {});
+
+// Linear regression and ridge: makes a version the active one. Page: Models (Versions).
+// POST /training/models/{name}/versions/{version}/activate
+export const postActivateVersion = (name: string, version: number) =>
+  USE_MOCK
+    ? respond<ModelVersion>(() => activateVersion(name, version))
+    : postJson<ModelVersion>(`/training/models/${name}/versions/${version}/activate`, {});
 
 // Real data. Page: Data (Catalogue).
 // GET /data/catalogue

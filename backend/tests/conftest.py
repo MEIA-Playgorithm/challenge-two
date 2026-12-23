@@ -10,16 +10,15 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 
 from ai.decisions_client import DecisionsClient
-from ai.ml_client import MlClient
-from config import load_game_data_schema, load_training_specs
+from ai.ml_client import MlClient, without_nan
+from config import load_game_data_schema
 from db import connect
-from errors import ModelNotFoundError
 from main import create_app
 from settings import Settings, load_settings
 
 FIXTURE_RAW = Path(__file__).parent / "fixtures" / "raw"
 CONFIG_FILE = Path(__file__).parents[1] / "config.yaml"
-ALL_MODELS = ["game_result", "player_performance", "availability", "player_minutes"]
+ALL_MODELS = ["game_result", "player_performance", "player_minutes"]
 SCHEMA = load_game_data_schema(CONFIG_FILE)
 SCHEMA_FILE = Path(__file__).parents[2] / "database" / "init" / "schema.sql"
 TABLES = [
@@ -28,11 +27,11 @@ TABLES = [
     "player_games",
     "game_features",
     "player_features",
-    "availability_features",
     "schedule",
     "teams",
     "injury_reports",
     "injury_audit",
+    "model_versions",
 ]
 # The tests use their own database in the same server as the app database.
 APP_DATABASE = load_settings().database
@@ -109,78 +108,50 @@ def player_minutes(rows: list[dict]) -> list[list[float]]:
     return [[row["minutes_last10"] or 0.0] for row in rows]
 
 
-def availability_chances(rows: list[dict]) -> list[list[float]]:
-    """Give each player a chance that falls with his missed streak."""
-    return [[1 / (1 + row["missed_streak"])] for row in rows]
-
-
 def player_stats(rows: list[dict]) -> list[list[float]]:
     """Give each player his last-10 average of points, rebounds and assists."""
     return [[row["points_last10"], row["rebounds_total_last10"], row["assists_last10"]] for row in rows]
 
 
-def fitted_details(features: list[str], target: list[str], *, regression: bool) -> dict:
-    """Return the residual spread, the coefficients and the feature means of a fake linear model."""
-    return {
-        "residual_std": dict.fromkeys(target, 12.0) if regression else {},
-        "coefficients": {name: {"intercept": 1.0} | dict.fromkeys(features, 0.5) for name in target},
-        "feature_means": dict.fromkeys(features, 0.0),
-    }
-
-
 class FakeMlClient(MlClient):
-    """The ML service without the network. It keeps the trained summaries in a dict and answers from fixed rules.
+    """The ML service without the network. It keeps nothing: a model is a plain dict, and predict uses fixed rules.
 
-    A test can change the answer of a model with predictors[name], and reads the last rows sent in sent_rows[name].
+    The rules are in predictors, by the first target of the model. The training requests are in trained.
     """
 
     def __init__(self) -> None:
         super().__init__("http://ml.test")
-        self.models: dict[str, dict] = {}
-        self.sent_rows: dict[str, list[dict]] = {}
+        self.trained: list[dict] = []
         self.predictors: dict[str, Predictor] = {
-            "game_result": game_result_margins,
-            "player_performance": player_stats,
-            "availability": availability_chances,
-            "player_minutes": player_minutes,
+            "home_margin": game_result_margins,
+            "points": player_stats,
+            "minutes": player_minutes,
         }
 
-    def train(self, request: dict) -> dict:
-        regression = request["technique"] in ["linear_regression", "ridge", "lasso"]
-        scores = (
-            {f"mae_{target}": 2.0 for target in request["target"]} if regression else {"log_loss": 0.6, "accuracy": 0.6}
-        )
-        summary = {
-            "name": request["name"],
-            "table": request["table"],
-            "features": request["features"],
-            "target": request["target"],
-            "technique": request["technique"],
-            "parameters": request["parameters"],
-            "task": "regression" if regression else "classification",
-            "split": request["split"],
-            "rows": {"train": 10, "validation": 5, "final": 15, "test": 5},
-            "validation": scores,
-            "test": scores,
-            **fitted_details(request["features"], request["target"], regression=regression),
+    def train(
+        self,
+        algorithm: str,
+        features: list[str],
+        targets: list[str],
+        inputs: list[list[float]],
+        outputs: list[list[float]],
+    ) -> dict:
+        self.trained.append({"targets": targets, "inputs": without_nan(inputs), "outputs": without_nan(outputs)})
+        return {
+            "algorithm": algorithm,
+            "features": features,
+            "targets": targets,
+            "feature_means": [0.0] * len(features),
+            "intercepts": [1.0] * len(targets),
+            "coefficients": [[0.5] * len(features) for _ in targets],
         }
-        self.models[request["name"]] = summary
-        return summary
 
-    def get_model(self, name: str) -> dict:
-        if name not in self.models:
-            raise ModelNotFoundError(name)
-        return self.models[name]
+    def predict(self, model: dict, inputs: list[list[float]]) -> list[list[float]]:
+        rows = [dict(zip(model["features"], row, strict=True)) for row in without_nan(inputs)]
+        return self.predictors[model["targets"][0]](rows)
 
-    def list_models(self, timeout: float | None = None) -> list[dict]:
-        return [self.models[name] for name in sorted(self.models)]
-
-    def predict(self, name: str, rows: list[dict]) -> list[list[float]]:
-        self.get_model(name)
-        # The real client sends JSON, which has no NaN.
-        json.dumps(rows, allow_nan=False)
-        self.sent_rows[name] = rows
-        return self.predictors[name](rows)
+    def check(self, timeout: float) -> None:
+        """The fake service is always up."""
 
 
 def first_five_start(request: dict) -> dict:
@@ -200,15 +171,15 @@ def first_five_start(request: dict) -> dict:
             name = "bench" if "bench" in options else next(iter(options))
         choices[item["name"]] = name
         objective += options[name]["value"]
-    return {"choices": choices, "objective": objective, "feasible": True, "history": [objective], "seconds": 0.002}
+    return {"choices": choices, "value": objective, "feasible": True, "history": [objective]}
 
 
 class FakeDecisionsClient(DecisionsClient):
     """The decisions service without the network.
 
-    The genetic algorithm gets the answer of the function in answer, which takes the request (items, limits and
-    settings) and returns the answer of the contract. By default it is first_five_start. The requests that the backend
-    sent are in requests.
+    The genetic algorithm gets the answer of the function in answer, which takes the request (items and limits) and
+    returns the answer of the contract. By default it is first_five_start. The requests that the backend sent are in
+    requests.
     """
 
     def __init__(self) -> None:
@@ -219,43 +190,18 @@ class FakeDecisionsClient(DecisionsClient):
     def check(self, timeout: float) -> None:
         """The fake service is always up."""
 
-    def genetic_algorithm(self, items: list[dict], limits: list[dict], settings: dict) -> dict:
-        request = {"items": items, "limits": limits, "settings": settings}
+    def genetic_algorithm(self, items: list[dict], limits: list[dict]) -> dict:
+        request = {"items": items, "limits": limits}
         # The real client sends JSON, which has no NaN.
         json.dumps(request, allow_nan=False)
         self.requests.append(request)
         return self.answer(request)
 
 
-def add_stub_model(
-    ml: FakeMlClient, name: str, features: list[str], validation: dict[str, float], predictor: Predictor
-) -> None:
-    """Store a model with the technique and target of the default spec of the name, and answer with the predictor."""
-    spec = next(spec for spec in load_training_specs(CONFIG_FILE) if spec.name == name)
-    regression = spec.model in ["linear_regression", "ridge", "lasso"]
-    ml.models[name] = {
-        "name": name,
-        "table": spec.data,
-        "features": features,
-        "target": spec.target,
-        "technique": spec.model,
-        "parameters": {},
-        "task": "regression" if regression else "classification",
-        "split": {"column": "season_start", "validation": 2022, "test": 2023},
-        "rows": {"train": 10, "validation": 5, "final": 15, "test": 5},
-        "validation": validation,
-        "test": validation,
-        **fitted_details(features, spec.target, regression=regression),
-    }
-    ml.predictors[name] = predictor
-
-
 def train_default_models(client: TestClient, names: list[str]) -> None:
     """Train the models of the config file with these names on the data of the client, with the training route."""
-    for spec in load_training_specs(CONFIG_FILE):
-        if spec.name not in names:
-            continue
-        response = client.post("/training", json=spec.model_dump())
+    for name in names:
+        response = client.post(f"/training/models/{name}")
         assert response.status_code == 200, response.text
 
 

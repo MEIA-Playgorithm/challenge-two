@@ -17,6 +17,7 @@ from ai.prediction.prediction import (
     WinsInterval,
     WinsProbability,
 )
+from ai.training.model_repository import ModelRepository
 from config import DataViewSettings
 from data.season_service import SeasonService
 from errors import GameNotFoundError
@@ -37,11 +38,13 @@ class ExpectedWinsService:
         data_view_settings: DataViewSettings,
         season_service: SeasonService,
         horizon_chance_service: HorizonChanceService,
+        model_repository: ModelRepository,
     ) -> None:
         self._settings = settings
         self._view = data_view_settings
         self._season = season_service
         self._chances = horizon_chance_service
+        self._models = model_repository
         self._cache: RequestCache[ExpectedWins] = RequestCache()
 
     def expected_wins(self, team_id: str, game_id: str, target: int | None) -> ExpectedWins:
@@ -50,7 +53,9 @@ class ExpectedWinsService:
         With a target, the answer also holds the chance of at least that many final wins. The cache holds the answer
         without a target, so a new target costs no new simulation.
         """
-        expected = self._cache.get((team_id, game_id), lambda: self._expected_wins(team_id, game_id))
+        # The version is in the key, so an activated model gives a new answer.
+        version = self._models.active_model("game_result").version
+        expected = self._cache.get((team_id, game_id, version), lambda: self._expected_wins(team_id, game_id))
         if target is None:
             return expected
         chance = sum(point.exact for point in expected.distribution if point.wins >= target)

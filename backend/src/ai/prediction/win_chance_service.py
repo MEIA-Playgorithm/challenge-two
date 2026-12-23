@@ -1,9 +1,13 @@
 from datetime import timedelta
 from statistics import NormalDist
 
+import pandas as pd
+
 import queries
-from ai.ml_client import MlClient, feature_rows
+from ai.ml_client import MlClient
 from ai.prediction.prediction import Driver, WinChance
+from ai.training.model_repository import ModelRepository
+from ai.training.training import ModelVersion
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
@@ -29,14 +33,14 @@ FEATURE_NAMES = {
 }
 
 
-def home_win_chance(model: dict, home_margin: float) -> float:
+def home_win_chance(model: ModelVersion, home_margin: float) -> float:
     """Return the chance that the home team wins, from the predicted home margin and the validation errors."""
-    sigma = model["residual_std"][model["target"][0]]
+    sigma = model.residual_std[model.targets[0]]
     return 1 - NormalDist(home_margin, sigma).cdf(0)
 
 
 class WinChanceService:
-    """Give the chance that a team wins a game of the last season, from the game result model of the ML service.
+    """Give the chance that a team wins a game of the last season, from the active game result model.
 
     The model predicts the home margin. The features of a game use only games on earlier days, so the chance is valid
     on the day of the game.
@@ -48,17 +52,19 @@ class WinChanceService:
         data_view_settings: DataViewSettings,
         database: DatabaseSettings,
         ml_client: MlClient,
+        model_repository: ModelRepository,
     ) -> None:
         self._settings = data_view_settings
         self._database = database
         self._dtypes = game_data_schema.features
         self._ml = ml_client
+        self._models = model_repository
 
     def win_chance(self, team_id: str, game_id: str) -> WinChance:
-        return self.win_chance_with(self._ml.get_model("game_result"), team_id, game_id)
+        return self.win_chance_with(self._models.active_model("game_result"), team_id, game_id)
 
-    def win_chance_with(self, model: dict, team_id: str, game_id: str) -> WinChance:
-        """Give the win chance from the summary of the game result model that the caller has read."""
+    def win_chance_with(self, model: ModelVersion, team_id: str, game_id: str) -> WinChance:
+        """Give the win chance from the game result model that the caller has read."""
         season_start = self._settings.last_season
         with connect(self._database) as conn:
             game = read_frame(
@@ -70,11 +76,11 @@ class WinChanceService:
         if game.empty:
             raise GameNotFoundError(team_id, game_id, season_start)
         home = game["home_team_id"].iloc[0] == team_id
-        rows = feature_rows(game, model["features"])
-        home_margin = self._ml.predict("game_result", rows)[0][0]
+        row = game[model.features].iloc[0].tolist()
+        home_margin = self._ml.predict(model.model, [row])[0][0]
         # The drivers and the margin are from the side of the team.
         side = 1 if home else -1
-        drivers = sorted(self._drivers(model, rows[0], side), key=lambda driver: abs(driver.points), reverse=True)[
+        drivers = sorted(self._drivers(model, row, side), key=lambda driver: abs(driver.points), reverse=True)[
             :TOP_DRIVERS
         ]
         margin = side * home_margin
@@ -83,22 +89,23 @@ class WinChanceService:
             home=home,
             win_probability=home_win_chance(model, home_margin) if home else 1 - home_win_chance(model, home_margin),
             margin=round(margin, 2),
-            sigma=round(model["residual_std"][model["target"][0]], 2),
-            technique=model["technique"],
+            sigma=round(model.residual_std[model.targets[0]], 2),
+            algorithm=model.algorithm,
+            model_version=model.version,
             cutoff=game["game_date"].iloc[0].date() - timedelta(days=1),
             drivers=drivers,
             intercept=round(margin - sum(driver.points for driver in drivers), 2),
         )
 
-    def _drivers(self, model: dict, row: dict, side: int) -> list[Driver]:
+    def _drivers(self, model: ModelVersion, row: list[float], side: int) -> list[Driver]:
         """Return the push of each feature with a value: the coefficient times the distance from the train mean."""
-        weights = model["coefficients"].get(model["target"][0], {})
         drivers = []
-        for feature in model["features"]:
-            value = row[feature]
-            if value is None or feature not in weights:
+        for feature, value, weight, mean in zip(
+            model.features, row, model.model["coefficients"][0], model.model["feature_means"], strict=True
+        ):
+            if pd.isna(value):
                 continue
-            points = side * weights[feature] * (value - model["feature_means"][feature])
+            points = side * weight * (value - mean)
             name = FEATURE_NAMES.get(feature, feature)
             # A difference is home minus away in the table. The label shows it as the team minus the opponent.
             label = (

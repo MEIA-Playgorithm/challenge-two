@@ -1,15 +1,14 @@
-"""The client of the ML service: it trains and serves the models. See docs/ML_SERVICE.md."""
+"""The client of the ML service: it trains a model and predicts with it. See docs/ML_SERVICE.md."""
 
 import httpx
 import pandas as pd
 
-from errors import ModelNotFoundError
+from errors import InvalidDataError
 
 
-def feature_rows(features: pd.DataFrame, columns: list[str]) -> list[dict]:
-    """Return one dict for each row, with the given columns. A missing value (NaN) becomes None, which is null in JSON."""
-    selected = features[columns]
-    return selected.astype(object).where(selected.notna(), None).to_dict("records")
+def without_nan(rows: list[list[float]]) -> list[list[float | None]]:
+    """Turn each missing value (NaN) into None, which is null in JSON."""
+    return [[None if pd.isna(value) else value for value in row] for row in rows]
 
 
 class MlClient:
@@ -17,30 +16,39 @@ class MlClient:
         # Training can take minutes, so allow up to 30 minutes for one call.
         self._client = httpx.Client(base_url=base_url, timeout=1800)
 
-    def train(self, request: dict) -> dict:
-        """Train and store a model. Return its ModelSummary."""
-        response = self._client.post("/train", json=request)
-        response.raise_for_status()
-        return response.json()
+    def train(
+        self,
+        algorithm: str,
+        features: list[str],
+        targets: list[str],
+        inputs: list[list[float]],
+        outputs: list[list[float]],
+    ) -> dict:
+        """Fit a model and return it. The service keeps nothing."""
+        response = self._client.post(
+            "/train",
+            json={
+                "algorithm": algorithm,
+                "features": features,
+                "targets": targets,
+                "inputs": without_nan(inputs),
+                "outputs": without_nan(outputs),
+            },
+        )
+        return self._read(response)
 
-    def get_model(self, name: str) -> dict:
-        """Return the ModelSummary of a stored model."""
-        response = self._client.get(f"/models/{name}")
-        return self._read(response, name)
+    def predict(self, model: dict, inputs: list[list[float]]) -> list[list[float]]:
+        """Return one list for each row, with one value for each target of the model."""
+        response = self._client.post("/predict", json={"model": model, "inputs": without_nan(inputs)})
+        return self._read(response)["predictions"]
 
-    def list_models(self, timeout: float | None = None) -> list[dict]:
-        """Return the summaries of the stored models. A timeout in seconds replaces the long default one."""
-        response = self._client.get("/models", timeout=timeout or httpx.USE_CLIENT_DEFAULT)
-        response.raise_for_status()
-        return response.json()
+    def check(self, timeout: float) -> None:
+        """Raise an httpx error when the service does not answer. The service has no health route, so ask for its API description."""
+        self._client.get("/openapi.json", timeout=timeout).raise_for_status()
 
-    def predict(self, name: str, rows: list[dict]) -> list[list[float]]:
-        """Return one list of predictions for each row. A regressor gives one value for each target."""
-        response = self._client.post(f"/models/{name}/predict", json={"rows": rows})
-        return self._read(response, name)["predictions"]
-
-    def _read(self, response: httpx.Response, name: str) -> dict:
-        if response.status_code == httpx.codes.NOT_FOUND:
-            raise ModelNotFoundError(name)
+    def _read(self, response: httpx.Response) -> dict:
+        # The service answers status 400 for a request that makes no sense, for example one with no rows.
+        if response.status_code == httpx.codes.BAD_REQUEST:
+            raise InvalidDataError(str(response.json().get("detail")))
         response.raise_for_status()
         return response.json()

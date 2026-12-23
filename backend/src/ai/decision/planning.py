@@ -18,20 +18,6 @@ class SubstitutionSettings:
 @dataclass(frozen=True)
 class DecisionSettings:
     off_position_fit: float
-    availability_threshold: float
-
-
-@dataclass(frozen=True)
-class GeneticAlgorithmSettings:
-    """The settings of the genetic algorithm. They come from decision.genetic_algorithm and go to the service as they are."""
-
-    population: int
-    generations: int
-    tournament: int
-    elites: int
-    mutation_rate: float
-    penalty: float
-    seed: int
 
 
 @dataclass(frozen=True)
@@ -106,6 +92,8 @@ class PlanResult:
     players: tuple[PlanPlayer, ...]
     plan: GamePlan | None
     limits: MinutesLimits
+    # The version of each model behind the predictions, by name.
+    model_versions: dict[str, int]
 
 
 @dataclass(frozen=True)

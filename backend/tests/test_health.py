@@ -1,16 +1,25 @@
 from dataclasses import replace
+from pathlib import Path
 
 import httpx
 from fastapi.testclient import TestClient
 
-from conftest import FIXTURE_RAW, TEST_DATABASE, FakeDecisionsClient, FakeMlClient, make_settings, train_default_models
+from conftest import (
+    FIXTURE_RAW,
+    TEST_DATABASE,
+    FakeDecisionsClient,
+    FakeMlClient,
+    fixture_config_text,
+    make_settings,
+    train_default_models,
+)
 from main import create_app
 
 ALL_DOWN = {"ml": False, "decisions": False, "database": False}
 
 
 class DownMlClient(FakeMlClient):
-    def list_models(self, timeout: float | None = None) -> list[dict]:
+    def check(self, timeout: float) -> None:
         raise httpx.ConnectError("down")
 
 
@@ -19,9 +28,10 @@ class DownDecisionsClient(FakeDecisionsClient):
         raise httpx.ConnectError("down")
 
 
-def test_health_route_is_ok_when_every_service_runs_and_lists_the_stored_models() -> None:
-    ml = FakeMlClient()
-    client = TestClient(create_app(make_settings(FIXTURE_RAW), ml, FakeDecisionsClient()))
+def test_health_route_is_ok_when_every_service_runs_and_lists_the_active_models(tmp_path: Path) -> None:
+    config = tmp_path / "config.yaml"
+    config.write_text(fixture_config_text())
+    client = TestClient(create_app(make_settings(FIXTURE_RAW, config), FakeMlClient(), FakeDecisionsClient()))
     client.post("/preparation")
     train_default_models(client, ["game_result"])
 
@@ -32,7 +42,7 @@ def test_health_route_is_ok_when_every_service_runs_and_lists_the_stored_models(
         "status": "ok",
         "version": "test",
         "services": {"ml": True, "decisions": True, "database": True},
-        "models": {"game_result": True, "player_performance": False, "availability": False, "player_minutes": False},
+        "models": {"game_result": True, "player_performance": False, "player_minutes": False},
     }
 
 
@@ -43,12 +53,7 @@ def test_health_route_is_degraded_when_the_ml_service_is_down() -> None:
 
     assert body["status"] == "degraded"
     assert body["services"] == {"ml": False, "decisions": True, "database": True}
-    assert body["models"] == {
-        "game_result": False,
-        "player_performance": False,
-        "availability": False,
-        "player_minutes": False,
-    }
+    assert body["models"] == {"game_result": False, "player_performance": False, "player_minutes": False}
 
 
 def test_health_route_is_degraded_when_the_decisions_service_is_down() -> None:

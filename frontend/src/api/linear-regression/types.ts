@@ -1,5 +1,5 @@
 // Linear regression: game outcome. Input: team features and the planned minutes. Output: win chance.
-import type { Locks, Profile } from "../common";
+import type { Algorithm, Locks, Profile } from "../common";
 import type { PlanResult } from "../genetic-algorithm/types";
 
 // Linear regression: the push of one feature on the predicted margin of the team, in points. Pages: Predict, Plan (Matchup).
@@ -14,7 +14,8 @@ export type WinChance = {
   win_probability: number;
   margin: number;
   sigma: number; // the spread of the validation errors of the margin, in points
-  technique: string;
+  algorithm: Algorithm;
+  model_version: number;
   cutoff: string;
   drivers: Driver[]; // the 5 largest pushes
   intercept: number; // the home edge and the features that are not in the drivers, in points

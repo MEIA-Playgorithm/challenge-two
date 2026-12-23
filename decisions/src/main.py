@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from errors import BadRequestError
-from routes import genetic_algorithm
+from routes import genetic_algorithm, mdp
 from settings import load_settings
 
 
@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, handle_validation_error)
 
     app.include_router(genetic_algorithm.router)
+    app.include_router(mdp.router)
     return app
 
 

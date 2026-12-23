@@ -1,5 +1,13 @@
+import type { Algorithm } from "../api";
+
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// The readable name of each algorithm of the ML service.
+export const ALGORITHM_NAME: Record<Algorithm, string> = { linear_regression: "Linear regression", ridge: "Ridge regression" };
+
+// A season by its start year: 2025 is "2025-26".
+export const season = (start: number) => `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 
 export function day(date: string, withWeekday = true): string {
   const d = new Date(`${date}T12:00:00Z`);

@@ -1,8 +1,9 @@
 import pandas as pd
 
 import queries
-from ai.ml_client import MlClient, feature_rows
+from ai.ml_client import MlClient
 from ai.prediction.win_chance_service import home_win_chance
+from ai.training.model_repository import ModelRepository
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
@@ -13,7 +14,7 @@ FIXTURE_COLUMNS = ["game_id", "game_date", "season_start", "home_team_id", "away
 
 
 class HorizonChanceService:
-    """Give the chance that a team wins each of its next games, from the game result model of the ML service.
+    """Give the chance that a team wins each of its next games, from the active game result model.
 
     The features of the games use only the games on days before the first game. The stored game features of a later
     game hold the real results of the games before it, so they are not used here. The model is fit on the train
@@ -26,11 +27,13 @@ class HorizonChanceService:
         data_view_settings: DataViewSettings,
         database: DatabaseSettings,
         ml_client: MlClient,
+        model_repository: ModelRepository,
     ) -> None:
         self._schema = game_data_schema
         self._settings = data_view_settings
         self._database = database
         self._ml = ml_client
+        self._models = model_repository
 
     def horizon_chances(self, team_id: str, game_ids: list[str]) -> tuple[float, ...]:
         """Return the win chance of the team in each game, in the order of game_ids. The game_ids are in date order."""
@@ -68,8 +71,8 @@ class HorizonChanceService:
                 self._schema.team_games,
             )
         features = build_fixture_features(history, team_games, fixtures, schedule, self._schema)
-        model = self._ml.get_model("game_result")
-        predictions = self._ml.predict("game_result", feature_rows(features, model["features"]))
+        model = self._models.active_model("game_result")
+        predictions = self._ml.predict(model.model, features[model.features].to_numpy().tolist())
         home_probabilities = pd.Series(
             [home_win_chance(model, prediction[0]) for prediction in predictions], index=features.index
         )
