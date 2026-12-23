@@ -47,6 +47,12 @@ def player_feature_row(history: deque, day: pd.Timestamp, home: int, schema: Gam
     return row
 
 
+def season_history(games: pd.DataFrame, season_start: int, schema: GameDataSchema) -> deque:
+    """Return the history of player_feature_row from the played games of a player before the game, oldest first."""
+    season = games[games["season_start"] == season_start].tail(max(schema.player_windows))
+    return deque(zip(season["game_date"], season[schema.player_history].to_numpy().tolist(), strict=True))
+
+
 def build_player_features(player_games: pd.DataFrame, games: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
     """Return one row for each game that a player played. A result only counts for games on later days."""
     data = player_games.merge(

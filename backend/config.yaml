@@ -46,6 +46,8 @@ raw:
       personId: str
       playerteamId: str
       opponentteamId: str
+      # The team name fills a missing team id (see fill_team_ids).
+      playerteamName: str
       numMinutes: str
       startingPosition: str
       points: float64
@@ -72,6 +74,44 @@ raw:
       guard: float64
       forward: float64
       center: float64
+  # The injury reports of the NBA, one file for each season. {year} is the year in which the season ends.
+  # The files of the seasons from first_season (below, not the one of the features) to the last season of the games
+  # are read. The reports start with the season 2019-20.
+  injury_reports:
+    file: sportsdataverse_injuries/injury_report_{year}.csv
+    first_season: 2019
+    columns:
+      game_id: str
+      game_date: str
+      report_datetime: str
+      team_id: str
+      person_id: str
+      report_player_name: str
+      current_status: str
+      reason: str
+  # The league schedule. Each file is one season. The files do not spell the team columns in the same way.
+  schedule:
+    - file: kaggle_eoinamoore_historical_nba/LeagueSchedule24_25.csv
+      columns:
+        gameId: str
+        gameDateTimeEst: str
+        hometeamId: str
+        awayteamId: str
+    - file: kaggle_eoinamoore_historical_nba/LeagueSchedule25_26.csv
+      columns:
+        gameId: str
+        gameDateTimeEst: str
+        homeTeamId: str
+        awayTeamId: str
+  # One row for each name of each franchise.
+  teams:
+    file: kaggle_eoinamoore_historical_nba/TeamHistories.csv
+    columns:
+      teamId: str
+      teamCity: str
+      teamName: str
+      teamAbbrev: str
+      seasonActiveTill: int64
 
 # Clean tables. "rename" maps a raw column name to a clean column name.
 prepared:
@@ -144,6 +184,7 @@ prepared:
       personId: player_id
       playerteamId: team_id
       opponentteamId: opponent_team_id
+      playerteamName: team_name
       numMinutes: minutes
       startingPosition: starting_position
       reboundsTotal: rebounds_total
@@ -174,11 +215,63 @@ prepared:
       free_throws_attempted: float64
       free_throws_made: float64
       plus_minus: float64
+  # The last injury report before the day of a game, for each player of each team. Only players with an id and a status.
+  # report_time is the time of the report, read as US Eastern time.
+  injury_reports:
+    rename:
+      report_player_name: player_name
+      current_status: status
+      report_datetime: report_time
+    columns:
+      game_id: str
+      game_date: datetime64[ns]
+      team_id: str
+      person_id: str
+      player_name: str
+      status: str
+      reason: str
+      report_time: datetime64[ns]
+  # Regular season games of the league schedule. tip is the start time (HH:MM, US Eastern).
+  schedule:
+    rename:
+      gameId: game_id
+      gameDateTimeEst: game_date
+      homeTeamId: home_team_id
+      awayTeamId: away_team_id
+      hometeamId: home_team_id
+      awayteamId: away_team_id
+    columns:
+      game_id: str
+      game_date: datetime64[ns]
+      season_start: int64
+      tip: str
+      home_team_id: str
+      away_team_id: str
+  # The current name of each franchise.
+  teams:
+    rename:
+      teamId: team_id
+      teamCity: city
+      teamName: name
+      teamAbbrev: abbr
+    columns:
+      team_id: str
+      city: str
+      name: str
+      abbr: str
+  # The counts of the injury report files, one row for each season.
+  injury_audit:
+    columns:
+      season: int64
+      rows: int64
+      player_rows: int64
+      matched_ids: int64
+      games_with_report: int64
 
 # Feature table: one row for each game, with the values known before the day of the game.
 features:
   # The first season that the feature tables cover. The games of earlier seasons are not used.
-  first_season: 2019
+  first_season: 1985
   # Each metric is averaged over each window. The model reads the home minus away difference.
   windows: [last5, last10, season]
   metrics:
@@ -209,6 +302,10 @@ features:
   strength:
     previous_season: [diff_previous_win, diff_previous_margin]
     opponent_adjusted_margin: [diff_opponent_adjusted_margin]
+    # plan: the production of the usual rotation of each team (with the rotation weights), from what is known before
+    # the game. The players whose last game was for the team, without the ones listed Out or Doubtful: the 10 with the
+    # most minutes in their last 10 games of the season, with their minutes scaled to 240. See docs/GAME_PLAN.md.
+    plan: [diff_plan]
   # Key columns of the table. The model columns follow them, all float64.
   # The model columns are diff_<window>_<metric> for each window and metric, then the context columns, then the strength columns.
   keys:
@@ -218,14 +315,16 @@ features:
     home_team_id: str
     away_team_id: str
     home_win: float64
+    # The home score minus the away score. Empty for a game that is not played yet.
+    home_margin: float64
 
 # Player feature table: one row for each player in each game that the player played.
 # The model columns are home, history_count, rest_days and <stat>_last<window> for each stat and window.
 player_features:
   # The statistics that the model predicts.
-  targets: [points, rebounds_total, assists]
+  targets: [points, rebounds_total, assists, minutes]
   # The statistics that are averaged over the last games of the player in the season.
-  history: [points, rebounds_total, assists, steals, blocks, turnovers, field_goals_attempted]
+  history: [points, rebounds_total, assists, steals, blocks, turnovers, field_goals_attempted, minutes]
   windows: [5, 10]
   # A row needs at least this many earlier games of the player in the season.
   min_games: 5
@@ -234,25 +333,62 @@ player_features:
 training:
   validation_season: 2024
   test_season: 2025
-  # The models that the app uses. python src/train.py trains and saves them in the models folder.
-  # name: the name of the model. data: the feature table. target: the columns to predict. model: the technique.
-  # parameters: the keyword arguments of the scikit-learn estimator.
+  # The models that the app uses. python src/train.py trains them and saves them in the database.
+  # name: the name of the model. data: the feature table. algorithm: linear_regression or ridge.
+  # targets: the columns to predict. first_season: the first season of the train rows.
+  # features (optional): the model columns to use. Without it, the model uses every model column of the table.
+  # The choices come from notebooks/03_feature_study.ipynb.
   models:
+    # The home margin (home score minus away score). The win chance comes from the margin and the validation errors.
     - name: game_result
       data: game_features
-      target: [home_win]
-      model: logistic_regression
-      parameters: {}
+      algorithm: linear_regression
+      targets: [home_margin]
+      features:
+        - diff_season_margin
+        - diff_last5_margin
+        - diff_last10_margin
+        - diff_previous_win
+        - diff_previous_margin
+        - diff_opponent_adjusted_margin
+        - home_games_played
+        - away_games_played
+        - home_rest_days
+        - away_rest_days
+        - home_back_to_back
+        - away_back_to_back
+        - diff_plan
+      # The first season with injury reports, which diff_plan needs.
+      first_season: 2019
+      # For the evidence of each version: the simple rule of each target, and the feature groups of the ablation.
+      baselines:
+        home_margin: {name: Season margin, column: diff_season_margin}
+      ablation:
+        season margin: [diff_season_margin, diff_opponent_adjusted_margin]
+        recent margins: [diff_last5_margin, diff_last10_margin]
+        last season: [diff_previous_win, diff_previous_margin]
+        rest and schedule:
+          [home_games_played, away_games_played, home_rest_days, away_rest_days, home_back_to_back, away_back_to_back]
+        usual rotation: [diff_plan]
+    # The player model uses about 10 seasons: all the rows go to the ML service in the request.
     - name: player_performance
       data: player_features
-      target: [points, rebounds_total, assists]
-      model: ridge
-      parameters: {}
-    - name: availability
-      data: availability_features
-      target: [played]
-      model: logistic_regression
-      parameters: {}
+      algorithm: ridge
+      # The minutes are the ones of a game that the player plays.
+      targets: [points, rebounds_total, assists, minutes]
+      first_season: 2014
+      baselines:
+        points: {name: Last 10 games, column: points_last10}
+        rebounds_total: {name: Last 10 games, column: rebounds_total_last10}
+        assists: {name: Last 10 games, column: assists_last10}
+        minutes: {name: Last 10 games, column: minutes_last10}
+      ablation:
+        minutes: [minutes_last5, minutes_last10]
+        scoring: [points_last5, points_last10, field_goals_attempted_last5, field_goals_attempted_last10]
+        rebounds and assists: [rebounds_total_last5, rebounds_total_last10, assists_last5, assists_last10]
+        defence and turnovers:
+          [steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10]
+        rest and home: [home, history_count, rest_days]
 
 # The season (start year) that the Season page shows.
 data_view:
@@ -269,20 +405,12 @@ rotation:
     rebounds_total: 1.2
     assists: 1.5
 
-# Settings of the substitution order. It reorders the blocks of a quarter of the rotation.
+# Settings of the substitution order. It picks the lineups of the blocks of each quarter.
 substitutions:
   # The chance that the game context stays the same in the next block. The other 2 contexts share the rest.
   persistence: 0.6
-  # A player loses this share of the utility for each block played in a row.
-  fatigue: 0.08
   # The cost of each player that enters the court.
   substitution_cost: 0.15
-
-# Settings of the substitution order MDP. It reads rotation, substitutions and the plan of the genetic algorithm.
-substitution_mdp:
-  # The solver stops when a game has more states than this (value and completion states together). The route then gives an error message.
-  # A plan with minutes spread over 9 or 10 players can need over 400000 states (about 1 minute). 50000 states take about 5 s.
-  max_states: 50000
 
 # Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their win chances.
 expected_wins:
@@ -296,27 +424,30 @@ decision:
   # The starting five has 2 G, 2 F and 1 C slots.
   # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
   off_position_fit: 0.8
-  # A player with a chance to play below this value (0 to 1) cannot start, unless the coach locks him as a starter.
-  availability_threshold: 0.5
-  # The genetic algorithm of the decisions service (docs/DECISIONS_SERVICE.md). The same seed gives the same plan.
-  genetic_algorithm:
-    population: 100
-    generations: 300
-    tournament: 3
-    elites: 2
-    mutation_rate: 0.05
-    penalty: 1000
-    seed: 42
+  # The plan score loses this value times (planned minutes - predicted minutes) squared, for each player.
+  minutes_change_cost: 0.05
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
-  # A player is tired when his fatigue (minutes in his last 3 games) is at least tired_fatigue, or when he has no rest day.
+  # A player is tired when he played the day before.
   minutes:
     total: 240
     min_player: 8
     max_player: 36
-    min_rotation: 8
-    max_rotation: 10
-    max_tired: 28
+    # The most players of the rotation comes with each request (10 by default, 5 to 12).
+    min_rotation: 5
+    max_tired: 32
     min_starter: 20
     step: 4
-    tired_fatigue: 100
+  # The plan of the next games. See docs/NEXT_GAMES.md.
+  next_games:
+    # The most minutes of a player in a game of each effort, from the lightest to the hardest.
+    efforts:
+      light: 28
+      normal: 32
+      push: 36
+    # The most minutes of the efforts of all the games add up to at most this value times the number of games.
+    budget_per_game: 32
+    # The most minutes of 2 games on 2 days in a row add up to at most this value.
+    back_to_back_budget: 64
+    # A player of this age or more sits out the second game of a back-to-back.
+    load_management_age: 33

@@ -43,6 +43,7 @@ GOOD_PLAYER = {
     "personId": "201",
     "playerteamId": "1610612737",
     "opponentteamId": "1610612738",
+    "playerteamName": "Hawks",
     "home": "1",
     "numMinutes": "30:30",
     "startingPosition": "G",
@@ -81,7 +82,7 @@ BAD_TEAM_GAMES = {
 BAD_PLAYER_GAMES = {
     "not a regular season id": {"gameId": "0012100001"},
     "missing player id": {"personId": NAN},
-    "missing team id": {"playerteamId": NAN},
+    "missing team id and a team name not in the game": {"playerteamId": NAN, "playerteamName": "Lakers"},
 }
 
 
@@ -197,12 +198,13 @@ def test_the_schema_has_the_45_model_columns_in_the_poc_order() -> None:
     ]
     expected = [f"diff_{window}_{metric}" for window in ("last5", "last10", "season") for metric in metrics] + context
 
-    assert len(SCHEMA.feature_columns) == 45
-    assert SCHEMA.feature_columns == expected
+    # The 45 base columns come before the strength and plan columns.
+    assert SCHEMA.model_columns[: len(expected)] == expected
+    assert len(expected) == 45
 
 
 def prepared_player_games(*rows: dict) -> pd.DataFrame:
-    return prepare_player_games(raw_players(*rows), SCHEMA)
+    return prepare_player_games(raw_players(*rows), prepared_games(), SCHEMA)
 
 
 @pytest.mark.parametrize("changes", BAD_PLAYER_GAMES.values(), ids=BAD_PLAYER_GAMES.keys())
@@ -234,6 +236,25 @@ def test_prepare_player_games_reads_the_minutes() -> None:
     assert player_games["minutes"].isna().tolist() == [False, True, False, False]
 
 
+def test_prepare_player_games_fills_missing_team_ids_from_the_team_name() -> None:
+    no_ids = {"playerteamId": NAN, "opponentteamId": NAN}
+    rows = [
+        {**GOOD_PLAYER, **no_ids, "personId": "1"},
+        {**GOOD_PLAYER, **no_ids, "personId": "2", "playerteamName": "Celtics"},
+    ]
+
+    player_games = prepared_player_games(*rows)
+
+    teams = player_games[["player_id", "team_id", "opponent_team_id"]].to_numpy().tolist()
+    assert teams == [["1", "1610612737", "1610612738"], ["2", "1610612738", "1610612737"]]
+
+
+def test_prepare_player_games_keeps_a_given_team_id_over_the_team_name() -> None:
+    player_games = prepared_player_games({**GOOD_PLAYER, "playerteamName": "Celtics"})
+
+    assert player_games["team_id"].tolist() == ["1610612737"]
+
+
 def test_parse_minutes_reads_mm_ss_and_decimal_minutes() -> None:
     assert parse_minutes("12:30") == 12.5
     assert parse_minutes("12.25") == 12.25
@@ -253,6 +274,7 @@ def player_game_rows(game_count: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     )
     player_games = prepare_player_games(
         raw_players(*[{**GOOD_PLAYER, "gameId": game_id} for game_id in games["game_id"]]),
+        games,
         SCHEMA,
     )
     return games, player_games
@@ -269,8 +291,10 @@ def test_build_player_features_needs_5_earlier_games_and_uses_only_earlier_games
     assert features["points_last5"].tolist() == [3.0, 4.0]
     assert features["points_last10"].tolist() == [3.0, 3.5]
     assert features["points"].tolist() == [6.0, 7.0]
+    assert features["minutes"].tolist() == [30.5, 30.5]
+    assert features["minutes_last5"].tolist() == [30.5, 30.5]
     assert list(features.columns) == [*PLAYER_KEYS, *SCHEMA.player_feature_columns, *SCHEMA.player_targets]
-    assert len(SCHEMA.player_feature_columns) == 17
+    assert len(SCHEMA.player_feature_columns) == 19
 
 
 def test_build_player_features_skips_a_game_that_the_player_did_not_play() -> None:

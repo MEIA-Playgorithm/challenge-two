@@ -1,0 +1,156 @@
+"""Read what is known about the players of a team before a game, from the database and the raw players table."""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+import pandas as pd
+import psycopg
+
+import queries
+from config import DataViewSettings, GameDataSchema
+from db import connect, read_frame
+from errors import GameNotFoundError
+from features.usual_rotation import ROSTER_TEAM_GAMES
+from preparation.raw_data_service import RawDataService
+from settings import DatabaseSettings
+
+
+@dataclass(frozen=True)
+class PlayerFacts:
+    """The name, the birth date and the position flag of each player, from the raw players table."""
+
+    names: dict[str, str]
+    birth_dates: dict[str, pd.Timestamp]
+    flag_positions: dict[str, str]
+
+
+@dataclass(frozen=True)
+class GameRoster:
+    """The listed players of a team for a game.
+
+    played holds the games of each player on days before the game, oldest first. injuries holds the line of each
+    player of the last injury report.
+    """
+
+    game_id: str
+    team_id: str
+    day: pd.Timestamp
+    season_start: int
+    home: bool
+    player_ids: list[str]
+    played: dict[str, pd.DataFrame]
+    injuries: dict[str, dict]
+    report_time: datetime | None
+    facts: PlayerFacts
+
+
+def flag_position(row: pd.Series) -> str:
+    if row["center"] == 1:
+        return "C"
+    if row["forward"] == 1:
+        return "F"
+    if row["guard"] == 1:
+        return "G"
+    return "F"
+
+
+class PlayerReader:
+    """Read the players of one game of the last season.
+
+    The list uses only what is known before the game: the players whose last game before the game was for the team and
+    one of its last 10 games, and the players of the injury report of the team. The game needs no box score, so a game
+    of the schedule that is not played yet works.
+    """
+
+    def __init__(
+        self,
+        game_data_schema: GameDataSchema,
+        data_view_settings: DataViewSettings,
+        database: DatabaseSettings,
+        raw_data_service: RawDataService,
+    ) -> None:
+        self._settings = data_view_settings
+        self._database = database
+        self._raw_data = raw_data_service
+        self._games_dtypes = game_data_schema.games
+        self._schedule_dtypes = game_data_schema.schedule
+        self._injury_dtypes = game_data_schema.injury_reports
+        self._player_games_dtypes = {
+            **game_data_schema.player_games,
+            "game_date": "datetime64[ns]",
+            "season_start": "int64",
+        }
+
+    def roster(self, team_id: str, game_id: str) -> GameRoster:
+        with connect(self._database) as conn:
+            game = self._find_game(conn, team_id, game_id)
+            day = game["game_date"]
+            injuries = read_frame(conn, queries.GAME_TEAM_INJURIES, (game_id, team_id), self._injury_dtypes)
+            # A player who is out stays in the list with his status.
+            listed = read_frame(
+                conn,
+                queries.TEAM_RECENT_PLAYER_IDS,
+                (team_id, team_id, day, ROSTER_TEAM_GAMES, day, team_id),
+                self._player_games_dtypes,
+            )
+            player_ids = sorted({*listed["player_id"], *injuries["person_id"]})
+            games = read_frame(conn, queries.PLAYERS_EARLIER_GAMES, (player_ids, day), self._player_games_dtypes)
+        played = games[games["minutes"] > 0].copy()
+        played["starting_position"] = played["starting_position"].fillna("")
+        return GameRoster(
+            game_id=game_id,
+            team_id=team_id,
+            day=day,
+            season_start=game["season_start"],
+            home=game["home_team_id"] == team_id,
+            player_ids=player_ids,
+            played=dict(iter(played.groupby("player_id"))),
+            injuries={row["person_id"]: row for row in injuries.to_dict("records")},
+            report_time=None if injuries.empty else injuries["report_time"].max().to_pydatetime(),
+            facts=self.facts(player_ids),
+        )
+
+    def opponent_id(self, team_id: str, game_id: str) -> str:
+        with connect(self._database) as conn:
+            game = self._find_game(conn, team_id, game_id)
+        return game["away_team_id"] if game["home_team_id"] == team_id else game["home_team_id"]
+
+    def box_rows(self, team_id: str, game_id: str) -> pd.DataFrame:
+        """Return the box score rows of the team in a played game."""
+        with connect(self._database) as conn:
+            self._find_played_game(conn, team_id, game_id)
+            return read_frame(conn, queries.GAME_TEAM_ROWS, (game_id, team_id), self._player_games_dtypes)
+
+    def facts(self, player_ids: list[str]) -> PlayerFacts:
+        players = self._raw_data.frame("players")
+        players = players[players["personId"].isin(player_ids)]
+        full_names = players["firstName"].fillna("") + " " + players["lastName"].fillna("")
+        birth_dates = pd.to_datetime(players["birthDate"], errors="coerce")
+        known_birth = birth_dates.notna()
+        flags = [flag_position(row) for _, row in players.iterrows()]
+        return PlayerFacts(
+            names=dict(zip(players["personId"], full_names.str.strip(), strict=True)),
+            birth_dates=dict(zip(players["personId"][known_birth], birth_dates[known_birth], strict=True)),
+            flag_positions=dict(zip(players["personId"], flags, strict=True)),
+        )
+
+    def _find_played_game(self, conn: psycopg.Connection, team_id: str, game_id: str) -> pd.Series:
+        season_start = self._settings.last_season
+        games = read_frame(conn, queries.TEAM_GAME, (season_start, game_id, team_id, team_id), self._games_dtypes)
+        if games.empty:
+            raise GameNotFoundError(team_id, game_id, season_start)
+        return games.iloc[0]
+
+    def _find_game(self, conn: psycopg.Connection, team_id: str, game_id: str) -> pd.Series:
+        """Return the game from the games table. A game that is not played yet is only in the schedule."""
+        try:
+            return self._find_played_game(conn, team_id, game_id)
+        except GameNotFoundError:
+            pass
+        season_start = self._settings.last_season
+        scheduled = read_frame(
+            conn, queries.SCHEDULE_TEAM_GAME, (season_start, game_id, team_id, team_id), self._schedule_dtypes
+        )
+        if scheduled.empty:
+            raise GameNotFoundError(team_id, game_id, season_start)
+        return scheduled.iloc[0]

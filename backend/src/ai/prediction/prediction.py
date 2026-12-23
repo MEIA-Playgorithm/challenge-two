@@ -1,13 +1,39 @@
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
+
+
+@dataclass(frozen=True)
+class Driver:
+    """The push of one feature on the predicted margin of the team, in points.
+
+    The push is the coefficient times the distance of the feature from its train mean. A missing feature pushes 0.
+    """
+
+    feature: str
+    label: str
+    points: float
 
 
 @dataclass(frozen=True)
 class WinChance:
+    """The win chance of a team from the predicted margin of the game result model.
+
+    margin: the predicted score of the team minus the score of the opponent. sigma: the standard deviation of the
+    validation errors of the margin. win_probability is the chance that a normal margin with this mean and sigma is
+    above 0. intercept plus the points of the drivers is the margin: the intercept holds the home edge and the
+    features that are not in the drivers.
+    """
+
     game_id: str
     home: bool
     win_probability: float
-    technique: str
+    margin: float
+    sigma: float
+    algorithm: str
+    model_version: int
+    cutoff: date
+    drivers: list[Driver]
+    intercept: float
 
 
 @dataclass(frozen=True)
@@ -26,6 +52,22 @@ class PlayerPrediction:
 
 
 @dataclass(frozen=True)
+class Range:
+    """A value with the low and high end of its 80% range."""
+
+    value: float
+    low: float
+    high: float
+
+
+@dataclass(frozen=True)
+class PlayerRanges:
+    points: Range
+    rebounds: Range
+    assists: Range
+
+
+@dataclass(frozen=True)
 class GamePlayer:
     player_id: str
     name: str
@@ -35,13 +77,24 @@ class GamePlayer:
     points: float | None
     rebounds: float | None
     assists: float | None
-    plus_minus_per_48: float | None
     fatigue: float
     days_since_last_game: int | None
     form: float
+    status: str | None
+    status_reason: str | None
+    cutoff: date
     availability: float
     prediction: PlayerPrediction | None
     spread: StatLine | None
+    minutes_prediction: Range | None
+    ranges: PlayerRanges | None
+    value_per_minute: float | None
+    role: str | None
+
+    @property
+    def predicted_minutes(self) -> float | None:
+        """The minutes of the model, or the average minutes for a prediction from averages."""
+        return self.minutes_prediction.value if self.minutes_prediction else self.minutes
 
 
 @dataclass(frozen=True)
@@ -49,7 +102,11 @@ class GamePlayers:
     game_id: str
     team_id: str
     date: date
-    technique: str
+    algorithm: str
+    # The version of each model that was used, by name.
+    model_versions: dict[str, int]
+    # The time of the injury report that was read for the team (US Eastern), or None when the team has no report.
+    report_time: datetime | None
     players: list[GamePlayer]
 
 
@@ -72,8 +129,8 @@ class GameBoxScore:
 
 
 @dataclass(frozen=True)
-class StatErrorSums:
-    """The sum of the absolute errors of the players who played and had a prediction, and their count."""
+class StatErrors:
+    """The mean absolute error (MAE) of the players who played and had a prediction, and their count."""
 
     points: float
     rebounds: float
@@ -99,15 +156,15 @@ class GamePredictionError:
     correct: bool
     log_loss: float
     brier: float
-    stats: StatErrorSums
+    stats: StatErrors
     availability: AvailabilityCounts
 
 
 @dataclass(frozen=True)
 class PredictionErrors:
     team_id: str
-    game_result_technique: str
-    player_technique: str
+    game_result_algorithm: str
+    player_algorithm: str
     games: list[GamePredictionError]
 
 
@@ -151,7 +208,41 @@ class ExpectedWins:
     interval: WinsInterval
     distribution: list[WinsProbability]
     max_difference: float
-    actual_final_wins: int
     simulations: int
     seed: int
     seconds: float
+    sigma: float
+    target_probability: float | None
+
+
+@dataclass(frozen=True)
+class RoleCentre:
+    """The mean rates of the players of a role, for 36 minutes."""
+
+    points_per_36: float
+    rebounds_per_36: float
+    assists_per_36: float
+
+
+@dataclass(frozen=True)
+class RoleSummary:
+    role: str
+    centre: RoleCentre
+
+
+@dataclass(frozen=True)
+class RolePlayer:
+    """x and y place the player on the chart of the roles."""
+
+    player_id: str
+    name: str
+    own_team: bool
+    role: str
+    x: float
+    y: float
+
+
+@dataclass(frozen=True)
+class PlayerRoles:
+    roles: list[RoleSummary]
+    players: list[RolePlayer]

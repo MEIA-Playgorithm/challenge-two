@@ -87,7 +87,9 @@ def test_the_expected_wins_route(tmp_path: Path) -> None:
     assert body["games_played"] == first
     assert body["games_left"] == len(season) - first
     assert body["wins_so_far"] == sum(real_wins[:first])
-    assert body["actual_final_wins"] == sum(real_wins)
+    assert "actual_final_wins" not in body
+    assert body["sigma"] == 0.0
+    assert body["target_probability"] is None
     assert [game["game_id"] for game in body["games"]] == [game["game_id"] for game in season[first:]]
     chances = [game["win_chance"] for game in body["games"]]
     assert math.isclose(body["mean"], body["wins_so_far"] + sum(chances))
@@ -115,7 +117,7 @@ def test_the_expected_wins_at_the_first_and_the_last_game(tmp_path: Path) -> Non
 
     first = client.get(f"/season/{TEAM}/games/{season[0]['game_id']}/expected-wins").json()
     assert (first["games_played"], first["wins_so_far"], first["games_left"]) == (0, 0, len(season))
-    assert first["actual_final_wins"] == sum(real_wins)
+    assert "actual_final_wins" not in first
 
     last = client.get(f"/season/{TEAM}/games/{season[-1]['game_id']}/expected-wins").json()
     assert (last["games_played"], last["games_left"]) == (len(season) - 1, 1)
@@ -140,7 +142,11 @@ def fixture_features(prepared: pd.DataFrame, team_games: pd.DataFrame) -> pd.Dat
     history = prepared[prepared["game_date"] < opener["game_date"].iloc[0]]
     schedule = prepared[prepared["season_start"] == 2022]
     columns = ["game_id", "game_date", "season_start", "home_team_id", "away_team_id"]
-    return build_fixture_features(history, team_games, opener[columns], schedule, SCHEMA)
+    no_players = pd.DataFrame(columns=list(SCHEMA.player_games))
+    no_reports = pd.DataFrame(columns=list(SCHEMA.injury_reports))
+    return build_fixture_features(
+        history, team_games, opener[columns], schedule, SCHEMA, no_players, no_reports, {"points": 1.0}
+    )
 
 
 def test_a_season_opener_fixture_has_the_rest_days_of_training() -> None:

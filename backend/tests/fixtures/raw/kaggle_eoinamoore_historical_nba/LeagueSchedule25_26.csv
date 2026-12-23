@@ -1,0 +1,20 @@
+gameId,gameDateTimeEst,gameDay,homeTeamId,awayTeamId,homeTeamName,homeTeamCity,awayTeamName,awayTeamCity,arenaName,arenaCity,arenaState,gameLabel,gameSubLabel,gameSubtype,seriesGameNumber,weekNumber
+22300033,2023-10-20 19:00:00,Day,1610612737,1610612738,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300034,2023-10-20 19:00:00,Day,1610612739,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300035,2023-10-21 19:00:00,Day,1610612737,1610612739,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300036,2023-10-21 19:00:00,Day,1610612738,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300037,2023-10-22 19:00:00,Day,1610612737,1610612738,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300038,2023-10-22 19:00:00,Day,1610612739,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300039,2023-10-23 19:00:00,Day,1610612737,1610612739,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300040,2023-10-23 19:00:00,Day,1610612738,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300041,2023-10-24 19:00:00,Day,1610612737,1610612738,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300042,2023-10-24 19:00:00,Day,1610612739,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300043,2023-10-25 19:00:00,Day,1610612737,1610612739,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300044,2023-10-25 19:00:00,Day,1610612738,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300045,2023-11-01 19:00:00,Day,1610612737,1610612738,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300046,2023-11-01 19:00:00,Day,1610612739,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300047,2023-11-02 19:00:00,Day,1610612737,1610612739,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300048,2023-11-02 19:00:00,Day,1610612738,1610612740,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300049,2023-11-03 19:30:00,Day,1610612738,1610612739,Home,City,Away,City,Arena,City,ST,,"","",,1
+22300050,2023-11-04 20:00:00,Day,1610612740,1610612738,Home,City,Away,City,Arena,City,ST,,"","",,1
+42300101,2024-04-20 20:30:00,Day,1610612738,1610612740,Home,City,Away,City,Arena,City,ST,First Round,"","",,1

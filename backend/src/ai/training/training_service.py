@@ -1,31 +1,112 @@
+from dataclasses import asdict
+
+import numpy as np
+import pandas as pd
+from psycopg import sql
+
 from ai.ml_client import MlClient
-from ai.training.training import SplitSeasons, TrainingSpec
-from config import GameDataSchema, split_request, table_columns
+from ai.training.evidence import SEED, build_evidence
+from ai.training.fitting import fit, predict
+from ai.training.leakage import earlier_games
+from ai.training.model_repository import ModelRepository
+from ai.training.scores import score
+from ai.training.training import ModelVersion, SplitSeasons, TrainingSpec
+from config import GameDataSchema, table_columns
+from db import connect, read_frame
+from errors import InvalidDataError, ModelNotFoundError
+from features.player_features import player_feature_dtypes
+from settings import DatabaseSettings
 
 
 class TrainingService:
-    """Send the training of a model to the ML service and read the stored models from it."""
+    """Train a model of the config file with the ML service, score it and save it as a new version with its evidence."""
 
-    def __init__(self, ml_client: MlClient, schema: GameDataSchema, seasons: SplitSeasons) -> None:
+    def __init__(
+        self,
+        ml_client: MlClient,
+        model_repository: ModelRepository,
+        specs: list[TrainingSpec],
+        schema: GameDataSchema,
+        seasons: SplitSeasons,
+        database: DatabaseSettings,
+        weights: dict[str, float],
+    ) -> None:
         self._ml = ml_client
+        self._models = model_repository
+        self._specs = {spec.name: spec for spec in specs}
         self._schema = schema
         self._seasons = seasons
+        self._database = database
+        self._weights = weights
 
-    def train(self, spec: TrainingSpec) -> dict:
-        return self._ml.train(
-            {
-                "name": spec.name,
-                "table": spec.data,
-                "features": table_columns(spec.data, self._schema),
-                "target": spec.target,
-                "technique": spec.model,
-                "parameters": spec.parameters,
-                "split": split_request(self._seasons),
-            }
+    def train(self, name: str) -> ModelVersion:
+        if name not in self._specs:
+            raise ModelNotFoundError(name)
+        spec = self._specs[name]
+        features = spec.features or table_columns(spec.data, self._schema)
+        rows = self._read_rows(spec, features)
+
+        season = rows["season_start"]
+        train = rows[season < self._seasons.validation_season]
+        validation = rows[season == self._seasons.validation_season]
+        test = rows[season == self._seasons.test_season]
+        if train.empty or validation.empty or test.empty:
+            raise InvalidDataError(f"{spec.data} has no train, validation or test rows for {name}")
+        final = pd.concat([train, validation])
+
+        # The model of the train rows is scored on the validation season.
+        trial_model = fit(self._ml, spec.algorithm, features, spec.targets, train)
+        validation_actual = validation[spec.targets].to_numpy()
+        validation_predicted = predict(self._ml, trial_model, validation)
+        residual_std = (validation_actual - validation_predicted).std(axis=0, ddof=1)
+
+        # The saved model also learns from the validation season, and is scored on the test season.
+        final_model = fit(self._ml, spec.algorithm, features, spec.targets, final)
+        test_predicted = predict(self._ml, final_model, test)
+
+        # The evidence. The leakage check of 1 day uses a random day of the test season.
+        day = np.random.default_rng(SEED).choice(test["game_date"].unique())
+        with connect(self._database) as conn:
+            check = earlier_games(conn, spec, features, test[test["game_date"] == day], self._schema, self._weights)
+        evidence = build_evidence(self._ml, spec, features, rows, self._seasons, trial_model, final_model, check)
+
+        return self._models.save(
+            ModelVersion(
+                name=name,
+                data=spec.data,
+                algorithm=spec.algorithm,
+                features=features,
+                targets=spec.targets,
+                first_season=spec.first_season,
+                validation_season=self._seasons.validation_season,
+                test_season=self._seasons.test_season,
+                rows={"train": len(train), "validation": len(validation), "final": len(final), "test": len(test)},
+                validation=score(spec.targets, validation_actual, validation_predicted),
+                test=score(spec.targets, test[spec.targets].to_numpy(), test_predicted),
+                residual_std=dict(zip(spec.targets, residual_std.tolist(), strict=True)),
+                model=final_model,
+                evidence=[asdict(entry) for entry in evidence],
+            )
         )
 
-    def list_models(self) -> list[dict]:
-        return self._ml.list_models()
+    def _read_rows(self, spec: TrainingSpec, features: list[str]) -> pd.DataFrame:
+        """Read the feature table from first_season to the season after the test season, without the rows that miss a target.
 
-    def get_model(self, name: str) -> dict:
-        return self._ml.get_model(name)
+        The rows hold the features, the targets, the baseline columns and the keys of the game.
+        """
+        dtypes = self._schema.features if spec.data == "game_features" else player_feature_dtypes(self._schema)
+        baseline_columns = [rule["column"] for rule in spec.baselines.values()]
+        columns = [*features, *baseline_columns, *(column for group in spec.ablation.values() for column in group)]
+        unknown = sorted(set(columns) - set(table_columns(spec.data, self._schema)))
+        if unknown:
+            raise InvalidDataError(f"{spec.data} has no model columns {unknown}")
+        keys = ["season_start", "game_date", "game_id"]
+        if spec.data == "player_features":
+            keys += ["player_id", "team_id"]
+        selected = list(dict.fromkeys([*keys, *features, *baseline_columns, *spec.targets]))
+        query = sql.SQL("SELECT {} FROM {} WHERE season_start BETWEEN %s AND %s ORDER BY game_date, game_id").format(
+            sql.SQL(", ").join(sql.Identifier(column) for column in selected), sql.Identifier(spec.data)
+        )
+        with connect(self._database) as conn:
+            rows = read_frame(conn, query, (spec.first_season, self._seasons.test_season + 1), dtypes)
+        return rows.dropna(subset=spec.targets)

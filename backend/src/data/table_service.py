@@ -17,7 +17,6 @@ from data.table_view import (
 )
 from db import connect, read_frame
 from errors import UnknownTableError
-from features.availability_features import AVAILABILITY_DTYPES
 from features.player_features import player_feature_dtypes
 from preparation.raw_data_repository import RawDataRepository
 from preparation.raw_data_service import RawDataService
@@ -30,7 +29,9 @@ PRIMARY_KEYS = {
     "player_games": "game_id, player_id",
     "game_features": "game_id",
     "player_features": "game_id, player_id",
-    "availability_features": "game_id, player_id",
+    "schedule": "game_id",
+    "teams": "team_id",
+    "injury_reports": "game_id, team_id, person_id",
 }
 
 
@@ -63,11 +64,13 @@ class TableService:
                 PreparedTable("games", to_columns(schema.games)),
                 PreparedTable("team_games", to_columns(schema.team_games)),
                 PreparedTable("player_games", to_columns(schema.player_games)),
+                PreparedTable("schedule", to_columns(schema.schedule)),
+                PreparedTable("teams", to_columns(schema.teams)),
+                PreparedTable("injury_reports", to_columns(schema.injury_reports)),
             ],
             "features": [
                 PreparedTable("game_features", to_columns(schema.features)),
                 PreparedTable("player_features", to_columns(player_feature_dtypes(schema))),
-                PreparedTable("availability_features", to_columns(AVAILABILITY_DTYPES)),
             ],
         }
         self._catalogue: list[CatalogueSource] | None = None

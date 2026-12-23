@@ -1,0 +1,70 @@
+// Genetic algorithm (GA): the game plan. Input: the ridge predictions, the locks and the weights.
+// Output: the starters and the minutes.
+import type { Locks, Profile } from "../common";
+
+// GA: the choices of the coach, sent to /plan, /plan/win-chance, /plan/checks and /substitutions.
+// Page: Plan.
+export type PlanRequest = {
+  locks: Locks;
+  profile: Profile;
+  max_rotation: number;
+  caps: Record<string, number>; // most minutes per player, from the next games plan; {} is none
+};
+
+// GA: one player as the plan reads him (the production comes from ridge). Page: Plan (Rotation).
+export type PlanPlayer = {
+  player_id: string;
+  name: string;
+  position: string;
+  production: number;
+  availability: number;
+  predicted_minutes: number;
+  value_per_minute: number;
+  tired: boolean;
+  can_start: boolean;
+};
+
+// GA: the starters, the minutes and the value of the plan. Pages: Plan (Rotation, Substitutions), court.
+export type GamePlan = {
+  starters: { player_id: string; slot: string }[];
+  minutes: { player_id: string; minutes: number }[];
+  objective: number;
+  feasible: boolean;
+  seconds: number;
+  history: (number | null)[]; // the best plan score so far in each generation; null before the first valid plan
+};
+
+// GA: the limits of a plan. Page: Plan (Rotation).
+export type PlanLimits = {
+  total: number;
+  min_player: number;
+  max_player: number;
+  min_rotation: number;
+  max_rotation: number;
+  max_tired: number;
+  min_starter: number;
+  step: number;
+};
+
+// GA: the plan of one game. Pages: Plan (Rotation, Why this plan), Trades.
+export type PlanResult = {
+  lock_error: string | null;
+  model_versions: Record<string, number>; // the ridge model versions the plan read
+  players: PlanPlayer[];
+  plan: GamePlan | null;
+  limits: PlanLimits;
+  rule_plans: { name: string; objective: number }[];
+};
+
+// GA: the checks of a plan: 10 runs, and the plan without each Questionable player.
+// Page: Plan (Why this plan).
+export type PlanChecks = {
+  runs: { mean: number; spread: number; feasible_share: number };
+  contingencies: { player_id: string; value_change: number }[];
+};
+
+// GA. Page: Trades.
+export type TradeRequest = { send: string[]; receive: string[]; profile: Profile };
+
+// GA: the plan before and after a trade. Page: Trades.
+export type TradeResult = { before: PlanResult; after: PlanResult; value_change: number | null }; // null: a plan does not exist

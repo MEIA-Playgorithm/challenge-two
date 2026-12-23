@@ -12,10 +12,15 @@ from psycopg import sql
 from settings import DatabaseSettings
 
 
-def connect(database: DatabaseSettings) -> psycopg.Connection:
-    """Open a connection. Use it in a with block: it commits and closes at the end."""
+def connect(database: DatabaseSettings, timeout: int | None = None) -> psycopg.Connection:
+    """Open a connection. Use it in a with block: it commits and closes at the end. A timeout is in seconds."""
     return psycopg.connect(
-        host=database.host, port=database.port, dbname=database.name, user=database.user, password=database.password
+        host=database.host,
+        port=database.port,
+        dbname=database.name,
+        user=database.user,
+        password=database.password,
+        connect_timeout=timeout,
     )
 
 

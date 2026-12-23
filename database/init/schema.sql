@@ -65,7 +65,9 @@ CREATE TABLE player_games (
     PRIMARY KEY (game_id, player_id)
 );
 
--- The features of each game, from the games on earlier days. home_win is the target.
+-- The features of each game, from the games on earlier days. home_win and home_margin are the targets.
+-- diff_plan is the production of the usual rotation of the home team minus the one of the away team, from what is known
+-- before the game.
 CREATE TABLE game_features (
     game_id TEXT NOT NULL,
     game_date TIMESTAMP,
@@ -73,6 +75,7 @@ CREATE TABLE game_features (
     home_team_id TEXT,
     away_team_id TEXT,
     home_win DOUBLE PRECISION,
+    home_margin DOUBLE PRECISION,
     diff_last5_win DOUBLE PRECISION,
     diff_last5_points_for DOUBLE PRECISION,
     diff_last5_points_against DOUBLE PRECISION,
@@ -121,6 +124,7 @@ CREATE TABLE game_features (
     diff_previous_win DOUBLE PRECISION,
     diff_previous_margin DOUBLE PRECISION,
     diff_opponent_adjusted_margin DOUBLE PRECISION,
+    diff_plan DOUBLE PRECISION,
     PRIMARY KEY (game_id)
 );
 
@@ -148,33 +152,87 @@ CREATE TABLE player_features (
     turnovers_last10 DOUBLE PRECISION,
     field_goals_attempted_last5 DOUBLE PRECISION,
     field_goals_attempted_last10 DOUBLE PRECISION,
+    minutes_last5 DOUBLE PRECISION,
+    minutes_last10 DOUBLE PRECISION,
     points DOUBLE PRECISION,
     rebounds_total DOUBLE PRECISION,
     assists DOUBLE PRECISION,
+    minutes DOUBLE PRECISION,
     PRIMARY KEY (game_id, player_id)
 );
 
--- The features of each listed player in each game. played is the target.
-CREATE TABLE availability_features (
+-- The regular season games of the league schedule, with games that are not played yet. tip is HH:MM, US Eastern.
+CREATE TABLE schedule (
     game_id TEXT NOT NULL,
-    player_id TEXT NOT NULL,
-    team_id TEXT,
     game_date TIMESTAMP,
     season_start BIGINT,
-    played_share_last5 DOUBLE PRECISION,
-    played_share_last10 DOUBLE PRECISION,
-    played_previous DOUBLE PRECISION,
-    missed_streak BIGINT,
-    days_since_last_played DOUBLE PRECISION,
-    minutes_last10 DOUBLE PRECISION,
-    season_listed_games BIGINT,
-    team_back_to_back BIGINT,
-    home BIGINT,
-    played BIGINT,
-    PRIMARY KEY (game_id, player_id)
+    tip TEXT,
+    home_team_id TEXT,
+    away_team_id TEXT,
+    PRIMARY KEY (game_id)
 );
+
+-- The current name of each franchise.
+CREATE TABLE teams (
+    team_id TEXT NOT NULL,
+    city TEXT,
+    name TEXT,
+    abbr TEXT,
+    PRIMARY KEY (team_id)
+);
+
+-- The last injury report of a team before the day of a game (before 00:00 US Eastern), one row for each player.
+CREATE TABLE injury_reports (
+    game_id TEXT NOT NULL,
+    game_date TIMESTAMP,
+    team_id TEXT NOT NULL,
+    person_id TEXT NOT NULL,
+    player_name TEXT,
+    status TEXT,
+    reason TEXT,
+    report_time TIMESTAMP,
+    PRIMARY KEY (game_id, team_id, person_id)
+);
+
+-- The counts of the injury report files, one row for each season (start year).
+CREATE TABLE injury_audit (
+    season BIGINT NOT NULL,
+    rows BIGINT,
+    player_rows BIGINT,
+    matched_ids BIGINT,
+    games_with_report BIGINT,
+    PRIMARY KEY (season)
+);
+
+-- The versions of the trained models. Training adds a row; only active changes afterwards. Preparation never empties it.
+-- rows holds the row counts of train, validation, final and test. model is the answer of the ML service.
+CREATE TABLE model_versions (
+    name TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    active BOOLEAN NOT NULL,
+    data TEXT NOT NULL,
+    algorithm TEXT NOT NULL,
+    features TEXT[] NOT NULL,
+    targets TEXT[] NOT NULL,
+    first_season INTEGER NOT NULL,
+    validation_season INTEGER NOT NULL,
+    test_season INTEGER NOT NULL,
+    rows JSONB NOT NULL,
+    validation JSONB NOT NULL,
+    test JSONB NOT NULL,
+    residual_std JSONB NOT NULL,
+    model JSONB NOT NULL,
+    evidence JSONB NOT NULL,
+    PRIMARY KEY (name, version)
+);
+-- A name has at most 1 active version.
+CREATE UNIQUE INDEX ON model_versions (name) WHERE active;
 
 -- The indexes that the backend queries use. The primary keys cover the game_id lookups.
 CREATE INDEX ON games (season_start, game_date);
+-- The last games of a team before a day (the list of players of a game).
+CREATE INDEX ON games (home_team_id, game_date);
+CREATE INDEX ON games (away_team_id, game_date);
 CREATE INDEX ON player_games (player_id);
 CREATE INDEX ON game_features (season_start, game_id);

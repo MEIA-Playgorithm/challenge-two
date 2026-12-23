@@ -1,3 +1,4 @@
+from dataclasses import replace
 from time import perf_counter
 
 from ai.decision.request_cache import RequestCache
@@ -16,6 +17,7 @@ from ai.prediction.prediction import (
     WinsInterval,
     WinsProbability,
 )
+from ai.training.model_repository import ModelRepository
 from config import DataViewSettings
 from data.season_service import SeasonService
 from errors import GameNotFoundError
@@ -36,16 +38,28 @@ class ExpectedWinsService:
         data_view_settings: DataViewSettings,
         season_service: SeasonService,
         horizon_chance_service: HorizonChanceService,
+        model_repository: ModelRepository,
     ) -> None:
         self._settings = settings
         self._view = data_view_settings
         self._season = season_service
         self._chances = horizon_chance_service
+        self._models = model_repository
         self._cache: RequestCache[ExpectedWins] = RequestCache()
 
-    def expected_wins(self, team_id: str, game_id: str) -> ExpectedWins:
-        """Return the expected wins at the end of the season. The game_id is the next game of the team."""
-        return self._cache.get((team_id, game_id), lambda: self._expected_wins(team_id, game_id))
+    def expected_wins(self, team_id: str, game_id: str, target: int | None) -> ExpectedWins:
+        """Return the expected wins at the end of the season. The game_id is the next game of the team.
+
+        With a target, the answer also holds the chance of at least that many final wins. The cache holds the answer
+        without a target, so a new target costs no new simulation.
+        """
+        # The version is in the key, so an activated model gives a new answer.
+        version = self._models.active_model("game_result").version
+        expected = self._cache.get((team_id, game_id, version), lambda: self._expected_wins(team_id, game_id))
+        if target is None:
+            return expected
+        chance = sum(point.exact for point in expected.distribution if point.wins >= target)
+        return replace(expected, target_probability=min(chance, 1.0))
 
     def _expected_wins(self, team_id: str, game_id: str) -> ExpectedWins:
         started = perf_counter()
@@ -55,7 +69,6 @@ class ExpectedWinsService:
             raise GameNotFoundError(team_id, game_id, self._view.last_season)
         played, left = season_games[:first], season_games[first:]
         wins_so_far = sum(game.team_score > game.opponent_score for game in played)
-        actual_final_wins = wins_so_far + sum(game.team_score > game.opponent_score for game in left)
         chances = list(self._chances.horizon_chances(team_id, [game.game_id for game in left]))
 
         exact = exact_distribution(chances)
@@ -79,8 +92,10 @@ class ExpectedWinsService:
                 WinsProbability(wins_so_far + wins, exact[wins], simulated[wins]) for wins in range(len(left) + 1)
             ],
             max_difference=max(abs(a - b) for a, b in zip(exact, simulated, strict=True)),
-            actual_final_wins=actual_final_wins,
             simulations=self._settings.simulations,
             seed=self._settings.seed,
             seconds=perf_counter() - started,
+            # The games are simulated as independent. A strength shift shared by all the games is not modelled.
+            sigma=0.0,
+            target_probability=None,
         )

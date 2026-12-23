@@ -14,8 +14,15 @@ def test_tables_are_listed_from_the_schema_without_reading_files(tmp_path: Path)
     processed = client.get("/data/processed").json()
     features = client.get("/data/features").json()
 
-    assert [table["name"] for table in processed] == ["games", "team_games", "player_games"]
-    assert [table["name"] for table in features] == ["game_features", "player_features", "availability_features"]
+    assert [table["name"] for table in processed] == [
+        "games",
+        "team_games",
+        "player_games",
+        "schedule",
+        "teams",
+        "injury_reports",
+    ]
+    assert [table["name"] for table in features] == ["game_features", "player_features"]
     assert processed[0]["columns"][1] == {"name": "game_date", "dtype": "datetime64[ns]"}
     assert [c["name"] for c in features[0]["columns"]] == list(SCHEMA.features)
     player_columns = [c["name"] for c in features[1]["columns"]]
@@ -72,7 +79,7 @@ def test_empty_tables_have_no_rows(tmp_path: Path) -> None:
     assert client.get("/data/features/game_features/rows").json()["rows"] == []
 
 
-def test_preparation_returns_the_row_counts_of_the_6_tables(tmp_path: Path) -> None:
+def test_preparation_returns_the_row_counts_of_the_9_tables(tmp_path: Path) -> None:
     client = TestClient(create_app(make_settings(FIXTURE_RAW), FakeMlClient(), FakeDecisionsClient()))
 
     response = client.post("/preparation")
@@ -85,7 +92,10 @@ def test_preparation_returns_the_row_counts_of_the_6_tables(tmp_path: Path) -> N
         "player_games",
         "game_features",
         "player_features",
-        "availability_features",
+        "schedule",
+        "teams",
+        "injury_reports",
+        "injury_audit",
     ]
     assert tables["games"] == len(pd.read_csv(FIXTURE_RAW / SCHEMA.games_file))
     assert client.get("/data/processed/games/summary").json()["row_count"] == tables["games"]

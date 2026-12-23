@@ -1,0 +1,93 @@
+import { getPlayerRoles, type SeasonGame } from "../api";
+import { Scatter } from "../components/charts";
+import { Await, Empty, Src } from "../components/ui";
+import { useResource } from "../hooks/useResource";
+import { day, lastName } from "../lib/format";
+import { useReplay } from "../state/replay";
+
+// The colour and the table symbol of each role. Scatter draws the shapes in this order.
+const ROLE_COLORS: Record<string, string> = {
+  Creator: "var(--mint)",
+  "Scoring wing": "var(--ball)",
+  Connector: "var(--dim)",
+  "Interior big": "var(--amber)",
+};
+const ROLE_SYMBOLS: Record<string, string> = { Creator: "●", "Scoring wing": "■", Connector: "▲", "Interior big": "◆" };
+
+// The roles of the players of both teams of the next game. Page: Models (Player roles).
+export function ModelRoles() {
+  const { nextGame } = useReplay();
+  if (!nextGame) return <Empty title="No game left">Move the replay point back to see the roles of a game.</Empty>;
+  return <Roles key={nextGame.game_id} game={nextGame} />;
+}
+
+function Roles({ game }: { game: SeasonGame }) {
+  const { team, opponent } = useReplay();
+  const opp = opponent(game.opponent_id);
+  const r = useResource(() => getPlayerRoles(team.id, game.game_id), [team.id]);
+  return (
+    <Await r={r} what="player roles" isEmpty={(d) => d.players.length === 0}>
+      {(d) => (
+        <>
+          <section className="answer">
+            <div>
+              <h1>{d.roles.length} player roles, from predicted per 36 minute rates.</h1>
+              <p className="sub">
+                Next game, {game.home ? "vs" : "at"} {opp.city} on {day(game.date)}. {team.city} players are named, {opp.name} players are unnamed points (hover for the name). Shape and colour both mark
+                the role.
+              </p>
+            </div>
+          </section>
+          <div className="roles-grid fill">
+            <section className="board">
+              <Scatter
+                points={d.players.map((p) => ({ x: p.x, y: p.y, label: p.name, short: p.own_team ? lastName(p.name) : "", group: p.role }))}
+                label="Player roles on two axes"
+                xLabel="more scoring and passing"
+                yLabel="more rebounding, less passing"
+                colors={ROLE_COLORS}
+              />
+            </section>
+            <section className="board">
+              <header>
+                <h2>Role centres</h2>
+                <span className="note">
+                  <Src k="stats">per 36 minutes</Src>
+                </span>
+              </header>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Role</th>
+                    <th className="r">Pts</th>
+                    <th className="r">Reb</th>
+                    <th className="r">Ast</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.roles.map((role) => (
+                    <tr key={role.role}>
+                      <td>
+                        <span aria-hidden="true" style={{ color: ROLE_COLORS[role.role] }}>
+                          {ROLE_SYMBOLS[role.role]}
+                        </span>{" "}
+                        {role.role}
+                      </td>
+                      <td className="r num">{role.centre.points_per_36.toFixed(1)}</td>
+                      <td className="r num">{role.centre.rebounds_per_36.toFixed(1)}</td>
+                      <td className="r num">{role.centre.assists_per_36.toFixed(1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>
+                Fixed rules on the predicted rates, not a model. The first rule that fits wins: Creator, 5.5 assists or more. Interior big, 9.5 rebounds or more, or a center. Scoring wing, 19 points or
+                more. Connector, everybody else. The chart shows the players with 8 or more predicted minutes.
+              </p>
+            </section>
+          </div>
+        </>
+      )}
+    </Await>
+  );
+}

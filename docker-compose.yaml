@@ -27,9 +27,9 @@ services:
       # The db service. The user, password and name come from backend/.env.
       DATABASE_HOST: db
       DATABASE_PORT: 5432
-      # The ML service trains and serves the models.
+      # The ML service trains the models and predicts with them.
       ML_URL: http://ml:8001
-      # The decisions service runs AHP, TOPSIS and the linear programs.
+      # The decisions service runs the genetic algorithm and the MDP.
       DECISIONS_URL: http://decisions:8002
     volumes:
       - ./data/csv:/data:ro
@@ -51,18 +51,8 @@ services:
     environment:
       # Listen on every interface inside the container, whatever ml/.env says.
       APP_HOST: 0.0.0.0
-      # Save the models in the folder mounted below.
-      MODELS_DIR: /models
-      # The db service. The user, password and name come from ml/.env.
-      DATABASE_HOST: db
-      DATABASE_PORT: 5432
-    volumes:
-      - ./models:/models
     ports:
       - "8001:8001"
-    depends_on:
-      db:
-        condition: service_healthy
 
   decisions:
     build: ./decisions

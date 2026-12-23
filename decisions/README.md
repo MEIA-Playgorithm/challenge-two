@@ -1,8 +1,13 @@
 # Decisions service
 
-The decisions service runs 1 generic algorithm: a genetic algorithm (`POST /genetic-algorithm`). It chooses 1 option for each item and respects the resource limits. It knows nothing about basketball. The backend sends the numbers in each request. The contract is in [docs/DECISIONS_SERVICE.md](../docs/DECISIONS_SERVICE.md).
+The decisions service runs 2 algorithms: a genetic algorithm and a Markov decision process (MDP). It knows nothing about basketball. The backend sends the whole problem in each request. The contract, with examples, is in [docs/DECISIONS_SERVICE.md](../docs/DECISIONS_SERVICE.md).
 
-The service holds no state and uses no database.
+| Route | What it does |
+|---|---|
+| `POST /genetic-algorithm` | Chooses 1 option for each item and respects the resource limits. |
+| `POST /mdp` | Finds the best action in each state of a problem that ends. |
+
+The service holds no state and uses no database. The algorithm settings are constants at the top of each algorithm file.
 
 ## Run it
 
@@ -38,9 +43,10 @@ The service reads environment variables. [.env.example](.env.example) lists them
 
 | File | What it holds |
 |---|---|
-| `src/main.py` | `create_app()`, the error handler (status 400 for a `BadRequestError`) and the server start. |
-| `src/settings.py` | The settings, read from environment variables. |
-| `src/errors.py` | The error class `BadRequestError`. |
-| `src/routes/genetic_algorithm.py` | The route and its request bodies. |
-| `src/decisions.py` | The genetic algorithm (plain Python, `random.Random(seed)`), its checks (status 400) and its result dataclass. |
-| `tests/` | The tests of the algorithm and the route. |
+| `src/main.py` | `create_app()`, the error handlers and the server start. |
+| `src/settings.py` | The host and the port, read from environment variables. |
+| `src/errors.py` | The error class `BadRequestError` (status 400). |
+| `src/genetic_algorithm.py` | The genetic algorithm, its constants and its checks. |
+| `src/mdp.py` | The backward induction of the MDP and its checks. |
+| `src/routes/` | 1 file for each route. |
+| `tests/` | The tests of the 2 routes. |

@@ -1,6 +1,6 @@
 from math import log
 
-from ai.ml_client import MlClient
+from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import (
     AvailabilityCounts,
@@ -8,9 +8,10 @@ from ai.prediction.prediction import (
     GamePlayers,
     GamePredictionError,
     PredictionErrors,
-    StatErrorSums,
+    StatErrors,
 )
 from ai.prediction.win_chance_service import WinChanceService
+from ai.training.model_repository import ModelRepository
 from data.season_service import SeasonService
 
 PROBABILITY_CLIP = 1e-15
@@ -30,8 +31,8 @@ def is_correct(chance: float, *, won: bool) -> bool:
     return (chance >= EXPECTED_TO_PLAY) == won
 
 
-def stat_error_sums(players: GamePlayers, box_score: GameBoxScore) -> StatErrorSums:
-    """Add the absolute errors of the players who played and have a prediction."""
+def stat_errors(players: GamePlayers, box_score: GameBoxScore) -> StatErrors:
+    """Return the mean absolute error of the players who played and have a prediction. It is 0 for a game with none."""
     predictions = {player.player_id: player.prediction for player in players.players if player.prediction is not None}
     points = rebounds = assists = 0.0
     count = 0
@@ -43,21 +44,28 @@ def stat_error_sums(players: GamePlayers, box_score: GameBoxScore) -> StatErrorS
         rebounds += abs(prediction.rebounds - line.rebounds)
         assists += abs(prediction.assists - line.assists)
         count += 1
-    return StatErrorSums(points, rebounds, assists, count)
+    if count == 0:
+        return StatErrors(0.0, 0.0, 0.0, 0)
+    return StatErrors(points / count, rebounds / count, assists / count, count)
 
 
 def availability_counts(players: GamePlayers, box_score: GameBoxScore) -> AvailabilityCounts:
-    """Compare the chance to play (50% or more means plays) with the real box score, for the listed players."""
-    chances = {player.player_id: player.availability for player in players.players}
+    """Compare the chance to play (50% or more means plays) with the real box score.
+
+    The sample is the listed players and the players who played. A listed player with no line in the box score did
+    not play. A player who played and was not listed is a miss: he had no chance to play.
+    """
+    played_by_player = {line.player_id: line.played for line in box_score.players}
+    listed = {player.player_id for player in players.players}
     rated = [
-        (chances[line.player_id] >= EXPECTED_TO_PLAY, line.played)
-        for line in box_score.players
-        if line.player_id in chances
+        (player.availability >= EXPECTED_TO_PLAY, played_by_player.get(player.player_id, False))
+        for player in players.players
     ]
+    rated += [(False, True) for line in box_score.players if line.played and line.player_id not in listed]
     return AvailabilityCounts(
         hits=sum(expected == played for expected, played in rated),
         total=len(rated),
-        played=sum(played for _, played in rated),
+        played=sum(did_play for _, did_play in rated),
     )
 
 
@@ -72,27 +80,24 @@ class PredictionErrorService:
         season_service: SeasonService,
         win_chance_service: WinChanceService,
         game_players_service: GamePlayersService,
-        ml_client: MlClient,
+        box_score_service: BoxScoreService,
+        model_repository: ModelRepository,
     ) -> None:
         self._season = season_service
         self._win_chance = win_chance_service
         self._game_players = game_players_service
-        self._ml = ml_client
+        self._box_scores = box_score_service
+        self._models = model_repository
 
     def prediction_errors(self, team_id: str) -> PredictionErrors:
         season_games = self._season.team_season(team_id).games
-        game_result_model = self._ml.get_model("game_result")
-        player_model = self._ml.get_model("player_performance")
-        availability_model = self._ml.get_model("availability")
-        game_result_technique = ""
-        player_technique = ""
+        game_result_model = self._models.active_model("game_result")
+        player_model = self._models.active_model("player_performance")
         games = []
         for game in season_games:
             chance = self._win_chance.win_chance_with(game_result_model, team_id, game.game_id)
-            players = self._game_players.players_with(player_model, availability_model, team_id, game.game_id)
-            box_score = self._game_players.box_score(team_id, game.game_id)
-            game_result_technique = chance.technique
-            player_technique = players.technique
+            players = self._game_players.players_with(player_model, team_id, game.game_id)
+            box_score = self._box_scores.box_score(team_id, game.game_id)
             won = game.team_score > game.opponent_score
             games.append(
                 GamePredictionError(
@@ -105,8 +110,8 @@ class PredictionErrorService:
                     correct=is_correct(chance.win_probability, won=won),
                     log_loss=log_loss(chance.win_probability, won=won),
                     brier=brier(chance.win_probability, won=won),
-                    stats=stat_error_sums(players, box_score),
+                    stats=stat_errors(players, box_score),
                     availability=availability_counts(players, box_score),
                 ),
             )
-        return PredictionErrors(team_id, game_result_technique, player_technique, games)
+        return PredictionErrors(team_id, game_result_model.algorithm, player_model.algorithm, games)

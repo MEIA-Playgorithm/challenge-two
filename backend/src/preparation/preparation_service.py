@@ -1,11 +1,23 @@
 from dataclasses import dataclass
 
+import pandas as pd
+
 from config import GameDataSchema
 from db import connect, write_table
-from features.availability_features import build_availability_features
 from features.game_features import build_features
 from features.player_features import build_player_features
-from preparation.clean_data import prepare_games, prepare_player_games, prepare_team_games
+from features.usual_rotation import add_plan_differences
+from preparation.clean_data import (
+    injury_audit,
+    injury_file_counts,
+    last_injury_reports,
+    prepare_games,
+    prepare_injury_reports,
+    prepare_player_games,
+    prepare_schedule,
+    prepare_team_games,
+    prepare_teams,
+)
 from preparation.raw_data_repository import RawDataRepository
 from settings import DatabaseSettings
 
@@ -22,15 +34,20 @@ class PreparationResult:
 
 
 class PreparationService:
-    """Clean the raw CSV files, build the features and write the 6 tables to the database.
+    """Clean the raw CSV files, build the features and write 9 tables to the database.
 
     The tables are emptied and filled again at each run. The run is one transaction.
     """
 
     def __init__(
-        self, game_data_schema: GameDataSchema, raw_data_repository: RawDataRepository, database: DatabaseSettings
+        self,
+        game_data_schema: GameDataSchema,
+        raw_data_repository: RawDataRepository,
+        database: DatabaseSettings,
+        weights: dict[str, float],
     ) -> None:
         self._schema = game_data_schema
+        self._weights = weights
         self._repository = raw_data_repository
         self._database = database
 
@@ -41,19 +58,58 @@ class PreparationService:
             self._repository.read(schema.team_statistics_file, schema.raw_team_statistics), schema
         )
         player_games = prepare_player_games(
-            self._repository.read(schema.player_statistics_file, schema.raw_player_statistics), schema
+            self._repository.read(schema.player_statistics_file, schema.raw_player_statistics), games, schema
         )
+        schedule = prepare_schedule(
+            [
+                self._repository.read(file, columns)
+                for file, columns in zip(schema.schedule_files, schema.raw_schedule, strict=True)
+            ],
+            schema,
+        )
+        teams = prepare_teams(self._repository.read(schema.teams_file, schema.raw_teams), schema)
+        injury_reports, audit = self._injury_tables(int(games["season_start"].max()))
         # The feature tables cover the seasons from the first season of the config.
         feature_games = games[games["season_start"] >= schema.first_season]
+        player_features = build_player_features(player_games, feature_games, schema)
+        game_features = add_plan_differences(
+            build_features(feature_games, team_games, schema),
+            player_games,
+            feature_games,
+            injury_reports,
+            self._weights,
+            schema.player_min_games,
+        )
         tables = {
             "games": games,
             "team_games": team_games,
             "player_games": player_games,
-            "game_features": build_features(feature_games, team_games, schema),
-            "player_features": build_player_features(player_games, feature_games, schema),
-            "availability_features": build_availability_features(player_games, feature_games),
+            "game_features": game_features,
+            "player_features": player_features,
+            "schedule": schedule,
+            "teams": teams,
+            "injury_reports": injury_reports,
+            "injury_audit": audit,
         }
         with connect(self._database) as conn:
             for name, frame in tables.items():
                 write_table(conn, name, frame)
         return PreparationResult([TableCount(name, len(frame)) for name, frame in tables.items()])
+
+    def _injury_tables(self, last_season: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Read the report file of each season from the first season of the reports to the last season of the games.
+
+        Each file is cleaned before the next one is read, so the raw rows of all seasons are never in memory together.
+        """
+        schema = self._schema
+        usable = []
+        counts = []
+        for season_start in range(schema.injury_reports_first_season, last_season + 1):
+            # The file name holds the year in which the season ends.
+            raw = self._repository.read(
+                schema.injury_reports_file.format(year=season_start + 1), schema.raw_injury_reports
+            )
+            counts.append(injury_file_counts(season_start, raw))
+            usable.append(prepare_injury_reports(raw, schema))
+        injury_reports = last_injury_reports(pd.concat(usable), schema)
+        return injury_reports, injury_audit(counts, injury_reports, schema)

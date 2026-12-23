@@ -4,14 +4,23 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from ai.decision.game_read_service import GameReadService
+from ai.decision.next_games_service import NextGamesService
+from ai.decision.plan_checks_service import PlanChecksService
+from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
+from ai.decision.trade_service import TradeService
+from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction_error_service import PredictionErrorService
+from ai.prediction.roles_service import RolesService
 from ai.prediction.win_chance_service import WinChanceService
+from ai.training.model_repository import ModelRepository
 from ai.training.training_service import TrainingService
 from data.health import HealthService
+from data.injury_audit_service import InjuryAuditService
 from data.season_service import SeasonService
 from data.table_service import TableService
 from preparation.preparation_service import PreparationService
@@ -36,6 +45,13 @@ def get_table_service(request: Request) -> TableService:
 
 
 TableServiceDep = Annotated[TableService, Depends(get_table_service)]
+
+
+def get_injury_audit_service(request: Request) -> InjuryAuditService:
+    return request.app.state.injury_audit_service
+
+
+InjuryAuditServiceDep = Annotated[InjuryAuditService, Depends(get_injury_audit_service)]
 
 
 def get_season_service(request: Request) -> SeasonService:
@@ -87,8 +103,64 @@ def get_substitution_mdp_service(request: Request) -> SubstitutionMdpService:
 SubstitutionMdpServiceDep = Annotated[SubstitutionMdpService, Depends(get_substitution_mdp_service)]
 
 
+def get_model_repository(request: Request) -> ModelRepository:
+    return request.app.state.model_repository
+
+
+ModelRepositoryDep = Annotated[ModelRepository, Depends(get_model_repository)]
+
+
 def get_training_service(request: Request) -> TrainingService:
     return request.app.state.training_service
 
 
 TrainingServiceDep = Annotated[TrainingService, Depends(get_training_service)]
+
+
+def get_plan_score_service(request: Request) -> PlanScoreService:
+    return request.app.state.plan_score_service
+
+
+PlanScoreServiceDep = Annotated[PlanScoreService, Depends(get_plan_score_service)]
+
+
+def get_plan_checks_service(request: Request) -> PlanChecksService:
+    return request.app.state.plan_checks_service
+
+
+PlanChecksServiceDep = Annotated[PlanChecksService, Depends(get_plan_checks_service)]
+
+
+def get_game_read_service(request: Request) -> GameReadService:
+    return request.app.state.game_read_service
+
+
+GameReadServiceDep = Annotated[GameReadService, Depends(get_game_read_service)]
+
+
+def get_box_score_service(request: Request) -> BoxScoreService:
+    return request.app.state.box_score_service
+
+
+BoxScoreServiceDep = Annotated[BoxScoreService, Depends(get_box_score_service)]
+
+
+def get_next_games_service(request: Request) -> NextGamesService:
+    return request.app.state.next_games_service
+
+
+NextGamesServiceDep = Annotated[NextGamesService, Depends(get_next_games_service)]
+
+
+def get_roles_service(request: Request) -> RolesService:
+    return request.app.state.roles_service
+
+
+RolesServiceDep = Annotated[RolesService, Depends(get_roles_service)]
+
+
+def get_trade_service(request: Request) -> TradeService:
+    return request.app.state.trade_service
+
+
+TradeServiceDep = Annotated[TradeService, Depends(get_trade_service)]

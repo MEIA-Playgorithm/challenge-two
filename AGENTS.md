@@ -15,10 +15,9 @@ Playgorithm challenge two is an academic machine learning project. It uses NBA (
 | Folder or file | What it holds |
 |---|---|
 | `backend/` | FastAPI service, managed with uv. Read the [backend README](backend/README.md). |
-| `ml/` | The generic ML service (FastAPI, port 8001, managed with uv). It trains and serves scikit-learn models and knows no basketball. Read the [ML README](ml/README.md) and the [contract](docs/ML_SERVICE.md). |
-| `decisions/` | The generic decisions service (FastAPI, port 8002, managed with uv, no database). It runs 1 generic genetic algorithm (`POST /genetic-algorithm`, plain Python with a seeded `random` module, no OR-Tools), and knows no basketball. Read the [decisions README](decisions/README.md) and the [contract](docs/DECISIONS_SERVICE.md). |
-| `frontend/` | React, Vite and Mantine app. Read the [frontend README](frontend/README.md). |
-| `models/` | The stored models. The ML service writes them. `python src/train.py` (run from `backend/`) asks it to train. |
+| `ml/` | The generic ML service (FastAPI, port 8001, managed with uv). It fits linear and ridge regression and predicts with them. It stores nothing and knows no basketball. Read the [ML README](ml/README.md) and the [contract](docs/ML_SERVICE.md). |
+| `decisions/` | The generic decisions service (FastAPI, port 8002, managed with uv, no database). It runs a genetic algorithm (`POST /genetic-algorithm`) and a Markov decision process (`POST /mdp`), with no settings, and knows no basketball. Read the [decisions README](decisions/README.md) and the [contract](docs/DECISIONS_SERVICE.md). |
+| `frontend/` | React and Vite app for the coach (no component library). Read the [frontend README](frontend/README.md). |
 | `docker-compose.yaml` | Runs the backend (port 8000), the ML service (port 8001), the decisions service (port 8002), the frontend (port 4173) and the PostgreSQL database (port 5432). |
 | `scripts/` | Data preparation, ML training and planning scripts. |
 | `tests/` | Unit tests for `scripts/`. |
@@ -38,7 +37,7 @@ Run these commands from `backend/`:
 | Task | Command |
 |---|---|
 | Install dependencies | `uv sync` |
-| Train and store the default models | `uv run python src/train.py` |
+| Train, save and activate the models | `uv run python src/train.py` |
 | Start the server with auto-reload | `uv run src/main.py --dev` |
 | Run the tests | `uv run pytest` |
 | Find lint errors | `uv run ruff check .` |
@@ -47,11 +46,11 @@ Run these commands from `backend/`:
 
 If `uv` is not on the PATH, use `.venv\Scripts\uv.exe` (Windows) from `backend/`.
 
-Start the ML service and the decisions service first. The plan route (`/plan`) and the substitutions route call the decisions service. Run `python src/train.py` before you start the API. It sends the training to the ML service, which stores the models in `models/`. The predictions call the ML service. A route answers with status 404 when its model is missing.
+Start the ML service and the decisions service first. The plan routes, the game read, the substitutions, next games and trade routes call the decisions service. Run `python src/train.py` before you start the API. It trains with the ML service and saves the models in the database. The predictions call the ML service. A route answers with status 404 when its model has no active version.
 
 ### ML service
 
-Run these commands from `ml/`. The database must run:
+Run these commands from `ml/`. The service needs no database:
 
 | Task | Command |
 |---|---|
@@ -62,7 +61,7 @@ Run these commands from `ml/`. The database must run:
 | Check the formatting | `.venv\Scripts\ruff.exe format --check .` |
 | Check the types | `.venv\Scripts\ty.exe check` |
 
-If `uv` is not on the PATH, use `..\backend\.venv\Scripts\uv.exe`. The tests create the database `playgorithm_ml_test` on the same server.
+If `uv` is not on the PATH, use `..\backend\.venv\Scripts\uv.exe`.
 
 ### Decisions service
 
@@ -111,7 +110,7 @@ Run the checks for every part you changed. A change is done only when all of the
 - **Backend:** `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check` and `uv run pytest`.
 - **ML service:** `.venv\Scripts\ruff.exe check .`, `.venv\Scripts\ruff.exe format --check .`, `.venv\Scripts\ty.exe check` and `.venv\Scripts\pytest.exe`, from `ml/`.
 - **Decisions service:** `.venv\Scripts\ruff.exe check .`, `.venv\Scripts\ruff.exe format --check .`, `.venv\Scripts\ty.exe check` and `.venv\Scripts\pytest.exe`, from `decisions/`.
-- **Frontend:** `npm run build`.
+- **Frontend:** `npm run build`, from `frontend/`.
 - **Scripts:** `python -m unittest discover -s tests`.
 
 ### Test in the running app
@@ -131,24 +130,23 @@ The backend code in `backend/src/` is split into 4 paths: `preparation/` and `fe
 
 | Part | Folder | Rules |
 |---|---|---|
-| Entry point and wiring | `src/main.py` | `create_app(settings, ml_client, decisions_client)` builds every service by hand and keeps it on `app.state`. It registers one exception handler for each error class in `errors.py` and includes one router for each route file. The file also creates the one `app` instance and starts uvicorn. It passes the `app` object, or `"main:app"` with `--dev` so uvicorn can reload. Docker runs it with `python src/main.py`. |
+| Entry point and wiring | `src/main.py` | `create_app(settings, ml_client, decisions_client)` builds every service by hand, keeps it on `app.state`, registers one exception handler for each error class and includes one router for each route file. The file also creates the one `app` instance and starts uvicorn (`--dev` reloads). Docker runs `python src/main.py`. |
 | Providers | `src/dependencies.py` | One provider `get_x_service(request)` and one alias `XServiceDep = Annotated[X, Depends(...)]` for each service. Routes get their services by injection. |
-| Routes | `src/<folder>/routes/<topic>.py` | Each file has `router = APIRouter(tags=[...])` and one decorated function for each route. A route holds no logic. It returns a dataclass directly. The backend has no response schemas and no `to_*` converters. A request body (Pydantic) lives in the route file. |
+| Routes | `src/<folder>/routes/<topic>.py` | Each file has `router = APIRouter(tags=[...])` and one decorated function for each route. A route holds no logic. It returns a dataclass directly. The backend has no response schemas and no `to_*` converters. A request body (Pydantic) lives in the route file. The one exception is `PlanRequest`, a dataclass in `ai/decision/planning.py`. |
 | Settings and errors | `src/settings.py`, `src/config.py`, `src/errors.py` | `settings.py` reads the environment variables, including `APP_HOST`, `APP_PORT`, `DATA_DIR`, `ML_URL` (the ML service, default `http://localhost:8001`), `DECISIONS_URL` (the decisions service, default `http://localhost:8002`) and `CONFIG_FILE`. They can come from `backend/.env` (copy `backend/.env.example`). `config.py` holds the types and the loaders of `backend/config.yaml`, read once at startup. `errors.py` holds the error classes. |
-| Preparation | `src/preparation/` | Only the common fixes of the raw CSV (comma-separated values) files: types, renames, ids, dates, missing ids and scores, duplicates, regular season games and minutes. It builds the `games`, `team_games` and `player_games` tables. |
-| Features | `src/features/` | The model inputs and targets: the game, player and availability features and the fixtures. |
-| Training | `src/ai/training/`, `src/ai/ml_client.py` | The backend trains nothing itself. `MlClient` (httpx) calls the ML service (`docs/ML_SERVICE.md`): `/train` and `/models`. `TrainingSpec` (name, data, target, model, parameters) and `TrainingService` send `/train` requests with the feature list of the table and the split of `config.yaml`. The default specs sit in the `training:` section of `config.yaml`. `python src/train.py` sends them. Routes: `POST /training`, `GET /training/models` and `GET /training/models/{name}` forward to the ML service. The Models page reads `GET /training/models`. |
-| Prediction | `src/ai/prediction/` | Builds the feature rows and sends them to the ML service (`MlClient.predict`) for the models `game_result`, `player_performance` and `availability`. It reads the feature columns, the technique and the validation MAE from `MlClient.get_model`. It gives the win chance, the horizon chances, the players of a game, the prediction errors and the expected wins. Services never import FastAPI. |
-| Decision | `src/ai/decision/` | The planners. Services never import FastAPI. A folder may import another folder (for example, decision uses prediction). The app has 2 decision algorithms only: the genetic algorithm (GA) and the Markov decision process (MDP). The GA runs in the decisions service. The backend calls it through `DecisionsClient.genetic_algorithm(items, limits, settings)` (`src/ai/decisions_client.py`, httpx, `DECISIONS_URL`), and a status 400 from the service becomes an `InvalidDataError` (status 422). The decision folder holds `plan_service.py` (`PlanService`, which plans the starting five and the minutes together with the GA: each player is an item with the options `bench`, `play_<m>` and `start_<slot>_<m>`; `build_limits` sets 240 minutes, 8 to 10 players and the starters 2 G, 2 F and 1 C), the substitution order as an exact finite-horizon Markov decision process (`substitution_mdp.py` for the MDP and `substitution_mdp_service.py` for the service, which reads the GA plan and returns the MDP lineups of each context), `planning.py` (the dataclasses and settings) and `request_cache.py` (a per-process cache of the last 16 requests, used by the expected wins). The routes are `POST /season/{team_id}/games/{game_id}/plan` and `POST /season/{team_id}/games/{game_id}/substitutions`, both with the body `{locks}`. The GA settings sit in `decision.genetic_algorithm` of `backend/config.yaml`. The service reads the players from the prediction folder. |
-| Caches | in memory | `RequestCache` serves the expected wins service. `GamePlayersService` keeps the grouped played games. `PreparedDataService`, `RawDataService` and `TableService` keep their tables. `PredictionErrorService` keeps nothing. |
-| Models | none | The scikit-learn model classes moved to the ML service. The backend has no scikit-learn. The genetic algorithm runs in the decisions service. The backend has no OR-Tools, and the decisions service has none either. |
-| Data | `src/data/` | Reads the tables for the web app: the season (`season_service.py`), the health check (`health.py`) and the tables of the Data page (`table_service.py`, `table_view.py`). |
+| Preparation | `src/preparation/` | Only the common fixes of the raw CSV (comma-separated values) files. `POST /preparation` writes 9 tables, and it never empties `model_versions`. Read [docs/DATA_GUIDE.md](docs/DATA_GUIDE.md). |
+| Features | `src/features/` | The model inputs and targets: the game and player features and the fixtures. `usual_rotation.py` holds the one rule of the usual rotation: it fills `diff_plan` (stored and fixtures) from what is known before the game, and the win chance of a plan uses it too. |
+| Training | `src/ai/training/`, `src/ai/ml_client.py` | The ML service fits and predicts and keeps nothing ([docs/ML_SERVICE.md](docs/ML_SERVICE.md)). The specs are in `training.models` of `config.yaml`. `TrainingService` splits the rows by season, scores the model, measures its evidence (`evidence.py`, `outcome.py`, `leakage.py`, rules in [docs/MODELS.md](docs/MODELS.md)) and saves it as a new version in `model_versions`. At most 1 version of a name is active. `python src/train.py` trains and activates every model. |
+| Prediction | `src/ai/prediction/` | Builds the feature rows and sends them to the ML service for the models `game_result` (the home margin) and `player_performance` (points, rebounds, assists and minutes). A player with the injury status `Out` or `Doubtful` does not play. It gives the win chance, the horizon chances, the players of a game and their roles (from what is known before the game), the prediction errors and the expected wins. Services never import FastAPI. |
+| Decision | `src/ai/decision/` | The planners: the plan of a game (GA) with its win chance, checks and game read, the trades, the substitution order (1 MDP for each quarter) and the plan of the next games (MDP). Both algorithms run in the decisions service, through `DecisionsClient` (`src/ai/decisions_client.py`). A status 400 from it becomes an `InvalidDataError` (status 422). The rules are in [docs/GAME_PLAN.md](docs/GAME_PLAN.md) and [docs/NEXT_GAMES.md](docs/NEXT_GAMES.md). Services never import FastAPI. |
+| Caches | in memory | `RequestCache` serves the expected wins service. `RawDataService` and `TableService` keep their tables. |
+| Data | `src/data/` | Reads the tables for the web app: the season, the injury audit, the health check (it never raises) and the tables of the Data page. |
 
 Follow these rules:
 
 - **Keep the code plain.** Use no metaprogramming: no metaclasses, no `setattr` or `getattr` tricks, no dynamic imports, no monkey patching and no clever decorators.
-- **Keep scikit-learn out of the backend.** The ML service (`ml/`) holds every model class and trains and serves the models. The backend sends it feature rows and reads the answers through `MlClient`. The planners (the plan of the starting five and the minutes, and the MDP) stay in `src/ai/decision/`. Read [docs/ML_SERVICE.md](docs/ML_SERVICE.md).
-- **Keep the algorithms to a genetic algorithm and an MDP.** The decisions service (`decisions/`) runs the genetic algorithm only. It uses no OR-Tools, and it knows no basketball. The backend turns each player into an item with options (`player_options` and `build_limits` in `plan_service.py`), sends the problem through `DecisionsClient.genetic_algorithm` and reads the choices (`read_choices`). The MDP of the substitution order runs in the backend. Read [docs/DECISIONS_SERVICE.md](docs/DECISIONS_SERVICE.md).
+- **Keep scikit-learn out of the backend.** The ML service (`ml/`) holds every model class, fits the models and predicts. The backend sends it feature rows and reads the answers through `MlClient`. The basketball rules of the planners stay in `src/ai/decision/`. Read [docs/ML_SERVICE.md](docs/ML_SERVICE.md).
+- **Keep the algorithms to a genetic algorithm and an MDP.** The decisions service (`decisions/`) runs a genetic algorithm and an MDP. The backend calls both. Read [docs/DECISIONS_SERVICE.md](docs/DECISIONS_SERVICE.md).
 - **Wire by hand.** Pass every dependency through the constructor. `create_app(settings, ml_client, decisions_client)` in `src/main.py` creates every service, so the whole wiring sits in that function. It keeps each service on `app.state`.
 - **Inject services in routes.** Add a provider and an `XServiceDep` alias in `src/dependencies.py` for each new service. A route takes the alias as a parameter. Use `Depends` for nothing else.
 - **Keep routes thin.** A route file has one `APIRouter` and one decorated function for each route. A route calls one service method and returns the dataclass. Write no response schemas and no `to_*` converters. Add the router to `create_app` with `app.include_router(...)`.
@@ -161,44 +159,40 @@ Follow these rules:
 
 ## Write frontend code
 
-The frontend uses React, Vite, [Mantine](https://mantine.dev) (`@mantine/core` and `@mantine/hooks`) and `react-router`. Mantine is open source (MIT licence). The build and runtime setup (Vite and the `/health` plugin) follows the team's challenge-one project.
+The frontend uses React 19, Vite 6, TypeScript (strict) and React Router 7 (`react-router-dom`). It uses no component library and no chart library. It reads every number from the backend. The Game plan tabs and Trades follow [docs/GAME_PLAN.md](docs/GAME_PLAN.md) and [docs/NEXT_GAMES.md](docs/NEXT_GAMES.md). The Models page follows [docs/MODELS.md](docs/MODELS.md). The Vite `/health` plugin in `vite.config.ts` answers `GET /health` in development and in `vite preview`. Docker runs `vite preview` on port 4173. Read the [frontend README](frontend/README.md).
 
-Code tree under `frontend/src/`:
+Code tree under `frontend/`:
 
 | Path | What it holds |
 |---|---|
-| `main.tsx` | Renders `App`. |
-| `app/App.tsx` | `MantineProvider` and the router. Maps over `pages` to build the routes. Its `elements` object links each path to a page component. |
-| `theme/theme.ts` | The Mantine theme: colours, design tokens and component defaults. |
-| `config/env.ts` | Reads `VITE_API_URL`, the backend address. |
-| `config/navigation.ts` | The single list of pages. |
-| `api/` | Backend calls. `api/routes.ts` lists every backend route. |
-| `hooks/` | The logic, for example `useBackendHealth`. |
-| `data/` | Data for the Season page: `season.ts` holds the `Player`, `Game` and `Team` types and maps the real games from the backend. The real players come from the backend for each game (`hooks/season/predict.ts`). |
-| `components/<Name>/` | One folder for each shared component, for example `BackendStatus`. The `*.module.css` file sits next to it. |
-| `components/layout/<Name>/` | One folder for each layout component, for example `AppLayout` (the Mantine `AppShell`) and `Footer`. |
-| `pages/<Name>Page/` | One folder for each page: `HomePage`, `SeasonPage`, `ModelsPage`, `DataPage` and `NotFoundPage`. |
+| `src/main.tsx` | Loads the fonts and the CSS, and builds the router. |
+| `src/api/index.ts` | The only entry point of the data access. It re-exports every folder of `src/api/`. |
+| `src/api/<algorithm>/` | One folder for each algorithm: `data/`, `linear-regression/`, `ridge/`, `genetic-algorithm/`, `mdp/` and `ahp/`. Each holds `types.ts` and, when the algorithm has its own routes, `routes.ts` with one function for each route. |
+| `src/api/combined.ts` | The routes that mix algorithms: `getGamePlayers`, `getPredictionErrors` and `getGameRead`. |
+| `src/api/common.ts`, `src/api/client.ts` | The shared types and constants, and the helpers that call the backend. |
+| `src/state/` | The replay point and the game plan of the next game (`replay.tsx`). |
+| `src/views/` | One file for each view. |
+| `src/components/` | The shell, the court, the charts and small UI parts. |
+| `src/hooks/` | The logic of the views, for example `useResource.ts`. |
+| `src/lib/` | Helpers, the glossary and the "Comes from" texts. |
+| `src/styles/app.css` | All the CSS. |
 
-`config/navigation.ts` is the single list of pages. The router, the breadcrumbs and the landing cards read it. The header has no navigation links and no mobile menu. Users reach pages from the landing cards.
-
-Pages today: a landing page (`/`), the Season page (`/season`: a replay of the real 2025-26 season of the chosen team: a replay point decides which games show their real result, a next game card plans or plays the next game, and a results calendar and a game review show the played games; a Calendar / Roster / Errors / Wins switch on the calendar card shows the real roster before the replay date, or the running error of the predictions over the games before the replay point (win accuracy, log loss, Brier score, availability accuracy and the MAE of points, rebounds and assists, from `GET /season/{team_id}/prediction-errors`; it loads the first time you open Errors and the first call takes about 3.5 minutes), or the Wins view (the expected final wins of the team, with a 90% range and a histogram of the simulated and exact distributions, from `GET /season/{team_id}/games/{game_id}/expected-wins`; the first call takes about 1.5 to 2 minutes); the game page uses the real players of both teams from `GET /season/{team_id}/games/{game_id}/players`: Predict, Decide, the matchup and the review all read them; the win chance comes from the stored game result model and the player stats from the stored player model, or from the last-10 average when a player has fewer than 5 games this season; a player with no earlier game is listed as "No earlier game" and left out of Decide; the Predict step shows the chance that each player plays (a Plays column, with a "Doubtful" badge under 50%) from the availability model; the Decide step has 3 cards: Players (production, chance to play, predicted minutes, value per minute and a Lock control for each player), Game plan (from `POST /season/{team_id}/games/{game_id}/plan`: the genetic algorithm plans the starting five and the minutes together, solved by the decisions service; the card shows the value, the solve time, a "Meets all limits" badge, the starting five with an off-position badge such as "C at F", the minutes table and a line of the best value of each generation; a player under 50% to play cannot start unless he is locked as Starter, and a player off position counts 0.8) and Substitutions (from `POST /season/{team_id}/games/{game_id}/substitutions`: the MDP grid of 12 blocks of 4 minutes, a light cell where a player enters, the expected value and a line "MDP solve: N states, X ms"; when the MDP gives no plan, an alert "No MDP plan" shows the message); the game page has no Evaluate step, no ranking, no presets and no rest plan; the game review of past games still uses the browser `defaultMinutes` and `planMargin`; the review compares the predictions with the real box score and shows an availability accuracy tile with the share of an "always plays" guess), the Models page (`/models`: the tabs Game result, Player stats and Availability; each tab shows one card for the trained model from `GET /training/models`: the technique, the target, the train, validation and test rows with their season labels, a collapsible feature list, and the validation and test metrics; a tab shows a note to run `python src/train.py` when its model is missing) and the Data page (`/data`: the Catalogue tab shows the CSV files; the Raw, Processed and Features tabs show the raw, prepared and feature tables with one shared view, `TableView.tsx`). Pages have no title row. The breadcrumbs show the page name, and `PageLayout` draws only the optional actions above the cards.
+Routes today: Home (`/`: replay point, team choice, services and models), Season (`/season`), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games), Predictions (`/predict`), Trades (`/trades`), Models (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The app has no Game page and no Review page. The coach picks any of the 30 teams on Home. Views read it as `team` from `useReplay()`, so never write a team name or id in a view. Add `?state=loading`, `slow` or `error` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities. The coach picks a fixed profile or compares the stats in pairs with AHP (analytic hierarchy process). The priorities are choices of the coach, not a decision algorithm.
 
 Follow these rules:
 
-- **Use Mantine first.** Use Mantine components, the theme and style props as much as possible.
-- **Follow the styling rules.**
-  1. Keep colours and design tokens only in `src/theme/theme.ts`. The theme exposes them as CSS variables through `cssVariablesResolver`.
-  2. Set component defaults in the theme with `X.extend(...)`.
-  3. Put other custom CSS for one component in a CSS module next to that component. Use Mantine or theme CSS variables in it.
-  4. Write no `style={{}}`, no `styles={{}}` and no raw colour values in JSX. Mantine spacing and layout props such as `p`, `mt`, `gap` and `c="dimmed"` are fine.
-- **Follow the team blog colours and an Apple-inspired feel.** The colours come from the team blog (playgorithm.blogspot.com) in a dark scheme: page background `#061713`, cards `#0f1e1b` with a thin mint border, mint accent `#2ef2b3`, white text and dimmed text `#8fb3a9`. The Apple inspiration covers the layout and feel only: a calm layout, whitespace, a large radius and the system font stack. Set the colours in `src/theme/theme.ts`. Use a card layout.
-- **Fill the window.** Use the full window width (a fluid container). On wide screens each page fits the window with no page scroll. Show long content inside cards (`PanelCard` with a scroll area, tabs or pagination). Narrow screens may scroll the page.
-- **Keep the header simple.** The sticky header is translucent and blurred. It shows the breadcrumbs ("Playgorithm › Page") on the left. On the right it shows the "Your team" selector (`useMyTeam`, saved in the browser, default Boston Celtics) and the backend status. The Season page follows the chosen team. The first crumb links home. An inner page may add one more crumb with `useExtraCrumb` (for example the game page on `/season?game=<id>`). Its page crumb then links back to the page. Add no header links, no mobile menu and no separate breadcrumbs row.
-- **Add a page in 3 steps.** Create `src/pages/<Name>Page/<Name>Page.tsx`. Add one entry to `src/config/navigation.ts`. Add its path and element to the `elements` object in `src/app/App.tsx`. TypeScript reports an error if a page has no element. Do not add a `Route`, because `App.tsx` builds the routes from `pages`. The landing page then shows a card for the new page.
-- **Separate drawing from logic.** Components draw. Hooks hold the logic. Put every hook in `src/hooks/`, for example `useBackendHealth.ts`.
-- **Send every HTTP call through `src/api/`.** Write every route in `src/api/routes.ts`.
-- **Read the backend address from `config/env.ts` (`VITE_API_URL`).** Never hard-code a URL. Copy `frontend/.env.example` to `frontend/.env` to change it. Vite reads it at build time.
+- **Use plain CSS.** Write all the CSS in `src/styles/app.css`. Add no component library, no CSS framework and no chart library. Draw each chart as a small SVG component.
+- **Keep the brand colours.** Floor green `#061713`, mint `#2ef2b3` (the court lines and your team) and opponent ball orange `#ff8f4a`. Set the colours once, as CSS variables in `src/styles/app.css`. `src/components/Court.tsx` and `src/components/charts.tsx` still hold 3 hard-coded shades (`#0b2621`, `#0f2f29`, `#c96a30`). New code must use the CSS variables of `app.css`.
+- **Use the Barlow fonts.** Barlow for text and Barlow Condensed for numbers and headlines, from `@fontsource/barlow` and `@fontsource/barlow-condensed`.
+- **Send every data call through `src/api`.** A view or component imports only from `src/api` (the index). It never reads an algorithm folder directly.
+- **Put each data item in the folder of its algorithm.** Add a one-line comment that names the algorithm and the page. A route that mixes algorithms goes in `src/api/combined.ts`, with a type built from the parts in the algorithm folders. Read the [frontend data map](docs/FRONTEND_DATA_MAP.md).
+- **Do not scroll the page.** On windows wider than 1100 pixels, each view fits the window. Split it with a switch or tabs. Only a long list of rows scrolls, inside its panel.
+- **Do not scroll a table sideways.** Only the raw, processed and features tables of the Data page do. On a phone, use the `fold` class and `data-label` on the cells.
+- **Separate drawing from logic.** Components draw. Hooks hold the logic.
 - **Keep TypeScript strict.** Use no `any`.
+- **Add a view in 2 steps.** Create `src/views/<Name>.tsx`. Add its `Route` in `src/main.tsx` and its link in `src/components/Shell.tsx`. A front-office page goes in `OFFICE`. A game-day step goes in `STORY`.
+- **Call the backend in one way.** Each route function is one `getJson(...)` or `postJson(...)` call with a short comment. `src/config.ts` is the only file that reads `VITE_API_URL` (default `http://localhost:8000`). Never hard-code a backend URL elsewhere.
+- **Invent no number.** Every number on the screen comes from the backend or from plain arithmetic on its answers.
 
 ## Work with the data
 

@@ -4,36 +4,38 @@ import argparse
 
 import uvicorn
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from errors import BadRequestError, NotFoundError
-from routes import models, training
-from settings import Settings, load_settings
-from store import Store
-
-
-def handle_not_found(_request: Request, error: Exception) -> JSONResponse:
-    return JSONResponse(status_code=404, content={"detail": str(error)})
+from errors import BadRequestError
+from routes import predict, train
+from settings import load_settings
 
 
 def handle_bad_request(_request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(error)})
 
 
-def create_app(settings: Settings) -> FastAPI:
-    app = FastAPI(title="Playgorithm ML service")
-    app.add_exception_handler(NotFoundError, handle_not_found)
-    app.add_exception_handler(BadRequestError, handle_bad_request)
+def handle_validation_error(_request: Request, error: Exception) -> JSONResponse:
+    # The default answer repeats the bad input, and JSON cannot hold NaN or infinity.
+    if not isinstance(error, RequestValidationError):
+        raise error
+    details = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"]} for e in error.errors()]
+    return JSONResponse(status_code=422, content={"detail": details})
 
-    app.state.settings = settings
-    app.state.store = Store(settings.models_dir)
-    app.include_router(training.router)
-    app.include_router(models.router)
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Playgorithm ML service")
+    app.add_exception_handler(BadRequestError, handle_bad_request)
+    app.add_exception_handler(RequestValidationError, handle_validation_error)
+
+    app.include_router(train.router)
+    app.include_router(predict.router)
     return app
 
 
 settings = load_settings()
-app = create_app(settings)
+app = create_app()
 
 
 def main() -> None:

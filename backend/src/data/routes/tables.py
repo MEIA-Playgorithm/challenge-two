@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
+from data.injury_audit import InjuryAuditSeason
 from data.table_view import (
     CatalogueSource,
     PreparedTable,
@@ -12,7 +13,7 @@ from data.table_view import (
     RawTableSummary,
     TablePage,
 )
-from dependencies import TableServiceDep
+from dependencies import InjuryAuditServiceDep, TableServiceDep
 
 router = APIRouter(tags=["Data"])
 
@@ -20,6 +21,11 @@ router = APIRouter(tags=["Data"])
 @router.get("/data/catalogue")
 def get_catalogue(service: TableServiceDep) -> list[CatalogueSource]:
     return service.catalogue()
+
+
+@router.get("/data/injury-audit")
+def get_injury_audit(service: InjuryAuditServiceDep) -> list[InjuryAuditSeason]:
+    return service.injury_audit()
 
 
 @router.get("/data/raw")

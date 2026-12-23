@@ -10,19 +10,29 @@ from fastapi.testclient import TestClient
 from psycopg import sql
 
 from ai.decisions_client import DecisionsClient
-from ai.ml_client import MlClient
-from config import load_game_data_schema, load_training_specs
+from ai.ml_client import MlClient, without_nan
+from config import load_game_data_schema
 from db import connect
-from errors import ModelNotFoundError
 from main import create_app
 from settings import Settings, load_settings
 
 FIXTURE_RAW = Path(__file__).parent / "fixtures" / "raw"
 CONFIG_FILE = Path(__file__).parents[1] / "config.yaml"
-ALL_MODELS = ["game_result", "player_performance", "availability"]
+ALL_MODELS = ["game_result", "player_performance"]
 SCHEMA = load_game_data_schema(CONFIG_FILE)
 SCHEMA_FILE = Path(__file__).parents[2] / "database" / "init" / "schema.sql"
-TABLES = ["games", "team_games", "player_games", "game_features", "player_features", "availability_features"]
+TABLES = [
+    "games",
+    "team_games",
+    "player_games",
+    "game_features",
+    "player_features",
+    "schedule",
+    "teams",
+    "injury_reports",
+    "injury_audit",
+    "model_versions",
+]
 # The tests use their own database in the same server as the app database.
 APP_DATABASE = load_settings().database
 ADMIN_DATABASE = replace(APP_DATABASE, name="postgres")
@@ -88,142 +98,122 @@ def fixture_config_text(last_season: int = 2023) -> str:
 Predictor = Callable[[list[dict]], list[list[float]]]
 
 
-def game_result_chances(rows: list[dict]) -> list[list[float]]:
-    """Give each game a home chance that grows with the games played by the home team."""
-    return [[0.4 + 0.002 * row["home_games_played"]] for row in rows]
-
-
-def availability_chances(rows: list[dict]) -> list[list[float]]:
-    """Give each player a chance that falls with his missed streak."""
-    return [[1 / (1 + row["missed_streak"])] for row in rows]
+def game_result_margins(rows: list[dict]) -> list[list[float]]:
+    """Give each game a home margin that grows with the games played by the home team."""
+    return [[-3.0 + 0.1 * row.get("home_games_played", 0)] for row in rows]
 
 
 def player_stats(rows: list[dict]) -> list[list[float]]:
-    """Give each player his last-10 average of points, rebounds and assists."""
-    return [[row["points_last10"], row["rebounds_total_last10"], row["assists_last10"]] for row in rows]
+    """Give each player his last-10 average of points, rebounds, assists and minutes."""
+    stats = ["points", "rebounds_total", "assists", "minutes"]
+    return [[row.get(f"{stat}_last10") or 0.0 for stat in stats] for row in rows]
 
 
 class FakeMlClient(MlClient):
-    """The ML service without the network. It keeps the trained summaries in a dict and answers from fixed rules.
+    """The ML service without the network. It keeps nothing: a model is a plain dict, and predict uses fixed rules.
 
-    A test can change the answer of a model with predictors[name], and reads the last rows sent in sent_rows[name].
+    The rules are in predictors, by the first target of the model. The training requests are in trained.
     """
 
     def __init__(self) -> None:
         super().__init__("http://ml.test")
-        self.models: dict[str, dict] = {}
-        self.sent_rows: dict[str, list[dict]] = {}
+        self.trained: list[dict] = []
         self.predictors: dict[str, Predictor] = {
-            "game_result": game_result_chances,
-            "player_performance": player_stats,
-            "availability": availability_chances,
+            "home_margin": game_result_margins,
+            "points": player_stats,
         }
 
-    def train(self, request: dict) -> dict:
-        regression = request["technique"] in ["linear_regression", "ridge", "lasso"]
-        scores = (
-            {f"mae_{target}": 2.0 for target in request["target"]} if regression else {"log_loss": 0.6, "accuracy": 0.6}
-        )
-        summary = {
-            "name": request["name"],
-            "table": request["table"],
-            "features": request["features"],
-            "target": request["target"],
-            "technique": request["technique"],
-            "parameters": request["parameters"],
-            "task": "regression" if regression else "classification",
-            "split": request["split"],
-            "rows": {"train": 10, "validation": 5, "test": 5},
-            "validation": scores,
-            "test": scores,
+    def train(
+        self,
+        algorithm: str,
+        features: list[str],
+        targets: list[str],
+        inputs: list[list[float]],
+        outputs: list[list[float]],
+    ) -> dict:
+        self.trained.append({"targets": targets, "inputs": without_nan(inputs), "outputs": without_nan(outputs)})
+        return {
+            "algorithm": algorithm,
+            "features": features,
+            "targets": targets,
+            "feature_means": [0.0] * len(features),
+            "intercepts": [1.0] * len(targets),
+            "coefficients": [[0.5] * len(features) for _ in targets],
         }
-        self.models[request["name"]] = summary
-        return summary
 
-    def get_model(self, name: str) -> dict:
-        if name not in self.models:
-            raise ModelNotFoundError(name)
-        return self.models[name]
+    def predict(self, model: dict, inputs: list[list[float]]) -> list[list[float]]:
+        rows = [dict(zip(model["features"], row, strict=True)) for row in without_nan(inputs)]
+        return self.predictors[model["targets"][0]](rows)
 
-    def list_models(self) -> list[dict]:
-        return [self.models[name] for name in sorted(self.models)]
-
-    def predict(self, name: str, rows: list[dict]) -> list[list[float]]:
-        self.get_model(name)
-        # The real client sends JSON, which has no NaN.
-        json.dumps(rows, allow_nan=False)
-        self.sent_rows[name] = rows
-        return self.predictors[name](rows)
+    def check(self, timeout: float) -> None:
+        """The fake service is always up."""
 
 
 def first_five_start(request: dict) -> dict:
-    """Answer the plan problem: the first 5 items start in the slots G, G, F, F and C at their lowest start minutes.
+    """Answer the plan problem: the first 5 items that can start take the slots G, G, F, F and C at the lowest minutes.
 
     The other items go to the bench. The answer has no search: it only checks that the backend reads the choices.
     """
     slots = ["G", "G", "F", "F", "C"]
     choices = {}
     objective = 0.0
-    for i, item in enumerate(request["items"]):
+    for item in request["items"]:
         options = {option["name"]: option for option in item["options"]}
-        if i < len(slots):
-            starts = [name for name in options if name.startswith(f"start_{slots[i]}_")]
-            name = min(starts, key=lambda start: int(start.split("_")[2])) if starts else next(iter(options))
+        starts = [name for name in options if slots and name.startswith(f"start_{slots[0]}_")]
+        if starts:
+            slots.pop(0)
+            name = min(starts, key=lambda start: int(start.split("_")[2]))
         else:
             name = "bench" if "bench" in options else next(iter(options))
         choices[item["name"]] = name
         objective += options[name]["value"]
-    return {"choices": choices, "objective": objective, "feasible": True, "history": [objective], "seconds": 0.002}
+    return {"choices": choices, "value": objective, "feasible": True, "history": [objective]}
 
 
 class FakeDecisionsClient(DecisionsClient):
     """The decisions service without the network.
 
-    The genetic algorithm gets the answer of the function in answer, which takes the request (items, limits and
-    settings) and returns the answer of the contract. By default it is first_five_start. The requests that the backend
-    sent are in requests.
+    The genetic algorithm gets the answer of the function in answer, which takes the request (items and limits) and
+    returns the answer of the contract. By default it is first_five_start. The requests that the backend sent are in
+    requests. The MDP is solved here, so the lineups of the tests are real ones. Its requests are in mdp_requests.
     """
 
     def __init__(self) -> None:
         super().__init__("http://decisions.test")
         self.requests: list[dict] = []
+        self.mdp_requests: list[dict] = []
         self.answer: Callable[[dict], dict] = first_five_start
 
-    def genetic_algorithm(self, items: list[dict], limits: list[dict], settings: dict) -> dict:
-        request = {"items": items, "limits": limits, "settings": settings}
+    def check(self, timeout: float) -> None:
+        """The fake service is always up."""
+
+    def genetic_algorithm(self, items: list[dict], limits: list[dict]) -> dict:
+        request = {"items": items, "limits": limits}
         # The real client sends JSON, which has no NaN.
         json.dumps(request, allow_nan=False)
         self.requests.append(request)
         return self.answer(request)
 
-
-def add_stub_model(
-    ml: FakeMlClient, name: str, features: list[str], validation: dict[str, float], predictor: Predictor
-) -> None:
-    """Store a model with the technique and target of the default spec of the name, and answer with the predictor."""
-    spec = next(spec for spec in load_training_specs(CONFIG_FILE) if spec.name == name)
-    ml.models[name] = {
-        "name": name,
-        "table": spec.data,
-        "features": features,
-        "target": spec.target,
-        "technique": spec.model,
-        "parameters": {},
-        "task": "regression" if len(spec.target) > 1 else "classification",
-        "split": {"column": "season_start", "validation": 2022, "test": 2023},
-        "rows": {"train": 10, "validation": 5, "test": 5},
-        "validation": validation,
-        "test": validation,
-    }
-    ml.predictors[name] = predictor
+    def mdp(self, start: str, states: dict[str, dict]) -> dict:
+        json.dumps(states, allow_nan=False)
+        self.mdp_requests.append({"start": start, "states": states})
+        policy = {}
+        values = {}
+        # The backend writes each state before its next states, so the reverse order solves the last ones first.
+        for state, actions in reversed(states.items()):
+            action_values = {
+                name: action["reward"] + sum(chance * values[after] for after, chance in action["next"].items())
+                for name, action in actions.items()
+            }
+            policy[state] = max(action_values, key=lambda name: action_values[name])
+            values[state] = action_values[policy[state]]
+        return {"policy": policy, "values": values}
 
 
 def train_default_models(client: TestClient, names: list[str]) -> None:
     """Train the models of the config file with these names on the data of the client, with the training route."""
-    for spec in load_training_specs(CONFIG_FILE):
-        if spec.name not in names:
-            continue
-        response = client.post("/training", json=spec.model_dump())
+    for name in names:
+        response = client.post(f"/training/models/{name}")
         assert response.status_code == 200, response.text
 
 
@@ -238,7 +228,7 @@ def prepared_client(
 
 
 def trained_client(settings: Settings, decisions: FakeDecisionsClient | None = None) -> TestClient:
-    """Build the app, fill the tables and train the 3 models of the config file on its data."""
+    """Build the app, fill the tables and train the 2 models of the config file on its data."""
     client = prepared_client(settings, decisions=decisions)
     train_default_models(client, ALL_MODELS)
     return client
