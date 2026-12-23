@@ -1,0 +1,792 @@
+{
+  "selected": {
+    "id": 13,
+    "spec": {
+      "group": "distance",
+      "c": 0.1,
+      "decay": 730
+    },
+    "folds": [
+      {
+        "games": 1230,
+        "accuracy": 0.6829268292682927,
+        "log_loss": 0.5998324842946464,
+        "brier": 0.20670465251805556,
+        "roc_auc": 0.7342814371257486
+      },
+      {
+        "games": 1224,
+        "accuracy": 0.6838235294117647,
+        "log_loss": 0.5878629066794397,
+        "brier": 0.2018467699538998,
+        "roc_auc": 0.7487971842810552
+      }
+    ],
+    "validation_log_loss": 0.5938476954870431
+  },
+  "candidates": [
+    {
+      "id": 0,
+      "spec": {
+        "group": "travel",
+        "c": 0.005,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6715447154471544,
+          "log_loss": 0.5999413807994689,
+          "brier": 0.2067427754282967,
+          "roc_auc": 0.7336261640420229
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6805555555555556,
+          "log_loss": 0.5921265246966663,
+          "brier": 0.20367194040544917,
+          "roc_auc": 0.7435230929854585
+        }
+      ],
+      "validation_log_loss": 0.5960339527480676
+    },
+    {
+      "id": 1,
+      "spec": {
+        "group": "travel",
+        "c": 0.005,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6772357723577236,
+          "log_loss": 0.5995909113380646,
+          "brier": 0.20658089561867235,
+          "roc_auc": 0.7349526924798091
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6797385620915033,
+          "log_loss": 0.5920104620758369,
+          "brier": 0.20360920381708947,
+          "roc_auc": 0.7434908026305875
+        }
+      ],
+      "validation_log_loss": 0.5958006867069507
+    },
+    {
+      "id": 2,
+      "spec": {
+        "group": "travel",
+        "c": 0.02,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6617886178861788,
+          "log_loss": 0.5995524552057006,
+          "brier": 0.20653599721631133,
+          "roc_auc": 0.7339058537728812
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6821895424836601,
+          "log_loss": 0.5915196551126386,
+          "brier": 0.20347723155624173,
+          "roc_auc": 0.7434881117676817
+        }
+      ],
+      "validation_log_loss": 0.5955360551591695
+    },
+    {
+      "id": 3,
+      "spec": {
+        "group": "travel",
+        "c": 0.02,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6747967479674797,
+          "log_loss": 0.5990826149159804,
+          "brier": 0.20633140577159978,
+          "roc_auc": 0.7346330470731137
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.684640522875817,
+          "log_loss": 0.5913084949603383,
+          "brier": 0.20335293254898978,
+          "roc_auc": 0.7438782868890396
+        }
+      ],
+      "validation_log_loss": 0.5951955549381593
+    },
+    {
+      "id": 4,
+      "spec": {
+        "group": "travel",
+        "c": 0.1,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6601626016260163,
+          "log_loss": 0.5997447518093595,
+          "brier": 0.20659148070735767,
+          "roc_auc": 0.7334370405097278
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.684640522875817,
+          "log_loss": 0.5912399889125973,
+          "brier": 0.2033832715844633,
+          "roc_auc": 0.7436307275016953
+        }
+      ],
+      "validation_log_loss": 0.5954923703609785
+    },
+    {
+      "id": 5,
+      "spec": {
+        "group": "travel",
+        "c": 0.1,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.675609756097561,
+          "log_loss": 0.5991763555411564,
+          "brier": 0.20634927336129044,
+          "roc_auc": 0.734244145161634
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6805555555555556,
+          "log_loss": 0.5908846810401807,
+          "brier": 0.2031849746693447,
+          "roc_auc": 0.7443734056637283
+        }
+      ],
+      "validation_log_loss": 0.5950305182906686
+    },
+    {
+      "id": 6,
+      "spec": {
+        "group": "travel",
+        "c": 1.0,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6658536585365854,
+          "log_loss": 0.6004164619690099,
+          "brier": 0.20683465607686158,
+          "roc_auc": 0.7327471391736101
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6838235294117647,
+          "log_loss": 0.5915852899393167,
+          "brier": 0.20353589245014894,
+          "roc_auc": 0.743412767606316
+        }
+      ],
+      "validation_log_loss": 0.5960008759541633
+    },
+    {
+      "id": 7,
+      "spec": {
+        "group": "travel",
+        "c": 1.0,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6723577235772358,
+          "log_loss": 0.5998034900627314,
+          "brier": 0.20656558745242234,
+          "roc_auc": 0.7336501374475248
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6813725490196079,
+          "log_loss": 0.590932486592956,
+          "brier": 0.20320815365019945,
+          "roc_auc": 0.7442038813006555
+        }
+      ],
+      "validation_log_loss": 0.5953679883278438
+    },
+    {
+      "id": 8,
+      "spec": {
+        "group": "distance",
+        "c": 0.005,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6715447154471544,
+          "log_loss": 0.6011394160052205,
+          "brier": 0.20737041662994732,
+          "roc_auc": 0.7322996356042363
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6805555555555556,
+          "log_loss": 0.589681058713035,
+          "brier": 0.2025484317503743,
+          "roc_auc": 0.7470373599405857
+        }
+      ],
+      "validation_log_loss": 0.5954102373591277
+    },
+    {
+      "id": 9,
+      "spec": {
+        "group": "distance",
+        "c": 0.005,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6715447154471544,
+          "log_loss": 0.6006181962959223,
+          "brier": 0.2071250460966198,
+          "roc_auc": 0.7335808809427409
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6797385620915033,
+          "log_loss": 0.5894678089889224,
+          "brier": 0.2024582577034016,
+          "roc_auc": 0.7472472472472472
+        }
+      ],
+      "validation_log_loss": 0.5950430026424223
+    },
+    {
+      "id": 10,
+      "spec": {
+        "group": "distance",
+        "c": 0.02,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6731707317073171,
+          "log_loss": 0.6005436862635539,
+          "brier": 0.20706432806321773,
+          "roc_auc": 0.7328883158949006
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6838235294117647,
+          "log_loss": 0.5886768285012591,
+          "brier": 0.20219421860251596,
+          "roc_auc": 0.7479441807398797
+        }
+      ],
+      "validation_log_loss": 0.5946102573824066
+    },
+    {
+      "id": 11,
+      "spec": {
+        "group": "distance",
+        "c": 0.02,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6804878048780488,
+          "log_loss": 0.5998836533082349,
+          "brier": 0.2067645012728603,
+          "roc_auc": 0.7341162869989558
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6838235294117647,
+          "log_loss": 0.5883731383330596,
+          "brier": 0.20204763514724813,
+          "roc_auc": 0.7483585736273908
+        }
+      ],
+      "validation_log_loss": 0.5941283958206472
+    },
+    {
+      "id": 12,
+      "spec": {
+        "group": "distance",
+        "c": 0.1,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6699186991869919,
+          "log_loss": 0.6005341761884032,
+          "brier": 0.20702467850006506,
+          "roc_auc": 0.7329895369403542
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6854575163398693,
+          "log_loss": 0.5883284727215172,
+          "brier": 0.20208028382064808,
+          "roc_auc": 0.7481163959658583
+        }
+      ],
+      "validation_log_loss": 0.5944313244549602
+    },
+    {
+      "id": 13,
+      "spec": {
+        "group": "distance",
+        "c": 0.1,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6829268292682927,
+          "log_loss": 0.5998324842946464,
+          "brier": 0.20670465251805556,
+          "roc_auc": 0.7342814371257486
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6838235294117647,
+          "log_loss": 0.5878629066794397,
+          "brier": 0.2018467699538998,
+          "roc_auc": 0.7487971842810552
+        }
+      ],
+      "validation_log_loss": 0.5938476954870431
+    },
+    {
+      "id": 14,
+      "spec": {
+        "group": "distance",
+        "c": 1.0,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6691056910569105,
+          "log_loss": 0.6010451754130987,
+          "brier": 0.20720160210205146,
+          "roc_auc": 0.7322676710635669
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6870915032679739,
+          "log_loss": 0.5884900265272425,
+          "brier": 0.20215460346857161,
+          "roc_auc": 0.7480383609415868
+        }
+      ],
+      "validation_log_loss": 0.5947676009701706
+    },
+    {
+      "id": 15,
+      "spec": {
+        "group": "distance",
+        "c": 1.0,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6804878048780488,
+          "log_loss": 0.6003692848437552,
+          "brier": 0.20688507684843363,
+          "roc_auc": 0.7338206149977625
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6830065359477124,
+          "log_loss": 0.587657912392982,
+          "brier": 0.2017518985665931,
+          "roc_auc": 0.7487918025552435
+        }
+      ],
+      "validation_log_loss": 0.5940135986183686
+    },
+    {
+      "id": 16,
+      "spec": {
+        "group": "timezone",
+        "c": 0.005,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6650406504065041,
+          "log_loss": 0.6004431578638303,
+          "brier": 0.20691908069429346,
+          "roc_auc": 0.7338286061329298
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6781045751633987,
+          "log_loss": 0.5923453474019433,
+          "brier": 0.2036945005665769,
+          "roc_auc": 0.7432324797916195
+        }
+      ],
+      "validation_log_loss": 0.5963942526328868
+    },
+    {
+      "id": 17,
+      "spec": {
+        "group": "timezone",
+        "c": 0.005,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6739837398373983,
+          "log_loss": 0.6001224604281657,
+          "brier": 0.20676882774696875,
+          "roc_auc": 0.7348248343171309
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6740196078431373,
+          "log_loss": 0.5921700420800105,
+          "brier": 0.20360927473156884,
+          "roc_auc": 0.7434638940015283
+        }
+      ],
+      "validation_log_loss": 0.596146251254088
+    },
+    {
+      "id": 18,
+      "spec": {
+        "group": "timezone",
+        "c": 0.02,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6666666666666666,
+          "log_loss": 0.5999522569151634,
+          "brier": 0.20666073737737514,
+          "roc_auc": 0.7339697828542204
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6772875816993464,
+          "log_loss": 0.5918451832637491,
+          "brier": 0.20350771818299843,
+          "roc_auc": 0.7435903645581065
+        }
+      ],
+      "validation_log_loss": 0.5958987200894563
+    },
+    {
+      "id": 19,
+      "spec": {
+        "group": "timezone",
+        "c": 0.02,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6682926829268293,
+          "log_loss": 0.5995068332621059,
+          "brier": 0.20646362760869413,
+          "roc_auc": 0.7350672320838749
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6764705882352942,
+          "log_loss": 0.5916305973072664,
+          "brier": 0.20337725450251437,
+          "roc_auc": 0.7442469351071501
+        }
+      ],
+      "validation_log_loss": 0.5955687152846861
+    },
+    {
+      "id": 20,
+      "spec": {
+        "group": "timezone",
+        "c": 0.1,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.667479674796748,
+          "log_loss": 0.600066197332789,
+          "brier": 0.20668552686983635,
+          "roc_auc": 0.7336874294116393
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6797385620915033,
+          "log_loss": 0.5916281069410715,
+          "brier": 0.20342682865805037,
+          "roc_auc": 0.7436657087194722
+        }
+      ],
+      "validation_log_loss": 0.5958471521369302
+    },
+    {
+      "id": 21,
+      "spec": {
+        "group": "timezone",
+        "c": 0.1,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6715447154471544,
+          "log_loss": 0.599541463069554,
+          "brier": 0.20645531559506602,
+          "roc_auc": 0.734502525198713
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6797385620915033,
+          "log_loss": 0.5912898025684621,
+          "brier": 0.20322526721481604,
+          "roc_auc": 0.744766271647992
+        }
+      ],
+      "validation_log_loss": 0.5954156328190081
+    },
+    {
+      "id": 22,
+      "spec": {
+        "group": "timezone",
+        "c": 1.0,
+        "decay": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6650406504065041,
+          "log_loss": 0.6005425803016944,
+          "brier": 0.2068509797332228,
+          "roc_auc": 0.7331253862381998
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6821895424836601,
+          "log_loss": 0.5919750222284498,
+          "brier": 0.20357868103328666,
+          "roc_auc": 0.7436172731871658
+        }
+      ],
+      "validation_log_loss": 0.596258801265072
+    },
+    {
+      "id": 23,
+      "spec": {
+        "group": "timezone",
+        "c": 1.0,
+        "decay": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6747967479674797,
+          "log_loss": 0.600140267766417,
+          "brier": 0.20666563808030494,
+          "roc_auc": 0.7337913141688153
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6862745098039216,
+          "log_loss": 0.5912903701486297,
+          "brier": 0.20322132634368803,
+          "roc_auc": 0.7447474356076507
+        }
+      ],
+      "validation_log_loss": 0.5957153189575234
+    }
+  ],
+  "groups": {
+    "travel": [
+      "history_elo_logit",
+      "history_diff_last5_margin",
+      "history_diff_last10_margin",
+      "history_diff_last20_margin",
+      "history_diff_season_margin",
+      "history_diff_ewma_margin",
+      "history_diff_last10_opponent_adjusted_margin",
+      "history_diff_last10_win_rate",
+      "history_diff_rest_days",
+      "history_diff_back_to_back",
+      "history_diff_games_previous3days",
+      "history_diff_games_previous7days",
+      "history_diff_last10_margin_std",
+      "history_diff_shrunk_previous_season_margin",
+      "margin_rating_rate0.025_retention0.5",
+      "margin_rating_rate0.025_retention0.8",
+      "margin_rating_rate0.05_retention0.5",
+      "margin_rating_rate0.05_retention0.8",
+      "margin_rating_rate0.1_retention0.5",
+      "margin_rating_rate0.1_retention0.8",
+      "diff_out_count",
+      "diff_out_historical_points",
+      "diff_out_historical_rebounds",
+      "diff_out_historical_assists",
+      "home_report_submitted",
+      "away_report_submitted",
+      "diff_report_age_hours",
+      "diff_unmatched_or_unseen_players",
+      "diff_out_points_change5",
+      "diff_out_rebounds_change5",
+      "diff_out_assists_change5",
+      "diff_out_doubtful_points_change5",
+      "diff_questionable_points_change5",
+      "diff_out_points_change15",
+      "diff_out_rebounds_change15",
+      "diff_out_assists_change15",
+      "diff_out_doubtful_points_change15",
+      "diff_questionable_points_change15",
+      "home_travel_km",
+      "away_travel_km",
+      "diff_travel_km",
+      "home_eastward_hours",
+      "away_eastward_hours",
+      "diff_eastward_hours",
+      "home_travel_per_rest_day",
+      "away_travel_per_rest_day",
+      "home_previous_road_streak",
+      "away_previous_road_streak",
+      "neutral_venue",
+      "denver_or_utah_venue"
+    ],
+    "distance": [
+      "history_elo_logit",
+      "history_diff_last5_margin",
+      "history_diff_last10_margin",
+      "history_diff_last20_margin",
+      "history_diff_season_margin",
+      "history_diff_ewma_margin",
+      "history_diff_last10_opponent_adjusted_margin",
+      "history_diff_last10_win_rate",
+      "history_diff_rest_days",
+      "history_diff_back_to_back",
+      "history_diff_games_previous3days",
+      "history_diff_games_previous7days",
+      "history_diff_last10_margin_std",
+      "history_diff_shrunk_previous_season_margin",
+      "margin_rating_rate0.025_retention0.5",
+      "margin_rating_rate0.025_retention0.8",
+      "margin_rating_rate0.05_retention0.5",
+      "margin_rating_rate0.05_retention0.8",
+      "margin_rating_rate0.1_retention0.5",
+      "margin_rating_rate0.1_retention0.8",
+      "diff_out_count",
+      "diff_out_historical_points",
+      "diff_out_historical_rebounds",
+      "diff_out_historical_assists",
+      "home_report_submitted",
+      "away_report_submitted",
+      "diff_report_age_hours",
+      "diff_unmatched_or_unseen_players",
+      "diff_out_points_change5",
+      "diff_out_rebounds_change5",
+      "diff_out_assists_change5",
+      "diff_out_doubtful_points_change5",
+      "diff_questionable_points_change5",
+      "diff_out_points_change15",
+      "diff_out_rebounds_change15",
+      "diff_out_assists_change15",
+      "diff_out_doubtful_points_change15",
+      "diff_questionable_points_change15",
+      "home_travel_km",
+      "away_travel_km",
+      "diff_travel_km",
+      "home_travel_per_rest_day",
+      "away_travel_per_rest_day"
+    ],
+    "timezone": [
+      "history_elo_logit",
+      "history_diff_last5_margin",
+      "history_diff_last10_margin",
+      "history_diff_last20_margin",
+      "history_diff_season_margin",
+      "history_diff_ewma_margin",
+      "history_diff_last10_opponent_adjusted_margin",
+      "history_diff_last10_win_rate",
+      "history_diff_rest_days",
+      "history_diff_back_to_back",
+      "history_diff_games_previous3days",
+      "history_diff_games_previous7days",
+      "history_diff_last10_margin_std",
+      "history_diff_shrunk_previous_season_margin",
+      "margin_rating_rate0.025_retention0.5",
+      "margin_rating_rate0.025_retention0.8",
+      "margin_rating_rate0.05_retention0.5",
+      "margin_rating_rate0.05_retention0.8",
+      "margin_rating_rate0.1_retention0.5",
+      "margin_rating_rate0.1_retention0.8",
+      "diff_out_count",
+      "diff_out_historical_points",
+      "diff_out_historical_rebounds",
+      "diff_out_historical_assists",
+      "home_report_submitted",
+      "away_report_submitted",
+      "diff_report_age_hours",
+      "diff_unmatched_or_unseen_players",
+      "diff_out_points_change5",
+      "diff_out_rebounds_change5",
+      "diff_out_assists_change5",
+      "diff_out_doubtful_points_change5",
+      "diff_questionable_points_change5",
+      "diff_out_points_change15",
+      "diff_out_rebounds_change15",
+      "diff_out_assists_change15",
+      "diff_out_doubtful_points_change15",
+      "diff_questionable_points_change15",
+      "home_eastward_hours",
+      "away_eastward_hours",
+      "diff_eastward_hours",
+      "neutral_venue",
+      "denver_or_utah_venue"
+    ]
+  },
+  "test": {
+    "candidate": {
+      "games": 1230,
+      "accuracy": 0.6943089430894309,
+      "log_loss": 0.5860333168283806,
+      "brier": 0.2007424133142249,
+      "roc_auc": 0.7496922961662777
+    },
+    "original": {
+      "games": 1230,
+      "accuracy": 0.6715447154471544,
+      "log_loss": 0.6034176434088179,
+      "brier": 0.208063220369686,
+      "roc_auc": 0.7286854892223388
+    }
+  },
+  "better_than_prior_on_validation": true,
+  "assumption": "Rounded city centers and nominal home venues, not observed itineraries; overseas and bubble games have explicit approximations.",
+  "production_model_replaced": false
+}

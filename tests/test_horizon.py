@@ -52,7 +52,7 @@ class HorizonTests(unittest.TestCase):
             calls.append((g.game_id.tolist(),t.game_id.tolist()))
             return pd.DataFrame([dict(game_id='fixture',feature=1)])
         artifact=dict(feature_version=VERSION,trained_through='2025-01-01',model=FakeModel(),features=['feature'])
-        with patch('plan_horizon.build_features',side_effect=build):
+        with patch('scripts.plan_horizon.build_features',side_effect=build):
             predictions=forecasts(games,teams,fixtures,'2026-01-02','a',artifact)
         self.assertEqual(calls,[(['1'],['1']),(['1'],['1'])])
         self.assertEqual([p['win_probability'] for p in predictions],[.75,.75])

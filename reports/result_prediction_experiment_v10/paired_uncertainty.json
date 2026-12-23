@@ -1,0 +1,15 @@
+{
+  "replicates": 2000,
+  "seed": 42,
+  "intervals": {
+    "accuracy_difference": [
+      0.0016155088852988692,
+      0.044081632653061226
+    ],
+    "log_loss_difference": [
+      -0.02671042585099788,
+      -0.007630415096944422
+    ]
+  },
+  "scope": "Conditional on the existing fitted models and this retrospective season; not training uncertainty."
+}

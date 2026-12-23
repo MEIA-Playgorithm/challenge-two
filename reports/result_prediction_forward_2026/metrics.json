@@ -1,0 +1,81 @@
+{
+  "selection": "Frozen specification and threshold from the two earlier validation seasons.",
+  "specification": {
+    "group": "compact",
+    "c": 0.1,
+    "decay": 730,
+    "kind": "logistic"
+  },
+  "features": [
+    "history_elo_logit",
+    "history_diff_last5_margin",
+    "history_diff_last10_margin",
+    "history_diff_last20_margin",
+    "history_diff_season_margin",
+    "history_diff_ewma_margin",
+    "history_diff_last10_opponent_adjusted_margin",
+    "history_diff_last10_win_rate",
+    "history_diff_rest_days",
+    "history_diff_back_to_back",
+    "history_diff_games_previous3days",
+    "history_diff_games_previous7days",
+    "history_diff_last10_margin_std",
+    "history_diff_shrunk_previous_season_margin",
+    "margin_rating_rate0.025_retention0.5",
+    "margin_rating_rate0.025_retention0.8",
+    "margin_rating_rate0.05_retention0.5",
+    "margin_rating_rate0.05_retention0.8",
+    "margin_rating_rate0.1_retention0.5",
+    "margin_rating_rate0.1_retention0.8",
+    "diff_out_count",
+    "diff_out_historical_points",
+    "diff_out_historical_rebounds",
+    "diff_out_historical_assists",
+    "home_report_submitted",
+    "away_report_submitted",
+    "diff_report_age_hours",
+    "diff_unmatched_or_unseen_players",
+    "diff_out_points_change5",
+    "diff_out_rebounds_change5",
+    "diff_out_assists_change5",
+    "diff_out_doubtful_points_change5",
+    "diff_questionable_points_change5",
+    "diff_out_points_change15",
+    "diff_out_rebounds_change15",
+    "diff_out_assists_change15",
+    "diff_out_doubtful_points_change15",
+    "diff_questionable_points_change15"
+  ],
+  "threshold": 0.4700000000000001,
+  "trained_seasons": "2019-20 through 2025-26",
+  "test_season": "2026-27",
+  "first_date": "2026-10-20",
+  "last_date": "2026-11-10",
+  "metrics": {
+    "candidate": {
+      "games": 160,
+      "accuracy": 0.69375,
+      "log_loss": 0.5814350840603709,
+      "brier": 0.19905124661206744,
+      "roc_auc": 0.7637302456579564
+    },
+    "score_history_reference": {
+      "games": 160,
+      "accuracy": 0.65,
+      "log_loss": 0.5922710314822373,
+      "brier": 0.20405305939725552,
+      "roc_auc": 0.7468314817712408
+    },
+    "elo": {
+      "games": 160,
+      "accuracy": 0.675,
+      "log_loss": 0.5931004432914164,
+      "brier": 0.2051000232332118,
+      "roc_auc": 0.7577843842904084
+    }
+  },
+  "candidate_accuracy_at_validated_threshold": 0.6875,
+  "baseline_home_win_rate": 0.51875,
+  "caveat": "Only an early-season sample. This is rolling daily evaluation with earlier observed games, not a season-opening forecast.",
+  "production_model_replaced": false
+}

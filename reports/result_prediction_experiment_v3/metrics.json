@@ -1,0 +1,921 @@
+{
+  "selected": {
+    "id": 5,
+    "spec": {
+      "kind": "logistic",
+      "group": "context",
+      "penalty": 0.001,
+      "half_life": 730
+    },
+    "folds": [
+      {
+        "games": 1230,
+        "accuracy": 0.6626016260162602,
+        "log_loss": 0.6056946920118107,
+        "brier": 0.20919053512219576
+      },
+      {
+        "games": 1224,
+        "accuracy": 0.6658496732026143,
+        "log_loss": 0.603121059156166,
+        "brier": 0.2085990673869804
+      }
+    ],
+    "validation_log_loss": 0.6044078755839883
+  },
+  "promoted_on_validation": true,
+  "prior_validation_log_loss": 0.6048404700432003,
+  "test": {
+    "candidate": {
+      "games": 1230,
+      "accuracy": 0.6845528455284553,
+      "log_loss": 0.5981321693331485,
+      "brier": 0.20539686845460958
+    },
+    "previous_candidate": {
+      "games": 1230,
+      "accuracy": 0.6845528455284553,
+      "log_loss": 0.595304700367585,
+      "brier": 0.204201170928602
+    },
+    "original": {
+      "games": 1230,
+      "accuracy": 0.6715447154471544,
+      "log_loss": 0.6034176434088179,
+      "brier": 0.20806322036968597
+    }
+  },
+  "fitted_model": {
+    "indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+    ],
+    "centers": [
+      0.3721265106452362,
+      -0.19785197788175246,
+      -0.21820968899871493,
+      -0.17050213639784903,
+      -0.14221529225844995,
+      -0.10498580198095388,
+      -0.22493351118055943,
+      -0.00773891105664819,
+      0.09201758117113285,
+      -0.03544590954203885,
+      -0.03445342407486176,
+      -0.012760527435133985,
+      -0.09034112627571178,
+      0.008526823023971192,
+      -0.18310000922718908,
+      0.03510967977152583,
+      3.669702918267359,
+      2.2428753721820502,
+      2.1508577910109175,
+      -0.0004253509145044662,
+      -0.027349841483903407,
+      -0.06860320546245219,
+      38.858358145470014,
+      38.852686799943285,
+      0.6750427301795923,
+      -0.10534524315893946
+    ],
+    "scales": [
+      0.755390783210456,
+      11.771902375300838,
+      9.88969374806032,
+      8.829302023962851,
+      8.101217039176909,
+      7.682309664746368,
+      9.66574169728602,
+      0.3124129378614719,
+      1.0615057020891758,
+      0.5053434204391097,
+      0.6459229658432531,
+      0.8123926318292828,
+      4.865508091282574,
+      2.2023172335457257,
+      9.107438636309416,
+      9.210682723679497,
+      10.145187707129109,
+      1.238756579380844,
+      1.208428227959862,
+      1.0042444111702533,
+      7.498518887628675,
+      6.541588709606297,
+      22.91069557244211,
+      22.89637219245394,
+      0.5033991336067112,
+      1.9510066215729172
+    ],
+    "weights": [
+      0.22455636500077514,
+      0.21373027768724284,
+      0.03246804046568912,
+      0.007127394900243366,
+      0.06574414011277087,
+      0.06309555138866813,
+      0.16540805432214487,
+      0.03638140886692655,
+      -0.08337979208197896,
+      0.03188732439041906,
+      -0.1283110323299271,
+      0.0023408544337988244,
+      -0.025569221398730295,
+      0.03243596801510152,
+      0.022305532139983552,
+      0.02102977814714804,
+      0.013141225776269508,
+      0.08335528045872842,
+      -0.0002897590925545047,
+      -0.028307446694526072,
+      -0.03471277931883356,
+      -0.026440457062671334,
+      0.18398291612201603,
+      -0.034111561727517024,
+      -0.035857000346412045,
+      0.043780503394787056,
+      -0.013551615869391853
+    ]
+  },
+  "features": [
+    "elo_logit",
+    "diff_last5_margin",
+    "diff_last10_margin",
+    "diff_last20_margin",
+    "diff_season_margin",
+    "diff_ewma_margin",
+    "diff_last10_opponent_adjusted_margin",
+    "diff_last10_win_rate",
+    "diff_rest_days",
+    "diff_back_to_back",
+    "diff_games_previous3days",
+    "diff_games_previous7days",
+    "diff_last10_margin_std",
+    "diff_shrunk_previous_season_margin",
+    "diff_last10_points_for",
+    "diff_last10_points_against",
+    "venue_margin_difference",
+    "home_rest_days",
+    "away_rest_days",
+    "diff_games_previous14days",
+    "diff_margin_trend",
+    "diff_smoothed_season_margin",
+    "home_games_played",
+    "away_games_played",
+    "absolute_elo_difference",
+    "diff_road_streak",
+    "diff_last5_effective_fg_pct",
+    "diff_last5_off_rating_est",
+    "diff_last5_def_rating_est",
+    "diff_last5_turnover_rate",
+    "diff_last5_offensive_rebound_rate",
+    "diff_last5_free_throw_rate",
+    "diff_last5_three_point_attempt_rate",
+    "diff_last5_pace_est",
+    "diff_last15_effective_fg_pct",
+    "diff_last15_off_rating_est",
+    "diff_last15_def_rating_est",
+    "diff_last15_turnover_rate",
+    "diff_last15_offensive_rebound_rate",
+    "diff_last15_free_throw_rate",
+    "diff_last15_three_point_attempt_rate",
+    "diff_last15_pace_est",
+    "home_box_history_count",
+    "away_box_history_count"
+  ],
+  "matched_team_boxscores": 9828,
+  "source_issues": [
+    {
+      "game_id": "0022400147",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022401229",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022401230",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022400621",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022400633",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022500147",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022501229",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022501230",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022500578",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    },
+    {
+      "game_id": "0022500602",
+      "side": "home",
+      "issue": "venue_label_disagreement"
+    }
+  ],
+  "boxscore_sha256": {
+    "2022-23-team-game-results.csv": "40b9a2c4f50d040396c53a45e86d174dcfcb0af3d8105a1c53f33432cf088a86",
+    "2023-24-team-game-results.csv": "3f181cbcc8bda22aa878e59e34f638fc10961a9af9b6aaf2d622cccb8028afce",
+    "2024-25-team-game-results.csv": "61d696baa530a865f06169be4cfc0992de731c400317e484f9fa146cd6c2321b",
+    "2025-26-team-game-results.csv": "f2872cc98025595469847db9da3210521d7ea52ab5d43ce39ffd4f1e6ffbacf1"
+  },
+  "input_sha256": "d80400cfae401c51d3cabbaa7013250aa30a3e568f0d9ea7ade43345d74e3acc",
+  "candidates": [
+    {
+      "id": 0,
+      "spec": {
+        "kind": "logistic",
+        "group": "history",
+        "penalty": 0.001,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6634146341463415,
+          "log_loss": 0.6087056336353616,
+          "brier": 0.2106394159142316
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6674836601307189,
+          "log_loss": 0.6033734215512843,
+          "brier": 0.2084666803969559
+        }
+      ],
+      "validation_log_loss": 0.6060395275933229
+    },
+    {
+      "id": 1,
+      "spec": {
+        "kind": "logistic",
+        "group": "history",
+        "penalty": 0.001,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6626016260162602,
+          "log_loss": 0.608487413775766,
+          "brier": 0.21047854612882436
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6674836601307189,
+          "log_loss": 0.6031377613037457,
+          "brier": 0.20836713273532695
+        }
+      ],
+      "validation_log_loss": 0.6058125875397559
+    },
+    {
+      "id": 2,
+      "spec": {
+        "kind": "logistic",
+        "group": "history",
+        "penalty": 0.02,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6626016260162602,
+          "log_loss": 0.6096233304732587,
+          "brier": 0.21101175812716982
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6683006535947712,
+          "log_loss": 0.6039005285850289,
+          "brier": 0.20864271938075327
+        }
+      ],
+      "validation_log_loss": 0.6067619295291438
+    },
+    {
+      "id": 3,
+      "spec": {
+        "kind": "logistic",
+        "group": "history",
+        "penalty": 0.02,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6609756097560976,
+          "log_loss": 0.6094545548036683,
+          "brier": 0.21087609142789895
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6658496732026143,
+          "log_loss": 0.6035684466270232,
+          "brier": 0.20850365031654283
+        }
+      ],
+      "validation_log_loss": 0.6065115007153458
+    },
+    {
+      "id": 4,
+      "spec": {
+        "kind": "logistic",
+        "group": "context",
+        "penalty": 0.001,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6577235772357723,
+          "log_loss": 0.6063734272607721,
+          "brier": 0.20958585948994748
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6576797385620915,
+          "log_loss": 0.603203942315464,
+          "brier": 0.20858319830510025
+        }
+      ],
+      "validation_log_loss": 0.6047886847881181
+    },
+    {
+      "id": 5,
+      "spec": {
+        "kind": "logistic",
+        "group": "context",
+        "penalty": 0.001,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6626016260162602,
+          "log_loss": 0.6056946920118107,
+          "brier": 0.20919053512219576
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6658496732026143,
+          "log_loss": 0.603121059156166,
+          "brier": 0.2085990673869804
+        }
+      ],
+      "validation_log_loss": 0.6044078755839883
+    },
+    {
+      "id": 6,
+      "spec": {
+        "kind": "logistic",
+        "group": "context",
+        "penalty": 0.02,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6552845528455284,
+          "log_loss": 0.6070112627050657,
+          "brier": 0.20984513604056082
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6568627450980392,
+          "log_loss": 0.6035047985307814,
+          "brier": 0.2086663031319737
+        }
+      ],
+      "validation_log_loss": 0.6052580306179236
+    },
+    {
+      "id": 7,
+      "spec": {
+        "kind": "logistic",
+        "group": "context",
+        "penalty": 0.02,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6626016260162602,
+          "log_loss": 0.6064109144189569,
+          "brier": 0.20948816455606015
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6609477124183006,
+          "log_loss": 0.6033181433572955,
+          "brier": 0.2086346510140051
+        }
+      ],
+      "validation_log_loss": 0.6048645288881263
+    },
+    {
+      "id": 8,
+      "spec": {
+        "kind": "logistic",
+        "group": "boxscore",
+        "penalty": 0.001,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6626016260162602,
+          "log_loss": 0.6104554879641014,
+          "brier": 0.21148176577564698
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6772875816993464,
+          "log_loss": 0.6057703594836791,
+          "brier": 0.20939243800396723
+        }
+      ],
+      "validation_log_loss": 0.6081129237238903
+    },
+    {
+      "id": 9,
+      "spec": {
+        "kind": "logistic",
+        "group": "boxscore",
+        "penalty": 0.001,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6642276422764227,
+          "log_loss": 0.6097221310811822,
+          "brier": 0.21114976686707143
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6748366013071896,
+          "log_loss": 0.6053325933342858,
+          "brier": 0.20917775053133233
+        }
+      ],
+      "validation_log_loss": 0.607527362207734
+    },
+    {
+      "id": 10,
+      "spec": {
+        "kind": "logistic",
+        "group": "boxscore",
+        "penalty": 0.02,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6617886178861788,
+          "log_loss": 0.6110103917082631,
+          "brier": 0.2116960878435111
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6756535947712419,
+          "log_loss": 0.6059175541755749,
+          "brier": 0.2094137996853948
+        }
+      ],
+      "validation_log_loss": 0.608463972941919
+    },
+    {
+      "id": 11,
+      "spec": {
+        "kind": "logistic",
+        "group": "boxscore",
+        "penalty": 0.02,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6634146341463415,
+          "log_loss": 0.6103641495279343,
+          "brier": 0.21140194408368096
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6756535947712419,
+          "log_loss": 0.6054827417437108,
+          "brier": 0.20920494283863392
+        }
+      ],
+      "validation_log_loss": 0.6079234456358225
+    },
+    {
+      "id": 12,
+      "spec": {
+        "kind": "logistic",
+        "group": "full",
+        "penalty": 0.001,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6682926829268293,
+          "log_loss": 0.6084326047958815,
+          "brier": 0.2105794457688847
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6715686274509803,
+          "log_loss": 0.6053519167268558,
+          "brier": 0.20939530710762386
+        }
+      ],
+      "validation_log_loss": 0.6068922607613687
+    },
+    {
+      "id": 13,
+      "spec": {
+        "kind": "logistic",
+        "group": "full",
+        "penalty": 0.001,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6723577235772358,
+          "log_loss": 0.607315444415077,
+          "brier": 0.2100548578348521
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6756535947712419,
+          "log_loss": 0.6050451729070954,
+          "brier": 0.2092866094053146
+        }
+      ],
+      "validation_log_loss": 0.6061803086610862
+    },
+    {
+      "id": 14,
+      "spec": {
+        "kind": "logistic",
+        "group": "full",
+        "penalty": 0.02,
+        "half_life": null
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6707317073170732,
+          "log_loss": 0.608715135633155,
+          "brier": 0.2106783574764897
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6691176470588235,
+          "log_loss": 0.6053606146362044,
+          "brier": 0.20936204638733294
+        }
+      ],
+      "validation_log_loss": 0.6070378751346797
+    },
+    {
+      "id": 15,
+      "spec": {
+        "kind": "logistic",
+        "group": "full",
+        "penalty": 0.02,
+        "half_life": 730
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6731707317073171,
+          "log_loss": 0.6077254638233792,
+          "brier": 0.21021075354972124
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6756535947712419,
+          "log_loss": 0.6050429155468814,
+          "brier": 0.20924804978980516
+        }
+      ],
+      "validation_log_loss": 0.6063841896851303
+    },
+    {
+      "id": 16,
+      "spec": {
+        "kind": "boosted",
+        "group": "context",
+        "depth": 1,
+        "rounds": 60
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6422764227642277,
+          "log_loss": 0.6246947780496945,
+          "brier": 0.2172284420739283
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6593137254901961,
+          "log_loss": 0.6218693856959581,
+          "brier": 0.21580493770948544
+        }
+      ],
+      "validation_log_loss": 0.6232820818728263
+    },
+    {
+      "id": 17,
+      "spec": {
+        "kind": "boosted",
+        "group": "context",
+        "depth": 1,
+        "rounds": 120
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6479674796747967,
+          "log_loss": 0.6166095263973067,
+          "brier": 0.2137358521478537
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6568627450980392,
+          "log_loss": 0.6143179904647228,
+          "brier": 0.21265932640494703
+        }
+      ],
+      "validation_log_loss": 0.6154637584310148
+    },
+    {
+      "id": 18,
+      "spec": {
+        "kind": "boosted",
+        "group": "context",
+        "depth": 2,
+        "rounds": 60
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6430894308943089,
+          "log_loss": 0.6178972046504813,
+          "brier": 0.21424073942068947
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6609477124183006,
+          "log_loss": 0.615540806113934,
+          "brier": 0.21312224890044965
+        }
+      ],
+      "validation_log_loss": 0.6167190053822076
+    },
+    {
+      "id": 19,
+      "spec": {
+        "kind": "boosted",
+        "group": "context",
+        "depth": 2,
+        "rounds": 120
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6439024390243903,
+          "log_loss": 0.613023863270451,
+          "brier": 0.21225999067690182
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6552287581699346,
+          "log_loss": 0.6119334899716465,
+          "brier": 0.2117414445756895
+        }
+      ],
+      "validation_log_loss": 0.6124786766210488
+    },
+    {
+      "id": 20,
+      "spec": {
+        "kind": "boosted",
+        "group": "full",
+        "depth": 1,
+        "rounds": 60
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6422764227642277,
+          "log_loss": 0.6246947780496945,
+          "brier": 0.2172284420739283
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6593137254901961,
+          "log_loss": 0.6218693856959581,
+          "brier": 0.21580493770948544
+        }
+      ],
+      "validation_log_loss": 0.6232820818728263
+    },
+    {
+      "id": 21,
+      "spec": {
+        "kind": "boosted",
+        "group": "full",
+        "depth": 1,
+        "rounds": 120
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6463414634146342,
+          "log_loss": 0.6171583990016551,
+          "brier": 0.21397816532254862
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6552287581699346,
+          "log_loss": 0.6144064968452094,
+          "brier": 0.21269971782016303
+        }
+      ],
+      "validation_log_loss": 0.6157824479234323
+    },
+    {
+      "id": 22,
+      "spec": {
+        "kind": "boosted",
+        "group": "full",
+        "depth": 2,
+        "rounds": 60
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6463414634146342,
+          "log_loss": 0.6187871956831974,
+          "brier": 0.21462977324281338
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6617647058823529,
+          "log_loss": 0.6156332066783469,
+          "brier": 0.21320566720322445
+        }
+      ],
+      "validation_log_loss": 0.6172102011807721
+    },
+    {
+      "id": 23,
+      "spec": {
+        "kind": "boosted",
+        "group": "full",
+        "depth": 2,
+        "rounds": 120
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6504065040650406,
+          "log_loss": 0.6160687896450753,
+          "brier": 0.21358584735248923
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6527777777777778,
+          "log_loss": 0.6121912370650242,
+          "brier": 0.21182941728147148
+        }
+      ],
+      "validation_log_loss": 0.6141300133550498
+    },
+    {
+      "id": 24,
+      "spec": {
+        "kind": "blend",
+        "logistic": 5,
+        "boosted": 19,
+        "weight": 0.25
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6487804878048781,
+          "log_loss": 0.6104040981410067,
+          "brier": 0.2111376622877286
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6535947712418301,
+          "log_loss": 0.6090543459500393,
+          "brier": 0.2106299537160576
+        }
+      ],
+      "validation_log_loss": 0.609729222045523
+    },
+    {
+      "id": 25,
+      "spec": {
+        "kind": "blend",
+        "logistic": 5,
+        "boosted": 19,
+        "weight": 0.5
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6504065040650406,
+          "log_loss": 0.6082990067689975,
+          "brier": 0.21025197689888647
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6560457516339869,
+          "log_loss": 0.6066220385808088,
+          "brier": 0.20973572723139547
+        }
+      ],
+      "validation_log_loss": 0.6074605226749031
+    },
+    {
+      "id": 26,
+      "spec": {
+        "kind": "blend",
+        "logistic": 5,
+        "boosted": 19,
+        "weight": 0.75
+      },
+      "folds": [
+        {
+          "games": 1230,
+          "accuracy": 0.6585365853658537,
+          "log_loss": 0.6067190832403196,
+          "brier": 0.20960293451037557
+        },
+        {
+          "games": 1224,
+          "accuracy": 0.6560457516339869,
+          "log_loss": 0.6046399394898674,
+          "brier": 0.20905876512170307
+        }
+      ],
+      "validation_log_loss": 0.6056795113650935
+    }
+  ],
+  "production_model_replaced": false,
+  "caveat": "Historical test already inspected. Selection uses only the two earlier validation seasons. No new untouched test claim."
+}
