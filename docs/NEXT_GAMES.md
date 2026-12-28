@@ -57,7 +57,7 @@ The app compares 3 ways to choose the efforts:
 
 ```
 HorizonRequest  { games: 1 to 5, target: number, locks, profile, max_rotation }
-HorizonPlan     { games: HorizonGame[], players: {player_id, name, load_managed: string | null}[], budget, back_to_back_budget, target, strategies: HorizonStrategy[], states }
+HorizonPlan     { games: HorizonGame[], players: {player_id, name, load_managed: string | null}[], budget, back_to_back_budget, target, strategies: HorizonStrategy[], caps: {player_id: minutes}, states }
 HorizonGame     { game_id, date, opponent_id, home, back_to_back, win_chance, effort_chances: {light, normal, push}, swing }
 HorizonStrategy { name, games: {game_id, effort, win_probability, minutes: {player_id, minutes}[], resting: string[]}[], expected_wins, target_probability, policy: {game_id, wins, effort}[] }
 ```
@@ -66,6 +66,7 @@ HorizonStrategy { name, games: {game_id, effort, win_probability, minutes: {play
 - `swing` is the chance of the goal if the game is won minus the chance if it is lost, with the first strategy.
 - `strategies` holds `mdp` first. Its `games` follow the more likely result of each game. Its `policy` lists the effort for each game and each number of wins that can happen. When 2 ways to the same wins leave different minutes, it shows the effort of the more likely way. The other 2 strategies have an empty `policy`.
 - `target_probability` is the chance of the goal. `expected_wins` is the mean number of wins.
+- `caps` holds the most minutes of each player in the first game, with the effort of the MDP. A player who rests for load management has 0. The page uses them as the caps of the plan.
 - `resting` lists the players with 20 or more predicted minutes who do not play because of load management.
 - `back_to_back` is true when the team played the day before, also for the first game.
 - `load_managed` gives the reason, for example `age 34`.

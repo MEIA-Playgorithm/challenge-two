@@ -12,7 +12,7 @@ This guide shows how the system is split. Read it before you add or move code. T
 | Decisions | `decisions/` | 8002 | Runs a genetic algorithm or a Markov decision process (MDP). It stores nothing. | [Decisions service](DECISIONS_SERVICE.md) |
 | Database | `database/` | 5432 | PostgreSQL: the prepared tables, the features and the model versions. Only the backend uses it. | [Data guide](DATA_GUIDE.md) |
 
-The ML and the decisions services know no basketball and have no settings. The backend turns a basketball question into rows, items or states, sends it and reads the answer.
+The ML and the decisions services know no basketball. Their only settings are the host and the port. The backend turns a basketball question into rows, items or states, sends it and reads the answer.
 
 ## From the data to a decision
 
