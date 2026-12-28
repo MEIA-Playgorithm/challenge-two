@@ -3,7 +3,8 @@
 import httpx
 import pandas as pd
 
-from errors import InvalidDataError
+from ai.service_client import service_client
+from errors import InvalidDataError, ServiceDownError
 
 
 def without_nan(rows: list[list[float]]) -> list[list[float | None]]:
@@ -14,7 +15,7 @@ def without_nan(rows: list[list[float]]) -> list[list[float | None]]:
 class MlClient:
     def __init__(self, base_url: str) -> None:
         # Training can take minutes, so allow up to 30 minutes for one call.
-        self._client = httpx.Client(base_url=base_url, timeout=1800)
+        self._client = service_client(base_url, timeout=1800)
 
     def train(
         self,
@@ -25,9 +26,9 @@ class MlClient:
         outputs: list[list[float]],
     ) -> dict:
         """Fit a model and return it. The service keeps nothing."""
-        response = self._client.post(
+        return self._post(
             "/train",
-            json={
+            {
                 "algorithm": algorithm,
                 "features": features,
                 "targets": targets,
@@ -35,18 +36,20 @@ class MlClient:
                 "outputs": without_nan(outputs),
             },
         )
-        return self._read(response)
 
     def predict(self, model: dict, inputs: list[list[float]]) -> list[list[float]]:
         """Return one list for each row, with one value for each target of the model."""
-        response = self._client.post("/predict", json={"model": model, "inputs": without_nan(inputs)})
-        return self._read(response)["predictions"]
+        return self._post("/predict", {"model": model, "inputs": without_nan(inputs)})["predictions"]
 
     def check(self, timeout: float) -> None:
         """Raise an httpx error when the service does not answer. The service has no health route, so ask for its API description."""
         self._client.get("/openapi.json", timeout=timeout).raise_for_status()
 
-    def _read(self, response: httpx.Response) -> dict:
+    def _post(self, path: str, body: dict) -> dict:
+        try:
+            response = self._client.post(path, json=body)
+        except httpx.TransportError as error:
+            raise ServiceDownError("ML service") from error
         # The service answers status 400 for a request that makes no sense, for example one with no rows.
         if response.status_code == httpx.codes.BAD_REQUEST:
             raise InvalidDataError(str(response.json().get("detail")))

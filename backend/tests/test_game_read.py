@@ -44,6 +44,12 @@ def test_2_equal_teams_give_no_reason_and_equal_pairs() -> None:
     assert [pair.value for pair in reason_pairs(reasons)] == [1.0, 1.0, 1.0]
 
 
+def test_more_centres_are_no_reason_when_we_get_more_rebounds() -> None:
+    centres = [player(f"c{i}", position="C", rebounds=1.0) for i in range(2)]
+
+    assert game_reasons([*TEAM, player("big", rebounds=20.0)], [*TEAM, *centres], 0.5) == []
+
+
 def test_a_loss_to_injuries_asks_for_the_stat_that_the_team_loses_most() -> None:
     ours = [*TEAM, player("big", rebounds=20.0, availability=0.0)]
 

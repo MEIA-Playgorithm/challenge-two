@@ -16,8 +16,8 @@ Run these commands from `ml/`. If `uv` is not on the PATH, use `..\backend\.venv
 | Task | Command |
 |---|---|
 | Install dependencies | `uv sync` |
-| Start the server with auto-reload | `.venv\Scripts\python.exe src\main.py --dev` |
-| Start the server | `.venv\Scripts\python.exe src\main.py` |
+| Start the server with auto-reload | `uv run python src/main.py --dev` |
+| Start the server | `uv run python src/main.py` |
 
 The server listens on port 8001. Open http://localhost:8001/docs for the API. With Docker, run `docker compose up -d --build` from the repository root.
 
@@ -34,10 +34,10 @@ The service reads environment variables. [.env.example](.env.example) lists them
 
 | Task | Command |
 |---|---|
-| Run the tests | `.venv\Scripts\pytest.exe` |
-| Find lint errors | `.venv\Scripts\ruff.exe check .` |
-| Check the formatting | `.venv\Scripts\ruff.exe format --check .` |
-| Check the types | `.venv\Scripts\ty.exe check` |
+| Run the tests | `uv run pytest` |
+| Find lint errors | `uv run ruff check .` |
+| Check the formatting | `uv run ruff format --check .` |
+| Check the types | `uv run ty check` |
 
 ## Code map
 

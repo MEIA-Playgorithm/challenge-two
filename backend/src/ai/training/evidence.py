@@ -6,9 +6,19 @@ import numpy as np
 import pandas as pd
 
 from ai.ml_client import MlClient
-from ai.training.evidence_types import AblationScore, AlgorithmScore, Baseline, Coefficient, Evidence, Forward, Residual
+from ai.training.evidence_types import (
+    AblationScore,
+    AlgorithmScore,
+    Baseline,
+    Coefficient,
+    Evidence,
+    Forward,
+    LearningPoint,
+    Residual,
+)
 from ai.training.fitting import fit, predict
 from ai.training.leakage import Check, season_order, shuffled_target
+from ai.training.learning_curve import learning_scores
 from ai.training.outcome import outcome
 from ai.training.training import Algorithm, SplitSeasons, TrainingSpec
 
@@ -161,6 +171,7 @@ def build_evidence(
 
     folds = fold_scores(ml, spec, features, rows, seasons.validation_season, validation_predicted)
     ablation = ablation_scores(ml, spec, features, train, validation, validation_predicted)
+    learning = learning_scores(ml, spec, features, train, validation)
     order = season_order(train, final, seasons)
     shuffled = shuffled_target(ml, spec, features, train, validation, random)
     spreads = np.nan_to_num(final[features].std().to_numpy())
@@ -188,6 +199,7 @@ def build_evidence(
                     for algorithm, (a, b) in folds.items()
                 ],
                 ablation=[AblationScore(group, float(errors[column])) for group, errors in ablation.items()],
+                learning_curve=[LearningPoint(size, float(a[column]), float(b[column])) for size, a, b in learning],
                 coefficients=[Coefficient(features[index], float(pushes[index])) for index in largest],
                 leakage=[order, shuffled[column], earlier_games],
                 residuals=[Residual(float(predicted[i]), float(actual[i] - predicted[i])) for i in chosen],

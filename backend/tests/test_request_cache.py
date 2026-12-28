@@ -31,3 +31,14 @@ def test_the_cache_keeps_the_last_keys_only() -> None:
 
     assert cache.get((0,), lambda: 10) == 10
     assert cache.get((2,), lambda: 20) == 2
+
+
+def test_a_result_that_started_before_a_clear_is_not_kept() -> None:
+    cache: RequestCache[str] = RequestCache()
+
+    def compute() -> str:
+        cache.clear()
+        return "old"
+
+    assert cache.get(("a",), compute) == "old"
+    assert cache.get(("a",), lambda: "new") == "new"

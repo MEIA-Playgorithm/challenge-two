@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from ai.decisions_client import DecisionsClient
-from errors import InvalidDataError
+from errors import InvalidDataError, ServiceDownError
 
 
 def make_client(handler: httpx.MockTransport) -> DecisionsClient:
@@ -55,3 +55,11 @@ def test_another_error_is_raised() -> None:
 
     with pytest.raises(httpx.HTTPStatusError):
         client.genetic_algorithm([], [])
+
+
+def test_a_service_that_does_not_answer_is_a_service_down_error() -> None:
+    def refuse(_request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused")
+
+    with pytest.raises(ServiceDownError, match="decisions service"):
+        make_client(httpx.MockTransport(refuse)).genetic_algorithm([], [])

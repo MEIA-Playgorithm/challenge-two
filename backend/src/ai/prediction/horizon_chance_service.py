@@ -3,7 +3,6 @@ import psycopg
 
 import queries
 from ai.ml_client import MlClient
-from ai.prediction.win_chance_service import margin_win_chance
 from ai.training.model_repository import ModelRepository
 from ai.training.training import ModelVersion
 from config import DataViewSettings, GameDataSchema
@@ -40,7 +39,7 @@ def fixture_rows(
 
 
 class HorizonChanceService:
-    """Give the chance that a team wins each of its next games, from the active game result model.
+    """Predict the margin of a team in each of its next games, with the game result model.
 
     The features of the games use only the games on days before the first game. The stored game features of a later
     game hold the real results of the games before it, so they are not used here. The model is fit on the train
@@ -62,11 +61,6 @@ class HorizonChanceService:
         self._ml = ml_client
         self._models = model_repository
         self._weights = weights
-
-    def horizon_chances(self, team_id: str, game_ids: list[str]) -> tuple[float, ...]:
-        """Return the win chance of the team in each game, in the order of game_ids. The game_ids are in date order."""
-        model = self._models.active_model("game_result")
-        return tuple(margin_win_chance(model, margin) for margin in self.horizon_margins(model, team_id, game_ids))
 
     def horizon_margins(self, model: ModelVersion, team_id: str, game_ids: list[str]) -> tuple[float, ...]:
         """Return the predicted margin of the team in each game, from the game result model that the caller has read."""

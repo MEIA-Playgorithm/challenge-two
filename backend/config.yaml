@@ -412,18 +412,26 @@ substitutions:
   # The cost of each player that enters the court.
   substitution_cost: 0.15
 
-# Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their win chances.
+# Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their predicted margins.
 expected_wins:
   # The number of simulated seasons.
   simulations: 10000
   # The seed of the random generator. The same seed gives the same simulation.
   seed: 42
+  # The spread of the strength of a team that the model does not see, in points of margin. Each simulated season draws
+  # 1 shift for all its games. It has the lowest CRPS on 2023-24 (the shift_scores of python src/evaluate.py).
+  strength_shift: 4.0
 
 # Settings of the plan of the next game: the starting five and the minutes, chosen by the genetic algorithm.
 decision:
   # The starting five has 2 G, 2 F and 1 C slots.
   # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
   off_position_fit: 0.8
+  # The plan score gains this share of the predicted production of each starter, so the best players start.
+  # Without it, a star on the bench with the same minutes gives the same score. On 60 real games of 2025-26, the best
+  # available player starts in 67% of the plans without it, and in all of them with it. Values from 0.02 to 0.3 give
+  # nearly the same starters.
+  starter_bonus: 0.05
   # The plan score loses this value times (planned minutes - predicted minutes) squared, for each player.
   minutes_change_cost: 0.05
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
