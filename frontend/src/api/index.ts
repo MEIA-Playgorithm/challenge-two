@@ -16,3 +16,5 @@ export * from "./mdp/types";
 export * from "./mdp/routes";
 export * from "./ahp/types";
 export * from "./ahp/routes";
+export * from "./evaluation/types";
+export * from "./evaluation/routes";

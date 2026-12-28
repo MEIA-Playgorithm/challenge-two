@@ -66,7 +66,7 @@ export function PlanWhy({ gameId, request, result, names, solve }: { gameId: str
               </div>
             </div>
             <p className="dim" style={{ fontSize: 13 }}>
-              The <Term k="ga">genetic algorithm</Term> of the decisions service breeds 200 plans per generation for 300 generations, with seed 42.
+              The <Term k="ga">genetic algorithm</Term> of the decisions service breeds 200 plans per generation for 100 generations, with seed 42. A local search then improves its best plan, 2 players at a time.
             </p>
             {firstValid >= 0 && (
               <>
@@ -139,13 +139,13 @@ function PlanMethod() {
         <dt>Chromosome</dt>
         <dd>1 gene per player: bench, play m minutes (8 to 36, steps of 4), or start in slot G, F or C with m minutes (20 or more).</dd>
         <dt>Plan score</dt>
-        <dd>Value per minute times minutes times position fit (1 in his position, 0.8 in another starting slot), minus a cost for straying from the predicted minutes. A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none.</dd>
+        <dd>Value per minute times minutes times position fit (1 in his position, 0.8 in another starting slot), minus a cost for straying from the predicted minutes, plus 5% of the predicted production of each starter. A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none.</dd>
         <dt>Fitness</dt>
         <dd>Plan score, minus a penalty for each broken limit, in proportion to how far outside it the plan is.</dd>
         <dt>Limits</dt>
         <dd>240 minutes; no more players than your rotation size; exactly 2 G, 2 F, 1 C starters; at most 36 minutes per player, or 32 when he played the day before; the caps from the next games, if you use them.</dd>
         <dt>Operators</dt>
-        <dd>Tournament of 3, uniform crossover, random reset of a gene with chance 0.1, 2 elites, 200 plans per generation, 300 generations, seed 42. The first generation is random.</dd>
+        <dd>Tournament of 3, uniform crossover, random reset of a gene with chance 0.05, 2 elites, 200 plans per generation, 100 generations, seed 42. The first generation is random. The last step is a local search: the best change of 1 or 2 players, again and again until none helps.</dd>
       </dl>
     </div>
   );

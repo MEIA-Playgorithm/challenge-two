@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { GLOSSARY, type GlossaryKey } from "../lib/glossary";
 import { SOURCES, type SourceKey } from "../lib/sources";
@@ -187,6 +187,11 @@ export function Tabs<T extends string>({ label, tabs, value, onChange, id }: { l
     refs.current[k]?.focus();
   };
   const at = tabs.findIndex(([t]) => t === value);
+  // On a phone the tabs scroll sideways: keep the open one in view.
+  // The braces matter: scrollIntoView can return a promise, and React would call it as the cleanup.
+  useEffect(() => {
+    void refs.current[at]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [at]);
   return (
     <div
       className="tabs"
