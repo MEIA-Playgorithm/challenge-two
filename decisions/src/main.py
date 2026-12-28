@@ -11,6 +11,9 @@ from errors import BadRequestError
 from routes import genetic_algorithm, mdp
 from settings import load_settings
 
+# A search keeps 1 processor busy, so each process answers 1 search at a time. The service keeps no state.
+WORKERS = 4
+
 
 def handle_bad_request(_request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(status_code=400, content={"detail": str(error)})
@@ -47,7 +50,8 @@ def main() -> None:
         # Uvicorn reloads only an app it can import again by name.
         uvicorn.run("main:app", host=settings.host, port=settings.port, reload=True)
     else:
-        uvicorn.run(app, host=settings.host, port=settings.port)
+        # Uvicorn starts more processes only for an app it can import by name.
+        uvicorn.run("main:app", host=settings.host, port=settings.port, workers=WORKERS)
 
 
 if __name__ == "__main__":
