@@ -30,10 +30,11 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 ## Run the app
 
 1. [Get the data](#get-the-data).
-2. Run `docker compose up -d --build`.
-3. Run `curl -X POST http://localhost:8000/preparation`. It fills the database in about 7 minutes.
-4. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models.
-5. Open http://localhost:4173.
+2. Copy the database settings: `cp database/.env.example database/.env`.
+3. Run `docker compose up -d --build`.
+4. Run `curl -X POST http://localhost:8000/preparation` (in Windows PowerShell, `curl.exe`). It fills the database in about 7 minutes.
+5. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models. The Decisions tab of the Models page works at once, because its results are in the repository.
+6. Open http://localhost:4173.
 
 | Guide | What it explains |
 |---|---|
@@ -41,6 +42,8 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 | [Plan one game](docs/GAME_PLAN.md) | Each metric, the method behind it, and how a plan is made |
 | [Plan the next games](docs/NEXT_GAMES.md) | How the app chooses the effort of each game |
 | [Models](docs/MODELS.md) | The training, the versions and the proof that a model works |
+| [Show the app](docs/DEMO.md) | An order for the demo, with the numbers on each screen |
+| [Evaluate the decisions](docs/DECISION_EVALUATION.md) | How the plans compare with real games, simple rules and exact solutions |
 
 The next sections describe the experiments in `scripts/`. The app does not use them.
 
@@ -108,14 +111,16 @@ We store the data as a zip file because the CSV files take up about 9 GB, and Gi
 Install the dependencies in a virtual environment inside the project, not in your global Python:
 
 ```bash
-python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
+
+On Windows, use `python` for the first command and `.venv/Scripts/python` in place of `.venv/bin/python`.
 
 To open the notebooks:
 
 ```bash
-.venv/Scripts/python -m jupyter notebook notebooks/
+.venv/bin/python -m jupyter notebook notebooks/
 ```
 
 ## Data sources

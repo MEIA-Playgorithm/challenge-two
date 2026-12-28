@@ -1,0 +1,373 @@
+diff --git a/latex/modelo.tex b/latex/modelo.tex
+index 20b8cb0..2a05709 100644
+--- a/latex/modelo.tex
++++ b/latex/modelo.tex
+@@ -129,13 +129,14 @@ e minutos de cada jogador, e uma regressão linear estima a margem final
+ do jogo, considerando os minutos planeados, da qual se obtém a
+ probabilidade de vitória. No planeamento, um algoritmo genético escolhe o
+ cinco inicial e a distribuição de minutos, e um processo de decisão de
+-Markov de horizonte finito, resolvido de forma exata, ordena as
++Markov (MDP) de horizonte finito, resolvido de forma exata, ordena as
+ substituições ao longo do jogo. O planeamento de um único jogo constitui
+-a linha de base; o objetivo é estendê-lo a uma sequência de jogos, em que
++a linha de base, que se estende a uma sequência de jogos, em que
+ as decisões de um jogo, como os minutos atribuídos, condicionam os
+-seguintes. Para tal, o mesmo algoritmo genético distribui os minutos por
+-vários jogos, com limites acumulados por jogador, e estima as vitórias
+-esperadas. A avaliação distingue a qualidade preditiva da qualidade das
++seguintes. Para tal, o algoritmo genético planeia cada jogo com três
++níveis de esforço (limites de minutos) e um segundo MDP escolhe o esforço
++de cada jogo, com um orçamento acumulado, para maximizar a probabilidade
++de atingir um objetivo de vitórias. A avaliação distingue a qualidade preditiva da qualidade das
+ decisões e não atribui efeitos causais às recomendações.
+ 
+ \keywords{Basquetebol \and Machine Learning \and Planeamento Automático
+@@ -157,16 +158,16 @@ Esta secção descreve os dois módulos de AAUTIA, ambos treinados e
+ avaliados segundo o protocolo temporal comum, cujas estimativas alimentam
+ o planeamento da Secção~\ref{sec:planeamento}.
+ 
+-A Subsecção~\ref{sec:previsao-resultados} que segue o guia
++A Subsecção~\ref{sec:previsao-resultados}, que segue o guia
+ \path{docs/RESULT_PREDICTION.md}, estima, antes do jogo, a
+ probabilidade de vitória da equipa da casa a partir de 46 características
+ históricas (diferenças de médias móveis, descanso e classificação Elo),
+ comparando \textbf{regressão logística}, \textbf{Random Forest} e \textbf{\emph{gradient boosting}}
+ e selecionando o modelo pela menor perda logarítmica na validação.
+ 
+-A Subsecção~\ref{sec:desempenho} documentadas
++A Subsecção~\ref{sec:desempenho}, documentada
+ em \path{docs/PERFORMANCE_EVALUATION.md}, prevê a produção individual dos jogadores
+-(pontos, ressaltos e assistências), selecionando o modelo pelo menor MAE,
++(pontos, ressaltos e assistências), selecionando o modelo pelo menor erro absoluto médio (MAE),
+ e estima, com regressão Ridge, a associação dos cinco iniciais com a margem
+ final do jogo; estas previsões e coeficientes constituem as entradas do
+ planeamento de rotações.
+diff --git a/latex/referencias.bib b/latex/referencias.bib
+index ce463ee..e3ed561 100644
+--- a/latex/referencias.bib
++++ b/latex/referencias.bib
+@@ -103,3 +103,11 @@
+   address   = {New York},
+   year      = {1978}
+ }
++
++@book{saaty1980,
++  author    = {Saaty, Thomas L.},
++  title     = {The Analytic Hierarchy Process},
++  publisher = {McGraw-Hill},
++  address   = {New York},
++  year      = {1980}
++}
+diff --git a/latex/seccoes/conclusoes.tex b/latex/seccoes/conclusoes.tex
+index 040de06..1116776 100644
+--- a/latex/seccoes/conclusoes.tex
++++ b/latex/seccoes/conclusoes.tex
+@@ -4,14 +4,17 @@
+ O trabalho concretiza um protótipo que liga preparação de dados, previsão
+ de resultados, avaliação estatística de jogadores e cinco iniciais,
+ planeamento de rotações, substituições e objetivos de vários jogos.
+-A divisão pelos seis elementos articula as três componentes de AAUTIA
++O trabalho articula as três componentes de AAUTIA
+ com as três componentes de PLANTIA através de dados, modelos e verificações
+-comuns. Foi ainda desenvolvido um \emph{frontend} web que disponibiliza ao
+-treinador as funcionalidades propostas e apresenta os dados e as métricas
+-dos modelos treinados.
++comuns. Foi ainda desenvolvida uma aplicação web que implementa Ridge,
++regressão linear, algoritmo genético e MDP, disponibiliza ao treinador as
++funcionalidades propostas e apresenta os dados e as métricas dos modelos.
+ 
+ \subsection{Principais resultados}
+ 
++Os três primeiros parágrafos referem-se às experiências de referência em
++\path{scripts/}; o último, à aplicação.
++
+ Na previsão de resultados, a regressão logística selecionada atingiu
+ 67,2\% de exatidão e perda logarítmica de 0,603 no teste. Superou a
+ frequência histórica de vitória em casa e apresentou qualidade
+@@ -39,6 +42,16 @@ não representa um ganho provocado pelo plano. A principal realização da
+ integração é compatibilizar previsões, restrições e políticas sequenciais
+ num procedimento reproduzível.
+ 
++Na aplicação, com a rotação padrão, o algoritmo genético fica menos de 0,01\% abaixo do ótimo
++exato. Numa análise hipotética de 56 jogos reais, com os jogadores que atuaram
++já conhecidos, supera duas de três regras simples de distribuição de minutos e não
++se distingue dos minutos do treinador; a terceira, que dá aos titulares o
++máximo de minutos sem considerar o cansaço, obtém mais produção. Só com o relatório de lesões da
++véspera, em 60 jogos, fica 23,2 unidades abaixo deste. Assim, a integração
++melhora as decisões simuladas face a algumas regras simples, sem evidência de vantagem
++sobre o treinador. Os ganhos dos
++MDP são pequenos e medidos dentro do próprio modelo.
++
+ \subsection{Limitações e trabalho futuro}
+ 
+ As fontes e os modelos não fornecem uma avaliação causal de jogadores ou
+diff --git a/latex/seccoes/experiencias.tex b/latex/seccoes/experiencias.tex
+index c164c45..d07692b 100644
+--- a/latex/seccoes/experiencias.tex
++++ b/latex/seccoes/experiencias.tex
+@@ -6,8 +6,11 @@ do projeto \texttt{challenge-two}, nas pastas \path{result_prediction},
+ \path{performance}, \path{rotation}, \path{substitutions}, \path{horizon},
+ \path{genetic_substitutions} e \path{genetic_substitutions_no_fatigue}
+ (estas com os respetivos \path{runs.csv}), e de
+-\path{reports/performance/metrics.json}. As experiências não foram
+-novamente executadas para esta redação.
++\path{reports/performance/metrics.json}. Essas experiências não foram
++novamente executadas para esta redação. A
++Subsecção~\ref{sec:resultados-aplicacao} usa os modelos da aplicação,
++avaliados no treino (\path{backend/src/train.py}), e as suas decisões,
++avaliadas em \path{backend/src/evaluate.py}.
+ 
+ \subsection{Divisões temporais e critérios}
+ 
+@@ -16,7 +19,7 @@ previsão individual exige participação e cinco jogos anteriores do jogador
+ na época; para os cinco iniciais foram aceites 7\,054 jogos e excluídos
+ 1\,229 com titulares ausentes ou inválidos, pelo que as tarefas não usam a
+ mesma população. A seleção usa perda logarítmica para resultados, MAE
+-médio para produção individual e RMSE para a margem associada aos
++médio para produção individual e raiz do erro quadrático médio (RMSE) para a margem associada aos
+ titulares. O teste é posterior à validação e não seleciona configurações.
+ O planeamento é avaliado pelo cumprimento das restrições e pelas
+ utilidades definidas, separadamente das métricas preditivas.
+@@ -225,10 +228,102 @@ limite de 64 minutos em dias consecutivos não é exercitado, pois as datas
+ distam dois dias. A probabilidade decorre das previsões, não das rotações
+ selecionadas.
+ 
++\subsection{Modelos e decisões da aplicação}
++\label{sec:resultados-aplicacao}
++
++A regressão linear obteve, no teste de 2025--26, um MAE de 11,46 pontos na
++margem, face a 11,72 da margem média da época (intervalo de 95\% da
++diferença, por \emph{bootstrap} dos dias de jogo: \(-0{,}55\) a \(-0{,}01\)), e acertou no vencedor em 66,9\% dos
++1\,230 jogos, ligeiramente abaixo do Elo (67,8\%) e da regressão logística
++(67,2\%) da Tabela~\ref{tab:resultados-previsao}, que não estimam a margem
++necessária ao plano. A Ridge, treinada desde 2014--15, melhora pouco, mas de forma
++consistente, a média dos últimos dez jogos
++(Tabela~\ref{tab:aplicacao-previsao}). Entre 81,3\% e 81,8\% dos valores
++reais ficam dentro dos intervalos de 80\%. As curvas de aprendizagem não
++indicam sobreajuste: com todos os dados de treino, o MAE da margem é de 10,79
++no treino e 10,96 na validação, e o dos pontos é de 4,54 e 4,68; acima de
++cerca de 5\,000 registos, mais dados quase não reduzem o erro.
++
++\begin{table}[htbp]
++\centering
++\caption{MAE da Ridge da aplicação no teste (23\,802 registos).}
++\label{tab:aplicacao-previsao}
++\footnotesize
++\begin{tabular}{lrrr}
++\toprule
++Alvo & Ridge & Últimos 10 jogos & Diferença, intervalo de 95\%\\
++\midrule
++Pontos & 4,633 & 4,683 & \(-0{,}064\) a \(-0{,}034\)\\
++Ressaltos & 1,929 & 1,939 & \(-0{,}016\) a \(-0{,}005\)\\
++Assistências & 1,367 & 1,382 & \(-0{,}018\) a \(-0{,}012\)\\
++Minutos & 4,924 & 5,039 & \(-0{,}146\) a \(-0{,}088\)\\
++\bottomrule
++\end{tabular}
++\end{table}
++
++As decisões foram avaliadas em 60 jogos reais de 2025--26, dois por equipa,
++com as previsões da véspera. O valor de um plano é a soma dos minutos pela
++produção real por minuto de cada jogador (pontos, 1,2 por ressalto e 1,5 por
++assistência), com um peso de dez minutos para a
++taxa prevista. É uma análise hipotética: supõe que essa taxa se mantém quando
++os minutos mudam. Com os mesmos jogadores disponíveis (56 jogos, sem os quatro
++em que atuou um jogador sem previsão), o plano do algoritmo
++genético supera duas das três regras simples e não se distingue dos minutos
++reais do treinador (Tabela~\ref{tab:aplicacao-decisoes}). A regra que dá aos
++titulares o máximo de minutos fica acima do plano, porque a análise ignora o
++cansaço, que o plano limita com um custo por afastar cada jogador dos seus
++minutos habituais. Face ao treinador, sem o peso da taxa
++prevista, a diferença é de 0,0 (\(-2{,}2\) a 2,7). Só com o relatório
++de lesões da véspera, 13\% dos minutos planeados cabem a jogadores que não
++jogaram e o plano perde 23,2 unidades face ao treinador, em parte porque
++os ausentes valem zero, o que sugere replanear com a informação mais recente.
++
++\begin{table}[htbp]
++\centering
++\caption{Produção do plano menos a de outras distribuições de minutos, por
++jogo (plano médio: 211,7), com os mesmos jogadores (56 jogos).}
++\label{tab:aplicacao-decisoes}
++\footnotesize
++\begin{tabular}{lrrr}
++\toprule
++Alternativa & Diferença média & Intervalo de 95\% & Jogos com plano superior\\
++\midrule
++Minutos iguais & 8,7 & 7,0 a 10,2 & 93\%\\
++Titulares do plano jogam mais & \(-3{,}2\) & \(-4{,}9\) a \(-1{,}6\) & 32\%\\
++Minutos previstos & 2,7 & 2,1 a 3,4 & 84\%\\
++Minutos reais do treinador & 0,8 & \(-0{,}5\) a 2,1 & 52\%\\
++\bottomrule
++\end{tabular}
++\end{table}
++
++Face ao ótimo exato, obtido por programação dinâmica, o algoritmo genético
++com pesquisa local final fica menos de 0,01\% abaixo em cada um dos
++116 planos com rotações até 10 jogadores, parte dos quais serviu para afinar o
++algoritmo. Com limites de 7, 8 e 12 jogadores, 16 de 178 planos ficam abaixo do ótimo, no
++máximo 2,1\%. O MDP das substituições tem um valor esperado 1,13\% superior
++ao da ordem fixa e 0,39\% superior ao da política gulosa; o ganho é pequeno
++porque só 5\% dos estados oferecem mais do que uma escolha. Em 20 sequências
++de cinco jogos com o objetivo de três vitórias, o MDP de esforço atinge
++55,2\% de probabilidade, face a 55,0\% das regras fixas. Estes valores dos
++MDP pertencem ao modelo e não são resultados reais.
++
++Uma análise de sensibilidade em 30 jogos altera, um de cada vez, os parâmetros
++definidos manualmente, em geral para metade e para o dobro. Em média, nenhuma alteração
++desloca mais de 7 dos 240 minutos, e o MDP das substituições mantém-se acima da
++ordem fixa (0,65\% a 1,93\%) e da política gulosa (0,16\% a 0,55\%).
++
++Na distribuição das vitórias da época, calculada de forma exata nesta
++avaliação e por simulação de Monte Carlo na aplicação, supor jogos independentes produz
++intervalos de 90\% demasiado estreitos: em 2025--26 contêm o total real de
++40\%, 57\% e 67\% das 30 equipas, com início nos jogos 1, 31 e 56. Um desvio
++comum da força da equipa, com desvio-padrão de quatro pontos escolhido em
++2023--24 pelo menor \emph{continuous ranked probability score} (CRPS), eleva essas percentagens para 73\%, 90\% e 83\%.
++
+ \subsection{Limitações e alcance da avaliação}
+ 
+-A aprendizagem foi avaliada numa única divisão temporal, sem temporadas
+-alternativas nem incerteza das diferenças preditivas; lacunas das fontes,
++Nas experiências de referência, a aprendizagem foi avaliada numa única
++divisão temporal, sem incerteza das diferenças preditivas; na aplicação, os
++intervalos de 95\% referem-se a uma única temporada de teste. Lacunas das fontes,
+ exclusão de lesões, titulares retrospetivos e posições sem histórico
+ condicionam a interpretação. No planeamento, pesos, fadiga, contextos e
+ transições são hipóteses explícitas: a integração demonstra compatibilidade
+diff --git a/latex/seccoes/introducao.tex b/latex/seccoes/introducao.tex
+index 47b1ed0..9f311a9 100644
+--- a/latex/seccoes/introducao.tex
++++ b/latex/seccoes/introducao.tex
+@@ -45,10 +45,10 @@ previsão e planeamento. Os objetivos específicos foram:
+ A componente de AAUTIA prepara dados históricos da NBA e compara modelos,
+ com validação temporal e uma temporada de teste, para prever vitórias,
+ produção individual e a margem final associada aos cinco iniciais. A
+-componente de PLANTIA utiliza programação por restrições para construir
+-rotações, um MDP de horizonte finito (comparado com um algoritmo genético)
+-para reorganizar blocos dentro de cada período e uma seleção conjunta de
+-rotações para vários jogos. O âmbito é retrospetivo, com hipóteses de
++componente de PLANTIA combina, na aplicação, um algoritmo genético e
++processos de decisão de Markov (MDP) de horizonte finito; como referência experimental, usa programação por
++restrições, um MDP comparado com um algoritmo genético e uma seleção
++conjunta de rotações para vários jogos. O âmbito é retrospetivo, com hipóteses de
+ disponibilidade, contexto e fadiga documentadas.
+ 
+ A Secção~\ref{sec:estado-arte} apresenta o estado da arte e a
+diff --git a/latex/seccoes/metodologia.tex b/latex/seccoes/metodologia.tex
+index ec31182..0ec5302 100644
+--- a/latex/seccoes/metodologia.tex
++++ b/latex/seccoes/metodologia.tex
+@@ -45,6 +45,9 @@ Não existe uma relação causal estimada que converta uma alteração de
+ minutos ou uma substituição numa nova probabilidade de vitória. Assim,
+ a integração permite gerar planos e avaliar objetivos sob hipóteses
+ explícitas, mas não demonstra que esses planos aumentem as vitórias reais.
++Na aplicação, os minutos planeados deslocam a margem prevista através de um
++coeficiente associativo, sem interpretação causal; as substituições não a
++alteram.
+ 
+ \subsection{Protocolo temporal comum}
+ 
+@@ -88,19 +91,55 @@ identificadores e hashes permitem relacionar cada resultado com as suas
+ entradas. O marcador \texttt{\_SUCCESS} identifica execuções concluídas;
+ um diretório com ficheiros parciais não constitui uma experiência válida.
+ 
+-Os scripts de \path{scripts/} produzem as experiências das
++Os scripts de \path{scripts/} produzem as experiências de referência das
+ Secções~\ref{sec:aprendizagem} a~\ref{sec:experiencias}. Para uso pelo
+-treinador, os mesmos módulos são reunidos numa aplicação web: um \emph{frontend} em
++treinador, as mesmas funções são reunidas numa aplicação web, com métodos em parte diferentes: um \emph{frontend} em
+ React comunica com uma API REST (\emph{backend} em FastAPI), que constrói
+ as características e delega o trabalho em dois serviços genéricos, sem
+-conhecimento de basquetebol. O serviço de ML treina, guarda e serve os
+-modelos de \emph{scikit-learn} (resultado do jogo, produção dos jogadores e
+-disponibilidade); o serviço de decisão executa um algoritmo genético
+-genérico. O treinador escolhe a equipa e o jogo seguinte e obtém, no passo
+-\emph{Predict}, a probabilidade de vitória e as previsões de cada jogador
+-e, no passo \emph{Decide}, o cinco inicial e os minutos, planeados em
+-conjunto pelo algoritmo genético (em vez do CP-SAT dos scripts, com os
+-mesmos limites de 240 minutos, 8 a 10 jogadores e dois bases, dois extremos
+-e um poste), e a ordem de substituições, calculada pelo MDP exato no
+-\emph{backend}; pode fixar jogadores e voltar a planear. Os resultados
+-reportados referem-se aos scripts, não à aplicação.
++conhecimento de basquetebol. O serviço de ML treina e aplica uma regressão
++linear (margem do jogo, a partir de 13 variáveis pré-jogo: margens
++médias, uma delas ajustada aos adversários, época anterior, descanso, jogos disputados e produção da rotação habitual) e uma Ridge (produção e minutos dos jogadores),
++guardadas em versões pelo \emph{backend}. Ao contrário dos scripts, estes modelos
++usam os minutos da fonte e os relatórios de lesões, e a Ridge treina desde
++2014--15. O serviço de decisão resolve um
++algoritmo genético, concluído por uma pesquisa local, e MDP genéricos. O treinador escolhe a equipa e o jogo
++seguinte e obtém a probabilidade de vitória (a de a margem ser positiva,
++supondo erros normais com o desvio-padrão da validação), as previsões de cada jogador e
++um plano. O algoritmo genético escolhe o cinco inicial (dois bases, dois
++extremos e um poste, com penalização fora de posição e preferência por
++quem tem maior produção prevista) e os 240 minutos, com
++5 a 10 jogadores por omissão e até 36 minutos cada (32 após jogo na
++véspera); um MDP por período, resolvido de forma exata, ordena as
++substituições. No plano, os pesos de pontos, ressaltos e assistências
++seguem as prioridades do treinador: perfis fixos ou comparações par a par
++convertidas em pesos pelo \emph{Analytic Hierarchy Process}
++(AHP)~\cite{saaty1980}, com rácio de consistência inferior a 0,1. Por
++omissão, regras fixas sobre as previsões do jogo propõem estas comparações,
++que o treinador pode alterar. O AHP exprime preferências; não prevê nem otimiza. O treinador pode fixar jogadores e voltar a planear. Em
++vários jogos, um MDP escolhe o esforço de cada encontro. Os resultados das
++Secções~\ref{sec:aprendizagem} e~\ref{sec:planeamento} referem-se aos
++scripts; a Subsecção~\ref{sec:resultados-aplicacao} apresenta os da
++aplicação.
++
++Na aplicação, cada cromossoma do algoritmo genético atribui a cada jogador
++\(i\) os minutos \(m_i\) (zero, ou múltiplos de quatro a partir de 8, e de 20
++para um titular) e um lugar no cinco inicial ou no banco. Com \(U_i\) a
++produção prevista com os pesos do treinador, \(\widehat{m}_i\) os minutos
++previstos, \(s_i\) a indicação de titular e \(f_i\) igual a 0,8 para um titular
++fora de posição e a 1 nos restantes casos, maximiza-se
++\[
++\sum_i\Bigl[\frac{U_i}{\widehat{m}_i}f_i m_i
++-0{,}05\,(m_i-\widehat{m}_i)^2+0{,}05\,U_i s_i\Bigr],
++\]
++com uma penalização proporcional à violação dos limites. Usa 200 cromossomas,
++100 gerações, torneio de três, cruzamento uniforme, mutação de 5\% e elitismo de
++dois. A pesquisa local aplica depois, enquanto houver melhoria, a melhor
++alteração das opções de um ou dois jogadores. O MDP das
++substituições usa os contextos e a matriz da Subsecção~\ref{sec:substituicoes},
++mas resolve cada período em separado, não inclui fadiga e a ação escolhe
++qualquer cinco que permita a cada jogador cumprir os seus blocos do período. No MDP de esforço, o estado reúne o
++jogo, as vitórias, os minutos restantes do orçamento e o esforço anterior; a
++ação é o limite individual de 28, 32 ou 36 minutos; a transição usa a
++probabilidade de vitória com esse esforço; e a recompensa final é 1 se o
++objetivo de vitórias for atingido. O orçamento é de 32 minutos por jogo, com no
++máximo 64 em dias consecutivos.
+diff --git a/latex/seccoes/previsao_resultados.tex b/latex/seccoes/previsao_resultados.tex
+index 41f3ef4..c24e658 100644
+--- a/latex/seccoes/previsao_resultados.tex
++++ b/latex/seccoes/previsao_resultados.tex
+@@ -21,7 +21,7 @@ Alvo & Vitória da equipa da casa (binário) & Pontos, ressaltos e assistências
+ \lightrule
+ Entradas & 46: 39 diferenças de médias (5 e 10 jogos e época) e 7 de calendário e Elo & Casa, descanso, n.º de participações e médias de 5 e 10 jogos & Indicador \(\pm1\) por titular (e por quinteto)\\
+ \lightrule
+-Candidatos & Regressão logística (\(C\in\{0{,}1;1;10\}\)); Random Forest (300 árvores, profundidade 10, folha \(\geq 15\)); HGB (profundidade 3, 200 iterações, L2 de 1 ou 10) & Ridge; Random Forest & Ridge aditivo; Ridge com quintetos\\
++Candidatos & Regressão logística (\(C\in\{0{,}1;1;10\}\)); Random Forest (300 árvores, profundidade 10, folha \(\geq 15\)); \emph{gradient boosting} (profundidade 3, 200 iterações, L2 de 1 ou 10) & Ridge; Random Forest & Ridge aditivo; Ridge com quintetos\\
+ \lightrule
+ Referências & Frequência de vitórias em casa; probabilidade Elo & Média das últimas 10 participações & Margem média em casa\\
+ \lightrule
+diff --git a/latex/seccoes/rotacoes.tex b/latex/seccoes/rotacoes.tex
+index e106f86..00025e3 100644
+--- a/latex/seccoes/rotacoes.tex
++++ b/latex/seccoes/rotacoes.tex
+@@ -1,7 +1,8 @@
+ \section{Planeamento de rotações, substituições e vários jogos}
+ \label{sec:planeamento}
+ Esta secção descreve os três módulos de PLANTIA, resumidos na
+-Tabela~\ref{tab:plantia-modulos}.
++Tabela~\ref{tab:plantia-modulos}. Descrevem-se as versões de referência em
++\path{scripts/}; a aplicação segue a Secção~\ref{sec:metodologia}.
+ 
+ \begin{table}[htbp]
+ \centering
+@@ -30,7 +31,7 @@ Vários jogos \textbf{(Subsecção~\ref{sec:horizonte})} & Seleção conjunta de
+ O plantel candidato reúne os jogadores com registo na equipa nos 30 dias
+ anteriores ao cenário e pelo menos cinco participações na temporada. As
+ características usam apenas dias anteriores, e os hashes dos dados devem
+-coincidir com os do experimento de desempenho. As posições (de uma
++coincidir com os da experiência de desempenho. As posições (de uma
+ fotografia biográfica sem histórico) e a disponibilidade são hipóteses.
+ O adversário não é modelado: num modelo aditivo, a sua contribuição seria
+ constante entre alternativas. A prioridade individual é

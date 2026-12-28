@@ -201,7 +201,7 @@ The GA copies how real teams vary. Only 2 rules are fixed, because they are rule
 | Tired player | Played yesterday, or heavy recent load: the cap drops by 4 minutes. The coach can override. |
 | Diminishing returns | Each extra 4-minute block is worth 4% less than the one before |
 | Availability | Under 50% to play, a player starts only when locked as Starter |
-| Locks | Free, Starter or Out. A player listed Out starts locked Out, and the coach can undo it. |
+| Locks | Free, Starter or Out. A player listed Out shows "Out (report)" and stays out of the plan. The coach can lock him as Starter. |
 | Repair step | After crossover and mutation, move the plan back to 240 minutes and 5 starters |
 | Settings | Population 50, 40 generations, tournament 3, 2 elites, mutation 0.10, seed 42. Return the best plan ever found. |
 

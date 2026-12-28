@@ -7,7 +7,7 @@ This file tells AI (artificial intelligence) coding agents how to work in this r
 Playgorithm challenge two is an academic machine learning project. It uses NBA (National Basketball Association) data to build a simple management system for basketball coaches. The system has 3 parts:
 
 1. **Data and ML (machine learning):** Python scripts prepare the data, predict game results and player performance, and plan rotations and substitutions.
-2. **Backend:** a FastAPI service that will expose the predictions and decisions.
+2. **Backend:** a FastAPI service that exposes the predictions and decisions.
 3. **Frontend:** a React single-page app for coaches.
 
 ## Find your way around
@@ -38,6 +38,8 @@ Run these commands from `backend/`:
 |---|---|
 | Install dependencies | `uv sync` |
 | Train, save and activate the models | `uv run python src/train.py` |
+| Prepare the data, train and score, in 1 command | `uv run python src/run_all.py` |
+| Score the decisions on real games | `uv run python src/evaluate.py` |
 | Start the server with auto-reload | `uv run src/main.py --dev` |
 | Run the tests | `uv run pytest` |
 | Find lint errors | `uv run ruff check .` |
@@ -55,11 +57,11 @@ Run these commands from `ml/`. The service needs no database:
 | Task | Command |
 |---|---|
 | Install dependencies | `uv sync` |
-| Start the server with auto-reload | `.venv\Scripts\python.exe src\main.py --dev` |
-| Run the tests | `.venv\Scripts\pytest.exe` |
-| Find lint errors | `.venv\Scripts\ruff.exe check .` |
-| Check the formatting | `.venv\Scripts\ruff.exe format --check .` |
-| Check the types | `.venv\Scripts\ty.exe check` |
+| Start the server with auto-reload | `uv run python src/main.py --dev` |
+| Run the tests | `uv run pytest` |
+| Find lint errors | `uv run ruff check .` |
+| Check the formatting | `uv run ruff format --check .` |
+| Check the types | `uv run ty check` |
 
 If `uv` is not on the PATH, use `..\backend\.venv\Scripts\uv.exe`.
 
@@ -70,11 +72,11 @@ Run these commands from `decisions/`. The service needs no database:
 | Task | Command |
 |---|---|
 | Install dependencies | `uv sync` |
-| Start the server with auto-reload | `.venv\Scripts\python.exe src\main.py --dev` |
-| Run the tests | `.venv\Scripts\pytest.exe` |
-| Find lint errors | `.venv\Scripts\ruff.exe check .` |
-| Check the formatting | `.venv\Scripts\ruff.exe format --check .` |
-| Check the types | `.venv\Scripts\ty.exe check` |
+| Start the server with auto-reload | `uv run python src/main.py --dev` |
+| Run the tests | `uv run pytest` |
+| Find lint errors | `uv run ruff check .` |
+| Check the formatting | `uv run ruff format --check .` |
+| Check the types | `uv run ty check` |
 
 If `uv` is not on the PATH, use `..\backend\.venv\Scripts\uv.exe`.
 
@@ -108,8 +110,8 @@ The scripts need Python 3.11 or newer. Most scripts also need `data/processed/`,
 Run the checks for every part you changed. A change is done only when all of them pass:
 
 - **Backend:** `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check` and `uv run pytest`.
-- **ML service:** `.venv\Scripts\ruff.exe check .`, `.venv\Scripts\ruff.exe format --check .`, `.venv\Scripts\ty.exe check` and `.venv\Scripts\pytest.exe`, from `ml/`.
-- **Decisions service:** `.venv\Scripts\ruff.exe check .`, `.venv\Scripts\ruff.exe format --check .`, `.venv\Scripts\ty.exe check` and `.venv\Scripts\pytest.exe`, from `decisions/`.
+- **ML service:** `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check` and `uv run pytest`, from `ml/`.
+- **Decisions service:** `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check` and `uv run pytest`, from `decisions/`.
 - **Frontend:** `npm run build`, from `frontend/`.
 - **Scripts:** `python -m unittest discover -s tests`.
 
@@ -117,8 +119,8 @@ Run the checks for every part you changed. A change is done only when all of the
 
 Test every change in the running app. Use Docker (`docker compose up -d --build`) or the development servers:
 
-- **ML service:** `.venv\Scripts\python.exe src\main.py --dev` (from `ml/`)
-- **Decisions service:** `.venv\Scripts\python.exe src\main.py --dev` (from `decisions/`)
+- **ML service:** `uv run python src/main.py --dev` (from `ml/`)
+- **Decisions service:** `uv run python src/main.py --dev` (from `decisions/`)
 - **Backend:** `uv run src/main.py --dev`
 - **Frontend:** `npm run start:dev`
 
@@ -138,8 +140,9 @@ The backend code in `backend/src/` is split into 4 paths: `preparation/` and `fe
 | Features | `src/features/` | The model inputs and targets: the game and player features and the fixtures. `usual_rotation.py` holds the one rule of the usual rotation: it fills `diff_plan` (stored and fixtures) from what is known before the game, and the win chance of a plan uses it too. |
 | Training | `src/ai/training/`, `src/ai/ml_client.py` | The ML service fits and predicts and keeps nothing ([docs/ML_SERVICE.md](docs/ML_SERVICE.md)). The specs are in `training.models` of `config.yaml`. `TrainingService` splits the rows by season, scores the model, measures its evidence (`evidence.py`, `outcome.py`, `leakage.py`, rules in [docs/MODELS.md](docs/MODELS.md)) and saves it as a new version in `model_versions`. At most 1 version of a name is active. `python src/train.py` trains and activates every model. |
 | Prediction | `src/ai/prediction/` | Builds the feature rows and sends them to the ML service for the models `game_result` (the home margin) and `player_performance` (points, rebounds, assists and minutes). A player with the injury status `Out` or `Doubtful` does not play. It gives the win chance, the horizon chances, the players of a game and their roles (from what is known before the game), the prediction errors and the expected wins. Services never import FastAPI. |
-| Decision | `src/ai/decision/` | The planners: the plan of a game (GA) with its win chance, checks and game read, the trades, the substitution order (1 MDP for each quarter) and the plan of the next games (MDP). Both algorithms run in the decisions service, through `DecisionsClient` (`src/ai/decisions_client.py`). A status 400 from it becomes an `InvalidDataError` (status 422). The rules are in [docs/GAME_PLAN.md](docs/GAME_PLAN.md) and [docs/NEXT_GAMES.md](docs/NEXT_GAMES.md). Services never import FastAPI. |
-| Caches | in memory | `RequestCache` serves the expected wins service. `RawDataService` and `TableService` keep their tables. |
+| Decision | `src/ai/decision/` | The planners: the plan of a game (GA) with its win chance, checks and game read, the trades, the substitution order (1 MDP for each quarter) and the plan of the next games (MDP). Both algorithms run in the decisions service, through `DecisionsClient` (`src/ai/decisions_client.py`). A status 400 from it becomes an `InvalidDataError` (status 422). A service or a database that does not answer becomes a `ServiceDownError` (status 503). The rules are in [docs/GAME_PLAN.md](docs/GAME_PLAN.md) and [docs/NEXT_GAMES.md](docs/NEXT_GAMES.md). Services never import FastAPI. |
+| Evaluation | `src/ai/evaluation/`, `src/evaluate.py` | Scores the decisions on real games. `python src/evaluate.py` saves the results in `backend/evidence/decisions.json` and `GET /evaluation` serves them. Read [docs/DECISION_EVALUATION.md](docs/DECISION_EVALUATION.md). |
+| Caches | in memory | `RequestCache` serves the expected wins and the prediction errors services. `RawDataService` and `TableService` keep their tables. |
 | Data | `src/data/` | Reads the tables for the web app: the season, the injury audit, the health check (it never raises) and the tables of the Data page. |
 
 Follow these rules:
@@ -167,7 +170,7 @@ Code tree under `frontend/`:
 |---|---|
 | `src/main.tsx` | Loads the fonts and the CSS, and builds the router. |
 | `src/api/index.ts` | The only entry point of the data access. It re-exports every folder of `src/api/`. |
-| `src/api/<algorithm>/` | One folder for each algorithm: `data/`, `linear-regression/`, `ridge/`, `genetic-algorithm/`, `mdp/` and `ahp/`. Each holds `types.ts` and, when the algorithm has its own routes, `routes.ts` with one function for each route. |
+| `src/api/<algorithm>/` | One folder for each algorithm: `data/`, `linear-regression/`, `ridge/`, `genetic-algorithm/`, `mdp/`, `ahp/` and `evaluation/` (the scores of the decisions). Each holds `types.ts` and, when the algorithm has its own routes, `routes.ts` with one function for each route. |
 | `src/api/combined.ts` | The routes that mix algorithms: `getGamePlayers`, `getPredictionErrors` and `getGameRead`. |
 | `src/api/common.ts`, `src/api/client.ts` | The shared types and constants, and the helpers that call the backend. |
 | `src/state/` | The replay point and the game plan of the next game (`replay.tsx`). |
@@ -177,7 +180,7 @@ Code tree under `frontend/`:
 | `src/lib/` | Helpers, the glossary and the "Comes from" texts. |
 | `src/styles/app.css` | All the CSS. |
 
-Routes today: Home (`/`: replay point, team choice, services and models), Season (`/season`), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games), Predictions (`/predict`), Trades (`/trades`), Models (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The app has no Game page and no Review page. The coach picks any of the 30 teams on Home. Views read it as `team` from `useReplay()`, so never write a team name or id in a view. Add `?state=loading`, `slow` or `error` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities. The coach picks a fixed profile or compares the stats in pairs with AHP (analytic hierarchy process). The priorities are choices of the coach, not a decision algorithm.
+Routes today: Home (`/`: replay point, team choice, services and models), Season (`/season`, and a player at `/season/player/:playerId`), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games), Predictions (`/predict`), Trades (`/trades`), Models (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The app has no Game page and no Review page. The coach picks any of the 30 teams on Home. Views read it as `team` from `useReplay()`, so never write a team name or id in a view. Add `?state=loading`, `slow` or `error` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities. The coach picks a fixed profile or compares the stats in pairs with AHP (analytic hierarchy process). The priorities are choices of the coach, not a decision algorithm.
 
 Follow these rules:
 
@@ -210,4 +213,3 @@ Follow these rules:
 ## Known issues
 
 - **`scripts/prepare_data.py` crashes on Windows at the end of a run.** `inventory()` keys inputs with backslashes, but the cross-source reads use forward slashes. `finish()` then raises `KeyError: 'mtime_ns'`.
-- **`tests/test_horizon.py` fails on every system.** The test patches `plan_horizon.build_features`, but it imports `scripts.plan_horizon`, which is a different module object.

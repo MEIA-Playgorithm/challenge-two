@@ -72,14 +72,14 @@ Input: the team features and the planned minutes of each player. Output: the pre
 | Win chance of a plan | Plan (header, side panel, plan list) | `POST /season/{team_id}/games/{game_id}/plan/win-chance` | `PlanScore { request: PlanRequest, result: PlanResult, production_change, margin_change, win_probability }` |
 | Win chance of each next game, by effort | Plan (Next games) | `POST .../horizon` (see MDP) | `HorizonGame { game_id, date, opponent_id, home, back_to_back, win_chance, effort_chances: { light, normal, push }, swing }` |
 | Win accuracy, log loss, Brier score per game | Season (Prediction errors) | `GET /season/{team_id}/prediction-errors` | `OutcomeErrors { win_chance, won, correct, log_loss, brier }` (part of `PredictionErrorGame`) |
-| Expected final wins and their range | Season (Expected wins) | `GET /season/{team_id}/games/{game_id}/expected-wins?target=` | `ExpectedWins { wins_so_far, games_left, games: { game_id, win_chance }[], mean, std, interval: { low, high }, distribution: { wins, simulated }[], simulations, seed, sigma, target_probability }` |
-| Model evidence | Models (Game result) | `GET /training/models` (field `evidence`) | `Evidence { target, baselines, algorithms, ablation, coefficients, leakage, residuals, forward, outcome }`, target `home_margin` |
+| Expected final wins and their range | Season (Expected wins) | `GET /season/{team_id}/games/{game_id}/expected-wins?target=` | `ExpectedWins { wins_so_far, games_left, games: { game_id, win_chance }[], mean, std, interval: { low, high }, distribution: { wins, exact, simulated }[], simulations, seed, sigma, target_probability }` |
+| Model evidence | Models (Game result) | `GET /training/models` (field `evidence`) | `Evidence { target, baselines, algorithms, ablation, learning_curve, coefficients, leakage, residuals, forward, outcome }`, target `home_margin` |
 
 Notes:
 - The model is a linear regression on the home margin (`game_result` in `backend/config.yaml`). `margin` is the predicted score of the team minus the score of the opponent. `sigma` is the standard deviation of the validation errors of the margin. `win_probability` is the chance that a normal margin with this mean and `sigma` is above 0.
 - A driver is the coefficient of a feature times its distance from the train mean, in points of margin, from the side of the team. The route gives the 5 largest. `intercept` holds the home edge and the other features, so `intercept` plus the driver points is `margin`.
 - The game inputs include `diff_plan`: the team production of the usual rotation of the home team minus the one of the away team. A plan moves the margin by `production_weight` (the coefficient of `diff_plan`, part of `GameRead`) times `production_change`. The result is `margin_change`, in points.
-- The expected wins run a season simulation on the win chances. The simulation is not a model of its own.
+- The expected wins run a season simulation on the predicted margins, and each simulated season draws 1 strength shift for the team. `sigma` in that answer is the spread of this shift. The simulation is not a model of its own.
 
 ## 3. Ridge: player predictions
 
@@ -117,7 +117,7 @@ Substitution order: the input is the GA minutes, and the output is the 5 players
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
 | Lineup grid per context | Plan (Substitutions) | `POST /season/{team_id}/games/{game_id}/substitutions` | `SubstitutionsResult { block_minutes, blocks, contexts, paths: { context, lineups: string[][] }[], expected_value, states, seconds, error, lock_error }` |
-| Effort of each of the next games | Plan (Next games) | `POST /season/{team_id}/games/{game_id}/horizon` | `HorizonPlan { games: HorizonGame[], players, budget, back_to_back_budget, target, strategies: HorizonStrategy[], states }`; `HorizonStrategy { name, games: { game_id, effort, win_probability, minutes, resting }[], expected_wins, target_probability, policy: { game_id, wins, effort }[] }` |
+| Effort of each of the next games | Plan (Next games) | `POST /season/{team_id}/games/{game_id}/horizon` | `HorizonPlan { games: HorizonGame[], players, budget, back_to_back_budget, target, strategies: HorizonStrategy[], caps, states }`; `HorizonStrategy { name, games: { game_id, effort, win_probability, minutes, resting }[], expected_wins, target_probability, policy: { game_id, wins, effort }[] }` |
 
 Request: `PlanRequest` (see the genetic algorithm).
 
@@ -136,9 +136,23 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 | Page | Routes it reads |
 |---|---|
 | Home (`/`) | `/health`, `/season/{team_id}/games` |
-| Season (`/season`) | `/season/{team_id}/games`, `/roster`, `/prediction-errors`, `/expected-wins` |
+| Season (`/season`) | `/season/{team_id}/games`, `/roster`, `/players/{player_id}`, `/prediction-errors`, `/expected-wins` |
 | Predictions (`/predict`) | `/win-chance/{game_id}`, `/games/{game_id}/players` |
 | Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/plan/checks`, `/substitutions`, `/horizon`, `/priorities/profiles`, `/priorities/ahp` |
 | Trades (`/trades`) | `/games/{game_id}/players`, `/games/{game_id}/trade` |
-| Models (`/models`) | `/training/models`, `/training/models/{name}/versions` (with the train and activate routes), `/games/{game_id}/roles` |
+| Models (`/models`) | `/training/models`, `/training/models/{name}/versions` (with the train and activate routes), `/games/{game_id}/roles`, `/evaluation` |
 | Data (`/data`) | `/data/catalogue`, `/data/injury-audit`, `/data/{kind}` and its summary and rows |
+
+## 7. Evaluation of the decisions
+
+`python src/evaluate.py` scores the decisions on real games and saves the results. The route only reads them. Read [DECISION_EVALUATION.md](DECISION_EVALUATION.md).
+
+| Metric | Page (tab) | Route | Structure |
+|---|---|---|---|
+| Plan against the real minutes and the rule plans | Models (Decisions) | `GET /evaluation` | `Evaluation.plans { games, value, comparisons, minutes_mae, planned_players, real_players, absent_share }` |
+| Plan and substitutions with other settings | Models (Decisions, Settings) | `GET /evaluation` | `Evaluation.sensitivity { games, plans, orders }` |
+| Genetic algorithm against the exact best plan | Models (Decisions) | same route | `Evaluation.search { games, mean_gap, worst_gap, exact_share, mean_seconds }` |
+| Substitution MDP against 2 simple orders | Models (Decisions) | same route | `Evaluation.orders { games, fixed_gain, greedy_gain, choice_share }` |
+| Next games MDP against 2 fixed plans | Models (Decisions) | same route | `Evaluation.goals { plans, games, target, mdp, closest_game, game_by_game }` |
+| Real results inside the 80% range | Models (Decisions) | same route | `Evaluation.ranges { season, target, rows, coverage }[]` |
+| Final wins inside the 90% range | Models (Decisions) | same route | `Evaluation.spreads { season, share, strength_shift, teams, coverage, width, mae, crps }[]` |
