@@ -2,11 +2,25 @@ class InvalidDataError(Exception):
     """The data or the request cannot be used."""
 
 
+class ServiceDownError(Exception):
+    """A service that the backend needs does not answer."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"The {name} does not answer. Start it and try again.")
+
+
 class ModelNotFoundError(Exception):
     """No trained model or model spec has this name."""
 
     def __init__(self, name: str) -> None:
         super().__init__(f"Model not found: {name}")
+
+
+class EvaluationNotFoundError(Exception):
+    """No evaluation of the decisions is saved."""
+
+    def __init__(self) -> None:
+        super().__init__("No evaluation yet. Run python src/evaluate.py in the backend folder.")
 
 
 class UnknownTableError(Exception):

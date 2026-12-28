@@ -9,6 +9,7 @@ from ai.decisions_client import DecisionsClient
 from ai.ml_client import MlClient
 from ai.training.model_repository import ModelRepository
 from db import connect
+from errors import ServiceDownError
 from settings import DatabaseSettings
 
 # The health route must answer fast, also when a service is down.
@@ -64,7 +65,7 @@ class HealthService:
         """Return the names of the models with an active version. The list is empty when the database is down."""
         try:
             return [model.name for model in self._models.active_models(CHECK_TIMEOUT)]
-        except psycopg.Error:
+        except (psycopg.Error, ServiceDownError):
             return []
 
     def _answers(self, client: MlClient | DecisionsClient) -> bool:
@@ -78,6 +79,6 @@ class HealthService:
         try:
             with connect(self._database, CHECK_TIMEOUT) as conn:
                 conn.execute("SELECT 1")
-        except psycopg.Error:
+        except (psycopg.Error, ServiceDownError):
             return False
         return True

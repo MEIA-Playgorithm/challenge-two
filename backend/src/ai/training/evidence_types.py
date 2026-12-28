@@ -30,6 +30,15 @@ class AblationScore:
 
 
 @dataclass(frozen=True)
+class LearningPoint:
+    """The errors of a model that learned from this many rows: on these rows, and on the validation rows."""
+
+    rows: int
+    train: float
+    validation: float
+
+
+@dataclass(frozen=True)
 class Coefficient:
     feature: str
     value: float
@@ -58,6 +67,7 @@ class Evidence:
     baselines: list[Baseline]
     algorithms: list[AlgorithmScore]
     ablation: list[AblationScore]
+    learning_curve: list[LearningPoint]
     coefficients: list[Coefficient]
     leakage: list[Check]
     residuals: list[Residual]

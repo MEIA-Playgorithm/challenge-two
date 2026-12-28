@@ -11,6 +11,7 @@ from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.trade_service import TradeService
+from ai.evaluation.evaluation_service import EvaluationService
 from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
@@ -115,6 +116,13 @@ def get_training_service(request: Request) -> TrainingService:
 
 
 TrainingServiceDep = Annotated[TrainingService, Depends(get_training_service)]
+
+
+def get_evaluation_service(request: Request) -> EvaluationService:
+    return request.app.state.evaluation_service
+
+
+EvaluationServiceDep = Annotated[EvaluationService, Depends(get_evaluation_service)]
 
 
 def get_plan_score_service(request: Request) -> PlanScoreService:

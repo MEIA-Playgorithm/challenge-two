@@ -1,16 +1,20 @@
 import math
 from pathlib import Path
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 
+from ai.decision.request_cache import RequestCache
 from ai.prediction.expected_wins import (
     exact_distribution,
+    mean_and_deviation,
     percentile_interval,
     simulate_wins,
     simulated_distribution,
-    standard_deviation,
+    wins_distribution,
 )
 from conftest import SCHEMA, copy_fixture_with_absences, fixture_config_text, make_settings, trained_client
 from features.game_features import build_features, build_fixture_features
@@ -31,40 +35,47 @@ def test_equal_chances_of_one_half_give_the_binomial_distribution() -> None:
 
 
 def test_chances_of_0_and_1_are_deterministic() -> None:
-    chances = [1.0, 0.0, 1.0, 1.0]
-    assert exact_distribution(chances) == [0.0, 0.0, 0.0, 1.0, 0.0]
-    wins = simulate_wins(chances, 50, 1)
-    assert set(wins.tolist()) == {3}
-    assert percentile_interval(wins, 0.9) == (3, 3)
-    assert standard_deviation(chances) == 0.0
+    exact = exact_distribution([1.0, 0.0, 1.0, 1.0])
+    assert exact == [0.0, 0.0, 0.0, 1.0, 0.0]
+    assert mean_and_deviation(exact) == (3.0, 0.0)
 
 
-def test_the_mean_is_the_sum_of_the_chances() -> None:
+def test_a_big_margin_always_wins() -> None:
+    wins = simulate_wins([500.0, -500.0, 500.0], 14.0, 4.0, 50, 1)
+    assert set(wins.tolist()) == {2}
+    assert percentile_interval(wins, 0.9) == (2, 2)
+
+
+def test_the_mean_and_the_deviation_follow_the_chances() -> None:
     chances = [0.2, 0.5, 0.9]
-    exact = exact_distribution(chances)
-    assert math.isclose(sum(wins * probability for wins, probability in enumerate(exact)), sum(chances))
+    mean, deviation = mean_and_deviation(exact_distribution(chances))
+    assert math.isclose(mean, sum(chances))
+    assert math.isclose(deviation, math.sqrt(sum(p * (1 - p) for p in chances)))
 
 
-def test_the_std_is_the_root_of_the_summed_variances() -> None:
-    chances = [0.2, 0.5, 0.9]
-    exact = exact_distribution(chances)
-    mean = sum(chances)
-    variance = sum((wins - mean) ** 2 * probability for wins, probability in enumerate(exact))
-    assert math.isclose(standard_deviation(chances), math.sqrt(sum(p * (1 - p) for p in chances)))
-    assert math.isclose(standard_deviation(chances), math.sqrt(variance))
+MARGINS = [-7.0, 3.0, 11.0, 0.0, -2.0]
 
 
 def test_the_simulation_repeats_with_a_seed_and_follows_the_exact_distribution() -> None:
-    chances = [0.3, 0.6, 0.8, 0.5, 0.45]
-    first = simulate_wins(chances, 10000, 42)
-    assert np.array_equal(first, simulate_wins(chances, 10000, 42))
-    simulated = simulated_distribution(first, len(chances))
-    exact = exact_distribution(chances)
-    assert max(abs(a - b) for a, b in zip(exact, simulated, strict=True)) < 0.02
+    for shift in (0.0, 4.0):
+        first = simulate_wins(MARGINS, 14.0, shift, 10000, 42)
+        assert np.array_equal(first, simulate_wins(MARGINS, 14.0, shift, 10000, 42))
+        simulated = simulated_distribution(first, len(MARGINS))
+        exact = wins_distribution(MARGINS, 14.0, shift)
+        assert max(abs(a - b) for a, b in zip(exact, simulated, strict=True)) < 0.02
+
+
+def test_a_strength_shift_widens_the_spread_and_no_shift_means_independent_games() -> None:
+    margins = [2.0] * 60
+    independent = wins_distribution(margins, 14.0, 0.0)
+    assert np.allclose(independent, exact_distribution([NormalDist(0, 14).cdf(2)] * 60))
+    shifted = wins_distribution(margins, 14.0, 4.0)
+    assert math.isclose(sum(shifted), 1.0)
+    assert mean_and_deviation(shifted)[1] > 1.5 * mean_and_deviation(independent)[1]
 
 
 def test_the_interval_holds_at_least_90_percent_of_the_runs() -> None:
-    wins = simulate_wins([0.3, 0.6, 0.8, 0.5, 0.45, 0.7, 0.2], 10000, 42)
+    wins = simulate_wins([*MARGINS, 5.0, -12.0], 14.0, 4.0, 10000, 42)
     low, high = percentile_interval(wins, 0.9)
     assert low <= high
     assert ((wins >= low) & (wins <= high)).mean() >= 0.9
@@ -88,11 +99,12 @@ def test_the_expected_wins_route(tmp_path: Path) -> None:
     assert body["games_left"] == len(season) - first
     assert body["wins_so_far"] == sum(real_wins[:first])
     assert "actual_final_wins" not in body
-    assert body["sigma"] == 0.0
+    assert body["sigma"] == 4.0
     assert body["target_probability"] is None
     assert [game["game_id"] for game in body["games"]] == [game["game_id"] for game in season[first:]]
+    # The shift moves no win chance, so the mean is the sum of the chances. The 41 parts of the shift round it a little.
     chances = [game["win_chance"] for game in body["games"]]
-    assert math.isclose(body["mean"], body["wins_so_far"] + sum(chances))
+    assert abs(body["mean"] - body["wins_so_far"] - sum(chances)) < 0.001 * len(chances)
     assert math.isclose(sum(item["exact"] for item in body["distribution"]), 1.0)
     assert math.isclose(sum(item["simulated"] for item in body["distribution"]), 1.0)
     assert [item["wins"] for item in body["distribution"]] == list(
@@ -102,6 +114,22 @@ def test_the_expected_wins_route(tmp_path: Path) -> None:
     assert body["max_difference"] < 0.02
     assert (body["simulations"], body["seed"]) == (10000, 42)
     assert client.get(f"/season/{TEAM}/games/{GAME_OCT_23}/expected-wins").json() == body
+
+
+def test_a_preparation_clears_the_kept_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = make_client(tmp_path)
+    path = f"/season/{TEAM}/games/{GAME_OCT_23}/expected-wins"
+    cleared = []
+    clear = RequestCache.clear
+    monkeypatch.setattr(RequestCache, "clear", lambda cache: cleared.append(cache) or clear(cache))
+    client.get(path)
+
+    assert client.post("/preparation").status_code == 200
+
+    # The expected wins and the prediction errors each keep their answers.
+    assert len(cleared) == 2
+    assert all(not cache._results for cache in cleared)
+    assert client.get(path).status_code == 200
 
 
 def test_the_expected_wins_route_errors(tmp_path: Path) -> None:
@@ -124,8 +152,8 @@ def test_the_expected_wins_at_the_first_and_the_last_game(tmp_path: Path) -> Non
     assert last["wins_so_far"] == sum(real_wins[:-1])
     assert [item["wins"] for item in last["distribution"]] == [last["wins_so_far"], last["wins_so_far"] + 1]
     chance = last["games"][0]["win_chance"]
-    assert math.isclose(last["distribution"][1]["exact"], chance)
-    assert math.isclose(last["mean"], last["wins_so_far"] + chance)
+    assert abs(last["distribution"][1]["exact"] - chance) < 0.001
+    assert math.isclose(last["mean"], last["wins_so_far"] + last["distribution"][1]["exact"])
 
 
 def opener_league(last_result: tuple[int, int]) -> tuple[pd.DataFrame, pd.DataFrame]:

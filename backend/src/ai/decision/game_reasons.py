@@ -61,7 +61,9 @@ def matchup_reasons(ours: list[GamePlayer], theirs: list[GamePlayer]) -> list[Ga
     our_centres = sum(1 for p in ours if p.position == "C" and p.availability)
     their_centres = sum(1 for p in theirs if p.position == "C" and p.availability)
     reasons = []
-    if us.rebounds and (them.rebounds > us.rebounds * 1.03 or their_centres > our_centres):
+    if us.rebounds and (
+        them.rebounds > us.rebounds * 1.03 or (their_centres > our_centres and them.rebounds >= us.rebounds)
+    ):
         reasons.append(
             GameReason(
                 need="rebounds",

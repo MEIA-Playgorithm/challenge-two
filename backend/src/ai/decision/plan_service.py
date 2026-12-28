@@ -12,8 +12,7 @@ from ai.decision.plan_problem import (
     build_limits,
     build_player,
     lock_problem,
-    player_cap,
-    player_options,
+    plan_items,
     read_choices,
 )
 from ai.decision.planning import (
@@ -61,8 +60,12 @@ class PlanService:
 
         shuffle changes the order of the items, so the genetic algorithm searches in a different way.
         """
-        # A player who does not play (availability 0) is out. A lock of the coach on him wins.
-        out: dict[str, Lock] = {player.player_id: "out" for player in game_players.players if not player.availability}
+        # A player who does not play (availability 0) or who rests (a cap of 0) is out. A lock of the coach on him wins.
+        out: dict[str, Lock] = {
+            player.player_id: "out"
+            for player in game_players.players
+            if not player.availability or request.caps.get(player.player_id) == 0
+        }
         locks = {**out, **request.locks}
         weights = priority_weights(self._rotation.weights, request.profile)
         built = (build_player(player, locks.get(player.player_id), weights) for player in game_players.players)
@@ -72,19 +75,7 @@ class PlanService:
         if problem:
             return self._no_plan(problem, game_players, players, request)
 
-        items = [
-            {
-                "name": player.player_id,
-                "options": player_options(
-                    player,
-                    locks.get(player.player_id),
-                    player_cap(player, request.caps, self._minutes),
-                    self._minutes,
-                    self._decision,
-                ),
-            }
-            for player in players
-        ]
+        items = plan_items(players, locks, request.caps, self._minutes, self._decision)
         if shuffle:
             shuffle.shuffle(items)
         started = perf_counter()

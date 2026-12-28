@@ -5,7 +5,8 @@ from dataclasses import dataclass, replace
 from ai.decision.next_games import HorizonRequest, NextGamesSettings
 from ai.decision.plan_score_service import production_change
 from ai.decision.plan_service import PlanService
-from ai.decision.planning import Lock, PlanRequest, PlayerMinutes
+from ai.decision.planning import Lock, PlanRequest, PlanResult, PlayerMinutes
+from ai.parallel import in_parallel
 from ai.prediction.prediction import GamePlayers
 from errors import InvalidDataError
 
@@ -31,6 +32,11 @@ def later_players(game_players: GamePlayers, *, back_to_back: bool) -> GamePlaye
     return replace(game_players, players=players)
 
 
+def effort_plan(players: GamePlayers, result: PlanResult) -> EffortPlan | None:
+    change = production_change(players, result)
+    return None if result.plan is None or change is None else EffortPlan(result.plan.minutes, change)
+
+
 def plan_efforts(
     plan_service: PlanService,
     settings: NextGamesSettings,
@@ -45,32 +51,34 @@ def plan_efforts(
     balanced priorities and 10 players. sitting holds the players of each game who sit out for load management.
     """
     # The later games with the same rest are the same problem, so each one is planned once.
-    solved: dict[tuple[bool, bool, str], EffortPlan | None] = {}
-    plans = []
-    problem = None
+    problems: dict[tuple[bool, bool, str], tuple[GamePlayers, PlanRequest]] = {}
     for game, tired in enumerate(back_to_back):
         first = game == 0
         players = game_players if first else later_players(game_players, back_to_back=tired)
         out: dict[str, Lock] = dict.fromkeys(sitting[game], "out")
-        efforts = {}
         for effort, most_minutes in settings.efforts.items():
-            if (first, tired, effort) not in solved:
-                caps = {player.player_id: most_minutes for player in players.players}
-                if first:
-                    locks = {**request.locks, **out}
-                    plan_request = PlanRequest(locks, request.profile, request.max_rotation, caps)
-                else:
-                    plan_request = PlanRequest(locks=out, caps=caps)
-                result = plan_service.plan_with(players, plan_request)
-                change = production_change(players, result)
-                problem = result.lock_error or problem
-                solved[(first, tired, effort)] = (
-                    None if result.plan is None or change is None else EffortPlan(result.plan.minutes, change)
-                )
-            plan = solved[(first, tired, effort)]
-            if plan:
-                efforts[effort] = plan
+            caps = {player.player_id: most_minutes for player in players.players}
+            if first:
+                locks = {**request.locks, **out}
+                plan_request = PlanRequest(locks, request.profile, request.max_rotation, caps)
+            else:
+                plan_request = PlanRequest(locks=out, caps=caps)
+            problems.setdefault((first, tired, effort), (players, plan_request))
+    results = in_parallel(lambda problem: plan_service.plan_with(*problem), problems.values())
+    solved = {
+        key: effort_plan(players, result) for (key, (players, _)), result in zip(problems.items(), results, strict=True)
+    }
+
+    plans = []
+    for game, tired in enumerate(back_to_back):
+        efforts = {effort: plan for effort in settings.efforts if (plan := solved[(game == 0, tired, effort)])}
         if not efforts:
-            raise InvalidDataError(f"Game {game + 1} of the next games has no possible plan. {problem or ''}".strip())
+            errors = [
+                result.lock_error
+                for (first, rest, _), result in zip(problems, results, strict=True)
+                if (first, rest) == (game == 0, tired) and result.lock_error
+            ]
+            reason = errors[0] if errors else ""
+            raise InvalidDataError(f"Game {game + 1} of the next games has no possible plan. {reason}".strip())
         plans.append(efforts)
     return plans

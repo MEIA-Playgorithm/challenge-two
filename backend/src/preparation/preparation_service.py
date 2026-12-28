@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from ai.decision.request_cache import RequestCache
 from config import GameDataSchema
 from db import connect, write_table
 from features.game_features import build_features
@@ -36,7 +37,8 @@ class PreparationResult:
 class PreparationService:
     """Clean the raw CSV files, build the features and write 9 tables to the database.
 
-    The tables are emptied and filled again at each run. The run is one transaction.
+    The tables are emptied and filled again at each run. The run is one transaction. caches holds the answers built from
+    the old tables, so a run clears them.
     """
 
     def __init__(
@@ -45,7 +47,9 @@ class PreparationService:
         raw_data_repository: RawDataRepository,
         database: DatabaseSettings,
         weights: dict[str, float],
+        caches: tuple[RequestCache, ...] = (),
     ) -> None:
+        self._caches = caches
         self._schema = game_data_schema
         self._weights = weights
         self._repository = raw_data_repository
@@ -94,6 +98,8 @@ class PreparationService:
         with connect(self._database) as conn:
             for name, frame in tables.items():
                 write_table(conn, name, frame)
+        for cache in self._caches:
+            cache.clear()
         return PreparationResult([TableCount(name, len(frame)) for name, frame in tables.items()])
 
     def _injury_tables(self, last_season: int) -> tuple[pd.DataFrame, pd.DataFrame]:

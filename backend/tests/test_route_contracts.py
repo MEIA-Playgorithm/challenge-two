@@ -132,7 +132,7 @@ def test_the_expected_wins_route_gives_the_chance_of_the_target(tmp_path: Path) 
     only_last = client.get(url, params={"target": last}).json()
 
     assert plain["target_probability"] is None
-    assert plain["sigma"] == 0.0
+    assert plain["sigma"] == 4.0
     assert everything["target_probability"] == pytest.approx(1.0)
     assert nothing["target_probability"] == 0.0
     assert only_last["target_probability"] == pytest.approx(plain["distribution"][-1]["exact"])

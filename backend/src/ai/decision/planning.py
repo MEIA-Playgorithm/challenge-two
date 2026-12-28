@@ -26,6 +26,7 @@ class SubstitutionSettings:
 @dataclass(frozen=True)
 class DecisionSettings:
     off_position_fit: float
+    starter_bonus: float
     minutes_change_cost: float
 
 

@@ -13,7 +13,7 @@ docker compose up -d --build db
 
 A reset also deletes the saved model versions.
 
-Then fill the tables again with `python src/prepare.py` and train with `python src/train.py`, both from `backend/`.
+Then fill the tables again with `uv run python src/prepare.py` and train with `uv run python src/train.py`, both from `backend/`.
 
 ## Tables
 
@@ -30,7 +30,7 @@ Then fill the tables again with `python src/prepare.py` and train with `python s
 | `injury_audit` | The counts of the injury report files. | Backend preparation | Injury audit route |
 | `model_versions` | Every trained version of each model, with its scores and evidence. At most 1 version of a model is active. | Backend training | Prediction and decision services, training routes, health check |
 
-The backend preparation is `python src/prepare.py` or `POST /preparation`. It empties each table that it writes and copies the new rows in. It never touches `model_versions`.
+The backend preparation is `uv run python src/prepare.py` or `POST /preparation`. It empties each table that it writes and copies the new rows in. It never touches `model_versions`.
 
 A version in `model_versions` is never overwritten or deleted. Only its `active` column changes.
 

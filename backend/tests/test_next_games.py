@@ -1,8 +1,12 @@
+from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from ai.decision import effort_plans
 from ai.decision.effort_states import (
     END,
     allowed_plans,
@@ -11,9 +15,13 @@ from ai.decision.effort_states import (
     most_effort,
     state_name,
 )
+from ai.decision.next_games import HorizonRequest
 from ai.decision.next_games_service import resting_players
+from ai.decision.planning import PlanRequest, PlayerMinutes
+from ai.prediction.prediction import GamePlayers
 from config import load_next_games_settings
 from conftest import CONFIG_FILE, FakeDecisionsClient
+from errors import InvalidDataError
 from test_plan import TEAM, game_player, make_client
 
 SETTINGS = load_next_games_settings(CONFIG_FILE)
@@ -137,6 +145,24 @@ def test_a_lock_on_the_first_game_wins_over_load_management(season_client: TestC
 
     assert body["games"][0]["back_to_back"] is True
     assert VETERAN in [item["player_id"] for item in body["strategies"][0]["games"][0]["minutes"]]
+    assert body["caps"][VETERAN] > 0
+
+
+def test_the_caps_keep_every_resting_player_out(season_client: TestClient) -> None:
+    first_night = season_client.post(horizon_path(), json={"games": 2, "target": 1}).json()
+    second_game = first_night["games"][1]["game_id"]
+    # Without the veteran only 4 players are available, so the coach also starts the one on the injury report.
+    players = season_client.get(f"/season/{TEAM}/games/{second_game}/players").json()["players"]
+    locks = {
+        player["player_id"]: "starter" for player in players if player["prediction"] and not player["availability"]
+    }
+    second_night = season_client.post(horizon_path(second_game), json={"games": 1, "target": 1, "locks": locks}).json()
+
+    effort = first_night["strategies"][0]["games"][0]["effort"]
+    assert set(first_night["caps"].values()) == {SETTINGS.efforts[effort]}
+    # The veteran has less than 20 predicted minutes: the answer does not list him as resting, but he has no minutes.
+    assert second_night["strategies"][0]["games"][0]["resting"] == []
+    assert second_night["caps"][VETERAN] == 0
 
 
 def test_the_horizon_route_errors(season_client: TestClient) -> None:
@@ -149,3 +175,22 @@ def test_the_horizon_route_errors(season_client: TestClient) -> None:
     no_plan = season_client.post(horizon_path(), json={"games": 2, "target": 1, "locks": {"x": "starter"}})
     assert no_plan.status_code == 422
     assert "no possible plan" in no_plan.json()["detail"]
+
+
+def test_the_error_of_a_game_with_no_plan_gives_its_own_reason() -> None:
+    def plan_with(_players: GamePlayers, request: PlanRequest) -> Any:
+        # The locks tell the 2 games apart. The first game has no plan either, but only for 1 effort.
+        first = "first" in request.locks
+        light = request.caps["a"] == min(SETTINGS.efforts.values())
+        error = ("first game" if light else None) if first else "second game"
+        plan = None if error else SimpleNamespace(minutes=(PlayerMinutes("a", 240),))
+        return SimpleNamespace(lock_error=error, plan=plan)
+
+    player: Any = SimpleNamespace(player_id="a", days_since_last_game=None, value_per_minute=1.0, minutes=30.0)
+    players = GamePlayers("g", "t", date(2026, 1, 1), "ridge", {}, None, [player])
+    service: Any = SimpleNamespace(plan_with=plan_with)
+    request = HorizonRequest(games=2, target=1, locks={"first": "out"})
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(effort_plans, "production_change", lambda _players, result: 0.0 if result.plan else None)
+        with pytest.raises(InvalidDataError, match=r"Game 2 .* has no possible plan\. second game"):
+            effort_plans.plan_efforts(service, SETTINGS, players, [False, True], [[], []], request)

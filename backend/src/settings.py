@@ -7,6 +7,8 @@ from pathlib import Path
 DEFAULT_CORS_ORIGINS = "http://localhost:4173,http://localhost:5173"
 # backend/src/settings.py: the backend folder is 1 folder up from the file's folder.
 DEFAULT_CONFIG_FILE = Path(__file__).resolve().parents[1] / "config.yaml"
+# The results of src/evaluate.py. They are in git, so the app shows them without a new evaluation.
+DEFAULT_EVALUATION_FILE = Path(__file__).resolve().parents[1] / "evidence" / "decisions.json"
 # The repository root is 2 folders up from the file's folder.
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "csv"
 DEFAULT_ML_URL = "http://localhost:8001"
@@ -33,6 +35,7 @@ class Settings:
     ml_url: str
     decisions_url: str
     config_file: Path
+    evaluation_file: Path
     database: DatabaseSettings
 
 
@@ -48,6 +51,7 @@ def load_settings() -> Settings:
         ml_url=os.environ.get("ML_URL", DEFAULT_ML_URL),
         decisions_url=os.environ.get("DECISIONS_URL", DEFAULT_DECISIONS_URL),
         config_file=Path(os.environ.get("CONFIG_FILE", DEFAULT_CONFIG_FILE)),
+        evaluation_file=Path(os.environ.get("EVALUATION_FILE", DEFAULT_EVALUATION_FILE)),
         database=DatabaseSettings(
             host=os.environ.get("DATABASE_HOST", "localhost"),
             port=int(os.environ.get("DATABASE_PORT", "5432")),

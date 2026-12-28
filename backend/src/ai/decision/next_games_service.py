@@ -136,6 +136,7 @@ class NextGamesService:
             )
             for player in game_players.players
         )
+        most_minutes = self._settings.efforts[strategies[0].games[0].effort]
         return HorizonPlan(
             games=horizon_games,
             players=players,
@@ -143,6 +144,10 @@ class NextGamesService:
             back_to_back_budget=self._settings.back_to_back_budget,
             target=request.target,
             strategies=tuple(strategies),
+            caps={
+                player.player_id: 0 if player.player_id in sitting[0] else most_minutes
+                for player in game_players.players
+            },
             states=len(states),
         )
 

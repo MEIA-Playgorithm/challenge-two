@@ -93,12 +93,25 @@ def test_a_player_has_a_bench_option_and_play_and_start_options_for_each_minute(
 
 
 def test_an_option_loses_value_as_the_minutes_move_away_from_the_predicted_minutes() -> None:
-    options = options_of(plan_player(value_per_minute=2.0, predicted_minutes=30.0))
+    player = plan_player(value_per_minute=2.0, predicted_minutes=30.0)
+    options = options_of(player)
+    bonus = DECISION.starter_bonus * player.production
 
     assert options["bench"]["value"] == pytest.approx(-COST * 30**2)
     assert options["play_28"]["value"] == pytest.approx(56.0 - COST * 2**2)
-    assert options["start_G_20"]["value"] == pytest.approx(40.0 - COST * 10**2)
-    assert options["start_F_20"]["value"] == pytest.approx(40.0 * FIT - COST * 10**2)
+    assert options["start_G_20"]["value"] == pytest.approx(40.0 + bonus - COST * 10**2)
+    assert options["start_F_20"]["value"] == pytest.approx(40.0 * FIT + bonus - COST * 10**2)
+
+
+def test_a_better_player_gains_more_from_starting() -> None:
+    star, other = plan_player(production=40.0), plan_player(production=10.0)
+
+    def gain(player: PlanPlayer) -> float:
+        options = options_of(player)
+        return options[f"start_{player.position}_24"]["value"] - options["play_24"]["value"]
+
+    assert gain(star) == pytest.approx(40.0 * DECISION.starter_bonus)
+    assert gain(star) > gain(other) > 0
 
 
 def test_the_cap_is_the_tired_rule_or_the_coach_cap() -> None:
@@ -212,6 +225,18 @@ def test_a_player_who_is_out_does_not_play_unless_the_coach_starts_him(
     first, second = ({item["name"]: item["options"] for item in sent["items"]} for sent in decisions.requests)
     assert [option["name"] for option in first["380"]] == ["bench"]
     assert all(option["name"].startswith("start_") for option in second["380"])
+
+
+def test_a_player_with_a_cap_of_0_rests_at_no_cost(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
+    players = season_client.post(plan_path(), json={}).json()["players"]
+    resting = next(player["player_id"] for player in players if player["player_id"] != "380")
+
+    # Player 380 is Out for this game, so his lock keeps enough players.
+    body = {"locks": {"380": "starter"}, "caps": {resting: 0}}
+    season_client.post(plan_path(), json=body)
+
+    items = {item["name"]: item["options"] for item in decisions.requests[-1]["items"]}
+    assert items[resting] == [{"name": "bench", "value": 0.0, "uses": {}}]
 
 
 def test_an_infeasible_answer_is_a_lock_error_with_no_plan(
