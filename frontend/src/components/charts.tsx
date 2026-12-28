@@ -7,7 +7,8 @@ import type { SourceKey } from "../lib/sources";
 import { day, pct, signed } from "../lib/format";
 
 // The season as a ribbon: one bar per game, up for a win and down for a loss, by the margin.
-// Games after the replay point are hollow and show no result.
+// Games after the replay point are hollow and show no result. A click anywhere in the column of a game picks the point
+// after that game.
 export function SeasonRibbon({
   games,
   played,
@@ -39,10 +40,12 @@ export function SeasonRibbon({
       {games.map((g, i) => {
         const x = i * step + 1;
         const w = Math.max(2, step - 2);
+        const column = <rect x={i * step} y={0} width={step} height={height} fill="transparent" />;
         if (i >= played) {
           return (
-            <g key={g.game_id} onClick={() => onPick?.(i)} style={{ cursor: onPick ? "pointer" : undefined }}>
+            <g key={g.game_id} onClick={() => onPick?.(i + 1)} style={{ cursor: onPick ? "pointer" : undefined }}>
               <title>{`${day(g.date)} ${g.home ? "vs" : "at"} ${abbr(g.opponent_id)}: not played yet at this replay point`}</title>
+              {column}
               <rect x={x} y={mid - 5} width={w} height={10} rx={2} fill="none" stroke="var(--line-strong)" />
             </g>
           );
@@ -53,6 +56,7 @@ export function SeasonRibbon({
         return (
           <g key={g.game_id} onClick={() => onPick?.(i + 1)} style={{ cursor: onPick ? "pointer" : undefined }}>
             <title>{`${day(g.date)} ${g.home ? "vs" : "at"} ${abbr(g.opponent_id)}: ${won ? "won" : "lost"} ${g.team_score}-${g.opponent_score}${g.overtime ? " in overtime" : ""}`}</title>
+            {column}
             <rect x={x} y={won ? mid - h : mid} width={w} height={h} rx={2} fill={won ? "var(--mint)" : "var(--ball)"} opacity={i === played - 1 ? 1 : 0.82} />
           </g>
         );
@@ -284,6 +288,66 @@ export function DiagonalPlot({
       </text>
     </svg>
     </div>
+  );
+}
+
+// The errors of a model against the number of rows it learned from. The rows are on a log scale.
+export function LearningCurve({ points, format }: { points: { rows: number; train: number; validation: number }[]; format: (v: number) => string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const { width: W, height: H } = useSize(box, 420, 200);
+  const left = 44;
+  const right = 14;
+  const values = points.flatMap((d) => [d.train, d.validation]);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const first = Math.log(points[0]!.rows);
+  const last = Math.log(points[points.length - 1]!.rows);
+  const X = (rows: number) => left + ((Math.log(rows) - first) / (last - first || 1)) * (W - left - right);
+  const Y = (v: number) => 12 + ((high - v) / (high - low || 1)) * (H - 52);
+  const short = (rows: number) => (rows >= 1000 ? `${+(rows / 1000).toFixed(rows < 10000 ? 1 : 0)}k` : String(rows));
+  const end = points[points.length - 1]!;
+  // A point next to the last one has no label of its own.
+  const labelled = points.filter((d) => d === end || X(end.rows) - X(d.rows) > 44);
+  return (
+    <>
+      <div className="learning-key">
+        <span className="mint">● Validation season</span> <span className="ball">● Rows it learned from</span>
+      </div>
+      <div ref={box} className="learning">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label={`Learning curve. With all ${end.rows.toLocaleString("en")} rows the error is ${format(end.validation)} on the validation season and ${format(end.train)} on the train rows.`}
+        >
+          {[high, (high + low) / 2, low].map((v) => (
+            <g key={v}>
+              <line x1={left} x2={W - right} y1={Y(v)} y2={Y(v)} stroke="var(--line)" />
+              <text x={left - 6} y={Y(v) + 4} textAnchor="end" fontSize="11" fill="var(--dim)">
+                {format(v)}
+              </text>
+            </g>
+          ))}
+          {(["train", "validation"] as const).map((k) => (
+            <g key={k} fill={k === "train" ? "var(--ball)" : "var(--mint)"}>
+              <polyline fill="none" stroke="currentColor" color={k === "train" ? "var(--ball)" : "var(--mint)"} strokeWidth="2.5" points={points.map((d) => `${X(d.rows)},${Y(d[k])}`).join(" ")} />
+              {points.map((d) => (
+                <circle key={d.rows} cx={X(d.rows)} cy={Y(d[k])} r={3.5}>
+                  <title>{`${d.rows.toLocaleString("en")} rows: ${format(d[k])}`}</title>
+                </circle>
+              ))}
+            </g>
+          ))}
+          {labelled.map((d, i) => (
+            <text key={d.rows} x={X(d.rows)} y={H - 20} textAnchor={i === 0 ? "start" : i === labelled.length - 1 ? "end" : "middle"} fontSize="11" fill="var(--dim)">
+              {short(d.rows)}
+            </text>
+          ))}
+          <text x={(W + left) / 2} y={H - 4} textAnchor="middle" fontSize="11" fill="var(--dim)">
+            rows it learned from
+          </text>
+        </svg>
+      </div>
+    </>
   );
 }
 

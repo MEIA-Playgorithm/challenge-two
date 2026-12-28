@@ -1,5 +1,5 @@
 import type { Evidence, ModelVersion } from "../api";
-import { CompareBars, DiagonalPlot } from "../components/charts";
+import { CompareBars, DiagonalPlot, LearningCurve } from "../components/charts";
 import { Src, Term } from "../components/ui";
 import { ALGORITHM_NAME, pct, season, signed } from "../lib/format";
 
@@ -148,6 +148,18 @@ export function ModelEvidence({ e, m, main, view }: { e: Evidence; m: ModelVersi
           </tbody>
         </table>
       </section>
+
+      {e.learning_curve && e.learning_curve.length > 1 && (
+        <section className="board">
+          <header>
+            <h2>
+              <Term k="learningCurve">Learning curve</Term>
+            </h2>
+            <span className="note">{main.label}, lower is better</span>
+          </header>
+          <LearningCurve points={e.learning_curve} format={fmt} />
+        </section>
+      )}
     </div>
   );
 }

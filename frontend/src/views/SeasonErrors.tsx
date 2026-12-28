@@ -2,7 +2,7 @@ import { getPredictionErrors } from "../api";
 import { TeamLogo } from "../components/Media";
 import { Await, Empty, Src, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { ALGORITHM_NAME, day, pct } from "../lib/format";
+import { ALGORITHM_NAME, day, gameCount, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 // The Prediction errors tab of the Season page: the predictions of the played games against what happened.
@@ -28,7 +28,7 @@ export function SeasonErrors({ played }: { played: number }) {
         return (
           <>
             <p className="dim" style={{ marginBottom: 14, fontSize: 14 }}>
-              {n} games scored, the games before the replay point. Win model: {ALGORITHM_NAME[d.game_result_algorithm]}. Player model: {ALGORITHM_NAME[d.player_algorithm]}.
+              {gameCount(n)} scored, all before the replay point. Win model: {ALGORITHM_NAME[d.game_result_algorithm]}. Player model: {ALGORITHM_NAME[d.player_algorithm]}.
             </p>
             <div className="stats">
               <div className="stat">

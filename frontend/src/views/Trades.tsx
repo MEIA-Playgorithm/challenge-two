@@ -93,7 +93,7 @@ function Trade({ game }: { game: SeasonGame }) {
               }}
               options={(["balanced", "scoring", "rebounding", "playmaking"] as const).map((v) => ({ value: v, label: v[0]!.toUpperCase() + v.slice(1) }))}
             />
-            <button className="btn primary" onClick={() => setRequest({ send, receive, profile })} disabled={!send.length && !receive.length}>
+            <button className={`btn primary ${!request && (send.length || receive.length) ? "float" : ""}`} onClick={() => setRequest({ send, receive, profile })} disabled={!send.length && !receive.length}>
               Evaluate trade
             </button>
           </div>

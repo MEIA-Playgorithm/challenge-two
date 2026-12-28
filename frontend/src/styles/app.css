@@ -417,6 +417,11 @@ main:focus, h1:focus { outline: none; }
   .story { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 25; height: 52px; background: var(--floor); }
   .story a { flex: 1; justify-content: center; }
   .main { padding-bottom: 76px; }
+  /* The next step stays in reach: the button floats above the bottom navigation. */
+  .btn.float { position: fixed; left: 8px; bottom: 68px; z-index: 24; width: calc(100% - 16px) !important; justify-content: center; }
+  .main:has(.btn.float) { padding-bottom: 136px; }
+  .player-hero { flex-wrap: wrap; }
+  .player-hero > .aside { flex-basis: 100%; margin-left: 0; }
 }
 
 /* Plan hub additions */
@@ -453,7 +458,11 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
 .scroll { max-height: 70vh; }
 .court-svg { display: block; margin: 0 auto; max-height: 330px; }
 .plot-svg { display: block; max-width: 280px; margin: 0 auto; }
-.models-results, .models-checks, .player-view, .player-list, .data-grid, .roles-grid, .trades-grid, .wins-grid { display: grid; gap: 16px; }
+.learning { height: 200px; overflow: hidden; }
+.learning svg { display: block; width: 100%; height: 100%; }
+.learning-key { display: flex; gap: 14px; font-size: 12px; }
+.models-results, .models-checks, .player-view, .player-list, .data-grid, .roles-grid, .trades-grid, .wins-grid, .decisions-grid, .settings-grid { display: grid; gap: 16px; }
+.board-note { font-size: 13px; margin-top: 10px; }
 .trades-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; }
 .wins-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; }
 .roles-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
@@ -507,9 +516,13 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
   .models-checks { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .models-checks .table th, .models-checks .table td { padding-top: 4px; padding-bottom: 4px; }
   .models-checks > :nth-child(1) { grid-column: 1; grid-row: 1; }
-  .models-checks > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  .models-checks > :nth-child(2) { grid-column: 2; grid-row: 1; }
+  .models-checks > :nth-child(5) { grid-column: 2; grid-row: 2; }
+  .models-checks .learning { flex: 1 1 0; min-height: 110px; height: auto; }
   .models-checks > :nth-child(3) { grid-column: 1; grid-row: 2; }
   .models-checks > :nth-child(4) { grid-column: 3; grid-row: 1 / span 2; }
+  .settings-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .decisions-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); }
   .data-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); }
   .player-view { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .player-list { grid-template-rows: minmax(0, 1fr); }

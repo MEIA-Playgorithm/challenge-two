@@ -5,7 +5,7 @@ import { Histogram, SeasonRibbon } from "../components/charts";
 import { Await, Empty, Src, Tabs, Term } from "../components/ui";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
-import { addDaysIso, day, f1, pct } from "../lib/format";
+import { addDaysIso, day, f1, gameCount, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 import { SeasonErrors } from "./SeasonErrors";
 
@@ -32,7 +32,7 @@ export function SeasonView() {
       <section className="answer">
         <div>
           <h1>
-            {team.city} is <b className="num">{wins}-{played - wins}</b> after {played} games.
+            {team.city} is <b className="num">{wins}-{played - wins}</b> after {gameCount(played)}.
           </h1>
           <p className="sub">
             {played ? `Last 10: ${w10}-${last10.length - w10}. ` : "No game played yet. "}
@@ -156,7 +156,7 @@ function Roster({ before }: { before: string }) {
       {(d) => (
         <>
           <p className="dim" style={{ marginBottom: 10, fontSize: 14 }}>
-            Averages from {team.city} games before {day(d.before)}. Players who left keep their row until the replay point. Click a name to open the player.
+            Averages from {team.city} games before {day(d.before)}. A player who has since played for another team is not listed. Click a name to open the player.
           </p>
           <div className="scroll" tabIndex={0} role="region" aria-label="Roster">
             <table className="table fold">
@@ -212,12 +212,12 @@ function Wins({ gameId }: { gameId: string }) {
     <Await r={r} what="the season simulation" slowNote="The first run can take some minutes. The backend keeps the result while it runs.">
       {(d) => (
         <div className="wins-grid fill">
-          <div style={{ display: "grid", gap: 16 }}>
+          <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
             <p className="big-num">
               <Src k="sim">{d.simulated_mean.toFixed(0)}</Src> <span style={{ fontSize: 22, fontWeight: 500 }} className="dim">expected wins</span>
             </p>
             <p className="dim">
-              90% range <Src k="sim">{d.interval.low} to {d.interval.high}</Src> wins. {d.wins_so_far} already won, {d.games_left} games left. <Term k="simulation">{d.simulations.toLocaleString("en")} simulated seasons</Term>, seed {d.seed}.
+              90% range <Src k="sim">{d.interval.low} to {d.interval.high}</Src> wins. {d.wins_so_far} already won, {gameCount(d.games_left)} left. <Term k="simulation">{d.simulations.toLocaleString("en")} simulated seasons</Term>, seed {d.seed}.
             </p>
             {target !== null && (
               <label className="field">

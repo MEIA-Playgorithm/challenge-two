@@ -36,6 +36,7 @@ To preview a screen state, add `?state=loading`, `slow` (every call takes 7 seco
 |---|---|
 | `/` | Home: replay point, team choice, services and models |
 | `/season` | The season so far, with the Results, Roster, Prediction errors and Expected wins tabs |
+| `/season/player/:playerId` | One player: his games, his earlier seasons and his injury reports |
 | `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games |
 | `/predict` | The predictions for the next game |
 | `/trades` | A trade with the next opponent, with before and after plans |
@@ -50,7 +51,7 @@ Any other address shows a Not found page.
 1. **Start.** Open `/` with Boston picked. The replay point stops before Miami on 6 February. Nothing after it shows.
 2. **Season.** Open **Expected wins** and move the win target. Open **Prediction errors** to show how good the earlier predictions were.
 3. **Game plan.** Read **Matchup**. In **Rotation**, lock a player Out. In **Strategy**, pick Rebounding. Click **Refresh win %**.
-4. **Substitutions and next games.** Switch the context to **Need passing**. Open **Next games** and click **Use tonight's minutes as caps**.
+4. **Substitutions and next games.** Switch the context to **Need passing**. Open **Next games** and click **Use tonight's effort as caps**.
 5. **Front office.** In **Trades**, pick players and click **Evaluate trade**. In **Models**, read the evidence, then click **Train new version** and **Activate**. Open **Data**.
 
 To repeat the demo, pick **Boston Celtics** and click **Back to game 51** on Home.

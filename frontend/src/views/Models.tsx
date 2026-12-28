@@ -6,6 +6,7 @@ import { Await, Empty, Segmented, Src, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { ALGORITHM_NAME, season } from "../lib/format";
 import { SeasonGate } from "../state/replay";
+import { ModelDecisions } from "./ModelDecisions";
 import { ModelEvidence } from "./ModelEvidence";
 import { ModelRoles } from "./ModelRoles";
 
@@ -15,6 +16,7 @@ const TABS = [
   { id: "player_minutes", label: "Minutes" },
   { id: "player_performance", label: "Player stats" },
   { id: "roles", label: "Player roles" },
+  { id: "decisions", label: "Decisions" },
 ] as const;
 
 // The target of each model tab and the metric that judges it.
@@ -52,6 +54,8 @@ export function ModelsView() {
         <SeasonGate>
           <ModelRoles />
         </SeasonGate>
+      ) : tab === "decisions" ? (
+        <ModelDecisions />
       ) : tab === "availability" ? (
         <AvailabilityRule />
       ) : (
