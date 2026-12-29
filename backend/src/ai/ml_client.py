@@ -24,6 +24,8 @@ class MlClient:
         targets: list[str],
         inputs: list[list[float]],
         outputs: list[list[float]],
+        parameters: dict[str, float] | None = None,
+        task: str | None = None,
     ) -> dict:
         """Fit a model and return it. The service keeps nothing."""
         return self._post(
@@ -34,8 +36,18 @@ class MlClient:
                 "targets": targets,
                 "inputs": without_nan(inputs),
                 "outputs": without_nan(outputs),
+                **({"parameters": parameters} if parameters is not None else {}),
+                **({"task": task} if task is not None else {}),
             },
         )
+
+    def train_sparse(self, inputs: list[dict[str, float]], outputs: list[float], alpha: float) -> dict:
+        """Fit generic unscaled ridge on sparse indicator rows."""
+        return self._post("/train/sparse-ridge", {"inputs": inputs, "outputs": outputs, "alpha": alpha})
+
+    def predict_sparse(self, model: dict, inputs: list[dict[str, float]]) -> list[list[float]]:
+        """Predict sparse rows using the fitted vocabulary."""
+        return self._post("/predict/sparse", {"model": model, "inputs": inputs})["predictions"]
 
     def predict(self, model: dict, inputs: list[list[float]]) -> list[list[float]]:
         """Return one list for each row, with one value for each target of the model."""

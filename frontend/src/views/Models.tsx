@@ -8,9 +8,14 @@ import { ALGORITHM_NAME, season } from "../lib/format";
 import { SeasonGate } from "../state/replay";
 import { ModelDecisions } from "./ModelDecisions";
 import { ModelEvidence } from "./ModelEvidence";
+import { ModelReport } from "./ModelReport";
+import { ModelWin } from "./ModelWin";
 import { ModelRoles } from "./ModelRoles";
 
 const TABS = [
+  { id: "game_win", label: "Who wins" },
+  { id: "player_production", label: "Player report" },
+  { id: "starting_fives", label: "Starting fives" },
   { id: "game_result", label: "Game result" },
   { id: "availability", label: "Availability" },
   { id: "player_minutes", label: "Minutes" },
@@ -50,7 +55,11 @@ export function ModelsView() {
   return (
     <div className="page">
       <Tabs id="models" label="Models" value={tab} onChange={(id) => setParams({ model: id })} tabs={TABS.map((t) => [t.id, t.label] as const)} />
-      {tab === "roles" ? (
+      {tab === "game_win" ? (
+        <ModelWin />
+      ) : tab === "player_production" || tab === "starting_fives" ? (
+        <ModelReport key={tab} family={tab} />
+      ) : tab === "roles" ? (
         <SeasonGate>
           <ModelRoles />
         </SeasonGate>

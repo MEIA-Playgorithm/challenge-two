@@ -18,3 +18,7 @@ export * from "./ahp/types";
 export * from "./ahp/routes";
 export * from "./evaluation/types";
 export * from "./evaluation/routes";
+export * from "./report-models/types";
+export * from "./report-models/routes";
+export * from "./win/types";
+export * from "./win/routes";

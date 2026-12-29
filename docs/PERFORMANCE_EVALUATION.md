@@ -110,3 +110,32 @@ This syntax example does not assert that those players form a current roster.
 The command reports the expected full-game home margin and unknown player IDs.
 It does not validate roster membership or predict a win probability.
 The saved model includes data through 2024–25; use it only for later games when evaluating prospectively.
+
+
+## Report families in the application
+
+The new player_production family reproduces the script comparison with 17 inputs and three targets: points, rebounds_total and assists. It uses seasons 2019 through 2023 for fitting, 2024 for validation, and 2025 for test. Candidates are scaled, mean-imputed ridge with alpha 1 or 100 and mean-imputed random forest (80 trees, depth 12, minimum leaf 30, max_features 0.8, n_jobs 2, seed 42). The last-ten mean is a selectable baseline. Choose the smallest mean validation MAE across the three targets, refit on train plus validation, then score test. Per-target MAE, RMSE and R2 are saved along with every candidate comparison.
+
+The operational player_performance model still supplies four targets including minutes. The report comparison has its own saved family so its three-target selection does not change planner minutes or introduce a fourth target into the forest's split criterion. Models / Player report shows both ridge settings, the forest and the baseline, with the selected model's per-target test errors.
+
+The starting_fives family reads prepared games and player_games directly. It accepts exactly five distinct, disjoint starters per side. Missing, duplicate, overlapping or incomplete starters cause that game to be counted as excluded. Coverage is saved per season and displayed, including the 2021-22 gap in the NBA source. A valid player indicator is +1 for home and -1 for away. The second version also adds one signed indicator for each sorted whole five. Six candidates cross these two representations with ridge alpha 10, 100 and 1000, without scaling, using the sparse lsqr solver. Home mean participates in validation RMSE selection. Fit the vocabulary on training rows only; refit its vocabulary on train plus validation only after selection. Unseen test players or fives contribute zero and unknown player slots are counted.
+
+The saved lineup coefficients measure association with full-game margin, not shared on-court performance or causal player value. The observed starting fives are retrospective. Models / Starting fives shows comparison, coverage and the largest and smallest player terms.
+
+### Contract for Pedro
+
+File: backend/src/ai/prediction/lineup_service.py
+
+Constructor: LineupService(model_repository: ModelRepository, database: DatabaseSettings)
+
+Method: coefficients(team_id: str, game_id: str) -> dict[str, float]
+
+main.py creates app.state.lineup_service = LineupService(model_repository, database). dependencies.py exports LineupServiceDep. Pedro can inject this instance when replacing his stand-in; the decision implementation is unchanged here.
+
+Keys are string player IDs. Values are signed beta coefficients in full-game margin points. A positive coefficient favours the player's own side: training uses +1 home and -1 away. The planner uses the best validation additive candidate or home-mean baseline, saved separately in planner_coefficients even when the overall winner includes quintets. This preserves the report rule that planning must not silently discard whole-five terms from a combined model. Legacy combined versions without additive planner evidence are ineligible. Whole-five terms are not part of this dictionary. Values have no fixed bound and no universal usual range; ridge settings and the data determine them. The unit test example returns {"1": 2.5, "2": -1.25}; this is synthetic, not an NBA estimate.
+
+Each call finds the requested played or scheduled game and normalizes its day. Team membership is inferred from each player's latest positive-minute appearance strictly before that day. Actual starters of the requested game and future appearances are not consulted. The model must have both validation_season and its recorded training_last_season below the game's season, and training_last_day strictly before its day. The newest eligible saved version is used, even if inactive. No model is fitted during a request. A model fitted through 2024 is eligible for a 2025-season game but never a 2024-season game.
+
+No eligible version returns {}. A home-mean additive planner winner also returns {} because it has no player coefficients. Unknown players are omitted, so Pedro keeps the zero-and-mark fallback. An unknown game/team combination raises InvalidDataError. Database connection failures propagate ServiceDownError through the existing database helper. The service does not call the ML server. Calls require prepared games, schedule and player_games and a saved starting_fives version with training-cutoff evidence. An active version is not required. Earlier replay seasons need their own eligible historical saved version; otherwise the service returns {} safely.
+
+Read MODELS.md for test scope and measured fixture latency. NBA production-model metrics for this new application run are not available in the cloud because the raw NBA files remain on the unavailable Mac. Existing reports/performance/metrics.json remains the script reference and is not an application run.

@@ -41,6 +41,7 @@ def train(
     targets: list[str],
     inputs: list[list[float | None]],
     outputs: list[list[float]],
+    alpha: float = RIDGE_ALPHA,
 ) -> LinearModel:
     if not features or not targets:
         raise BadRequestError("features and targets need at least 1 name each")
@@ -53,7 +54,7 @@ def train(
     # keep_empty_features keeps a feature with no value at all, and gives it the mean 0.
     imputer = SimpleImputer(keep_empty_features=True)
     scaler = StandardScaler()
-    estimator = Ridge(alpha=RIDGE_ALPHA) if algorithm == "ridge" else LinearRegression()
+    estimator = Ridge(alpha=alpha) if algorithm == "ridge" else LinearRegression()
     make_pipeline(imputer, scaler, estimator).fit(np.array(inputs, dtype=float), np.array(outputs, dtype=float))
 
     # Fold the scaler into the coefficients, so the model works on the features as they are.

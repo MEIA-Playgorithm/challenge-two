@@ -306,6 +306,8 @@ features:
     # the game. The players whose last game was for the team, without the ones listed Out or Doubtful: the 10 with the
     # most minutes in their last 10 games of the season, with their minutes scaled to 240. See docs/GAME_PLAN.md.
     plan: [diff_plan]
+    # Pregame ratings and a fixed Elo baseline, appended to the stored frame.
+    elo: [diff_elo, elo_probability]
   # Key columns of the table. The model columns follow them, all float64.
   # The model columns are diff_<window>_<metric> for each window and metric, then the context columns, then the strength columns.
   keys:
@@ -389,6 +391,84 @@ training:
         defence and turnovers:
           [steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10]
         rest and home: [home, history_count, rest_days]
+
+    # Report production comparison. Keep the planner's minutes model unchanged.
+    - name: player_production
+      data: player_features
+      algorithm: player_comparison
+      targets: [points, rebounds_total, assists]
+      first_season: 2019
+      features: [home, history_count, rest_days, points_last5, points_last10, rebounds_total_last5, rebounds_total_last10, assists_last5, assists_last10, steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10, field_goals_attempted_last5, field_goals_attempted_last10]
+      baselines:
+        points: {name: Last 10 games, column: points_last10}
+        rebounds_total: {name: Last 10 games, column: rebounds_total_last10}
+        assists: {name: Last 10 games, column: assists_last10}
+      ablation: {}
+    # Sparse starting-five ridge, selected on validation RMSE.
+    - name: starting_fives
+      data: game_features
+      algorithm: lineup_comparison
+      targets: [home_margin]
+      first_season: 2019
+      baselines: {}
+      ablation: {}
+
+    # Report classifier grid, dispatched by family name; stored algorithm is the winner.
+    - name: game_win
+      data: game_features
+      algorithm: win_classifier
+      targets: [home_win]
+      first_season: 2019
+      features:
+        - diff_last5_win
+        - diff_last5_points_for
+        - diff_last5_points_against
+        - diff_last5_margin
+        - diff_last5_assists
+        - diff_last5_rebounds
+        - diff_last5_turnovers
+        - diff_last5_fg_percentage
+        - diff_last5_three_percentage
+        - diff_last5_ft_percentage
+        - diff_last5_effective_fg_percentage
+        - diff_last5_offensive_rating
+        - diff_last5_defensive_rating
+        - diff_last10_win
+        - diff_last10_points_for
+        - diff_last10_points_against
+        - diff_last10_margin
+        - diff_last10_assists
+        - diff_last10_rebounds
+        - diff_last10_turnovers
+        - diff_last10_fg_percentage
+        - diff_last10_three_percentage
+        - diff_last10_ft_percentage
+        - diff_last10_effective_fg_percentage
+        - diff_last10_offensive_rating
+        - diff_last10_defensive_rating
+        - diff_season_win
+        - diff_season_points_for
+        - diff_season_points_against
+        - diff_season_margin
+        - diff_season_assists
+        - diff_season_rebounds
+        - diff_season_turnovers
+        - diff_season_fg_percentage
+        - diff_season_three_percentage
+        - diff_season_ft_percentage
+        - diff_season_effective_fg_percentage
+        - diff_season_offensive_rating
+        - diff_season_defensive_rating
+        - home_games_played
+        - away_games_played
+        - home_rest_days
+        - away_rest_days
+        - home_back_to_back
+        - away_back_to_back
+        - diff_elo
+      baselines:
+        home_win: {name: Elo, column: elo_probability}
+      ablation: {}
 
 # The season (start year) that the Season page shows.
 data_view:
