@@ -101,3 +101,44 @@ PlayerRoles {
 ```
 
 `centre` is the mean of the players with the role. A role with no player is not in the list. `x` and `y` place the players on a chart. With z the distance of a rate from the mean of these players, in standard deviations: `x` = (z points + z assists) / √2 and `y` = (z rebounds - z assists) / √2.
+
+## Report integration verified on 29 December 2026
+
+The application now configures five saved families. This section supersedes earlier implementation-status descriptions; earlier NBA scores remain measurements of their stated runs.
+
+| Family | Role | Selection |
+|---|---|---|
+| game_result | Operational 13-input home margin, used by the planner | Existing linear regression |
+| player_performance | Operational four-output player model, including minutes | Existing ridge |
+| game_win | Six report classifier candidates, 46 inputs, home-frequency and Elo baselines | Validation log loss |
+| player_production | Ridge alpha 1 and 100, forest, selectable last-ten baseline, 17 inputs and three targets | Validation mean MAE |
+| starting_fives | Players-only and players-plus-fives ridge alpha 10, 100 and 1000, selectable home mean | Validation margin RMSE |
+
+Every report-family winner is fixed before scoring test. All fitted candidates are refitted on train plus validation, with their validation and test scores retained. The saved model is the winner. Classifier importance uses five validation permutations per feature, seed 42, before final refitting. Starting-five evidence additionally retains the best additive planner candidate, its player coefficients, training cutoff, exclusion coverage and unknown test-player slots.
+
+Models has Who wins, Player report and Starting fives tabs. The existing operational margin, minutes, player-stat and decision tabs remain. Report views have their own TypeScript types and use the existing generic training/version/activation routes.
+
+### Verification scope
+
+- Backend: Ruff, formatting and types passed; full suite 249 passed against isolated PostgreSQL 18.6.
+- ML: Ruff, formatting and types passed; 26 tests passed, including native estimator parity and sparse-ridge HTTP tests.
+- Frontend: TypeScript and production build passed.
+- Real backend and ML HTTP servers: preparation, training, activation and GET of all three report families passed using fixture data.
+- Browser: 13 layout checks across the report tabs, 1440 by 900, 1366 by 768 and mobile 390 by 844; no JavaScript errors, no horizontal document overflow and no desktop document scrolling.
+- These cloud checks do not reset or activate models in the original Mac database. Docker Compose with PostgreSQL 17 remains unverified here.
+
+The fixture splits contain 16/16/16 games and 72/72/72 player appearances for train/validation/test. Final fitting uses 32 games or 144 appearances. The fixture selected logistic C=1, production forest, and lineup home mean. These are smoke-test outcomes, not NBA quality estimates. The lineup fixture call for team 1610612737 and game 0022300001 returned {} because home mean won the additive planner comparison. It took about 0.006 seconds on the isolated database; this single fixture call is not a production benchmark. A separate database test verifies nonzero saved beta 2.5 and excludes a player first observed in the requested game.
+
+### Existing NBA script reference, not a new application run
+
+The following values come from the versioned reports/performance/metrics.json. They are preserved to compare a future full-data application run; no new NBA production-model measurement was made in this cloud environment.
+
+| Player target | Script selected ridge alpha 1 test MAE | Script last-ten test MAE |
+|---|---:|---:|
+| Points | 4.642823 | 4.671488 |
+| Rebounds | 1.931483 | 1.935554 |
+| Assists | 1.370781 | 1.375567 |
+
+The script selected players-only lineup ridge alpha 100. Its test margin RMSE was 15.502892 against home mean 16.406902, with 4,600 train, 1,224 validation and 1,230 test games. Its 1,210 unknown test-player slots describe that script run. App fixture coverage does not reproduce the source's 2021-22 gap, so the Models coverage panel states the limitation and reports measured counts separately.
+
+The raw NBA data and the more recent Mac replay cache are unavailable in this cloud workspace. Reconcile those local results before claiming new NBA gains. The 13-input margin model remains unchanged; no test-only gain is used to promote Elo into its specification. The historical test season has previously been inspected and is not a new untouched holdout.

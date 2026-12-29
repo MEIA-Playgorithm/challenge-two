@@ -1,0 +1,71 @@
+"""Historical starting-five coefficients for the planner, without fitting during a request."""
+
+import pandas as pd
+
+from ai.training.model_repository import ModelRepository
+from db import connect
+from errors import InvalidDataError
+from settings import DatabaseSettings
+
+
+class LineupService:
+    """Use a saved version trained strictly before the requested game's season and date."""
+
+    def __init__(self, model_repository: ModelRepository, database: DatabaseSettings) -> None:
+        self._models = model_repository
+        self._database = database
+
+    def coefficients(self, team_id: str, game_id: str) -> dict[str, float]:
+        """Return string player IDs to margin-points beta; omit players outside the fitted vocabulary."""
+        day, season_start, player_ids = self._context(team_id, game_id)
+        eligible = []
+        for model in self._models.versions("starting_fives"):
+            if model.validation_season >= season_start:
+                continue
+            if not model.evidence or "lineups" not in model.evidence[0]:
+                continue
+            evidence = model.evidence[0]["lineups"]
+            if evidence["training_last_season"] >= season_start:
+                continue
+            if pd.Timestamp(evidence["training_last_day"]) >= day:
+                continue
+            if "planner_coefficients" not in evidence and any(
+                feature.startswith("five:") for feature in model.model["features"]
+            ):
+                continue
+            eligible.append(model)
+        if not eligible:
+            return {}
+        model = max(eligible, key=lambda version: (version.validation_season, version.version))
+        evidence = model.evidence[0]["lineups"]
+        values = evidence.get("planner_coefficients")
+        if values is None:
+            values = {
+                feature.removeprefix("player:"): value
+                for feature, value in zip(model.model["features"], model.model["coefficients"][0], strict=True)
+                if feature.startswith("player:")
+            }
+        return {str(player): float(values[str(player)]) for player in player_ids if str(player) in values}
+
+    def _context(self, team_id: str, game_id: str) -> tuple[pd.Timestamp, int, list[str]]:
+        """Resolve any prepared game; infer team membership using earlier days only."""
+        with connect(self._database) as conn:
+            game = conn.execute(
+                "SELECT game_date, season_start FROM games WHERE game_id = %s AND (home_team_id = %s OR away_team_id = %s) "
+                "UNION ALL SELECT game_date, season_start FROM schedule WHERE game_id = %s AND (home_team_id = %s OR away_team_id = %s) LIMIT 1",
+                (game_id, team_id, team_id, game_id, team_id, team_id),
+            ).fetchone()
+            if game is None:
+                raise InvalidDataError(f"No played or scheduled game {game_id} for team {team_id}")
+            day = pd.Timestamp(game[0])
+            if not isinstance(day, pd.Timestamp):
+                raise InvalidDataError("game date is missing")
+            day = day.normalize()
+            # Most recent observed team, without consulting the requested game's actual starters.
+            players = conn.execute(
+                "SELECT player_id FROM (SELECT DISTINCT ON (p.player_id) p.player_id, p.team_id "
+                "FROM player_games p JOIN games g USING (game_id) WHERE g.game_date < %s AND p.minutes > 0 "
+                "ORDER BY p.player_id, g.game_date DESC, g.game_id DESC) latest WHERE team_id = %s ORDER BY player_id",
+                (day.to_pydatetime(), team_id),
+            ).fetchall()
+        return day, int(game[1]), [str(player[0]) for player in players]

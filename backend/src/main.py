@@ -27,6 +27,7 @@ from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.horizon_chance_service import HorizonChanceService
+from ai.prediction.lineup_service import LineupService
 from ai.prediction.player_predictor import PlayerPredictor
 from ai.prediction.player_reader import PlayerReader
 from ai.prediction.prediction_error_service import PredictionErrorService
@@ -191,6 +192,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.plan_score_service = plan_score_service
     app.state.box_score_service = box_score_service
     app.state.model_repository = model_repository
+    app.state.lineup_service = LineupService(model_repository, database)
 
 
 def create_app(settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> FastAPI:
