@@ -69,7 +69,7 @@ Do not change `latex/`. The report is updated at the end, from these guides.
 
 | Day | Work |
 |---|---|
-| 29 Dec | Push the branch, merge the pull request, agree on the contract with Allen, decide on CP-SAT. Fix the logos. |
+| 29 Dec | Make your branch from `feature/evaluate-decisions`, agree on the contract with Allen, decide on CP-SAT. Fix the logos. |
 | 30 Dec | Part 1, items 1 (with the fake service), 3 and 5. |
 | 31 Dec | Part 1, items 4 and 6. Open a pull request. |
 | 1 Jan | Part 2, steps 2 to 4. Connect Allen's β when it lands. |
