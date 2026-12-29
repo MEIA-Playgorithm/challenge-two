@@ -61,3 +61,20 @@ def test_a_service_that_does_not_answer_is_a_service_down_error() -> None:
 
     with pytest.raises(ServiceDownError, match="ML service"):
         make_client(httpx.MockTransport(refuse)).predict({}, [])
+
+
+def test_optional_training_settings_and_sparse_routes_preserve_numeric_contract() -> None:
+    sent = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"predictions": [[2.0]]})
+
+    client = make_client(httpx.MockTransport(answer))
+    client.train("ridge", ["x"], ["y"], [[1.0]], [[2.0]], parameters={"alpha": 100}, task="regression")
+    assert sent[-1][1]["parameters"] == {"alpha": 100}
+    assert sent[-1][1]["task"] == "regression"
+    client.train_sparse([{"x": 1.0}], [2.0], 100)
+    assert sent[-1] == ("/train/sparse-ridge", {"inputs": [{"x": 1.0}], "outputs": [2.0], "alpha": 100})
+    assert client.predict_sparse({"features": ["x"]}, [{"x": 1.0}]) == [[2.0]]
+    assert sent[-1][0] == "/predict/sparse"

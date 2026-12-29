@@ -134,6 +134,8 @@ class FakeMlClient(MlClient):
         targets: list[str],
         inputs: list[list[float]],
         outputs: list[list[float]],
+        parameters: dict[str, float] | None = None,
+        task: str | None = None,
     ) -> dict:
         self.trained.append({"targets": targets, "inputs": without_nan(inputs), "outputs": without_nan(outputs)})
         return {

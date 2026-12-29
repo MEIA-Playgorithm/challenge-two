@@ -213,3 +213,13 @@ Follow these rules:
 ## Known issues
 
 - **`scripts/prepare_data.py` crashes on Windows at the end of a run.** `inventory()` keys inputs with backslashes, but the cross-source reads use forward slashes. `finish()` then raises `KeyError: 'mtime_ns'`.
+
+
+## Allen report-model extension
+
+The ML-service entry above describes the base version. The report-model extension also supports logistic regression,
+random forest classification and regression, and histogram gradient boosting classification. Keep these algorithms generic.
+The margin model remains available for planning. Follow docs/handoff/README.md and docs/handoff/ALLEN.md for ownership.
+Allen works on feature/report-models and targets small pull requests into feature/evaluate-decisions, not development.
+
+The report extension also supports sparse unscaled ridge through generic numeric API routes. The separate player_production and starting_fives families select on validation before test scoring. LineupService uses only saved versions fitted before the requested game's season and date. The decisions algorithms remain the genetic algorithm and the Markov decision process.
