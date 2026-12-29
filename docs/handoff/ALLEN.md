@@ -35,7 +35,7 @@ The report is in `latex/seccoes/previsao_resultados.tex` and `latex/seccoes/dese
 ### Part 1: who wins (items 1 to 5, 8)
 
 1. **ML service:** add the algorithms `logistic_regression`, `random_forest` and `gradient_boosting` (classifiers), and `random_forest` for regression. Keep the service generic: no basketball. Imputation by the median, missing-value flags and scaling (for the logistic model) are fitted on the train rows, as in the report. Update `docs/ML_SERVICE.md` and the ML tests.
-2. **Elo:** compute it in `backend/src/features/` from earlier days only, and add `diff_elo` and the Elo win probability to `game_features` (`database/init/schema.sql`). Add a leakage test: a result on the same day or later must not change the value.
+2. **Elo:** compute it in `backend/src/features/` from earlier days only, and add `diff_elo` and the Elo win probability to `game_features` (`database/init/schema.sql`). Add them at the end of the table, in a pull request of their own, and follow "Schema changes" in [README.md](README.md). Add a leakage test: a result on the same day or later must not change the value.
 3. **Inputs:** add the missing differences so that the classifiers get the 46 inputs of the report. Keep the 13 inputs of `game_result`, because the planner needs a margin.
 4. **Training:** add the specs to `training.models` in `config.yaml`. `TrainingService` picks the best classifier on validation log loss, fits it again on train + validation, and saves the versions with all the metrics of item 5 and the 2 baselines.
 5. **Team rating in the margin model:** the meeting of 28 December found that a team rating raises the winner accuracy from 66.9% to 68.5% (see `docs/MEETING_2026-12-28.md`, section 6). If `diff_elo` gives the same gain, add it to `game_result` and train again. Write the new numbers into `docs/MODELS.md`.
@@ -98,6 +98,12 @@ planner needs a margin.
 Do not change latex/. Change only the files that README.md gives to me. For a shared file, add lines only.
 Keep the contract LineupService.coefficients(team_id, game_id) -> dict[str, float].
 Run all the checks of AGENTS.md for each part you change, and test in the running app
-(docker compose up -d --build; after a schema change: docker compose down -v, then
-POST /preparation and python src/train.py). Do not commit until I ask.
+(docker compose up -d --build).
+
+Schema rules (database/init/schema.sql), see "Schema changes" in README.md: only I change
+it; add columns at the end of a table or add tables, never rename, drop, reorder or retype;
+put each new column in schema.sql and in the PreparationService frame in the same pull
+request; 1 pull request for each schema change, titled "Schema: ...", and tell Pedro before
+it is merged. After each schema change: docker compose down -v, docker compose up -d --build,
+POST /preparation, then python src/train.py. Do not commit until I ask.
 ```
