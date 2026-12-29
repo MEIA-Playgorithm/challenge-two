@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SeasonGame } from "../api";
-import { day } from "../lib/format";
+import { day, gameCount } from "../lib/format";
 import { useReplay } from "../state/replay";
 import { TeamLogo } from "./Media";
 
@@ -49,7 +49,7 @@ export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep:
           </svg>
         </button>
         <span className="cal-summary">
-          {inMonth.length} games
+          {gameCount(inMonth.length)}
           {playedInMonth.length > 0 && (
             <>
               {" "}· <b className="mint">{wins}</b> W <b className="red">{playedInMonth.length - wins}</b> L

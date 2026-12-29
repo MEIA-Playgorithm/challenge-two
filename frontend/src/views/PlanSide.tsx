@@ -55,13 +55,16 @@ export function PlanSide({ tried, current, dirty, busy, error, refresh, load, re
           {error}
         </div>
       )}
-      <button className={`btn ${dirty ? "primary" : ""}`} style={{ width: "100%" }} onClick={refresh} aria-disabled={!dirty || busy} disabled={busy} title={!dirty ? "Change the plan first" : undefined}>
+      <button className={`btn ${dirty ? "primary float" : ""}`} style={{ width: "100%" }} onClick={dirty ? refresh : undefined} aria-disabled={!dirty || busy} disabled={busy} title={!dirty ? "Change the plan first" : undefined}>
         {busy ? "Planning" : "Refresh win %"}
       </button>
       {!dirty && !busy && <p className="faint" style={{ fontSize: 12, marginTop: 4 }}>Change the plan to try another.</p>}
       <h3 className="dim" style={{ fontSize: 13, margin: "8px 0 4px" }}>
         Plans tried
       </h3>
+      <p className="faint" style={{ fontSize: 12, marginBottom: 6 }}>
+        A plan has the best plan score, not the best win chance: the score also keeps each player near his usual minutes.
+      </p>
       <ul className="tried">
         {order.map((i) => {
           const t = tried[i]!;

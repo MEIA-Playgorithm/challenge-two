@@ -18,7 +18,7 @@ const EFFORT_LABEL: Record<Effort, string> = { light: "Light", normal: "Normal",
 const TIE = 0.01; // under 1 point of goal chance, the plans are a tie
 
 // The next games planned together: an effort for each game inside one minute budget, and a win goal.
-// Game 1 uses the choices of the plan shown in the hub. Its minutes can become caps for tonight's plan.
+// Game 1 uses the choices of the plan shown in the hub. Its effort can become minute caps for tonight's plan.
 export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId: string; request: PlanRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
   const { team, games, played } = useReplay();
   const left = Math.max(1, Math.min(GAMES, games.length - played));
@@ -67,7 +67,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
   const totals = new Map(h.players.map((p) => [p.player_id, s.games.reduce((a, g) => a + (g.minutes.find((m) => m.player_id === p.player_id)?.minutes ?? 0), 0)]));
   const rows = [...h.players].sort((a, b) => (totals.get(b.player_id) ?? 0) - (totals.get(a.player_id) ?? 0));
   const tonight = best.games[0]!;
-  const caps = Object.fromEntries(h.players.map((p) => [p.player_id, tonight.minutes.find((m) => m.player_id === p.player_id)?.minutes ?? 0]));
+  const cap = Math.max(...Object.values(h.caps));
   const n = h.games.length;
 
   return (
@@ -110,8 +110,8 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                 onChange={(v) => setShown(Number(v))}
                 options={h.strategies.map((x, i) => ({ value: String(i), label: STRATEGY_LABEL[x.name] }))}
               />
-              <button className="btn small" onClick={() => !tie && onUseCaps(caps)} aria-disabled={tie} aria-describedby="caps-why">
-                Use tonight's minutes as caps
+              <button className="btn small" onClick={() => onUseCaps(h.caps)} aria-describedby="caps-why">
+                Use tonight's effort as caps
               </button>
             </>
           )}
@@ -164,7 +164,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                 {tie ? (
                   <>
                     The ways to spend the minutes are a <b>tie</b> for this goal: <Src k="goal">{pct(best.target_probability, 1)}</Src> against {pct(runnerUp.target_probability, 1)} to win {target} or more.
-                    The budget barely binds, so play each game on its own merits.
+                    {n === 1 ? " Choose the effort for the players, not for the goal." : " Choose the efforts for the rest of the players, not for the goal."}
                   </>
                 ) : (
                   <>
@@ -177,7 +177,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                   </>
                 )}
               </p>
-              <p>{policyText(h)}</p>
+              {!tie && <p>{policyText(h)}</p>}
               <p className="faint" style={{ fontSize: 13 }}>
                 Tonight uses the locks, priorities and rotation size of {planLabel}. Later games read nothing after the replay point and use the same players and forecasts as tonight. Games count as
                 independent. The <Term k="mdp">MDP</Term> solved {h.states.toLocaleString("en")} states.
@@ -232,9 +232,9 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
         ) : (
           <>
             <p id="caps-why" className="faint" style={{ fontSize: 12, marginBottom: 6 }}>
-              {tie
-                ? "Caps are not needed: the efforts do not change the goal chance, so tonight's plan stays uncapped."
-                : "The caps button sends the best plan's minutes for tonight to the Rotation tab; refresh there to see the win chance."}
+              The caps button lets each player play at most {cap} minutes tonight, the {EFFORT_LABEL[tonight.effort]} effort of the best plan for the goal.
+              {Object.values(h.caps).includes(0) && " A player who rests for load management gets 0."}
+              {tie && " The efforts are a tie for the goal, so these caps save minutes and do not raise the chance."} Refresh on the Rotation tab to see the win chance.
             </p>
             <div className="scroll" tabIndex={0} role="region" aria-label="Minutes by player">
               <table className="table fold">

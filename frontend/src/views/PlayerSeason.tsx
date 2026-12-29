@@ -5,7 +5,7 @@ import { TeamLogo } from "../components/Media";
 import { Await, Empty, Segmented, StatusBadge } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { useSize } from "../hooks/useSize";
-import { day, f1, pct, season, signed } from "../lib/format";
+import { day, f1, gameCount, pct, season, signed } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 export type Metric = "minutes" | "points" | "rebounds" | "assists";
@@ -176,7 +176,7 @@ export function NextGame({ playerId, gameId }: { playerId: string; gameId: strin
                       <th>Expected</th>
                       <th className="r">Value</th>
                       <th className="r">Likely range</th>
-                      <th className="r">Season avg</th>
+                      <th className="r">Last 10 avg</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -200,10 +200,10 @@ export function NextGame({ playerId, gameId }: { playerId: string; gameId: strin
                   Rest: <b className="num">{p.days_since_last_game === null ? "n/a" : `${p.days_since_last_game} day${p.days_since_last_game === 1 ? "" : "s"}`}</b>
                 </span>
                 <span>
-                  Fatigue: <b className={`num ${p.fatigue >= 1 ? "red" : ""}`}>{f1(p.fatigue)}</b>
+                  Minutes in the last 7 days (3 games at most): <b className="num">{f1(p.fatigue)}</b>
                 </span>
                 <span>
-                  Form: <b className={`num ${p.form >= 1.05 ? "mint" : p.form <= 0.95 ? "red" : ""}`}>{f1(p.form)}</b>
+                  Production, last 3 games against last 10: <b className={`num ${p.form > 0 ? "mint" : p.form < 0 ? "red" : ""}`}>{signed(p.form, 1)}</b>
                 </span>
                 {p.role && (
                   <span>
@@ -243,7 +243,7 @@ export function SeasonCard({ d }: { d: PlayerHistory }) {
                 <b>
                   {s.team_id ? `${opponent(s.team_id).city} ${opponent(s.team_id).name}` : "Team not in the data"}
                 </b>
-                <span className="faint">{s.games} games</span>
+                <span className="faint">{gameCount(s.games)}</span>
               </div>
               <div className="stats">
                 <div className="stat">

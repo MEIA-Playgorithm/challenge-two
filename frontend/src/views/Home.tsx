@@ -5,7 +5,7 @@ import { SeasonRibbon } from "../components/charts";
 import { TeamLogo } from "../components/Media";
 import { Await, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { day } from "../lib/format";
+import { day, gameCount } from "../lib/format";
 import { TEAM_COLORS } from "../lib/teams";
 import { DEMO_PLAYED, useReplay } from "../state/replay";
 
@@ -113,14 +113,14 @@ export function HomeView() {
                 {team.city} {team.name}
               </div>
               <div className="dim">Season 2025-26</div>
-              <div className="team-record" aria-label={`${wins} wins and ${losses} losses after ${past.length} games`}>
+              <div className="team-record" aria-label={`${wins} wins and ${losses} losses after ${gameCount(past.length)}`}>
                 <span>
                   <b className="num mint">{wins}</b> {wins === 1 ? "win" : "wins"}
                 </span>
                 <span>
                   <b className="num red">{losses}</b> {losses === 1 ? "loss" : "losses"}
                 </span>
-                <span className="faint">after {past.length} games</span>
+                <span className="faint">after {gameCount(past.length)}</span>
               </div>
             </div>
           </div>

@@ -47,7 +47,7 @@ export const SOURCES = {
   },
   plan: {
     title: "Genetic algorithm (PLNTDIA)",
-    text: "The genetic algorithm of the decisions service picks 1 option per player: bench, play, or start in a slot, with minutes. Plan score: value per minute times minutes times position fit, minus a cost for straying from the predicted minutes.",
+    text: "The genetic algorithm of the decisions service picks 1 option per player: bench, play, or start in a slot, with minutes. Plan score: value per minute times minutes times position fit, minus a cost for straying from the predicted minutes, plus 5% of the predicted production of each starter.",
   },
   planMinutes: {
     title: "Game plan (PLNTDIA)",
@@ -67,7 +67,7 @@ export const SOURCES = {
   },
   sim: {
     title: "Season simulation",
-    text: "Plays the remaining games 10,000 times with the game result model's chances. Seed 42.",
+    text: "Plays the remaining games 10,000 times. Each season draws one strength shift for the team, because the model cannot know how good a team will be, and then the margin of every game from the game result model. Seed 42.",
   },
   errors: {
     title: "Prediction errors",
@@ -76,6 +76,10 @@ export const SOURCES = {
   metrics: {
     title: "Model evaluation",
     text: "Scores of the trained model on validation, test and later seasons, split by season so no game leaks.",
+  },
+  evaluation: {
+    title: "Evaluation of the decisions",
+    text: "The app planned real games from what was known the day before. The value is the real production per minute of each player times his minutes, with 10 more minutes at his predicted rate so a few real minutes do not decide. Interval: bootstrap over game days.",
   },
   trade: {
     title: "Plan score before and after",

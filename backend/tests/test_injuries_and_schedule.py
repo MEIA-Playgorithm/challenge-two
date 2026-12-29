@@ -4,8 +4,10 @@ import shutil
 from pathlib import Path
 
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 
+from ai.prediction import player_reader
 from ai.prediction.player_description import first_last_name
 from conftest import (
     FIXTURE_RAW,
@@ -308,26 +310,48 @@ def test_the_player_list_does_not_use_the_box_score_of_the_game(tmp_path: Path) 
     assert {"380", "381", "382", "383", "384", "385"} <= ids
 
 
-def test_a_player_is_listed_when_his_last_game_was_for_the_team_in_its_last_10_games(tmp_path: Path) -> None:
+def games_before_the_played_game() -> list[str]:
+    games = pd.read_csv(FIXTURE_RAW / SCHEMA.games_file, dtype=str, keep_default_na=False)
+    team_games = games[(games["hometeamId"] == TEAM) | (games["awayteamId"] == TEAM)].sort_values("gameId")
+    return team_games[team_games["gameId"] < PLAYED_GAME]["gameId"].tolist()
+
+
+def test_a_player_is_listed_when_his_last_game_was_one_of_the_last_games_of_the_team(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The fixture season is short, so the window is 1 game here and not 10.
+    monkeypatch.setattr(player_reader, "ROSTER_TEAM_GAMES", 1)
     data_dir = tmp_path / "data"
     shutil.copytree(FIXTURE_RAW, data_dir)
-    games = pd.read_csv(data_dir / SCHEMA.games_file, dtype=str, keep_default_na=False)
-    team_games = games[(games["hometeamId"] == TEAM) | (games["awayteamId"] == TEAM)].sort_values("gameId")
-    before = team_games[team_games["gameId"] < PLAYED_GAME]["gameId"].tolist()
-    # 703 last played in the 10th last game of the team (listed), 704 in the 11th last game (not listed).
+    before = games_before_the_played_game()
+    assert before[-2].startswith("00223")
     add_player_rows(
         data_dir,
         [
-            {"personId": "703", "gameId": before[-10], "playerteamId": TEAM},
-            {"personId": "704", "gameId": before[-11], "playerteamId": TEAM},
+            {"personId": "703", "gameId": before[-1], "playerteamId": TEAM},
+            {"personId": "704", "gameId": before[-2], "playerteamId": TEAM},
         ],
     )
-    client = make_client(tmp_path, data_dir)
 
-    ids = {player["player_id"] for player in players_of(client, PLAYED_GAME)["players"]}
+    ids = {player["player_id"] for player in players_of(make_client(tmp_path, data_dir), PLAYED_GAME)["players"]}
 
     assert "703" in ids
     assert "704" not in ids
+
+
+def test_a_player_who_left_in_the_summer_is_not_listed_after_the_first_game(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    shutil.copytree(FIXTURE_RAW, data_dir)
+    before = games_before_the_played_game()
+    last_season = [game for game in before if game.startswith("00222")]
+    # The last game of the season before is one of the last 10 games of the team.
+    assert last_season[-1] in before[-10:]
+    add_player_rows(data_dir, [{"personId": "705", "gameId": last_season[-1], "playerteamId": TEAM}])
+    client = make_client(tmp_path, data_dir)
+    opener = next(game for game in before if game.startswith("00223"))
+
+    assert "705" in {player["player_id"] for player in players_of(client, opener)["players"]}
+    assert "705" not in {player["player_id"] for player in players_of(client, PLAYED_GAME)["players"]}
 
 
 def test_the_first_game_of_a_season_lists_the_players_of_the_end_of_the_previous_season(tmp_path: Path) -> None:

@@ -179,7 +179,7 @@ function Scorebar({ keep }: { keep: string }) {
     return () => ro.disconnect();
   }, [games.length]);
   if (!games.length) return <div className="scorebar" aria-hidden="true" />;
-  const ahead = Math.min(3, games.length - played);
+  const ahead = Math.min(3, Math.ceil(fit / 2), games.length - played);
   const from = Math.max(0, Math.min(played - (fit - ahead), games.length - fit));
   const shown = games.slice(from, from + fit);
   const close = () => {

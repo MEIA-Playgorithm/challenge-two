@@ -19,6 +19,8 @@ export type Evidence = {
   baselines: { name: string; mae: number; gap_interval: [number, number] }[];
   algorithms: { algorithm: Algorithm; fold_a: number; fold_b: number; mean: number }[];
   ablation: { group: string; score: number }[];
+  // The error after learning from this many rows: on these rows, and on the validation season. A version from before this field has none.
+  learning_curve?: { rows: number; train: number; validation: number }[];
   coefficients: { feature: string; value: number }[];
   leakage: { test: string; passed: boolean; detail: string }[];
   residuals: { predicted: number; residual: number }[];

@@ -36,6 +36,7 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
           {rows.map((p) => {
             const m = minutes.get(p.player_id);
             const lock = locks[p.player_id] ?? "free";
+            const reportOut = p.availability === 0; // the backend leaves him out with no lock; only Starter overrides it
             return (
               <tr key={p.player_id} className={m === undefined ? "muted" : undefined}>
                 <td>
@@ -69,9 +70,9 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
                     value={lock}
                     onChange={(v) => setLock(p.player_id, v)}
                     options={[
-                      { value: "free", label: "Free" },
+                      { value: "free", label: reportOut ? "Out (report)" : "Free" },
                       { value: "starter", label: "Starter" },
-                      { value: "out", label: "Out" },
+                      ...(reportOut ? [] : [{ value: "out" as const, label: "Out" }]),
                     ]}
                   />
                 </td>
@@ -152,8 +153,9 @@ export function Priorities({ profile, initialPairs, setProfile }: { profile: Pro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, pairs]);
 
-  const weights: Weights | undefined =
-    mode === "custom" ? (ahp?.weights ?? (typeof profile === "string" ? undefined : profile)) : profiles.data?.find((p) => p.name === mode)?.weights;
+  // The bars show the weights of the plan, so rejected pairs do not move them.
+  const accepted = typeof profile === "string" ? profiles.data?.find((p) => p.name === profile)?.weights : profile;
+  const weights: Weights | undefined = mode === "custom" ? (ahp?.consistent ? ahp.weights : accepted) : profiles.data?.find((p) => p.name === mode)?.weights;
 
   return (
     <section className="board" aria-labelledby="prio-h">

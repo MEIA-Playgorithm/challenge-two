@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 from collections.abc import Callable
 from dataclasses import replace
@@ -33,10 +34,11 @@ TABLES = [
     "injury_audit",
     "model_versions",
 ]
-# The tests use their own database in the same server as the app database.
+# The tests use their own database in the same server as the app database. Set TEST_DATABASE_NAME to run parts of the
+# suite at the same time, each part with its own database.
 APP_DATABASE = load_settings().database
 ADMIN_DATABASE = replace(APP_DATABASE, name="postgres")
-TEST_DATABASE = replace(APP_DATABASE, name="playgorithm_challengetwo_test")
+TEST_DATABASE = replace(APP_DATABASE, name=os.environ.get("TEST_DATABASE_NAME", "playgorithm_challengetwo_test"))
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -44,8 +46,9 @@ def test_database() -> None:
     """Create the test database with the tables of database/init/schema.sql."""
     with connect(ADMIN_DATABASE) as admin:
         admin.autocommit = True
-        admin.execute("DROP DATABASE IF EXISTS playgorithm_challengetwo_test WITH (FORCE)")
-        admin.execute("CREATE DATABASE playgorithm_challengetwo_test")
+        name = sql.Identifier(TEST_DATABASE.name)
+        admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(name))
     with connect(TEST_DATABASE) as conn:
         conn.execute(SCHEMA_FILE.read_bytes())
 
@@ -68,6 +71,7 @@ def make_settings(data_dir: Path, config_file: Path = CONFIG_FILE) -> Settings:
         ml_url="http://ml.test",
         decisions_url="http://decisions.test",
         config_file=config_file,
+        evaluation_file=data_dir / "evidence" / "decisions.json",
         database=TEST_DATABASE,
     )
 

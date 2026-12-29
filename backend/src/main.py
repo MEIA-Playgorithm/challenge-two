@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import uvicorn
 from dotenv import load_dotenv
@@ -14,10 +15,13 @@ from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
+from ai.decision.request_cache import RequestCache
 from ai.decision.routes import game_read, next_games, plan, priorities, substitutions, trade
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.trade_service import TradeService
 from ai.decisions_client import DecisionsClient
+from ai.evaluation.evaluation_service import EvaluationService
+from ai.evaluation.routes import evaluation
 from ai.ml_client import MlClient
 from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
@@ -50,10 +54,12 @@ from data.routes import health, season, tables
 from data.season_service import SeasonService
 from data.table_service import TableService
 from errors import (
+    EvaluationNotFoundError,
     GameNotFoundError,
     InvalidDataError,
     ModelNotFoundError,
     PlayerNotFoundError,
+    ServiceDownError,
     TeamNotFoundError,
     UnknownTableError,
 )
@@ -62,6 +68,9 @@ from preparation.raw_data_repository import RawDataRepository
 from preparation.raw_data_service import RawDataService
 from preparation.routes import preparation
 from settings import Settings, load_settings
+
+if TYPE_CHECKING:
+    from ai.prediction.prediction import ExpectedWins, PredictionErrors
 
 
 def error_handler(status_code: int) -> Callable[[Request, Exception], JSONResponse]:
@@ -84,8 +93,14 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     database = settings.database
     model_repository = ModelRepository(database)
     training_specs = load_training_specs(settings.config_file)
+    expected_wins_cache: RequestCache[ExpectedWins] = RequestCache()
+    prediction_errors_cache: RequestCache[PredictionErrors] = RequestCache()
     app.state.preparation_service = PreparationService(
-        game_data_schema, raw_data_repository, database, rotation_settings.weights
+        game_data_schema,
+        raw_data_repository,
+        database,
+        rotation_settings.weights,
+        caches=(expected_wins_cache, prediction_errors_cache),
     )
     app.state.table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
     split_seasons = load_split_seasons(settings.config_file)
@@ -99,7 +114,12 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     box_score_service = BoxScoreService(player_reader)
     app.state.roles_service = RolesService(game_players_service, model_repository)
     prediction_error_service = PredictionErrorService(
-        season_service, win_chance_service, game_players_service, box_score_service, model_repository
+        season_service,
+        win_chance_service,
+        game_players_service,
+        box_score_service,
+        model_repository,
+        prediction_errors_cache,
     )
     minutes_settings = load_minutes_settings(settings.config_file)
     plan_service = PlanService(
@@ -124,6 +144,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         season_service,
         horizon_chance_service,
         model_repository,
+        expected_wins_cache,
     )
     app.state.next_games_service = NextGamesService(
         load_next_games_settings(settings.config_file),
@@ -161,6 +182,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         rotation_settings.weights,
     )
 
+    app.state.evaluation_service = EvaluationService(settings.evaluation_file)
     app.state.season_service = season_service
     app.state.win_chance_service = win_chance_service
     app.state.game_players_service = game_players_service
@@ -186,7 +208,9 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
         GameNotFoundError: 404,
         PlayerNotFoundError: 404,
         ModelNotFoundError: 404,
+        EvaluationNotFoundError: 404,
         InvalidDataError: 422,
+        ServiceDownError: 503,
     }
     for error_class, status_code in statuses.items():
         app.add_exception_handler(error_class, error_handler(status_code))
@@ -208,6 +232,7 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
     app.include_router(trade.router)
     app.include_router(priorities.router)
     app.include_router(training.router)
+    app.include_router(evaluation.router)
     return app
 
 

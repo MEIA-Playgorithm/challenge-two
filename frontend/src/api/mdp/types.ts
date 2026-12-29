@@ -15,7 +15,7 @@ export type SubstitutionsResult = {
 };
 
 // MDP: the most minutes of a player in one game. Page: Plan (Next games).
-export type Effort = "light" | "normal" | "push"; // 28, 32 or 36 minutes
+export type Effort = "light" | "normal" | "push"; // the minutes are in backend/config.yaml
 
 // MDP: the choices of the coach for the next games. Page: Plan (Next games).
 export type HorizonRequest = { games: number; target: number; locks: Locks; profile: Profile; max_rotation: number };
@@ -49,5 +49,6 @@ export type HorizonPlan = {
   back_to_back_budget: number; // the same over the 2 nights of a back-to-back
   target: number;
   strategies: HorizonStrategy[]; // the MDP first, then the 2 rules
+  caps: Record<string, number>; // the most minutes of each player tonight, with the effort of the MDP; 0 for a resting player
   states: number; // states of the MDP
 };

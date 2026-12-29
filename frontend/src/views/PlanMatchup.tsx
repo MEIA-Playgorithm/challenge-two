@@ -112,6 +112,9 @@ export function PlanMatchup({ read, oppId, oppCity, home }: { read: GameRead; op
               {row(oppId, oppCity, line.them)}
             </tbody>
           </table>
+          <p className="faint" style={{ fontSize: 13 }}>
+            The win chance does not come from this line. The game model reads the margins of both teams, the rest, the home court and who can play in the usual rotations.
+          </p>
           <p style={{ margin: "8px 0" }}>
             <Term k="plays">Chance to play</Term>: <Src k="availability">{read.availability.likely} players</Src> will play.
             {read.availability.out.length > 0 && <span className="dim"> Not playing: {read.availability.out.map(lastName).join(", ")}.</span>}

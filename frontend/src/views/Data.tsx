@@ -11,6 +11,7 @@ export function DataView() {
   const catalogue = useResource(getCatalogue, []);
   const audit = useResource(getInjuryAudit, []);
   const total = catalogue.data?.reduce((a, s) => a + s.size_bytes, 0) ?? 0;
+  const used = catalogue.data?.reduce((a, s) => a + s.files.reduce((b, f) => b + (f.table ? f.size_bytes : 0), 0), 0) ?? 0;
   const [panel, setPanel] = useState<"files" | "injuries">("files");
   return (
     <div className="page">
@@ -19,7 +20,7 @@ export function DataView() {
           <h1>
             {catalogue.data ? (
               <>
-                <b>{catalogue.data.length}</b> sources, {bytes(total)} of CSV feed the models.
+                <b>{catalogue.data.length}</b> sources, {bytes(total)} of CSV. The app reads {bytes(used)} and the injury reports.
               </>
             ) : (
               <>What feeds the models</>

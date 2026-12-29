@@ -170,8 +170,11 @@ class PredictionErrors:
 
 @dataclass(frozen=True)
 class ExpectedWinsSettings:
+    """strength_shift is the spread of the unknown strength of a team, in points of margin."""
+
     simulations: int
     seed: int
+    strength_shift: float
 
 
 @dataclass(frozen=True)

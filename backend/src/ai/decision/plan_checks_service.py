@@ -5,6 +5,7 @@ from random import Random
 
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import Contingency, PlanChecks, PlanRequest, PlanResult, PlanRuns
+from ai.parallel import in_parallel
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import GamePlayers
 
@@ -27,8 +28,8 @@ class PlanChecksService:
 
     def _runs(self, game_players: GamePlayers, request: PlanRequest) -> PlanRuns:
         """Run the genetic algorithm again, with the players in a different order each time."""
-        shuffle = Random(SEED)
-        results = [self._plans.plan_with(game_players, request, shuffle) for _ in range(RUNS)]
+        # Each run has its own random order, so the runs can end in any order.
+        results = in_parallel(lambda run: self._plans.plan_with(game_players, request, Random(SEED + run)), range(RUNS))
         values = [result.plan.objective for result in results if result.plan]
         if not values:
             return PlanRuns(0.0, 0.0, 0.0)
@@ -45,14 +46,15 @@ class PlanChecksService:
         if result.plan is None:
             return ()
         questionable = {player.player_id for player in game_players.players if player.status == "Questionable"}
-        contingencies = []
-        for item in result.plan.minutes:
-            if item.player_id not in questionable:
-                continue
-            without = self._plans.plan_with(
-                game_players, replace(request, locks={**request.locks, item.player_id: "out"})
-            )
-            if without.plan:
-                change = without.plan.objective - result.plan.objective
-                contingencies.append(Contingency(item.player_id, round(change, 2)))
-        return tuple(contingencies)
+        doubtful = [item.player_id for item in result.plan.minutes if item.player_id in questionable]
+        plans = in_parallel(
+            lambda player_id: (
+                self._plans.plan_with(game_players, replace(request, locks={**request.locks, player_id: "out"})).plan
+            ),
+            doubtful,
+        )
+        return tuple(
+            Contingency(player_id, round(plan.objective - result.plan.objective, 2))
+            for player_id, plan in zip(doubtful, plans, strict=True)
+            if plan
+        )

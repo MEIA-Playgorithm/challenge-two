@@ -5,6 +5,7 @@ The options, the values and the limits are described in docs/DECISIONS_SERVICE.m
 
 from ai.decision.planning import (
     DecisionSettings,
+    Lock,
     MinutesSettings,
     PlanPlayer,
     PlanRequest,
@@ -60,6 +61,13 @@ def minutes_value(player: PlanPlayer, played: int, fit: float, change_cost: floa
     return player.value_per_minute * played * fit - change_cost * (played - player.predicted_minutes) ** 2
 
 
+def starter_value(player: PlanPlayer, played: int, slot: str, decision: DecisionSettings) -> float:
+    """Return the value of the minutes of a starter: his position fit counts, and so does starting a better player."""
+    fit = slot_fit(player.position, slot, decision.off_position_fit)
+    bonus = decision.starter_bonus * player.production
+    return minutes_value(player, played, fit, decision.minutes_change_cost) + bonus
+
+
 def player_options(
     player: PlanPlayer, lock: str | None, cap: int, minutes: MinutesSettings, decision: DecisionSettings
 ) -> list[dict]:
@@ -80,10 +88,29 @@ def player_options(
             options.append({"name": f"play_{played}", "value": minutes_value(player, played, 1.0, cost), "uses": uses})
     for played in range(minutes.min_starter, cap + 1, minutes.step):
         for slot in STARTER_SLOTS:
-            value = minutes_value(player, played, slot_fit(player.position, slot, decision.off_position_fit), cost)
+            value = starter_value(player, played, slot, decision)
             uses = {"minutes": played, "players": 1, f"start_{slot}": 1}
             options.append({"name": f"start_{slot}_{played}", "value": value, "uses": uses})
     return options
+
+
+def plan_items(
+    players: list[PlanPlayer],
+    locks: dict[str, Lock],
+    caps: dict[str, int],
+    minutes: MinutesSettings,
+    decision: DecisionSettings,
+) -> list[dict]:
+    """Return the item of each player for the genetic algorithm, with his options."""
+    return [
+        {
+            "name": player.player_id,
+            "options": player_options(
+                player, locks.get(player.player_id), player_cap(player, caps, minutes), minutes, decision
+            ),
+        }
+        for player in players
+    ]
 
 
 def build_limits(max_rotation: int, minutes: MinutesSettings) -> list[dict]:

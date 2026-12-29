@@ -22,6 +22,7 @@ export function longDay(date: string): string {
 
 export const pct = (x: number, digits = 0) => `${(x * 100).toFixed(digits)}%`;
 export const signed = (x: number, digits = 1) => `${x >= 0 ? "+" : ""}${x.toFixed(digits)}`;
+export const gameCount = (n: number) => `${n} ${n === 1 ? "game" : "games"}`;
 export const f1 = (x: number | null | undefined) => (x === null || x === undefined ? "n/a" : x.toFixed(1));
 
 export function lastName(name: string) {

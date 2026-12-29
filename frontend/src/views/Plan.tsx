@@ -96,7 +96,7 @@ function initialState(gameId: string, read: GameRead, roster: GamePlayers): Game
 }
 
 function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { read: GameRead; roster: GamePlayers }) {
-  const { team, gamePlan, setGamePlan, locksCleared, dismissLocksCleared } = useReplay();
+  const { team, played, gamePlan, setGamePlan, locksCleared, dismissLocksCleared } = useReplay();
   const [params, setParams] = useSearchParams();
   const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "matchup";
   const setTab = (t: Tab) =>
@@ -183,6 +183,12 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
           <button className="btn small" onClick={dismissLocksCleared}>
             OK
           </button>
+        </div>
+      )}
+
+      {played === 0 && (
+        <div className="notice" role="status">
+          First game of the season: the rosters and the forecasts come from last season, so the plan does not know the summer trades. Lock out a player who left.
         </div>
       )}
 

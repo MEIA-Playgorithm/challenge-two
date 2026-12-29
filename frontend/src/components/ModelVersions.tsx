@@ -1,5 +1,6 @@
 import { useModelVersions } from "../hooks/useModelVersions";
 import { longDay } from "../lib/format";
+import { useReplay } from "../state/replay";
 import { Await, Empty, Src } from "./ui";
 
 // The versions of one model: their scores, the active one, and the buttons to train and to activate.
@@ -12,7 +13,11 @@ export function ModelVersions({
   metric: { key: string; label: string; digits: number };
   onActivated: () => void;
 }) {
-  const { versions, pending, error, train, activate } = useModelVersions(name, onActivated);
+  const { setGamePlan } = useReplay();
+  const { versions, pending, error, train, activate } = useModelVersions(name, () => {
+    setGamePlan(() => null); // the plans tried were scored with the old version
+    onActivated();
+  });
   const score = (scores: Record<string, number>) => scores[metric.key]?.toFixed(metric.digits) ?? "n/a";
   return (
     <section className="board versions fill" aria-labelledby="versions-h">

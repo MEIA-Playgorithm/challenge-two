@@ -1,0 +1,141 @@
+# Evaluate the decisions
+
+This guide says how we test the decisions of the app on real games, and what the tests show. The Models page shows the same results in the Decisions tab.
+
+## Run the evaluation
+
+Run it again after you train a model or change a planner. The database, the ML (machine learning) service and the decisions service must run, with trained models.
+
+1. Go to the folder: `cd backend`
+2. Run the script: `uv run python src/evaluate.py`
+
+It takes about 2 minutes. It saves the results in `backend/evidence/decisions.json`, and `GET /evaluation` serves that file. The file is part of the repository, so the app shows the results without a new run. Rebuild the backend image to show a new file in Docker.
+
+## The plan against the real minutes
+
+We take 60 games of the 2025-26 season: 2 random games of each team, after its first 20 games. The seed is 42. The genetic algorithm (GA) plans each game with the forecasts of the day before.
+
+**The value of a plan** is the minutes of each player times his real production per minute in that game:
+
+```
+rate = (real production + 10 x predicted rate) / (real minutes + 10)
+```
+
+The 10 extra minutes stop a few real minutes from deciding the rate. A player who did not play gives 0. The production uses the standard weights: points + 1.2 x rebounds + 1.5 x assists. We scale the real minutes of the coach to 240, because of overtime.
+
+| Plan minus | Same players | Plan ahead | Injury report only |
+|---|---|---|---|
+| Equal minutes | +8.7 (7.0 to 10.2) | 93% | +10.9 (8.2 to 13.3) |
+| Best 5 play most | -3.2 (-4.9 to -1.6) | 32% | -4.3 (-7.0 to -1.6) |
+| Predicted minutes | +2.7 (2.1 to 3.4) | 84% | +3.1 (2.0 to 4.3) |
+| Real minutes of the coach | +0.8 (-0.5 to 2.1) | 52% | -23.2 (-30.8 to -17.3) |
+
+The intervals hold 95% of 1,000 random draws of game days.
+
+- **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats 2 of the 3 simple rules. It shows no clear difference from the coach.
+- **Injury report only:** the plan knows the report of the day before. It gives 13% of its minutes to players who did not play. So lock the late absences and plan again before the game.
+
+The 3 simple rules share the minutes between the players of the plan, with the same starters.
+
+**Why "Best 5 play most" wins.** This rule gives the 5 starters the most minutes that the limits allow, which is 36 for a rested player. The test counts a player as equally good in each minute, so it does not see that he gets tired. The plan has a cost for each minute away from his usual ones, so it does not push the starters that far. We did not lower this cost to win the test. A coach who accepts tired starters can lower the size of the rotation.
+
+**The weight of the forecast.** The plan was made with the predicted rates, so the 10 extra minutes help it a little. We tested other weights against the coach, with the same players:
+
+| Extra minutes | Plan minus the coach |
+|---|---|
+| 0 | +0.0 (-2.2 to 2.7) |
+| 10 (used) | +0.8 (-0.5 to 2.1) |
+| 30 | +1.3 (0.3 to 2.5) |
+
+Only the weight of 30, which trusts the forecast the most, puts the plan ahead. So we do not claim that the plan beats the coach.
+
+This is a what-if, not a proof. It assumes that a player keeps his production per minute when his minutes change. The coach also chose the real minutes for reasons that the data does not hold, such as defence.
+
+## The algorithms
+
+| Test | Result |
+|---|---|
+| GA below the exact best plan, 116 plans | less than 0.01% in every plan |
+| Substitution MDP over a fixed order | +1.13% (1.09 to 1.17) |
+| Substitution MDP over the best lineup of each block | +0.39% (0.36 to 0.42) |
+| Chance of 3 wins in 5 games, 20 plans | MDP 55.2%, both fixed plans 55.0% |
+
+- **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA.
+- **Other rotation sizes.** These 116 plans allow 10 players, the default of the app. We also tested the same 60 games with other limits:
+
+| Most players | Most minutes of a player | Plans | Not the exact best | Worst gap |
+|---|---|---|---|---|
+| 7 | 36 | 58 | 2 | 2.08% |
+| 8 | 36 | 60 | 2 | 1.27% |
+| 9 | 28 | 60 | 0 | 0.00% |
+| 10 | 28 | 60 | 0 | 0.00% |
+| 10 | 36 | 60 | 0 | 0.00% |
+| 12 | 36 | 60 | 12 | 0.73% |
+
+  Every one of these problems gets a plan. Before the local search could start outside the limits, 5 of 38 tight problems with 7 players got none. More starts of the local search close most of the gaps, but they take 2 to 10 times longer.
+- **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
+- **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain is small because only 5% of the states have 2 or more lineups.
+
+## The settings that people chose by hand
+
+Some settings have no true value in the data, such as the cost of a substitution. We change 1 setting at a time and plan 30 of the games again, with the players who played.
+
+| Setting | Used | Tried | Mean minutes that move, of 240 | Mean starters that change, of 5 | Production |
+|---|---|---|---|---|---|
+| Weight of a rebound | 1.2 | 0.6 | 2.3 | 0.1 | -0.3 (-0.9 to 0.2) |
+| Weight of a rebound | 1.2 | 2.4 | 5.6 | 0.1 | +1.5 (+0.8 to 2.3) |
+| Weight of an assist | 1.5 | 0.75 | 1.5 | 0.1 | -0.2 (-0.6 to 0.1) |
+| Weight of an assist | 1.5 | 3 | 5.3 | 0.2 | +0.8 (+0.1 to 1.5) |
+| Fit in another position | 0.8 | 0.6 | 0.0 | 0.0 | +0.0 (+0.0 to 0.0) |
+| Fit in another position | 0.8 | 1 | 0.3 | 0.9 | +0.1 (+0.0 to 0.2) |
+| Bonus of a starter | 0.05 | 0 | 0.9 | 1.5 | +0.1 (-0.3 to 0.6) |
+| Bonus of a starter | 0.05 | 0.1 | 0.0 | 0.0 | +0.0 (+0.0 to 0.0) |
+| Cost of changing the usual minutes | 0.05 | 0.025 | 6.9 | 0.0 | +2.3 (+1.4 to 3.5) |
+| Cost of changing the usual minutes | 0.05 | 0.1 | 3.6 | 0.1 | -0.8 (-1.6 to -0.1) |
+
+- **The plan is stable.** On average, no change moves more than 7 of the 240 minutes. In a single game, a change can move 24.
+- **The starter bonus works as a rule and not as a weight.** Without it, 1.5 of the 5 starters change. A double bonus changes nothing.
+- **The settings are not tuned to this test.** A lower cost of changing the minutes and a higher weight of a rebound give a little more production. The test does not see tired players, and a search on the test games would adjust the settings to these games. So we keep the values.
+
+The substitution MDP is ahead of both simple orders with every value:
+
+| Setting | Used | Tried | Over a fixed order | Over the best lineup of each block |
+|---|---|---|---|---|
+| Chance that the game context stays | 0.6 | 0.333 | +1.15% | +0.55% |
+| Chance that the game context stays | 0.6 | 0.9 | +0.92% | +0.16% |
+| Cost of a substitution | 0.15 | 0.075 | +0.65% | +0.43% |
+| Cost of a substitution | 0.15 | 0.3 | +1.93% | +0.45% |
+
+## The ranges
+
+The 80% range of the player model holds 81.3% to 81.8% of the real results of 2025-26, for each of the 4 targets. On the first games of 2026-27 it holds 80.9% to 85.0%.
+
+## The final wins
+
+For each season, we train the game model on earlier seasons only. From 3 dates, we predict the wins of the 30 teams and count the teams inside their 90% range.
+
+| From | 2023-24 | 2024-25 | 2025-26 |
+|---|---|---|---|
+| Game 1 | 47% → 87% | 53% → 77% | 40% → 73% |
+| Game 31 | 73% → 93% | 67% → 90% | 57% → 90% |
+| Game 56 | 83% → 97% | 77% → 93% | 67% → 83% |
+
+The first number counts the games as independent. The second one adds 1 strength shift for each team and season. We chose its spread, 4 points of margin, on 2023-24: of 9 values from 0 to 8, it has the lowest mean CRPS (continuous ranked probability score) over the 3 dates. The error of the model already holds this spread, so we take it out of the luck of each game. The win chances and the expected wins do not change. We saw the 3 seasons in the same run, so the later seasons are a check and not a blind test.
+
+At game 1 the ranges are still too narrow, and the expected wins are off by about 10. The model does not know the trades and signings of the summer. With 30 teams, each share has a standard error of about 3 to 9 points.
+
+## Files
+
+All the files are in `backend/src/`:
+
+| File | What it holds |
+|---|---|
+| `evaluate.py` | The script: it samples the games, runs the parts at the same time and saves the results |
+| `ai/evaluation/evaluation.py` | The types of the results |
+| `ai/evaluation/decision_backtest.py` | The plan of each real game and the summaries |
+| `ai/evaluation/real_value.py` | The value of the minutes with the real production |
+| `ai/evaluation/exact_plan.py` | The exact best plan |
+| `ai/evaluation/order_value.py` | The exact value of a substitution order |
+| `ai/evaluation/sensitivity.py` | The plans and the orders with other settings |
+| `ai/evaluation/range_coverage.py` | The coverage of the 80% ranges |
+| `ai/evaluation/season_backtest.py`, `season_spread.py` | The final wins of past seasons |

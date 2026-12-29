@@ -10,6 +10,13 @@ TEAM_SEASON_GAMES = """
     ORDER BY game_date, game_id
 """
 
+# Parameters: season.
+SEASON_GAMES = """
+    SELECT * FROM games
+    WHERE season_start = %s
+    ORDER BY game_date, game_id
+"""
+
 # Parameters: season, team, team.
 TEAM_SEASON_GAME_IDS = """
     SELECT game_id FROM games
@@ -54,14 +61,17 @@ GAME_TEAM_INJURIES = """
 """
 
 # The players whose most recent game before the day was for the team, and that game is one of the last games of the
-# team before the day (across seasons). A player has a row for each game of his box score, with any minutes.
+# team before the day. After the first game of a season, only the games of that season count, so the players who left in
+# the summer are not in the list. A player has a row for each game of his box score, with any minutes.
 # Parameters: team, team, day, number of team games, day, team.
 TEAM_RECENT_PLAYER_IDS = """
-    WITH team_games AS (
-        SELECT game_id FROM games
+    WITH recent_games AS (
+        SELECT game_id, season_start FROM games
         WHERE (home_team_id = %s OR away_team_id = %s) AND game_date < %s
         ORDER BY game_date DESC, game_id DESC
         LIMIT %s
+    ), team_games AS (
+        SELECT game_id FROM recent_games WHERE season_start = (SELECT max(season_start) FROM recent_games)
     )
     SELECT player_id FROM (
         SELECT DISTINCT ON (p.player_id) p.player_id, p.team_id, p.game_id FROM player_games p
