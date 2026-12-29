@@ -306,6 +306,8 @@ features:
     # the game. The players whose last game was for the team, without the ones listed Out or Doubtful: the 10 with the
     # most minutes in their last 10 games of the season, with their minutes scaled to 240. See docs/GAME_PLAN.md.
     plan: [diff_plan]
+    # Pregame ratings and a fixed Elo baseline, appended to the stored frame.
+    elo: [diff_elo, elo_probability]
   # Key columns of the table. The model columns follow them, all float64.
   # The model columns are diff_<window>_<metric> for each window and metric, then the context columns, then the strength columns.
   keys:
