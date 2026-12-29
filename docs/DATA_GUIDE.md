@@ -161,3 +161,27 @@ These files hold ready-made season summaries, with three files for each season f
 - **Older games:** Games before 1996 have fewer statistics. They have no play-by-play data, and many fields are empty.
 - **Current season:** The 2026-27 files include only the games played before we downloaded the data, in mid-November 2026.
 - **License:** The wyattowalsh dataset uses the CC BY-SA 4.0 license. If you use it in the report, cite the source.
+
+
+## Pending schema change: pregame Elo
+
+Proposed pull request title: Schema: Append pregame Elo features.
+Append diff_elo and elo_probability (DOUBLE PRECISION) after diff_plan in game_features.
+Every existing column keeps its name, type and order. The PreparationService frame gets both columns from build_features.
+The config appends the two names after existing feature groups. No margin-model feature list changes.
+
+Elo starts at 1500, with K = 20 and home advantage 65 rating points.
+At a new observed season, retain 75% of each team's deviation from 1500.
+Read ratings before every game of a calendar day. Apply all accumulated changes after that day's games.
+A fixture without an outcome never updates ratings. The 2019-20 Orlando bubble uses zero home advantage from July 30.
+These constants follow reports/experiments_2026-12-14/win/RESULTS.md.
+The original train_results script uses 65 in the bubble; this implementation follows the exact later experiment definition.
+
+Future-fixture ratings read all earlier seasons from the configured first season, not only the two rolling-statistics seasons.
+Elo depends only on observed results; missing efficiency statistics do not erase rating history.
+The 4 Elo tests cover same-day and future leakage, season retention, bubble games, fixture non-updates and missing statistics.
+The full backend suite passed against a fresh isolated database with the appended columns.
+
+Keep this schema patch separate from the ML-service pull request. Notify Pedro before merging the schema pull request.
+No schema pull request has been opened or merged. No existing database volume has been reset.
+After merge, follow the reset, preparation and training sequence in docs/handoff/README.md.
