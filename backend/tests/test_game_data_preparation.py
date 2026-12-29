@@ -65,6 +65,8 @@ NAN = float("nan")
 
 # One change to the good game for each rule.
 BAD_GAMES = {
+    "zero-score placeholder": {"homeScore": 0.0, "awayScore": 0.0},
+    "tied result": {"homeScore": 100.0, "awayScore": 100.0},
     "not a regular season id": {"gameId": "12100001"},
     "missing score": {"awayScore": NAN},
     "blank date": {"gameDateTimeEst": NAN},

@@ -185,3 +185,9 @@ The full backend suite passed against a fresh isolated database with the appende
 Keep this schema patch separate from the ML-service pull request. Notify Pedro before merging the schema pull request.
 No schema pull request has been opened or merged. No existing database volume has been reset.
 After merge, follow the reset, preparation and training sequence in docs/handoff/README.md.
+
+### Report integration and completed-game filtering
+
+Preparation now excludes zero-score placeholders and tied results before feature building. These rows are not completed NBA games. The new report families read the existing player_features, games and player_games tables; they add no further schema columns. Starting-five coverage is computed from valid, distinct starters and saved as model evidence. The lineage contract is described in PERFORMANCE_EVALUATION.md.
+
+The pending Elo schema change must still be reviewed in its own pull request titled Schema: .... Tell Pedro before merging. After merge, both users run the reset, preparation and training sequence above. The cloud fixture verification uses a separate PostgreSQL 18.6 database and does not replace that deployment step on the Docker PostgreSQL 17 volume.
