@@ -5,10 +5,13 @@ import pandas as pd
 from psycopg import sql
 
 from ai.ml_client import MlClient
+from ai.training.classification import train_classifiers
 from ai.training.evidence import SEED, build_evidence
 from ai.training.fitting import fit, predict
 from ai.training.leakage import earlier_games
+from ai.training.lineups import starter_rows, train_lineups
 from ai.training.model_repository import ModelRepository
+from ai.training.player_comparison import train_players
 from ai.training.scores import score
 from ai.training.training import ModelVersion, SplitSeasons, TrainingSpec
 from config import GameDataSchema, table_columns
@@ -43,8 +46,30 @@ class TrainingService:
         if name not in self._specs:
             raise ModelNotFoundError(name)
         spec = self._specs[name]
+        if spec.algorithm == "lineup_comparison":
+            with connect(self._database) as conn:
+                games = read_frame(
+                    conn,
+                    "SELECT * FROM games WHERE season_start BETWEEN %s AND %s ORDER BY game_date, game_id",
+                    (spec.first_season, self._seasons.test_season),
+                    self._schema.games,
+                )
+                players = read_frame(
+                    conn,
+                    "SELECT p.* FROM player_games p JOIN games g USING (game_id) WHERE g.season_start BETWEEN %s AND %s",
+                    (spec.first_season, self._seasons.test_season),
+                    self._schema.player_games,
+                )
+            accepted, rejected = starter_rows(games, players)
+            return train_lineups(self._ml, self._models, accepted, rejected, self._seasons)
         features = spec.features or table_columns(spec.data, self._schema)
         rows = self._read_rows(spec, features)
+
+        if spec.algorithm == "win_classifier":
+            return train_classifiers(self._ml, self._models, spec, features, rows, self._seasons)
+
+        if spec.algorithm == "player_comparison":
+            return train_players(self._ml, self._models, spec, features, rows, self._seasons)
 
         season = rows["season_start"]
         train = rows[season < self._seasons.validation_season]

@@ -143,3 +143,10 @@ The model excludes injuries because report timezones have not been verified.
 It does not model expected lineups, player transfers or neutral venues explicitly.
 Source gaps, the 2019–20 bubble and later source corrections also limit the experiment.
 Use the model as an evaluated academic baseline, with the limitations recorded alongside its metrics.
+
+
+## Application report classifier family
+
+The game_win family compares logistic regression C 0.1, 1 and 10; random forest with 300 trees, depth 10 and minimum leaf 15; and histogram gradient boosting with 200 iterations, learning rate 0.05, depth 3 and L2 1 or 10. Seed is 42. Selection uses validation log loss, followed by refitting on train plus validation. The 46 inputs comprise 39 rolling differences, six schedule inputs and diff_elo. Home frequency and Elo probability are separate baselines. Calibration, ROC, confusion and five-repeat validation permutation importance are stored and shown in Models / Who wins. The planner still uses the separate 13-input margin model.
+
+No new NBA measurement is claimed by the cloud fixture checks. Earlier Mac replay results must be reconciled with the local docs before final integration; the Mac working directory is unavailable. The fixed report test season has previously been inspected and is not a new holdout.

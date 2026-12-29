@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Literal
 
 Algorithm = Literal["linear_regression", "ridge"]
+ReportAlgorithm = Literal["win_classifier", "player_comparison", "lineup_comparison"]
 Dataset = Literal["game_features", "player_features"]
 
 
@@ -19,7 +20,7 @@ class TrainingSpec:
 
     name: str
     data: Dataset
-    algorithm: Algorithm
+    algorithm: Algorithm | ReportAlgorithm
     targets: list[str]
     first_season: int
     baselines: dict[str, dict[str, str]]
