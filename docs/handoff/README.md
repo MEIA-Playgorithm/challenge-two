@@ -12,15 +12,22 @@ Written on 29 December 2026. The feature freeze is on **2 January**, so we have 
 
 The branch `feature/evaluate-decisions` (Pedro) is the definitive version. We do not merge `feature/finetune-prediction` or `FEATURE/planning-improvements`. We can copy ideas and code from them by hand.
 
-Before anybody starts:
+`feature/evaluate-decisions` is the integration branch for this work. It does not go into `development` until the end.
 
-1. Pedro pushes `feature/evaluate-decisions` and opens a pull request to `development`.
-2. The team merges it.
-3. Each person makes a branch from `development`:
+1. Each person makes a branch from `feature/evaluate-decisions`:
    - Allen: `feature/report-models`
    - Pedro: `feature/report-planning`
 
-Each person merges `development` into their branch every day. Each person opens small pull requests, 1 for each topic, and does not wait until the end.
+   ```bash
+   git fetch origin
+   git checkout -b feature/report-models origin/feature/evaluate-decisions
+   ```
+
+2. Each person opens small pull requests into `feature/evaluate-decisions`, 1 for each topic, and does not wait until the end.
+3. Each person merges `origin/feature/evaluate-decisions` into their branch every day, to get the other person's merged work.
+4. At the end, 1 pull request takes `feature/evaluate-decisions` into `development`.
+
+Nobody pushes straight to `feature/evaluate-decisions`. Every change goes through a pull request.
 
 ## Who does what
 
@@ -49,7 +56,7 @@ Only the owner changes these files. If you must change a file that the other per
 
 ### Shared files
 
-Both people change these files. Keep each change small, add lines and do not reorder them, and merge `development` before you push:
+Both people change these files. Keep each change small, add lines and do not reorder them, and merge `origin/feature/evaluate-decisions` before you push:
 
 - `backend/src/main.py` and `backend/src/dependencies.py`: add your services and routers at the end of each list.
 - `backend/config.yaml`: Allen owns `training:`. Pedro owns `decision:`.
