@@ -8,6 +8,7 @@ from ai.training.training import ModelVersion
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
+from features.elo import add_elo
 from features.game_features import build_fixture_features
 from settings import DatabaseSettings
 
@@ -33,9 +34,16 @@ def fixture_rows(
     )
     schedule = read_frame(conn, queries.SEASON_SCHEDULE, (season_start,), schema.games)
     team_games = read_frame(conn, queries.TEAM_GAMES_FROM_SEASON, (first_season,), schema.team_games)
-    return build_fixture_features(
+    features = build_fixture_features(
         history, team_games, fixtures[FIXTURE_COLUMNS], schedule, schema, player_games, injury_reports, weights
     )
+    # Elo carries state through all earlier seasons, unlike the rolling feature windows.
+    elo_history = read_frame(conn, queries.GAMES_BEFORE_DAY, (schema.first_season, first_day), schema.games)
+    elo_history = elo_history.assign(home_win=(elo_history["home_score"] > elo_history["away_score"]).astype(float))
+    rated = add_elo(pd.concat([elo_history, features], ignore_index=True)).set_index("game_id")
+    features["diff_elo"] = rated.loc[features["game_id"], "diff_elo"].to_numpy()
+    features["elo_probability"] = rated.loc[features["game_id"], "elo_probability"].to_numpy()
+    return features
 
 
 class HorizonChanceService:
