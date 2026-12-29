@@ -45,6 +45,8 @@ def prepare_games(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
     games["away_team_id"] = clean_ids(games["away_team_id"])
     games = games.dropna(subset=["game_id", "game_date", "home_team_id", "away_team_id", "home_score", "away_score"])
     games = games[games["game_id"].str.startswith("002")].drop_duplicates("game_id")
+    # Completed NBA results have positive, unequal scores.
+    games = games[(games["home_score"] > 0) & (games["away_score"] > 0) & (games["home_score"] != games["away_score"])]
     games["season_start"] = season_from_game_id(games["game_id"])
     return games[list(schema.games)].astype(schema.games)
 
