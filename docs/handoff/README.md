@@ -60,9 +60,30 @@ Both people change these files. Keep each change small, add lines and do not reo
 
 - `backend/src/main.py` and `backend/src/dependencies.py`: add your services and routers at the end of each list.
 - `backend/config.yaml`: Allen owns `training:`. Pedro owns `decision:`.
-- `database/init/schema.sql`: Allen adds tables and columns. After a change, everybody runs `docker compose down -v` and fills the database again.
+- `database/init/schema.sql`: see "Schema changes" below.
 - `frontend/src/api/index.ts` and `frontend/src/main.tsx`: add 1 line for each new folder or route.
 - `README.md` and `AGENTS.md`: update them in the same pull request as the change.
+
+### Schema changes
+
+The schema is the riskiest shared file. PostgreSQL runs `database/init/schema.sql` only when it creates an empty volume, and there is no migration tool. A table that does not match the code makes `POST /preparation` fail with status 500 (for example `column "home_margin" of relation "game_features" does not exist`).
+
+- **Only Allen changes `schema.sql`.** If Pedro needs a column or a table, he asks Allen.
+- **Add, never change.** Add new columns at the end of a table, or add new tables. Do not rename, drop or reorder columns, and do not change a type. Pedro's code reads the tables too.
+- **Keep the schema and the code together.** `write_table` (`backend/src/db.py`) copies the columns of each frame into the table, so each new column must be in `schema.sql` and in the frame that `PreparationService` builds, in the same pull request.
+- **1 pull request for each schema change.** Its title starts with "Schema:". Tell the other person before you merge it.
+- **After a schema change is merged, both people reset the database:**
+
+  ```bash
+  docker compose down -v
+  docker compose up -d --build
+  curl -X POST http://localhost:8000/preparation
+  docker compose exec backend .venv/bin/python src/train.py
+  ```
+
+  The reset deletes the saved model versions, so train again. Preparation takes about 7 minutes.
+- **On a merge conflict in `schema.sql`,** keep both sides' new lines, then reset the database as above.
+- **Pedro's own results do not live in the database.** The decision evaluation writes `backend/evidence/decisions.json`, so a reset never loses it.
 
 ## The contract between the 2 parts
 

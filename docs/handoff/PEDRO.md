@@ -99,6 +99,9 @@ Ask me before you choose CP-SAT option A or B.
 
 Change only the files that README.md gives to me. For a shared file, add lines only.
 Use a fake LineupService that returns {} until Allen's version lands.
+Never change database/init/schema.sql: ask Allen for any new column. When Allen merges a
+"Schema:" pull request, reset the database (docker compose down -v, docker compose up -d
+--build, POST /preparation, python src/train.py) before you test.
 Run all the checks of AGENTS.md for each part you change, and test in the running app.
 Do not commit until I ask.
 ```
