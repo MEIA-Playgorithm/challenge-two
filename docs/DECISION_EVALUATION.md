@@ -162,20 +162,21 @@ So the app counts a player as absent after 2 missed games with no report: from t
 
 ## The substitution order against real coaches
 
-`scripts/study_substitutions.py` rebuilds who was on court in the middle of each block, from the play-by-play of 6 seasons. It gives each rule the real minutes of a game and asks: how many players does the rule put in the block that they really played? The usual pattern and the settings come from 2019-20 to 2023-24. The season 2024-25 checks them. The results are in [reports/substitution_order](../reports/substitution_order/metrics.json).
+`scripts/study_substitutions.py` rebuilds who was on court in the middle of each block, from the play-by-play of 6 seasons. It gives each rule the real minutes of a game and asks: how many players does the rule put in the block that they really played? The usual pattern and the settings come from 2019-20 to 2023-24. The season 2024-25 checks them. The results are in [reports/substitution_order_starter](../reports/substitution_order_starter/metrics.json).
 
-| Order, 143 team games of 2024-25 | Players in their real block | Players who come on in a block | All 5 change at once |
-|---|---|---|---|
-| Real coach | 100% | 2.1 | 3% |
-| The players with the most blocks left | 61.4% | 2.7 | 12% |
-| MDP with the first settings: cost 0.15, no bonus | 56.4% | 3.3 | 24% |
-| Usual order of the app | 73.0% | 1.9 | 6% |
-| MDP of the app: cost 0.5, bonus 0.05 | 72.8% | 1.8 | 6% |
+| Order, 143 team games of 2024-25 | Players in their real block | Players who come on in a block | All 5 change at once | Blocks with no starter |
+|---|---|---|---|---|
+| Real coach | 100% | 2.1 | 3% | 4% |
+| The players with the most blocks left | 61.4% | 2.7 | 12% | 4% |
+| MDP with the first settings: cost 0.15, no bonus | 56.4% | 3.3 | 9% | 3% |
+| Usual order of the app | 72.4% | 1.9 | 2% | 5% |
+| MDP of the app: cost 0.5, bonus 0.05 | 72.5% | 1.8 | 1% | 5% |
 
-- **The usual order gains 11.6 points** (11.2 to 11.9) over the rule with the most blocks left, in 2,316 team games of 2024-25.
-- **The first settings made strange orders.** 1 block in a row cost a player 8% of his value, about 0.35, and a substitution cost only 0.15. So the MDP changed the whole five again and again.
-- **The new settings come from the earlier seasons.** We tested 7 pairs of the cost and the bonus on 144 games of 2019-20 to 2023-24. The pairs with a bonus of 0.2, or with a cost of 0.5 and any bonus, give nearly the same result (75.4% to 75.6%). We chose the smallest bonus, so the MDP can still react to the game context.
-- **The pattern is not perfect.** All the starters follow the same pattern, so the app rests more of them at the same time than a coach does. We also tested an order that spreads the rest of the starters. It put 5 points fewer players in their real blocks, so we do not use it.
+- **The usual order gains 10.7 points** (10.4 to 11.1) over the rule with the most blocks left, in 2,316 team games of 2024-25.
+- **The first settings made strange orders.** 1 block in a row cost a player 8% of his value, about 0.35, and a substitution cost only 0.15. So the MDP brought on 3.3 players in each block, and a real coach brings on 2.1.
+- **The new settings come from the earlier seasons.** We tested 7 pairs of the cost and the bonus on 144 games of 2019-20 to 2023-24. The pairs with a bonus of 0.2, or with a cost of 0.5 and any bonus, give nearly the same result (74.2% to 74.3%). We chose the smallest bonus, so the MDP can still react to the game context.
+- **A starter stays on court.** All the starters follow the same pattern, so the first version of this order often rested all of them together. Now 1 starter stays while the starters have minutes left. In 2,316 team games, all 5 players change in 2.4% of the blocks (6.1% before, and 2.4% for real coaches). The price is 0.9 points: 72.5% of the players are in their real block (73.4% before, in [reports/substitution_order](../reports/substitution_order/metrics.json)).
+- **More spread is worse.** We also tested an order that spreads the rest of all the starters. It put 5 points fewer players in their real blocks, so we do not use it.
 
 This test says that the order looks like the one of a coach. It does not say that the order wins more games.
 

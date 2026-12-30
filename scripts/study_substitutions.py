@@ -1,6 +1,6 @@
 """Compare the substitution order of the app with the real lineups, and save the results in a new folder.
 
-Run from the repository root: python scripts/study_substitutions.py reports/substitution_order
+Run from the repository root: python scripts/study_substitutions.py reports/substitution_order_new
 It rebuilds who was on court from data/processed/ and gives the rules of the app the real minutes of each game. The usual
 pattern and the settings come from the seasons 2019-20 to 2023-24. The season 2024-25 checks them. The run takes about 8
 minutes.
@@ -181,11 +181,13 @@ def mdp_order(usual, game, cost, bonus):
 
 
 def shape(order, game):
-    """Return the share of the players in their real blocks, the players who come on, and whether all 5 change."""
+    """Return the share of the players in their real blocks, the players who come on, whether all 5 change, the starters
+    after half-time and the share of the blocks with no starter."""
     entering = [len(set(after)-set(before)) for before, after in zip(order[:-1], order[1:])]
     right = sum(len(set(lineup) & real) for lineup, real in zip(order, game.lineups))/(BLOCKS*FIVE)
     starters = sum(game.starters[i] for i in order[BLOCKS//2])
-    return right, float(np.mean(entering)), float(np.mean([count == FIVE for count in entering])), starters
+    alone = float(np.mean([not any(game.starters[i] for i in lineup) for lineup in order]))
+    return right, float(np.mean(entering)), float(np.mean([count == FIVE for count in entering])), starters, alone
 
 
 def score_game(task):
@@ -204,7 +206,7 @@ def score_game(task):
 
 
 def summary(rows):
-    keys = ('in_real_block', 'players_entering', 'all_5_change', 'starters_after_half_time')
+    keys = ('in_real_block', 'players_entering', 'all_5_change', 'starters_after_half_time', 'no_starter')
     return {'games': len(rows), 'orders': {
         name: dict(zip(keys, np.mean([row[name] for row in rows], axis=0).tolist())) for name in rows[0]}}
 

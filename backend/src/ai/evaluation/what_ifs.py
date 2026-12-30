@@ -15,6 +15,7 @@ from ai.evaluation.score_order import ScoreOrder, score_order
 from ai.prediction.expected_wins import exact_distribution
 from ai.prediction.prediction import GamePlayers
 from ai.training.training import ModelVersion
+from errors import InvalidDataError
 
 # The size of the rotation of the substitution what-if. With 10 players, blocks of 2 minutes give too many states.
 SHORT_ROTATION = 7
@@ -106,8 +107,11 @@ def same_effort(plan: HorizonPlan, settings: NextGamesSettings) -> float | None:
 def horizon_trial(
     service: NextGamesService, settings: NextGamesSettings, team_id: str, game_id: str, request: HorizonRequest
 ) -> HorizonTrial | None:
-    """Return the scores of the next games, or None when no plan gives every game the same effort."""
-    plan = service.horizon(team_id, game_id, request)
+    """Return the scores of the next games, or None when they have no plan or none with the same effort in every game."""
+    try:
+        plan = service.horizon(team_id, game_id, request)
+    except InvalidDataError:
+        return None
     equal = same_effort(plan, settings)
     if equal is None:
         return None

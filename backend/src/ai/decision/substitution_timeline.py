@@ -23,6 +23,18 @@ def pattern_of(pattern: tuple[float, ...], blocks: int) -> list[float]:
     return [pattern[block * len(pattern) // blocks] for block in range(blocks)]
 
 
+def keep_a_starter(ranked: list[int], starters: list[bool], can_wait: list[bool], size: int) -> list[int]:
+    """Return the first players of the ranking. With no starter in them, the best one replaces the last who can wait."""
+    chosen = ranked[:size]
+    if any(starters[i] for i in chosen):
+        return chosen
+    resting = [i for i in ranked[size:] if starters[i]]
+    waiting = [i for i in chosen if can_wait[i]]
+    if not resting or not waiting:
+        return chosen
+    return [i for i in chosen if i != waiting[-1]] + resting[:1]
+
+
 def build_timeline(
     minutes: list[int],
     starters: list[bool],
@@ -36,7 +48,8 @@ def build_timeline(
     Each player gets exactly minutes / block_minutes blocks. The starters play the first block, and the players with the
     most minutes play the last one. pattern holds the mean number of starters on court in each part of a real game. A
     block between takes the players who need it most: the share of their blocks left that belongs to this block. After
-    max_run blocks in a row a player rests, unless he must play to spend his blocks. Half-time rests everybody.
+    max_run blocks in a row a player rests, unless he must play to spend his blocks. Half-time rests everybody. A starter
+    stays on court while the starters have blocks left.
     """
     left = [value // block_minutes for value in minutes]
     blocks = sum(left) // lineup_size
@@ -65,7 +78,9 @@ def build_timeline(
             need = left[i] * shares[0] / (sum(shares) or 1.0)
             return left[i] < blocks_left, run[i] >= max_run, -(need + STAY_BONUS * (i in timeline[-1])), i
 
-        chosen = sorted([i for i, blocks_of in enumerate(left) if blocks_of > 0], key=order)[:lineup_size]
+        ranked = sorted([i for i, blocks_of in enumerate(left) if blocks_of > 0], key=order)
+        can_wait = [blocks_of < blocks_left for blocks_of in left]
+        chosen = keep_a_starter(ranked, starters, can_wait, lineup_size)
         run = [run[i] + 1 if i in chosen else 0 for i in range(len(left))]
         for i in chosen:
             left[i] -= 1

@@ -15,7 +15,7 @@ from ai.decision.planning import (
 )
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.substitution_states import CONTEXTS, quarter_states, state_name
-from ai.decision.substitution_timeline import build_timeline
+from ai.decision.substitution_timeline import build_timeline, keep_a_starter
 from ai.prediction.prediction import GamePlayer, PlayerPrediction
 from config import load_rotation_settings, load_substitution_settings
 from conftest import CONFIG_FILE, FakeDecisionsClient
@@ -47,6 +47,25 @@ def test_the_starters_open_the_second_half_and_the_players_with_most_minutes_clo
     assert timeline[6] == (0, 1, 2, 3, 4)
     assert timeline[-1] == (0, 1, 2, 3, 5)
     assert [sum(i in lineup for lineup in timeline) for i in range(9)] == [value // 4 for value in minutes]
+
+
+def test_a_starter_stays_on_court_while_the_starters_have_blocks_left() -> None:
+    # The plan of Boston against Miami, 6 February 2026. Its starters spend their blocks before block 11.
+    minutes = [36, 32, 32, 28, 28, 20, 20, 16, 16, 12]
+
+    timeline = build_timeline(minutes, [i < 5 for i in range(10)], 4, 5, 3, ROTATION.starter_pattern)
+
+    assert timeline is not None
+    assert [block for block, lineup in enumerate(timeline) if not any(i < 5 for i in lineup)] == [10]
+    assert [sum(i in lineup for lineup in timeline) for i in range(10)] == [value // 4 for value in minutes]
+
+
+def test_a_player_who_must_play_is_not_replaced_by_a_starter() -> None:
+    starters = [False, False, True]
+
+    assert keep_a_starter([0, 1, 2], starters, [False, True, True], 2) == [0, 2]
+    assert keep_a_starter([0, 1, 2], starters, [False, False, True], 2) == [0, 1]
+    assert keep_a_starter([0, 1], starters, [True, True, True], 2) == [0, 1]
 
 
 def test_half_blocks_read_the_same_pattern() -> None:

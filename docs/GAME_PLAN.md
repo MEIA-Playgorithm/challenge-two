@@ -77,6 +77,7 @@ The minutes of the plan never change here. The order has 2 steps.
 
 - The starters play the first block. The 5 players with the most minutes play the last one.
 - Each block between takes the players who need it most: the share of their blocks left that belongs to this block in the pattern.
+- At least 1 starter stays on court, while the starters have minutes left. He takes the place of the last substitute who can wait.
 - After 3 blocks in a row a player rests, unless he must play to spend his minutes. Half-time rests everybody.
 
 **2. The reaction to the game.** 1 MDP for each quarter picks the 5 players of each block. It moves away from the usual order when the game context makes it worth it.
