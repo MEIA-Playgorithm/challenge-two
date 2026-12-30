@@ -48,7 +48,7 @@ export function Shell() {
   const first = useRef(true);
   useEffect(() => {
     // The player page sets its own title with the name once it has loaded.
-    const title = TITLES[pathname] ?? (pathname.startsWith("/season/player/") ? "Player" : "Not found");
+    const title = TITLES[pathname] ?? (pathname.startsWith("/season/player/") ? "Player" : pathname.startsWith("/season/game/") ? "Look back" : "Not found");
     document.title = `${title} - Playgorithm`;
     if (first.current) {
       first.current = false;

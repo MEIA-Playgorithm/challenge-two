@@ -15,6 +15,7 @@ import { SeasonView } from "./views/Season";
 import { PlanView } from "./views/Plan";
 import { SheetView } from "./views/Sheet";
 import { PredictView } from "./views/Predict";
+import { LookBackView } from "./views/LookBack";
 import { PlayerView } from "./views/Player";
 import { TradesView } from "./views/Trades";
 import { ModelsView } from "./views/Models";
@@ -29,6 +30,7 @@ createRoot(document.getElementById("root")!).render(
           <Route element={<Shell />}>
             <Route index element={<HomeView />} />
             <Route path="season" element={<SeasonGate><SeasonView /></SeasonGate>} />
+            <Route path="season/game/:gameId" element={<SeasonGate><LookBackView /></SeasonGate>} />
             <Route path="season/player/:playerId" element={<SeasonGate><PlayerView /></SeasonGate>} />
             <Route path="plan" element={<SeasonGate><PlanView /></SeasonGate>} />
             <Route path="sheet" element={<SeasonGate><SheetView /></SeasonGate>} />

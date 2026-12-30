@@ -114,8 +114,15 @@ function Results() {
                       <span className={`badge plain ${won ? "ok" : "bad"}`}>{won ? "W" : "L"}</span>
                     </td>
                     <td className="r num">
-                      {g.team_score}-{g.opponent_score}
+                      <Link to={`/season/game/${g.game_id}`} aria-label={`${g.team_score}-${g.opponent_score}, look back at this game`}>
+                        {g.team_score}-{g.opponent_score}
+                      </Link>
                       {g.overtime && <span className="dim"> OT</span>}
+                    </td>
+                    <td className="r back-link">
+                      <Link to={`/season/game/${g.game_id}`} aria-label={`Look back at the game of ${day(g.date)}`}>
+                        Look back
+                      </Link>
                     </td>
                   </tr>
                 );

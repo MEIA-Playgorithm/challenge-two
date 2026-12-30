@@ -50,6 +50,7 @@ The backend reads these items from its tables. The chance to play is a rule, not
 |---|---|---|---|
 | Season games and results | Home, Season (Results), header chip | `GET /season/{team_id}/games` | `TeamSeason { season_start, team_id, games: SeasonGame[], teams }`; `SeasonGame { game_id, date, home, opponent_id, team_score, opponent_score, tip, overtime }` |
 | Roster before a date | Season (Roster) | `GET /season/{team_id}/roster?before=` | `TeamRoster { before, players: RosterPlayer[] }`; `RosterPlayer { player_id, name, position, games, starts, minutes, points, rebounds, assists, last_game_date }` |
+| Real minutes and points of a played game | Look back (`/season/game/:gameId`) | `GET /season/{team_id}/games/{game_id}/box-score` | `BoxScore { game_id, team_id, players: BoxScoreLine[] }`; `BoxScoreLine { player_id, name, played, minutes, points, rebounds, assists }` |
 | Player before a date | Season (Roster → player page) | `GET /season/{team_id}/players/{player_id}?before=&season=` | `PlayerHistory { player_id, name, position, birth, age, before, season_start, games: PlayerGame[], seasons: PlayerSeason[], reports: PlayerReport[] }` |
 | Player facts of a game | Predict, Plan, Trades | `GET /season/{team_id}/games/{game_id}/players` (facts part) | `PlayerFacts { player_id, name, position, age, minutes, points, rebounds, assists, fatigue, days_since_last_game, form, status, status_reason, cutoff }` |
 | Service and model status (the models on Home reads `models`) | Home | `GET /health` | `Health { status, version, services: { ml, decisions, database }, models: Record<name, bool> }` |
@@ -140,6 +141,7 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 |---|---|
 | Home (`/`) | `/health`, `/season/{team_id}/games` |
 | Season (`/season`) | `/season/{team_id}/games`, `/roster`, `/players/{player_id}`, `/prediction-errors`, `/expected-wins` |
+| Look back (`/season/game/:gameId`) | `/season/{team_id}/games/{game_id}/box-score`, `/game-read`, `/players` |
 | Predictions (`/predict`) | `/win-chance/{game_id}`, `/games/{game_id}/players` |
 | Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/plan/checks`, `/plan/absences`, `/substitutions`, `/closing`, `/rest`, `/horizon`, `/goals`, `/priorities/profiles`, `/priorities/ahp` |
 | Game sheet (`/sheet`) | `/games/{game_id}/game-read`, `/games/{game_id}/players` (both teams), `/substitutions`, `/closing`, `/plan/absences` |

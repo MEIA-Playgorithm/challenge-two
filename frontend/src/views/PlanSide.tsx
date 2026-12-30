@@ -188,7 +188,7 @@ function Changed({ tried, current, base, name, load, float, close }: ChangedProp
 function Start({ read, plan }: { read: GameRead; plan: TriedPlan }) {
   const win = plan.score.win_probability;
   const before = read.win.win_probability;
-  const differs = win !== null && Math.abs(win - before) >= 0.005;
+  const differs = win !== null && pct(win) !== pct(before);
   if (win === null)
     return (
       <div className="plan-card pending">

@@ -190,3 +190,7 @@ export type PlayerHistory = {
   seasons: PlayerSeason[];
   reports: PlayerReport[];
 };
+
+// Real data: what each player of a team did in a played game. Page: Look back.
+export type BoxScoreLine = { player_id: string; name: string; played: boolean; minutes: number; points: number; rebounds: number; assists: number };
+export type BoxScore = { game_id: string; team_id: string; players: BoxScoreLine[] };

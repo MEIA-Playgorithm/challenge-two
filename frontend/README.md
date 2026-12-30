@@ -36,6 +36,7 @@ To preview a screen state, add `?state=loading`, `slow` (every call takes 7 seco
 |---|---|
 | `/` | Home: the next game, who is missing, the form of the team, the next steps, and the choice of the team and the day |
 | `/season` | The season so far, with the tabs Results, Roster, Was the app right? and How many wins? |
+| `/season/game/:gameId` | Look back: the plan of a played game next to the real minutes and points |
 | `/season/player/:playerId` | One player: his games, his earlier seasons and his injury reports |
 | `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions, Last quarter and Next games |
 | `/sheet` | The game sheet: 1 page for the bench with the plan on screen. It prints on 1 A4 page |
