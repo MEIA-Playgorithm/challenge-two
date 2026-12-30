@@ -1,6 +1,14 @@
 // The names of the candidates, the features and the targets of the model comparisons, for the Models page.
 import { season } from "./format";
 
+export const MODEL_LABEL: Record<string, string> = {
+  game_result: "Game result",
+  player_performance: "Player stats",
+  starting_fives: "Starting fives",
+  game_win: "Who wins",
+  player_production: "Player comparison",
+};
+
 const CANDIDATE: Record<string, string> = {
   "logistic_C0.1": "Logistic regression, C = 0.1",
   logistic_C1: "Logistic regression, C = 1",

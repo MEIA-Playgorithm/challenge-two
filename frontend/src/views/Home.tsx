@@ -6,13 +6,9 @@ import { TeamLogo } from "../components/Media";
 import { Await, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { day, gameCount } from "../lib/format";
+import { MODEL_LABEL } from "../lib/models";
 import { TEAM_COLORS } from "../lib/teams";
 import { DEMO_PLAYED, useReplay } from "../state/replay";
-
-const MODEL_LABEL: Record<string, string> = {
-  game_result: "Game result",
-  player_performance: "Player stats",
-};
 
 export function HomeView() {
   const { team, teams, setTeam, season, played, setPlayed, games, nextGame, lastGame, opponent } = useReplay();

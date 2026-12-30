@@ -77,7 +77,7 @@ Input: the team features and the planned minutes of each player. Output: the pre
 
 Notes:
 - The model is a linear regression on the home margin (`game_result` in `backend/config.yaml`). `margin` is the predicted score of the team minus the score of the opponent. `sigma` is the standard deviation of the validation errors of the margin. `win_probability` is the chance that a normal margin with this mean and `sigma` is above 0.
-- A driver is the coefficient of a feature times its distance from the train mean, in points of margin, from the side of the team. The route gives the 5 largest. `intercept` holds the home edge and the other features, so `intercept` plus the driver points is `margin`.
+- A driver is the coefficient of a feature times its distance from the train mean, in points of margin, from the side of the team. Features that measure nearly the same thing count as 1 driver, for example the margin and the win share of last season. The route gives the 5 largest. `intercept` holds the home edge and the other features, so `intercept` plus the driver points is `margin`.
 - The game inputs include `diff_plan`: the team production of the usual rotation of the home team minus the one of the away team. A plan moves the margin by `production_weight` (the coefficient of `diff_plan`, part of `GameRead`) times `production_change`. The result is `margin_change`, in points.
 - The expected wins run a season simulation on the predicted margins, and each simulated season draws 1 strength shift for the team. `sigma` in that answer is the spread of this shift. The simulation is not a model of its own.
 

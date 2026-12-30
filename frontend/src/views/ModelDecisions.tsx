@@ -4,8 +4,10 @@ import { PolicyComparison } from "../components/PolicyComparison";
 import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { longDay, pct, season, signed } from "../lib/format";
-import { TARGET_NAME } from "../lib/models";
+import { MODEL_LABEL, TARGET_NAME } from "../lib/models";
 
+// The models that change a plan or its win chance. The others are comparisons.
+const PLAN_MODELS = ["game_result", "player_performance", "starting_fives"];
 const REAL_MINUTES = "real_minutes";
 
 const VIEWS = [
@@ -78,9 +80,9 @@ function Answer({ e, view, setView }: { e: Evaluation; view: View; setView: (v: 
         )}
         <p className="sub">
           {season(e.season)} season, planned with the forecasts of the day before. Run on {longDay(e.created)} with{" "}
-          {Object.entries(e.model_versions)
-            .map(([name, version]) => `${name.replace("_", " ")} version ${version}`)
-            .join(" and ")}
+          {PLAN_MODELS.filter((name) => name in e.model_versions)
+            .map((name) => `${MODEL_LABEL[name]} version ${e.model_versions[name]}`)
+            .join(", ")}
           . It is a what-if: each player keeps his real production per minute.
         </p>
       </div>
