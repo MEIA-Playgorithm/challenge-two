@@ -68,6 +68,7 @@ class DecisionBacktest:
         minutes_settings: MinutesSettings,
         decision_settings: DecisionSettings,
         weights: dict[str, float],
+        persistence: float,
     ) -> None:
         self._game_players = game_players_service
         self._box_scores = box_score_service
@@ -76,6 +77,7 @@ class DecisionBacktest:
         self._minutes = minutes_settings
         self._decision = decision_settings
         self._weights = weights
+        self._persistence = persistence
 
     def trial(self, team_id: str, game_id: str, *, same_players: bool) -> GameTrial | None:
         """Return the scores of a game, or None when the players allow no plan.
@@ -137,7 +139,7 @@ class DecisionBacktest:
             / self._minutes.total,
             gap=max(0.0, gap),
             seconds=result.plan.seconds,
-            orders=order_values(problems) if problems else {},
+            orders=order_values(problems, self._persistence) if problems else {},
             states=states,
             choice_states=choice_states,
         )

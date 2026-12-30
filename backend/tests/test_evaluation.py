@@ -19,6 +19,7 @@ from ai.evaluation.evaluation import (
     GoalComparison,
     OrderComparison,
     PlanBacktest,
+    PolicyComparison,
     SearchQuality,
     Sensitivity,
 )
@@ -83,13 +84,13 @@ def quarter() -> QuarterProblem:
     timeline = ((0, 1, 2, 3, 4), (0, 1, 2, 5, 6), (0, 3, 4, 5, 6))
     budget = tuple(sum(player in lineup for lineup in timeline) for player in range(7))
     values = [[5.0, 4, 3, 2, 1, 1, 1], [1.0, 1, 1, 6, 6, 1, 1], [1.0, 1, 1, 1, 1, 6, 6]]
-    return QuarterProblem(budget, timeline, quarter_states(budget, 3, timeline[0], values, 0.6, 0.15))
+    return QuarterProblem(budget, timeline, quarter_states(budget, 3, timeline[0], values, 0.6, 0.15, 0.08))
 
 
 def test_the_order_values_follow_the_mdp_and_no_order_beats_it() -> None:
     problem = quarter()
     solved = FakeDecisionsClient().mdp(START, problem.states)["values"][state_name(0, problem.budget, (), 0)]
-    values = order_values([problem, problem])
+    values = order_values([problem, problem], 0.6)
     assert math.isclose(values["mdp"], 2 * solved)
     assert values["fixed"] <= values["mdp"]
     assert values["greedy"] <= values["mdp"]
@@ -204,6 +205,7 @@ def test_the_route_answers_the_saved_evaluation(tmp_path: Path) -> None:
         spreads=[],
         shift_scores=[],
         goals=GoalComparison(1, 5, 3, 0.6, 0.5, 0.5),
+        policies=PolicyComparison(0, 500, 5, 0.0, 0.0, 0.0, [], []),
     )
     EvaluationService(settings.evaluation_file).save(evaluation)
     body = client.get("/evaluation").json()
