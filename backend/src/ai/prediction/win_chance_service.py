@@ -30,6 +30,7 @@ FEATURE_NAMES = {
     "home_back_to_back": "Home team on a back-to-back",
     "away_back_to_back": "Away team on a back-to-back",
     "diff_plan": "Production of the usual rotations",
+    "diff_elo": "Elo rating",
 }
 
 

@@ -78,6 +78,26 @@ The ridge penalty is 1, a constant of the ML service. We tested 7 penalties, fro
 
 The penalty changes nothing up to 1,000, because the train rows are many (more than 100,000) and the features are few (19). So the app has no search for it. The error is also stable: the points error of the 5 seasons goes from 4.61 to 4.72.
 
+## The Elo rating in the margin model
+
+The margin model reads 14 inputs. The last one is `diff_elo`, the Elo rating of the home team minus the one of the away team ([DATA_GUIDE.md](DATA_GUIDE.md) defines it). We chose it with 4 rolling seasons, all before the test season: each season is scored by a model that trains on the earlier seasons from 2019-20.
+
+| Scored season | Margin error, 13 inputs | With Elo | Log loss of the winner, 13 inputs | With Elo |
+|---|---|---|---|---|
+| 2021-22 | 11.333 | **11.197** | 0.6451 | **0.6371** |
+| 2022-23 | 10.213 | **10.185** | 0.6478 | **0.6474** |
+| 2023-24 | 11.030 | **10.958** | 0.6155 | **0.6095** |
+| 2024-25 | 10.976 | **10.933** | 0.6042 | **0.6031** |
+
+Then we scored the choice once on later games:
+
+| Games | Margin error, 13 inputs | With Elo | Right winner, 13 inputs | With Elo |
+|---|---|---|---|---|
+| Test season 2025-26, 1,230 games | 11.460 | **11.340** | 66.9% | **68.0%** |
+| 2026-27 so far, 160 games | 12.204 | **11.838** | 64.4% | **69.4%** |
+
+No choice was ever made on the games of 2026-27. The sample is small, so its shares can still move by several points.
+
 ## Player roles
 
 A role is a label from fixed rules, not a model. It reads the predicted points, rebounds and assists of a player for 36 minutes. The first rule that fits wins:

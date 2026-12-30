@@ -360,6 +360,8 @@ training:
         - home_back_to_back
         - away_back_to_back
         - diff_plan
+        # The Elo rating lowers the error in each of the 4 rolling seasons before the test season. See docs/MODELS.md.
+        - diff_elo
       # The first season with injury reports, which diff_plan needs.
       first_season: 2019
       # For the evidence of each version: the simple rule of each target, and the feature groups of the ablation.
@@ -372,6 +374,7 @@ training:
         rest and schedule:
           [home_games_played, away_games_played, home_rest_days, away_rest_days, home_back_to_back, away_back_to_back]
         usual rotation: [diff_plan]
+        team rating: [diff_elo]
     # The player model uses about 10 seasons: all the rows go to the ML service in the request.
     - name: player_performance
       data: player_features
