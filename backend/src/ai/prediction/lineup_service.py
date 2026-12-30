@@ -17,7 +17,7 @@ class LineupService:
 
     def coefficients(self, team_id: str, game_id: str) -> dict[str, float]:
         """Return string player IDs to margin-points beta; omit players outside the fitted vocabulary."""
-        day, season_start, player_ids = self._context(team_id, game_id)
+        day, season_start = self._game(team_id, game_id)
         eligible = []
         for model in self._models.versions("starting_fives"):
             if model.validation_season >= season_start:
@@ -45,10 +45,11 @@ class LineupService:
                 for feature, value in zip(model.model["features"], model.model["coefficients"][0], strict=True)
                 if feature.startswith("player:")
             }
-        return {str(player): float(values[str(player)]) for player in player_ids if str(player) in values}
+        roster = self._roster(team_id, day, model.first_season)
+        return {player: float(values[player]) for player in roster if player in values}
 
-    def _context(self, team_id: str, game_id: str) -> tuple[pd.Timestamp, int, list[str]]:
-        """Resolve any prepared game; infer team membership using earlier days only."""
+    def _game(self, team_id: str, game_id: str) -> tuple[pd.Timestamp, int]:
+        """Return the day and the season of any prepared game of the team."""
         with connect(self._database) as conn:
             game = conn.execute(
                 "SELECT game_date, season_start FROM games WHERE game_id = %s AND (home_team_id = %s OR away_team_id = %s) "
@@ -60,12 +61,19 @@ class LineupService:
             day = pd.Timestamp(game[0])
             if not isinstance(day, pd.Timestamp):
                 raise InvalidDataError("game date is missing")
-            day = day.normalize()
-            # Most recent observed team, without consulting the requested game's actual starters.
+        return day.normalize(), int(game[1])
+
+    def _roster(self, team_id: str, day: pd.Timestamp, first_season: int) -> list[str]:
+        """Return the players whose last game before the day was for the team, without the starters of the game itself.
+
+        Every player with a coefficient started a game since first_season, so older games cannot change the answer.
+        """
+        with connect(self._database) as conn:
             players = conn.execute(
                 "SELECT player_id FROM (SELECT DISTINCT ON (p.player_id) p.player_id, p.team_id "
-                "FROM player_games p JOIN games g USING (game_id) WHERE g.game_date < %s AND p.minutes > 0 "
+                "FROM player_games p JOIN games g USING (game_id) "
+                "WHERE g.game_date < %s AND g.season_start >= %s AND p.minutes > 0 "
                 "ORDER BY p.player_id, g.game_date DESC, g.game_id DESC) latest WHERE team_id = %s ORDER BY player_id",
-                (day.to_pydatetime(), team_id),
+                (day.to_pydatetime(), first_season, team_id),
             ).fetchall()
-        return day, int(game[1]), [str(player[0]) for player in players]
+        return [str(player[0]) for player in players]

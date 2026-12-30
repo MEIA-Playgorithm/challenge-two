@@ -21,11 +21,15 @@ class HistoricalLineups(LineupService):
         self._models = Models(models)
         self.season = season
 
-    def _context(self, team_id: str, game_id: str) -> tuple[pd.Timestamp, int, list[str]]:
+    def _game(self, team_id: str, game_id: str) -> tuple[pd.Timestamp, int]:
         assert (team_id, game_id) == ("t", "g")
         day = pd.Timestamp("2025-11-01")
         assert isinstance(day, pd.Timestamp)
-        return day, self.season, ["1", "2", "unknown"]
+        return day, self.season
+
+    def _roster(self, team_id: str, day: pd.Timestamp, first_season: int) -> list[str]:
+        assert (team_id, day, first_season) == ("t", pd.Timestamp("2025-11-01"), 2019)
+        return ["1", "2", "unknown"]
 
 
 def version() -> ModelVersion:
