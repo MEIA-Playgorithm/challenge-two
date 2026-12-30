@@ -27,7 +27,7 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | 18 to 20 | Next games | Show the 3 ways to spend the minutes. | The ways are a tie here: 71.2% against 71.1%. The app says so and does not invent an advantage. |
 | 20 to 22 | Trades | Send Sam Hauser and receive Bam Adebayo. | The plan runs before and after. The plan score goes from 226.3 to 238.9. |
 | 22 to 28 | Models | Open **Who wins**. Open **Game result**, then **Checks**. Open **Decisions**, then **Policies**. | Read the next section. |
-| 28 to 30 | Season | Click the bar of the Miami game, the first one after the replay point. | Powell came back and played 35 minutes: the rule wrongly leaves out a rotation player about once every 4 games, and the lock **Can play** corrects it. Boston won 98 to 96. The plan and the coach share 4 of the 5 starters: Brown, White, Queta and Hauser. |
+| 28 to 30 | Season | Click the bar of the Miami game, the first one after the replay point. | Powell came back and played 35 minutes: the rule wrongly leaves out a rotation player about once every 4 games, and for your own team the lock **Can play** corrects it. Boston won 98 to 96. The plan and the coach share 4 of the 5 starters: Brown, White, Queta and Hauser. |
 
 ## The evidence
 
