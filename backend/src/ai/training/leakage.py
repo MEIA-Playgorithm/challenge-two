@@ -14,7 +14,15 @@ from ai.training.fitting import fit, predict
 from ai.training.training import SplitSeasons, TrainingSpec
 from config import GameDataSchema
 from db import read_frame
-from features.player_features import player_feature_row, season_history
+from features.player_features import (
+    DecayedAverages,
+    minutes_scale,
+    player_feature_row,
+    read_team_mates,
+    season_history,
+    usual_minutes,
+)
+from features.usual_rotation import ROSTER_TEAM_GAMES
 
 # The most R2 of a model that learns from shuffled targets.
 SHUFFLED_R2 = 0.02
@@ -101,14 +109,35 @@ def _game_day(
 def _player_day(
     conn: psycopg.Connection, day_rows: pd.DataFrame, season: int, day: pd.Timestamp, schema: GameDataSchema
 ) -> pd.DataFrame:
+    """Build the player rows of 1 day as the app does: from the games before the day and the injury reports of the day."""
     dtypes = {**schema.player_games, "game_date": "datetime64[ns]", "season_start": "int64"}
-    games = read_frame(conn, queries.PLAYERS_EARLIER_GAMES, (day_rows["player_id"].tolist(), day), dtypes)
-    games = games[games["minutes"] > 0]
-    played = dict(iter(games.groupby("player_id")))
+    team_ids = day_rows["team_id"].unique().tolist()
+    listed = read_frame(conn, queries.SEASON_PLAYERS_OF_TEAMS, (season, day, team_ids), dtypes)
+    player_ids = sorted({*day_rows["player_id"], *listed["player_id"]})
+    games = read_frame(conn, queries.PLAYERS_EARLIER_GAMES, (player_ids, day), dtypes)
+    played = dict(iter(games[games["minutes"] > 0].groupby("player_id")))
+    averages = {player_id: DecayedAverages.of_games(earlier, schema) for player_id, earlier in played.items()}
     of_day = read_frame(conn, queries.GAMES_OF_DAY, (season, day), schema.games)
     home_teams = dict(zip(of_day["game_id"], of_day["home_team_id"], strict=True))
+    team_mates = {}
+    for game_id, team_id in day_rows[["game_id", "team_id"]].drop_duplicates().to_numpy().tolist():
+        days = read_frame(
+            conn,
+            queries.TEAM_RECENT_DAYS,
+            (team_id, team_id, season, day, ROSTER_TEAM_GAMES),
+            {"game_date": dtypes["game_date"]},
+        )
+        injuries = read_frame(conn, queries.GAME_TEAM_INJURIES, (game_id, team_id), schema.injury_reports)
+        statuses = dict(zip(injuries["person_id"], injuries["status"], strict=True))
+        team_mates[(game_id, team_id)] = read_team_mates(
+            played, averages, team_id, days["game_date"].tolist(), statuses, schema
+        )
     rows = []
     for row in day_rows.to_dict("records"):
         history = season_history(played[row["player_id"]], season, schema)
-        rows.append(player_feature_row(history, day, int(row["team_id"] == home_teams[row["game_id"]]), schema))
+        decayed = averages[row["player_id"]]
+        mates = team_mates[(row["game_id"], row["team_id"])]
+        scale = minutes_scale(row["player_id"], usual_minutes(decayed, schema), mates)
+        home = int(row["team_id"] == home_teams[row["game_id"]])
+        rows.append(player_feature_row(history, day, home, schema, decayed, scale))
     return pd.DataFrame(rows)

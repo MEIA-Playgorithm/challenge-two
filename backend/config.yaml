@@ -323,13 +323,21 @@ features:
     home_margin: float64
 
 # Player feature table: one row for each player in each game that the player played.
-# The model columns are home, history_count, rest_days and <stat>_last<window> for each stat and window.
+# The model columns are home, history_count, rest_days and <stat>_last<window> for each stat and window, then
+# <stat>_decay<games> for each decayed stat, last_minutes, minutes_scale and <stat>_scaled. See docs/MODELS.md.
 player_features:
   # The statistics that the model predicts.
   targets: [points, rebounds_total, assists, minutes]
   # The statistics that are averaged over the last games of the player in the season.
   history: [points, rebounds_total, assists, steals, blocks, turnovers, field_goals_attempted, minutes]
   windows: [5, 10]
+  # The averages over all the earlier games of the player, also of other seasons. A game loses half of its weight after
+  # each number of games in decays.
+  decayed: [points, rebounds_total, assists, field_goals_attempted, minutes]
+  decays: [3, 6, 12, 50]
+  # The decay that gives the usual minutes and statistics of a player. minutes_scale is 240 divided by the usual minutes
+  # of the players of his team who can play tonight. <stat>_scaled is his usual statistic times minutes_scale.
+  level_decay: 12
   # A row needs at least this many earlier games of the player in the season.
   min_games: 5
 
@@ -381,24 +389,53 @@ training:
         usual rotation: [diff_plan, diff_missing]
         squad impact: [diff_impact]
         team rating: [diff_elo]
-    # The player model uses about 10 seasons: all the rows go to the ML service in the request.
+    # We chose the 25 inputs on the seasons 2020-21 to 2024-25 (scripts/study_player_model.py). See docs/MODELS.md.
     - name: player_performance
       data: player_features
       algorithm: ridge
       # The minutes are the ones of a game that the player plays.
       targets: [points, rebounds_total, assists, minutes]
-      first_season: 2014
+      features:
+        - home
+        - history_count
+        - rest_days
+        - points_decay3
+        - points_decay12
+        - points_decay50
+        - rebounds_total_decay3
+        - rebounds_total_decay12
+        - rebounds_total_decay50
+        - assists_decay3
+        - assists_decay12
+        - assists_decay50
+        - field_goals_attempted_decay3
+        - field_goals_attempted_decay12
+        - field_goals_attempted_decay50
+        - minutes_decay3
+        - minutes_decay12
+        - minutes_decay50
+        - last_minutes
+        - minutes_scale
+        - points_scaled
+        - rebounds_total_scaled
+        - assists_scaled
+        - field_goals_attempted_scaled
+        - minutes_scaled
+      # The first season with injury reports, which minutes_scale needs.
+      first_season: 2019
+      # The simple rule to beat: of the plain and the decayed averages that we tried, the one with the lowest error.
       baselines:
-        points: {name: Last 10 games, column: points_last10}
-        rebounds_total: {name: Last 10 games, column: rebounds_total_last10}
-        assists: {name: Last 10 games, column: assists_last10}
-        minutes: {name: Last 10 games, column: minutes_last10}
+        points: {name: Recent form, column: points_decay6}
+        rebounds_total: {name: Recent form, column: rebounds_total_decay6}
+        assists: {name: Recent form, column: assists_decay6}
+        minutes: {name: Recent form, column: minutes_decay3}
       ablation:
-        minutes: [minutes_last5, minutes_last10]
-        scoring: [points_last5, points_last10, field_goals_attempted_last5, field_goals_attempted_last10]
-        rebounds and assists: [rebounds_total_last5, rebounds_total_last10, assists_last5, assists_last10]
-        defence and turnovers:
-          [steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10]
+        who can play tonight:
+          [minutes_scale, points_scaled, rebounds_total_scaled, assists_scaled, field_goals_attempted_scaled, minutes_scaled]
+        very recent games:
+          [points_decay3, rebounds_total_decay3, assists_decay3, field_goals_attempted_decay3, minutes_decay3, last_minutes]
+        long averages:
+          [points_decay50, rebounds_total_decay50, assists_decay50, field_goals_attempted_decay50, minutes_decay50]
         rest and home: [home, history_count, rest_days]
 
     # The roles of the players: 3 groups of players who play alike, from 1 profile for each player and season.
@@ -412,13 +449,44 @@ training:
       ablation: {}
       features: [shots, three_share, free_throw_rate, rebounds, assists, steals, blocks, turnovers]
 
-    # Report production comparison. Keep the planner's minutes model unchanged.
+    # Report production comparison: the methods compete on the inputs of player_performance and on the 2 simple rules.
     - name: player_production
       data: player_features
       algorithm: player_comparison
       targets: [points, rebounds_total, assists]
       first_season: 2019
-      features: [home, history_count, rest_days, points_last5, points_last10, rebounds_total_last5, rebounds_total_last10, assists_last5, assists_last10, steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10, field_goals_attempted_last5, field_goals_attempted_last10]
+      features:
+        - home
+        - history_count
+        - rest_days
+        - points_decay3
+        - points_decay12
+        - points_decay50
+        - rebounds_total_decay3
+        - rebounds_total_decay12
+        - rebounds_total_decay50
+        - assists_decay3
+        - assists_decay12
+        - assists_decay50
+        - field_goals_attempted_decay3
+        - field_goals_attempted_decay12
+        - field_goals_attempted_decay50
+        - minutes_decay3
+        - minutes_decay12
+        - minutes_decay50
+        - last_minutes
+        - minutes_scale
+        - points_scaled
+        - rebounds_total_scaled
+        - assists_scaled
+        - field_goals_attempted_scaled
+        - minutes_scaled
+        - points_last10
+        - rebounds_total_last10
+        - assists_last10
+        - points_decay6
+        - rebounds_total_decay6
+        - assists_decay6
       baselines:
         points: {name: Last 10 games, column: points_last10}
         rebounds_total: {name: Last 10 games, column: rebounds_total_last10}

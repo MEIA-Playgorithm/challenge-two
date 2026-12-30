@@ -61,6 +61,9 @@ class GameDataSchema:
     player_targets: list[str]
     player_history: list[str]
     player_windows: list[int]
+    player_decayed: list[str]
+    player_decays: list[int]
+    player_level_decay: int
     player_min_games: int
     player_feature_columns: list[str]
 
@@ -85,6 +88,11 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
     player_feature_columns = ["home", "history_count", "rest_days"] + [
         f"{stat}_last{window}" for stat in player_features["history"] for window in player_features["windows"]
     ]
+    player_feature_columns += [
+        f"{stat}_decay{games}" for stat in player_features["decayed"] for games in player_features["decays"]
+    ]
+    player_feature_columns += ["last_minutes", "minutes_scale"]
+    player_feature_columns += [f"{stat}_scaled" for stat in player_features["decayed"]]
     return GameDataSchema(
         games_file=config["raw"]["games"]["file"],
         team_statistics_file=config["raw"]["team_statistics"]["file"],
@@ -121,6 +129,9 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         player_targets=player_features["targets"],
         player_history=player_features["history"],
         player_windows=player_features["windows"],
+        player_decayed=player_features["decayed"],
+        player_decays=player_features["decays"],
+        player_level_decay=player_features["level_decay"],
         player_min_games=player_features["min_games"],
         player_feature_columns=player_feature_columns,
     )

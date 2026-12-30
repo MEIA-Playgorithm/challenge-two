@@ -5,7 +5,7 @@ import { useResource } from "../hooks/useResource";
 import { season, signed } from "../lib/format";
 import { candidateName, compareErrors, splitText, TARGET_NAME } from "../lib/models";
 
-const BASELINE: Record<ReportFamily, string> = { player_production: "last10_mean", starting_fives: "home_mean" };
+const BASELINE: Record<ReportFamily, string> = { player_production: "decayed_mean", starting_fives: "home_mean" };
 
 // The comparisons of the player production and of the starting fives. Page: Models (Player comparison, Starting fives).
 export function ModelReport({ family }: { family: ReportFamily }) {
@@ -70,10 +70,10 @@ function ReportAnswer({ family, model }: { family: ReportFamily; model: ReportMo
               ? "very little about the margin."
               : "something about the margin, but not much."
           : verdict === "same"
-            ? "about as good as the average of the last 10 games."
+            ? "about as good as an average of his recent games."
             : verdict === "better"
-              ? "closer than the average of the last 10 games."
-              : "worse than the average of the last 10 games."}
+              ? "closer than an average of his recent games."
+              : "worse than an average of his recent games."}
       </h1>
       <p className="sub">
         {lineups
@@ -165,6 +165,7 @@ function Targets({ evidence }: { evidence: ReportEvidence }) {
           <tr>
             <th>Statistic</th>
             <th className="r">Chosen model</th>
+            <th className="r">Recent form</th>
             <th className="r">Last 10 games</th>
           </tr>
         </thead>
@@ -173,12 +174,13 @@ function Targets({ evidence }: { evidence: ReportEvidence }) {
             <tr key={target}>
               <td>{TARGET_NAME[target]}</td>
               <td className="r num" data-label="Chosen model">{error(evidence.selected, target)}</td>
+              <td className="r num" data-label="Recent form">{error("decayed_mean", target)}</td>
               <td className="r num" data-label="Last 10 games">{error("last10_mean", target)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="faint board-note">The last 10 games already say most of what a box score can say about the next one.</p>
+      <p className="faint board-note">Recent form is an average that counts recent games more. The earlier games already say most of what a box score can say about the next one.</p>
     </section>
   );
 }

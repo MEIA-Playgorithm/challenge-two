@@ -159,7 +159,7 @@ function Points({ m, e }: { m: ModelVersion | undefined; e: Evaluation | null })
       max={Math.max(error, simple.mae)}
       bars={[
         { name: "The app", value: error, text: error.toFixed(1), ours: true },
-        { name: simple.name === "Last 10 games" ? "His last 10 games" : "The past average", value: simple.mae, text: simple.mae.toFixed(1) },
+        { name: simple.name === "Recent form" ? "His recent form" : simple.name === "Last 10 games" ? "His last 10 games" : "The past average", value: simple.mae, text: simple.mae.toFixed(1) },
       ]}
       to="/models?model=player_performance"
       link="See the test of the players"

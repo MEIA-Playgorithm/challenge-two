@@ -1,0 +1,1666 @@
+{
+ "rolling seasons": {
+  "rows": 112990,
+  "scores": {
+   "last 10 games": {
+    "points": {
+     "mae": 4.7094,
+     "rmse": 6.1824,
+     "seasons": {
+      "2020": 4.6579,
+      "2021": 4.7144,
+      "2022": 4.7609,
+      "2023": 4.6935,
+      "2024": 4.7202
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9573,
+     "rmse": 2.5876,
+     "seasons": {
+      "2020": 1.9438,
+      "2021": 1.9739,
+      "2022": 1.9712,
+      "2023": 1.9311,
+      "2024": 1.9668
+     }
+    },
+    "assists": {
+     "mae": 1.3479,
+     "rmse": 1.848,
+     "seasons": {
+      "2020": 1.3075,
+      "2021": 1.3369,
+      "2022": 1.3277,
+      "2023": 1.3907,
+      "2024": 1.3769
+     }
+    },
+    "minutes": {
+     "mae": 5.1159,
+     "rmse": 6.7276,
+     "seasons": {
+      "2020": 5.0299,
+      "2021": 5.2167,
+      "2022": 5.193,
+      "2023": 5.0471,
+      "2024": 5.093
+     }
+    }
+   },
+   "decay 3": {
+    "points": {
+     "mae": 4.6762,
+     "rmse": 6.139,
+     "seasons": {
+      "2020": 4.6241,
+      "2021": 4.6702,
+      "2022": 4.7362,
+      "2023": 4.6587,
+      "2024": 4.6916
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9456,
+     "rmse": 2.5698,
+     "seasons": {
+      "2020": 1.9327,
+      "2021": 1.9631,
+      "2022": 1.9514,
+      "2023": 1.9221,
+      "2024": 1.959
+     }
+    },
+    "assists": {
+     "mae": 1.3454,
+     "rmse": 1.8393,
+     "seasons": {
+      "2020": 1.3088,
+      "2021": 1.3355,
+      "2022": 1.3235,
+      "2023": 1.3879,
+      "2024": 1.3715
+     }
+    },
+    "minutes": {
+     "mae": 4.9335,
+     "rmse": 6.482,
+     "seasons": {
+      "2020": 4.8322,
+      "2021": 5.0176,
+      "2022": 5.0056,
+      "2023": 4.8933,
+      "2024": 4.9187
+     }
+    }
+   },
+   "decay 6 (best simple rule)": {
+    "points": {
+     "mae": 4.6393,
+     "rmse": 6.0677,
+     "seasons": {
+      "2020": 4.5817,
+      "2021": 4.6427,
+      "2022": 4.7009,
+      "2023": 4.6228,
+      "2024": 4.6487
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9249,
+     "rmse": 2.5378,
+     "seasons": {
+      "2020": 1.9127,
+      "2021": 1.9395,
+      "2022": 1.9321,
+      "2023": 1.9019,
+      "2024": 1.9382
+     }
+    },
+    "assists": {
+     "mae": 1.3296,
+     "rmse": 1.8151,
+     "seasons": {
+      "2020": 1.2922,
+      "2021": 1.3197,
+      "2022": 1.3096,
+      "2023": 1.3702,
+      "2024": 1.3564
+     }
+    },
+    "minutes": {
+     "mae": 5.0609,
+     "rmse": 6.6088,
+     "seasons": {
+      "2020": 4.9546,
+      "2021": 5.137,
+      "2022": 5.1215,
+      "2023": 5.0357,
+      "2024": 5.0557
+     }
+    }
+   },
+   "decay 12": {
+    "points": {
+     "mae": 4.6741,
+     "rmse": 6.0902,
+     "seasons": {
+      "2020": 4.6078,
+      "2021": 4.6843,
+      "2022": 4.7424,
+      "2023": 4.6596,
+      "2024": 4.6763
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.932,
+     "rmse": 2.5431,
+     "seasons": {
+      "2020": 1.9188,
+      "2021": 1.9427,
+      "2022": 1.9433,
+      "2023": 1.9119,
+      "2024": 1.9433
+     }
+    },
+    "assists": {
+     "mae": 1.3336,
+     "rmse": 1.8197,
+     "seasons": {
+      "2020": 1.2952,
+      "2021": 1.3245,
+      "2022": 1.3141,
+      "2023": 1.3737,
+      "2024": 1.3605
+     }
+    },
+    "minutes": {
+     "mae": 5.2712,
+     "rmse": 6.8413,
+     "seasons": {
+      "2020": 5.1512,
+      "2021": 5.3373,
+      "2022": 5.3233,
+      "2023": 5.2693,
+      "2024": 5.275
+     }
+    }
+   },
+   "decay 50": {
+    "points": {
+     "mae": 4.884,
+     "rmse": 6.3275,
+     "seasons": {
+      "2020": 4.8128,
+      "2021": 4.9006,
+      "2022": 4.9682,
+      "2023": 4.885,
+      "2024": 4.8533
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9879,
+     "rmse": 2.613,
+     "seasons": {
+      "2020": 1.9722,
+      "2021": 1.9953,
+      "2022": 2.0055,
+      "2023": 1.9789,
+      "2024": 1.9874
+     }
+    },
+    "assists": {
+     "mae": 1.3735,
+     "rmse": 1.8782,
+     "seasons": {
+      "2020": 1.3363,
+      "2021": 1.3681,
+      "2022": 1.3493,
+      "2023": 1.4144,
+      "2024": 1.3994
+     }
+    },
+    "minutes": {
+     "mae": 5.8196,
+     "rmse": 7.4656,
+     "seasons": {
+      "2020": 5.6792,
+      "2021": 5.8952,
+      "2022": 5.8688,
+      "2023": 5.8484,
+      "2024": 5.8067
+     }
+    }
+   },
+   "ridge, old 19 inputs from 2014 (the old model)": {
+    "points": {
+     "mae": 4.6643,
+     "rmse": 6.0934,
+     "seasons": {
+      "2020": 4.6067,
+      "2021": 4.6756,
+      "2022": 4.7151,
+      "2023": 4.6461,
+      "2024": 4.678
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9473,
+     "rmse": 2.5562,
+     "seasons": {
+      "2020": 1.9363,
+      "2021": 1.9585,
+      "2022": 1.9584,
+      "2023": 1.9261,
+      "2024": 1.9572
+     }
+    },
+    "assists": {
+     "mae": 1.3409,
+     "rmse": 1.8286,
+     "seasons": {
+      "2020": 1.3054,
+      "2021": 1.3304,
+      "2022": 1.322,
+      "2023": 1.3784,
+      "2024": 1.3682
+     }
+    },
+    "minutes": {
+     "mae": 5.0187,
+     "rmse": 6.5125,
+     "seasons": {
+      "2020": 4.9197,
+      "2021": 5.0992,
+      "2022": 5.0897,
+      "2023": 4.9811,
+      "2024": 5.0041
+     }
+    }
+   },
+   "ridge, old 19 inputs": {
+    "points": {
+     "mae": 4.6761,
+     "rmse": 6.0906,
+     "seasons": {
+      "2020": 4.6181,
+      "2021": 4.689,
+      "2022": 4.7275,
+      "2023": 4.6575,
+      "2024": 4.6883
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9491,
+     "rmse": 2.5565,
+     "seasons": {
+      "2020": 1.939,
+      "2021": 1.96,
+      "2022": 1.96,
+      "2023": 1.9284,
+      "2024": 1.9583
+     }
+    },
+    "assists": {
+     "mae": 1.3447,
+     "rmse": 1.8286,
+     "seasons": {
+      "2020": 1.311,
+      "2021": 1.3343,
+      "2022": 1.3258,
+      "2023": 1.3813,
+      "2024": 1.3711
+     }
+    },
+    "minutes": {
+     "mae": 5.0275,
+     "rmse": 6.5157,
+     "seasons": {
+      "2020": 4.9373,
+      "2021": 5.1071,
+      "2022": 5.0977,
+      "2023": 4.9891,
+      "2024": 5.0061
+     }
+    }
+   },
+   "ridge, decayed averages": {
+    "points": {
+     "mae": 4.6083,
+     "rmse": 6.0016,
+     "seasons": {
+      "2020": 4.5595,
+      "2021": 4.6191,
+      "2022": 4.6681,
+      "2023": 4.5887,
+      "2024": 4.6063
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9107,
+     "rmse": 2.5081,
+     "seasons": {
+      "2020": 1.9014,
+      "2021": 1.922,
+      "2022": 1.919,
+      "2023": 1.8909,
+      "2024": 1.9205
+     }
+    },
+    "assists": {
+     "mae": 1.3223,
+     "rmse": 1.7986,
+     "seasons": {
+      "2020": 1.2917,
+      "2021": 1.3135,
+      "2022": 1.3,
+      "2023": 1.3579,
+      "2024": 1.3483
+     }
+    },
+    "minutes": {
+     "mae": 4.9068,
+     "rmse": 6.3755,
+     "seasons": {
+      "2020": 4.8045,
+      "2021": 4.9672,
+      "2022": 4.9711,
+      "2023": 4.8893,
+      "2024": 4.9018
+     }
+    }
+   },
+   "ridge, new 25 inputs (chosen)": {
+    "points": {
+     "mae": 4.5725,
+     "rmse": 5.9651,
+     "seasons": {
+      "2020": 4.5237,
+      "2021": 4.5839,
+      "2022": 4.6276,
+      "2023": 4.5623,
+      "2024": 4.5648
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.8979,
+     "rmse": 2.496,
+     "seasons": {
+      "2020": 1.8909,
+      "2021": 1.9103,
+      "2022": 1.9049,
+      "2023": 1.8796,
+      "2024": 1.9038
+     }
+    },
+    "assists": {
+     "mae": 1.3147,
+     "rmse": 1.7923,
+     "seasons": {
+      "2020": 1.2842,
+      "2021": 1.3073,
+      "2022": 1.2919,
+      "2023": 1.3519,
+      "2024": 1.3383
+     }
+    },
+    "minutes": {
+     "mae": 4.8087,
+     "rmse": 6.2532,
+     "seasons": {
+      "2020": 4.7173,
+      "2021": 4.8566,
+      "2022": 4.8799,
+      "2023": 4.803,
+      "2024": 4.7866
+     }
+    }
+   },
+   "elastic net, new inputs": {
+    "points": {
+     "mae": 4.5746,
+     "rmse": 5.9682,
+     "seasons": {
+      "2020": 4.5232,
+      "2021": 4.5858,
+      "2022": 4.6348,
+      "2023": 4.5623,
+      "2024": 4.5672
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.8997,
+     "rmse": 2.4981,
+     "seasons": {
+      "2020": 1.8925,
+      "2021": 1.9111,
+      "2022": 1.9061,
+      "2023": 1.8818,
+      "2024": 1.9069
+     }
+    },
+    "assists": {
+     "mae": 1.3164,
+     "rmse": 1.7933,
+     "seasons": {
+      "2020": 1.2857,
+      "2021": 1.3091,
+      "2022": 1.2937,
+      "2023": 1.3543,
+      "2024": 1.3393
+     }
+    },
+    "minutes": {
+     "mae": 4.8205,
+     "rmse": 6.2616,
+     "seasons": {
+      "2020": 4.7286,
+      "2021": 4.8645,
+      "2022": 4.8909,
+      "2023": 4.8146,
+      "2024": 4.8038
+     }
+    }
+   },
+   "lasso, new inputs": {
+    "points": {
+     "mae": 4.576,
+     "rmse": 5.9697,
+     "seasons": {
+      "2020": 4.5239,
+      "2021": 4.5871,
+      "2022": 4.6369,
+      "2023": 4.5622,
+      "2024": 4.5697
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9032,
+     "rmse": 2.5024,
+     "seasons": {
+      "2020": 1.8948,
+      "2021": 1.9148,
+      "2022": 1.9094,
+      "2023": 1.8855,
+      "2024": 1.9117
+     }
+    },
+    "assists": {
+     "mae": 1.3187,
+     "rmse": 1.796,
+     "seasons": {
+      "2020": 1.2863,
+      "2021": 1.3117,
+      "2022": 1.2972,
+      "2023": 1.3578,
+      "2024": 1.3406
+     }
+    },
+    "minutes": {
+     "mae": 4.8336,
+     "rmse": 6.2731,
+     "seasons": {
+      "2020": 4.7448,
+      "2021": 4.8781,
+      "2022": 4.9041,
+      "2023": 4.8237,
+      "2024": 4.8175
+     }
+    }
+   },
+   "minutes times rate, new inputs": {
+    "points": {
+     "mae": 4.6011,
+     "rmse": 5.9961,
+     "seasons": {
+      "2020": 4.5425,
+      "2021": 4.6104,
+      "2022": 4.6519,
+      "2023": 4.5955,
+      "2024": 4.6049
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9238,
+     "rmse": 2.5277,
+     "seasons": {
+      "2020": 1.9191,
+      "2021": 1.9289,
+      "2022": 1.9359,
+      "2023": 1.9087,
+      "2024": 1.9266
+     }
+    },
+    "assists": {
+     "mae": 1.325,
+     "rmse": 1.809,
+     "seasons": {
+      "2020": 1.2966,
+      "2021": 1.3221,
+      "2022": 1.3019,
+      "2023": 1.3571,
+      "2024": 1.3474
+     }
+    },
+    "minutes": {
+     "mae": 4.8082,
+     "rmse": 6.2529,
+     "seasons": {
+      "2020": 4.7171,
+      "2021": 4.8564,
+      "2022": 4.8792,
+      "2023": 4.8025,
+      "2024": 4.7858
+     }
+    }
+   },
+   "random forest, new inputs": {
+    "points": {
+     "mae": 4.6025,
+     "rmse": 5.994,
+     "seasons": {
+      "2020": 4.5636,
+      "2021": 4.6145,
+      "2022": 4.649,
+      "2023": 4.5857,
+      "2024": 4.5995
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9521,
+     "rmse": 2.5598,
+     "seasons": {
+      "2020": 1.9748,
+      "2021": 1.9609,
+      "2022": 1.9545,
+      "2023": 1.9236,
+      "2024": 1.9469
+     }
+    },
+    "assists": {
+     "mae": 1.3844,
+     "rmse": 1.8937,
+     "seasons": {
+      "2020": 1.387,
+      "2021": 1.3816,
+      "2022": 1.365,
+      "2023": 1.4053,
+      "2024": 1.3831
+     }
+    },
+    "minutes": {
+     "mae": 4.8663,
+     "rmse": 6.2869,
+     "seasons": {
+      "2020": 4.8171,
+      "2021": 4.9203,
+      "2022": 4.9111,
+      "2023": 4.8382,
+      "2024": 4.8445
+     }
+    }
+   },
+   "gradient boosting, new inputs": {
+    "points": {
+     "mae": 4.5862,
+     "rmse": 5.9777,
+     "seasons": {
+      "2020": 4.5557,
+      "2021": 4.6009,
+      "2022": 4.6331,
+      "2023": 4.5631,
+      "2024": 4.5782
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.8998,
+     "rmse": 2.5,
+     "seasons": {
+      "2020": 1.9056,
+      "2021": 1.9097,
+      "2022": 1.903,
+      "2023": 1.8768,
+      "2024": 1.9041
+     }
+    },
+    "assists": {
+     "mae": 1.3218,
+     "rmse": 1.7998,
+     "seasons": {
+      "2020": 1.3034,
+      "2021": 1.3167,
+      "2022": 1.2933,
+      "2023": 1.3552,
+      "2024": 1.3406
+     }
+    },
+    "minutes": {
+     "mae": 4.7921,
+     "rmse": 6.2165,
+     "seasons": {
+      "2020": 4.7397,
+      "2021": 4.8395,
+      "2022": 4.8411,
+      "2023": 4.779,
+      "2024": 4.7613
+     }
+    }
+   },
+   "gradient boosting on the absolute error, new inputs": {
+    "points": {
+     "mae": 4.546,
+     "rmse": 6.022,
+     "seasons": {
+      "2020": 4.5089,
+      "2021": 4.5585,
+      "2022": 4.5947,
+      "2023": 4.5232,
+      "2024": 4.5449
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.8813,
+     "rmse": 2.5241,
+     "seasons": {
+      "2020": 1.8829,
+      "2021": 1.8903,
+      "2022": 1.8862,
+      "2023": 1.8577,
+      "2024": 1.8893
+     }
+    },
+    "assists": {
+     "mae": 1.2905,
+     "rmse": 1.8353,
+     "seasons": {
+      "2020": 1.2622,
+      "2021": 1.2812,
+      "2022": 1.2666,
+      "2023": 1.3288,
+      "2024": 1.3135
+     }
+    },
+    "minutes": {
+     "mae": 4.7503,
+     "rmse": 6.2485,
+     "seasons": {
+      "2020": 4.6907,
+      "2021": 4.8043,
+      "2022": 4.809,
+      "2023": 4.7254,
+      "2024": 4.7222
+     }
+    }
+   }
+  },
+  "gain_of_the_new_inputs": {
+   "ridge, old 19 inputs from 2014 (the old model)": {
+    "points": {
+     "mae": [
+      0.0921,
+      0.0846,
+      0.0995
+     ],
+     "squared": [
+      1.5518,
+      1.4289,
+      1.6787
+     ]
+    },
+    "rebounds_total": {
+     "mae": [
+      0.0495,
+      0.0461,
+      0.0529
+     ],
+     "squared": [
+      0.3046,
+      0.282,
+      0.3269
+     ]
+    },
+    "assists": {
+     "mae": [
+      0.0263,
+      0.024,
+      0.0286
+     ],
+     "squared": [
+      0.1324,
+      0.1211,
+      0.1435
+     ]
+    },
+    "minutes": {
+     "mae": [
+      0.2102,
+      0.1947,
+      0.2269
+     ],
+     "squared": [
+      3.3204,
+      2.9591,
+      3.7599
+     ]
+    }
+   },
+   "last 10 games": {
+    "points": {
+     "mae": [
+      0.137,
+      0.1269,
+      0.147
+     ],
+     "squared": [
+      2.645,
+      2.4782,
+      2.8341
+     ]
+    },
+    "rebounds_total": {
+     "mae": [
+      0.0596,
+      0.0554,
+      0.0637
+     ],
+     "squared": [
+      0.4661,
+      0.4346,
+      0.4975
+     ]
+    },
+    "assists": {
+     "mae": [
+      0.0335,
+      0.0308,
+      0.0363
+     ],
+     "squared": [
+      0.204,
+      0.1907,
+      0.2171
+     ]
+    },
+    "minutes": {
+     "mae": [
+      0.307,
+      0.2847,
+      0.3301
+     ],
+     "squared": [
+      6.1637,
+      5.6395,
+      6.7956
+     ]
+    }
+   },
+   "decay 6 (best simple rule)": {
+    "points": {
+     "mae": [
+      0.0671,
+      0.0597,
+      0.0749
+     ],
+     "squared": [
+      1.2414,
+      1.1058,
+      1.3971
+     ]
+    },
+    "rebounds_total": {
+     "mae": [
+      0.0271,
+      0.0242,
+      0.0302
+     ],
+     "squared": [
+      0.2111,
+      0.1884,
+      0.2358
+     ]
+    },
+    "assists": {
+     "mae": [
+      0.0151,
+      0.0132,
+      0.0169
+     ],
+     "squared": [
+      0.0833,
+      0.0747,
+      0.0924
+     ]
+    },
+    "minutes": {
+     "mae": [
+      0.2526,
+      0.2316,
+      0.2743
+     ],
+     "squared": [
+      4.5893,
+      4.1107,
+      5.1332
+     ]
+    }
+   }
+  },
+  "groups": {
+   "usual minutes": {
+    "(0, 18]": {
+     "rows": 35271,
+     "share_of_error": 0.242,
+     "old_points_mae": 3.646,
+     "old_points_bias": -0.065,
+     "old_minutes_mae": 5.846,
+     "old_minutes_bias": 0.194,
+     "new_points_mae": 3.544,
+     "new_points_bias": -0.067,
+     "new_minutes_mae": 5.452,
+     "new_minutes_bias": -0.065
+    },
+    "(18, 28]": {
+     "rows": 41695,
+     "share_of_error": 0.362,
+     "old_points_mae": 4.568,
+     "old_points_bias": -0.026,
+     "old_minutes_mae": 5.108,
+     "old_minutes_bias": 0.022,
+     "new_points_mae": 4.488,
+     "new_points_bias": 0.047,
+     "new_minutes_mae": 4.93,
+     "new_minutes_bias": -0.027
+    },
+    "(28, 48]": {
+     "rows": 36024,
+     "share_of_error": 0.396,
+     "old_points_mae": 5.777,
+     "old_points_bias": -0.583,
+     "old_minutes_mae": 4.113,
+     "old_minutes_bias": -0.295,
+     "new_points_mae": 5.681,
+     "new_points_bias": -0.102,
+     "new_minutes_mae": 4.045,
+     "new_minutes_bias": -0.103
+    }
+   },
+   "minutes_scale (above 1: team mates are missing)": {
+    "(0.0, 0.8]": {
+     "rows": 7640,
+     "share_of_error": 0.068,
+     "old_points_mae": 4.778,
+     "old_points_bias": 0.525,
+     "old_minutes_mae": 5.186,
+     "old_minutes_bias": 1.204,
+     "new_points_mae": 4.579,
+     "new_points_bias": -0.11,
+     "new_minutes_mae": 4.878,
+     "new_minutes_bias": -0.066
+    },
+    "(0.8, 0.9]": {
+     "rows": 38482,
+     "share_of_error": 0.333,
+     "old_points_mae": 4.59,
+     "old_points_bias": 0.116,
+     "old_minutes_mae": 4.932,
+     "old_minutes_bias": 0.61,
+     "new_points_mae": 4.478,
+     "new_points_bias": -0.085,
+     "new_minutes_mae": 4.739,
+     "new_minutes_bias": -0.106
+    },
+    "(0.9, 1.0]": {
+     "rows": 39672,
+     "share_of_error": 0.349,
+     "old_points_mae": 4.606,
+     "old_points_bias": -0.161,
+     "old_minutes_mae": 4.871,
+     "old_minutes_bias": 0.069,
+     "new_points_mae": 4.541,
+     "new_points_bias": 0.045,
+     "new_minutes_mae": 4.759,
+     "new_minutes_bias": 0.025
+    },
+    "(1.0, 1.1]": {
+     "rows": 17694,
+     "share_of_error": 0.16,
+     "old_points_mae": 4.713,
+     "old_points_bias": -0.651,
+     "old_minutes_mae": 4.947,
+     "old_minutes_bias": -0.743,
+     "new_points_mae": 4.669,
+     "new_points_bias": -0.044,
+     "new_minutes_mae": 4.797,
+     "new_minutes_bias": -0.077
+    },
+    "(1.1, 1.3]": {
+     "rows": 7830,
+     "share_of_error": 0.073,
+     "old_points_mae": 4.891,
+     "old_points_bias": -1.227,
+     "old_minutes_mae": 5.573,
+     "old_minutes_bias": -2.03,
+     "new_points_mae": 4.831,
+     "new_points_bias": -0.056,
+     "new_minutes_mae": 5.161,
+     "new_minutes_bias": -0.243
+    },
+    "(1.3, 2.0]": {
+     "rows": 1672,
+     "share_of_error": 0.017,
+     "old_points_mae": 5.76,
+     "old_points_bias": -3.173,
+     "old_minutes_mae": 8.083,
+     "old_minutes_bias": -5.52,
+     "new_points_mae": 5.311,
+     "new_points_bias": -0.318,
+     "new_minutes_mae": 5.895,
+     "new_minutes_bias": -0.178
+    }
+   }
+  },
+  "where_the_error_comes_from": {
+   "points": {
+    "the model": 4.574,
+    "real minutes, model rate": 3.755,
+    "model minutes, real rate": 2.053,
+    "model minutes, level from past and later games": 4.601,
+    "level and minutes from past and later games": 4.6,
+    "real minutes, level from past and later games": 3.783
+   },
+   "rebounds_total": {
+    "the model": 1.898,
+    "real minutes, model rate": 1.619,
+    "model minutes, real rate": 0.908,
+    "model minutes, level from past and later games": 1.907,
+    "level and minutes from past and later games": 1.908,
+    "real minutes, level from past and later games": 1.623
+   },
+   "assists": {
+    "the model": 1.316,
+    "real minutes, model rate": 1.207,
+    "model minutes, real rate": 0.475,
+    "model minutes, level from past and later games": 1.316,
+    "level and minutes from past and later games": 1.321,
+    "real minutes, level from past and later games": 1.207
+   }
+  },
+  "ranges": {
+   "assists": {
+    "fixed": {
+     "coverage": 0.81,
+     "width": 3.68,
+     "winkler": 6.02,
+     "coverage_by_prediction": {
+      "highest quarter": 0.594,
+      "lowest quarter": 0.952,
+      "second": 0.92,
+      "third": 0.773
+     }
+    },
+    "grouped": {
+     "coverage": 0.799,
+     "width": 4.08,
+     "winkler": 5.66,
+     "coverage_by_prediction": {
+      "highest quarter": 0.796,
+      "lowest quarter": 0.806,
+      "second": 0.792,
+      "third": 0.8
+     }
+    }
+   },
+   "minutes": {
+    "fixed": {
+     "coverage": 0.803,
+     "width": 15.31,
+     "winkler": 22.3,
+     "coverage_by_prediction": {
+      "highest quarter": 0.882,
+      "lowest quarter": 0.753,
+      "second": 0.769,
+      "third": 0.81
+     }
+    },
+    "grouped": {
+     "coverage": 0.798,
+     "width": 15.19,
+     "winkler": 21.94,
+     "coverage_by_prediction": {
+      "highest quarter": 0.802,
+      "lowest quarter": 0.799,
+      "second": 0.796,
+      "third": 0.793
+     }
+    }
+   },
+   "points": {
+    "fixed": {
+     "coverage": 0.809,
+     "width": 13.76,
+     "winkler": 20.48,
+     "coverage_by_prediction": {
+      "highest quarter": 0.67,
+      "lowest quarter": 0.938,
+      "second": 0.862,
+      "third": 0.764
+     }
+    },
+    "grouped": {
+     "coverage": 0.8,
+     "width": 14.48,
+     "winkler": 20.02,
+     "coverage_by_prediction": {
+      "highest quarter": 0.799,
+      "lowest quarter": 0.806,
+      "second": 0.798,
+      "third": 0.797
+     }
+    }
+   },
+   "rebounds_total": {
+    "fixed": {
+     "coverage": 0.811,
+     "width": 5.74,
+     "winkler": 8.58,
+     "coverage_by_prediction": {
+      "highest quarter": 0.655,
+      "lowest quarter": 0.941,
+      "second": 0.862,
+      "third": 0.788
+     }
+    },
+    "grouped": {
+     "coverage": 0.797,
+     "width": 5.98,
+     "winkler": 8.32,
+     "coverage_by_prediction": {
+      "highest quarter": 0.796,
+      "lowest quarter": 0.798,
+      "second": 0.796,
+      "third": 0.797
+     }
+    }
+   }
+  },
+  "ranges_old": {
+   "assists": {
+    "fixed": {
+     "coverage": 0.811,
+     "width": 3.73,
+     "winkler": 6.13,
+     "coverage_by_prediction": {
+      "highest quarter": 0.596,
+      "lowest quarter": 0.947,
+      "second": 0.916,
+      "third": 0.785
+     }
+    },
+    "grouped": {
+     "coverage": 0.797,
+     "width": 4.15,
+     "winkler": 5.8,
+     "coverage_by_prediction": {
+      "highest quarter": 0.793,
+      "lowest quarter": 0.804,
+      "second": 0.796,
+      "third": 0.797
+     }
+    }
+   },
+   "minutes": {
+    "fixed": {
+     "coverage": 0.803,
+     "width": 15.99,
+     "winkler": 23.26,
+     "coverage_by_prediction": {
+      "highest quarter": 0.892,
+      "lowest quarter": 0.741,
+      "second": 0.762,
+      "third": 0.819
+     }
+    },
+    "grouped": {
+     "coverage": 0.797,
+     "width": 15.88,
+     "winkler": 22.79,
+     "coverage_by_prediction": {
+      "highest quarter": 0.798,
+      "lowest quarter": 0.798,
+      "second": 0.797,
+      "third": 0.797
+     }
+    }
+   },
+   "points": {
+    "fixed": {
+     "coverage": 0.809,
+     "width": 13.98,
+     "winkler": 20.89,
+     "coverage_by_prediction": {
+      "highest quarter": 0.673,
+      "lowest quarter": 0.928,
+      "second": 0.864,
+      "third": 0.769
+     }
+    },
+    "grouped": {
+     "coverage": 0.799,
+     "width": 14.79,
+     "winkler": 20.47,
+     "coverage_by_prediction": {
+      "highest quarter": 0.798,
+      "lowest quarter": 0.805,
+      "second": 0.795,
+      "third": 0.799
+     }
+    }
+   },
+   "rebounds_total": {
+    "fixed": {
+     "coverage": 0.813,
+     "width": 5.88,
+     "winkler": 8.77,
+     "coverage_by_prediction": {
+      "highest quarter": 0.657,
+      "lowest quarter": 0.932,
+      "second": 0.867,
+      "third": 0.797
+     }
+    },
+    "grouped": {
+     "coverage": 0.798,
+     "width": 6.15,
+     "winkler": 8.54,
+     "coverage_by_prediction": {
+      "highest quarter": 0.796,
+      "lowest quarter": 0.801,
+      "second": 0.798,
+      "third": 0.799
+     }
+    }
+   }
+  }
+ },
+ "test season": {
+  "rows": 23802,
+  "scores": {
+   "last 10 games": {
+    "points": {
+     "mae": 4.6715,
+     "rmse": 6.1456,
+     "seasons": {
+      "2025": 4.6715
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9356,
+     "rmse": 2.5584,
+     "seasons": {
+      "2025": 1.9356
+     }
+    },
+    "assists": {
+     "mae": 1.3756,
+     "rmse": 1.8822,
+     "seasons": {
+      "2025": 1.3756
+     }
+    },
+    "minutes": {
+     "mae": 5.0416,
+     "rmse": 6.6107,
+     "seasons": {
+      "2025": 5.0416
+     }
+    }
+   },
+   "decay 3": {
+    "points": {
+     "mae": 4.6526,
+     "rmse": 6.1111,
+     "seasons": {
+      "2025": 4.6526
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9287,
+     "rmse": 2.5428,
+     "seasons": {
+      "2025": 1.9287
+     }
+    },
+    "assists": {
+     "mae": 1.3691,
+     "rmse": 1.8671,
+     "seasons": {
+      "2025": 1.3691
+     }
+    },
+    "minutes": {
+     "mae": 4.8651,
+     "rmse": 6.3734,
+     "seasons": {
+      "2025": 4.8651
+     }
+    }
+   },
+   "decay 6 (best simple rule)": {
+    "points": {
+     "mae": 4.6151,
+     "rmse": 6.0454,
+     "seasons": {
+      "2025": 4.6151
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9044,
+     "rmse": 2.5084,
+     "seasons": {
+      "2025": 1.9044
+     }
+    },
+    "assists": {
+     "mae": 1.3553,
+     "rmse": 1.8453,
+     "seasons": {
+      "2025": 1.3553
+     }
+    },
+    "minutes": {
+     "mae": 4.9923,
+     "rmse": 6.5167,
+     "seasons": {
+      "2025": 4.9923
+     }
+    }
+   },
+   "decay 12": {
+    "points": {
+     "mae": 4.6608,
+     "rmse": 6.0878,
+     "seasons": {
+      "2025": 4.6608
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9101,
+     "rmse": 2.512,
+     "seasons": {
+      "2025": 1.9101
+     }
+    },
+    "assists": {
+     "mae": 1.361,
+     "rmse": 1.8525,
+     "seasons": {
+      "2025": 1.361
+     }
+    },
+    "minutes": {
+     "mae": 5.2176,
+     "rmse": 6.7942,
+     "seasons": {
+      "2025": 5.2176
+     }
+    }
+   },
+   "decay 50": {
+    "points": {
+     "mae": 4.8974,
+     "rmse": 6.3622,
+     "seasons": {
+      "2025": 4.8974
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9681,
+     "rmse": 2.5821,
+     "seasons": {
+      "2025": 1.9681
+     }
+    },
+    "assists": {
+     "mae": 1.4113,
+     "rmse": 1.9247,
+     "seasons": {
+      "2025": 1.4113
+     }
+    },
+    "minutes": {
+     "mae": 5.8474,
+     "rmse": 7.5382,
+     "seasons": {
+      "2025": 5.8474
+     }
+    }
+   },
+   "ridge, old 19 inputs from 2014 (the old model)": {
+    "points": {
+     "mae": 4.6334,
+     "rmse": 6.0551,
+     "seasons": {
+      "2025": 4.6334
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.9288,
+     "rmse": 2.5274,
+     "seasons": {
+      "2025": 1.9288
+     }
+    },
+    "assists": {
+     "mae": 1.3668,
+     "rmse": 1.8573,
+     "seasons": {
+      "2025": 1.3668
+     }
+    },
+    "minutes": {
+     "mae": 4.9241,
+     "rmse": 6.3833,
+     "seasons": {
+      "2025": 4.9241
+     }
+    }
+   },
+   "ridge, new 25 inputs (chosen)": {
+    "points": {
+     "mae": 4.5344,
+     "rmse": 5.9271,
+     "seasons": {
+      "2025": 4.5344
+     }
+    },
+    "rebounds_total": {
+     "mae": 1.8727,
+     "rmse": 2.4588,
+     "seasons": {
+      "2025": 1.8727
+     }
+    },
+    "assists": {
+     "mae": 1.3385,
+     "rmse": 1.8183,
+     "seasons": {
+      "2025": 1.3385
+     }
+    },
+    "minutes": {
+     "mae": 4.7168,
+     "rmse": 6.1354,
+     "seasons": {
+      "2025": 4.7168
+     }
+    }
+   }
+  },
+  "gain_of_the_new_inputs": {
+   "ridge, old 19 inputs from 2014 (the old model)": {
+    "points": {
+     "mae": [
+      0.0989,
+      0.078,
+      0.1229
+     ],
+     "squared": [
+      1.5338,
+      1.1976,
+      1.9684
+     ]
+    },
+    "rebounds_total": {
+     "mae": [
+      0.0561,
+      0.048,
+      0.0643
+     ],
+     "squared": [
+      0.3417,
+      0.288,
+      0.4058
+     ]
+    },
+    "assists": {
+     "mae": [
+      0.0283,
+      0.0235,
+      0.0333
+     ],
+     "squared": [
+      0.1434,
+      0.1125,
+      0.1775
+     ]
+    },
+    "minutes": {
+     "mae": [
+      0.2073,
+      0.1628,
+      0.2678
+     ],
+     "squared": [
+      3.104,
+      2.2009,
+      4.5308
+     ]
+    }
+   },
+   "last 10 games": {
+    "points": {
+     "mae": [
+      0.1371,
+      0.1081,
+      0.171
+     ],
+     "squared": [
+      2.6384,
+      2.1668,
+      3.2387
+     ]
+    },
+    "rebounds_total": {
+     "mae": [
+      0.0629,
+      0.0528,
+      0.0729
+     ],
+     "squared": [
+      0.4994,
+      0.435,
+      0.5817
+     ]
+    },
+    "assists": {
+     "mae": [
+      0.037,
+      0.0307,
+      0.0436
+     ],
+     "squared": [
+      0.2364,
+      0.1981,
+      0.2796
+     ]
+    },
+    "minutes": {
+     "mae": [
+      0.3248,
+      0.2671,
+      0.404
+     ],
+     "squared": [
+      6.0588,
+      4.8017,
+      8.0351
+     ]
+    }
+   },
+   "decay 6 (best simple rule)": {
+    "points": {
+     "mae": [
+      0.0806,
+      0.0586,
+      0.1088
+     ],
+     "squared": [
+      1.4171,
+      1.0444,
+      1.9805
+     ]
+    },
+    "rebounds_total": {
+     "mae": [
+      0.0317,
+      0.0244,
+      0.04
+     ],
+     "squared": [
+      0.2461,
+      0.1917,
+      0.3252
+     ]
+    },
+    "assists": {
+     "mae": [
+      0.0167,
+      0.0131,
+      0.0208
+     ],
+     "squared": [
+      0.0989,
+      0.0724,
+      0.1341
+     ]
+    },
+    "minutes": {
+     "mae": [
+      0.2756,
+      0.222,
+      0.3531
+     ],
+     "squared": [
+      4.8249,
+      3.6613,
+      6.6952
+     ]
+    }
+   }
+  },
+  "groups": {
+   "usual minutes": {
+    "(0, 18]": {
+     "rows": 7365,
+     "share_of_error": 0.237,
+     "old_points_mae": 3.603,
+     "old_points_bias": -0.081,
+     "old_minutes_mae": 5.827,
+     "old_minutes_bias": 0.237,
+     "new_points_mae": 3.468,
+     "new_points_bias": -0.205,
+     "new_minutes_mae": 5.412,
+     "new_minutes_bias": -0.182
+    },
+    "(18, 28]": {
+     "rows": 9649,
+     "share_of_error": 0.406,
+     "old_points_mae": 4.609,
+     "old_points_bias": -0.026,
+     "old_minutes_mae": 4.805,
+     "old_minutes_bias": 0.084,
+     "new_points_mae": 4.546,
+     "new_points_bias": -0.053,
+     "new_minutes_mae": 4.681,
+     "new_minutes_bias": -0.017
+    },
+    "(28, 48]": {
+     "rows": 6788,
+     "share_of_error": 0.357,
+     "old_points_mae": 5.786,
+     "old_points_bias": -0.472,
+     "old_minutes_mae": 4.114,
+     "old_minutes_bias": -0.034,
+     "new_points_mae": 5.675,
+     "new_points_bias": -0.089,
+     "new_minutes_mae": 4.014,
+     "new_minutes_bias": 0.184
+    }
+   },
+   "minutes_scale (above 1: team mates are missing)": {
+    "(0.0, 0.8]": {
+     "rows": 2158,
+     "share_of_error": 0.089,
+     "old_points_mae": 4.668,
+     "old_points_bias": 0.614,
+     "old_minutes_mae": 5.114,
+     "old_minutes_bias": 1.322,
+     "new_points_mae": 4.44,
+     "new_points_bias": 0.079,
+     "new_minutes_mae": 4.777,
+     "new_minutes_bias": 0.191
+    },
+    "(0.8, 0.9]": {
+     "rows": 8114,
+     "share_of_error": 0.339,
+     "old_points_mae": 4.634,
+     "old_points_bias": 0.205,
+     "old_minutes_mae": 4.793,
+     "old_minutes_bias": 0.741,
+     "new_points_mae": 4.513,
+     "new_points_bias": -0.073,
+     "new_minutes_mae": 4.593,
+     "new_minutes_bias": 0.003
+    },
+    "(0.9, 1.0]": {
+     "rows": 8334,
+     "share_of_error": 0.343,
+     "old_points_mae": 4.483,
+     "old_points_bias": -0.173,
+     "old_minutes_mae": 4.753,
+     "old_minutes_bias": 0.057,
+     "new_points_mae": 4.436,
+     "new_points_bias": -0.067,
+     "new_minutes_mae": 4.669,
+     "new_minutes_bias": -0.024
+    },
+    "(1.0, 1.1]": {
+     "rows": 3538,
+     "share_of_error": 0.156,
+     "old_points_mae": 4.745,
+     "old_points_bias": -0.686,
+     "old_minutes_mae": 4.943,
+     "old_minutes_bias": -0.742,
+     "new_points_mae": 4.747,
+     "new_points_bias": -0.189,
+     "new_minutes_mae": 4.807,
+     "new_minutes_bias": -0.07
+    },
+    "(1.1, 1.3]": {
+     "rows": 1406,
+     "share_of_error": 0.061,
+     "old_points_mae": 4.884,
+     "old_points_bias": -1.495,
+     "old_minutes_mae": 5.579,
+     "old_minutes_bias": -1.932,
+     "new_points_mae": 4.692,
+     "new_points_bias": -0.501,
+     "new_minutes_mae": 5.133,
+     "new_minutes_bias": -0.117
+    },
+    "(1.3, 2.0]": {
+     "rows": 252,
+     "share_of_error": 0.013,
+     "old_points_mae": 6.337,
+     "old_points_bias": -4.242,
+     "old_minutes_mae": 9.281,
+     "old_minutes_bias": -6.592,
+     "new_points_mae": 5.437,
+     "new_points_bias": -1.074,
+     "new_minutes_mae": 6.166,
+     "new_minutes_bias": -0.278
+    }
+   }
+  }
+ }
+}

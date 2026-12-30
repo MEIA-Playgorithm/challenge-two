@@ -9,16 +9,19 @@ from ai.training.scores import score
 from ai.training.training import ModelVersion, SplitSeasons, TrainingSpec
 from errors import InvalidDataError
 
+# The simple rules: the suffix of the column that each one reads.
+RULES = {"last10_mean": "last10", "decayed_mean": "decay6"}
 
-def baseline_model(features: list[str], targets: list[str]) -> dict:
-    """Encode the last-ten rule using the existing numeric prediction contract."""
+
+def baseline_model(features: list[str], targets: list[str], suffix: str) -> dict:
+    """Encode a simple rule using the existing numeric prediction contract."""
     return {
         "algorithm": "linear_regression",
         "features": features,
         "targets": targets,
         "feature_means": [0.0] * len(features),
         "intercepts": [0.0] * len(targets),
-        "coefficients": [[float(feature == f"{target}_last10") for feature in features] for target in targets],
+        "coefficients": [[float(feature == f"{target}_{suffix}") for feature in features] for target in targets],
     }
 
 
@@ -37,17 +40,21 @@ def train_players(
     if train.empty or validation.empty or test.empty:
         raise InvalidDataError("production comparison requires all three temporal splits")
     final = pd.concat([train, validation])
-    candidates = [
+    candidates: list[tuple[str, str, dict[str, float]]] = [
         ("ridge_1", "ridge", {"alpha": 1.0}),
         ("ridge_100", "ridge", {"alpha": 100.0}),
         ("forest", "random_forest", {}),
-        ("last10_mean", "linear_regression", {}),
+    ]
+    candidates += [
+        (name, "linear_regression", {})
+        for name, suffix in RULES.items()
+        if {f"{target}_{suffix}" for target in spec.targets} <= set(features)
     ]
     comparisons, trials = [], {}
     for name, algorithm, parameters in candidates:
         model = (
-            baseline_model(features, spec.targets)
-            if name == "last10_mean"
+            baseline_model(features, spec.targets, RULES[name])
+            if name in RULES
             else ml.train(
                 algorithm,
                 features,
@@ -72,8 +79,8 @@ def train_players(
     selected_model, selected_prediction = None, None
     for entry in comparisons:
         model = (
-            baseline_model(features, spec.targets)
-            if entry["name"] == "last10_mean"
+            baseline_model(features, spec.targets, RULES[entry["name"]])
+            if entry["name"] in RULES
             else ml.train(
                 entry["algorithm"],
                 features,

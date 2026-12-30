@@ -51,6 +51,19 @@ class Residual:
 
 
 @dataclass(frozen=True)
+class ErrorGroup:
+    """The validation errors (real minus predicted) of the predictions of about the same size.
+
+    up_to is the largest prediction of the group, and None for the last group. 10% of the errors are below low and 10%
+    are above high.
+    """
+
+    up_to: float | None
+    low: float
+    high: float
+
+
+@dataclass(frozen=True)
 class Forward:
     """The errors on the season after the test season. winner_right is None for a target other than home_margin."""
 
@@ -73,3 +86,5 @@ class Evidence:
     residuals: list[Residual]
     forward: Forward | None
     outcome: Outcome | None
+    # Only for the player model: the errors that give its 80% ranges. Empty with few validation rows.
+    error_groups: list[ErrorGroup]

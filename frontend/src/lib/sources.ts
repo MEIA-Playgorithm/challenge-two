@@ -19,11 +19,11 @@ export const SOURCES = {
   },
   minutes: {
     title: "Expected minutes",
-    text: "What this player usually plays, from his earlier games.",
+    text: "What this player usually plays, from his earlier games. When team mates are missing, he gets more.",
   },
   stats: {
     title: "Expected stats",
-    text: "Learned from the earlier games of each player. With fewer than 5 games this season, it is the average of his last 10 games.",
+    text: "Learned from the earlier games of each player and from who can play tonight. With fewer than 5 games this season, it is the average of his last 10 games.",
   },
   range: {
     title: "Likely range",

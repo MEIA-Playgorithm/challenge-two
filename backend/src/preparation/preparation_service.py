@@ -75,7 +75,7 @@ class PreparationService:
         injury_reports, audit = self._injury_tables(int(games["season_start"].max()))
         # The feature tables cover the seasons from the first season of the config.
         feature_games = games[games["season_start"] >= schema.first_season]
-        player_features = build_player_features(player_games, feature_games, schema)
+        player_features = build_player_features(player_games, feature_games, injury_reports, schema)
         game_features = add_plan_differences(
             build_features(feature_games, team_games, schema),
             player_games,

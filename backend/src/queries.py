@@ -176,6 +176,13 @@ PLAYERS_EARLIER_GAMES = """
     ORDER BY g.game_date, g.game_id
 """
 
+# The players of teams in the season before a day. Parameters: season, day, team ids.
+SEASON_PLAYERS_OF_TEAMS = """
+    SELECT DISTINCT p.player_id FROM player_games p
+    JOIN games g ON g.game_id = p.game_id
+    WHERE g.season_start = %s AND g.game_date < %s AND p.team_id = ANY(%s) AND p.minutes > 0
+"""
+
 # The games that they played in the season before a day, of the players who played for the team in that time.
 # Parameters: season, day, team, season, day.
 TEAM_ROSTER_GAMES = """

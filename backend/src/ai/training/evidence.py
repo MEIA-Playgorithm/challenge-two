@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from ai.ml_client import MlClient
+from ai.training.error_groups import error_groups
 from ai.training.evidence_types import (
     AblationScore,
     AlgorithmScore,
@@ -205,6 +206,11 @@ def build_evidence(
                 residuals=[Residual(float(predicted[i]), float(actual[i] - predicted[i])) for i in chosen],
                 forward=next_season,
                 outcome=outcome(predicted, actual, residual_std[column]) if target == "home_margin" else None,
+                error_groups=error_groups(
+                    validation_actual[:, column], np.maximum(validation_predicted[:, column], 0.0)
+                )
+                if spec.data == "player_features"
+                else [],
             )
         )
     return evidence

@@ -6,7 +6,7 @@ from psycopg import sql
 
 from ai.evaluation.evaluation import RangeCoverage
 from ai.ml_client import MlClient
-from ai.prediction.production import eighty_percent_range
+from ai.prediction.production import player_range
 from ai.training.fitting import predict
 from ai.training.training import ModelVersion
 from config import GameDataSchema
@@ -29,7 +29,7 @@ def range_coverage(
     predicted = np.maximum(predict(ml, model.model, rows), 0.0)
     answer = []
     for index, target in enumerate(model.targets):
-        half_width = eighty_percent_range(0.0, model.validation[f"mae_{target}"]).high
-        inside = np.abs(rows[target].to_numpy() - predicted[:, index]) <= half_width
-        answer.append(RangeCoverage(season, target, len(rows), float(inside.mean())))
+        limits = [player_range(model, target, value) for value in predicted[:, index]]
+        inside = [limit.low <= real <= limit.high for limit, real in zip(limits, rows[target], strict=True)]
+        answer.append(RangeCoverage(season, target, len(rows), float(np.mean(inside))))
     return answer

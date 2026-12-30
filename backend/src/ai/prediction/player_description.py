@@ -8,17 +8,15 @@ import pandas as pd
 from ai.prediction.player_predictor import Forecast
 from ai.prediction.player_reader import GameRoster
 from ai.prediction.prediction import GamePlayer, PlayerRanges, StatLine
-from ai.prediction.production import eighty_percent_range, weighted_production
+from ai.prediction.production import player_range, weighted_production
 from ai.prediction.roles import player_role
-from features.usual_rotation import NOT_PLAYING, RECENT_GAMES
+from ai.training.training import ModelVersion
+from features.usual_rotation import RECENT_GAMES, is_absent
 
 POSITIONS = ["G", "F", "C"]
 FORM_GAMES = 3
 FATIGUE_GAMES = 3
 FATIGUE_DAYS = 7
-# A player who is not on the injury report and missed this many games in a row does not play. From 2020-21 to 2023-24,
-# such a rotation player came back in 45% of the games after 2 missed games, and in 65% after 1.
-ABSENT_GAMES = 2
 
 
 def round_or_none(value: float, digits: int = 1) -> float | None:
@@ -48,14 +46,13 @@ def position(player_id: str, roster: GameRoster) -> str:
 
 def availability(status: str | None, missed_games: int) -> float:
     """Return 1 for a player who can play and 0 for the others: the injury report first, then his last games."""
-    absent = status is None and missed_games >= ABSENT_GAMES
-    return 0.0 if status in NOT_PLAYING or absent else 1.0
+    return 0.0 if is_absent(status, missed_games) else 1.0
 
 
 def describe_player(
-    player_id: str, roster: GameRoster, forecast: Forecast | None, errors: StatLine, weights: dict[str, float]
+    player_id: str, roster: GameRoster, forecast: Forecast | None, model: ModelVersion, weights: dict[str, float]
 ) -> GamePlayer:
-    """Return one player of the list. errors is the validation MAE of each stat of the player model."""
+    """Return one player of the list. The spread and the ranges come from the validation errors of the player model."""
     games = roster.played.get(player_id)
     injury = roster.injuries.get(player_id)
     minutes = points = rebounds = assists = None
@@ -79,12 +76,13 @@ def describe_player(
         prediction = forecast.prediction
         minutes_prediction = forecast.minutes
         ranges = PlayerRanges(
-            points=eighty_percent_range(prediction.points, errors.points),
-            rebounds=eighty_percent_range(prediction.rebounds, errors.rebounds),
-            assists=eighty_percent_range(prediction.assists, errors.assists),
+            points=player_range(model, "points", prediction.points),
+            rebounds=player_range(model, "rebounds_total", prediction.rebounds),
+            assists=player_range(model, "assists", prediction.assists),
         )
         if prediction.source == "model":
-            spread = StatLine(round(errors.points, 1), round(errors.rebounds, 1), round(errors.assists, 1))
+            errors = [round(model.validation[f"mae_{stat}"], 1) for stat in ("points", "rebounds_total", "assists")]
+            spread = StatLine(*errors)
 
     birth_date = roster.facts.birth_dates.get(player_id)
     # A player who is not in the raw players table keeps the name of the injury report.

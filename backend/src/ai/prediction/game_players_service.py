@@ -5,7 +5,7 @@ from ai.prediction.learned_roles import LearnedRoles, RolePlace
 from ai.prediction.player_description import describe_player
 from ai.prediction.player_predictor import PlayerPredictor
 from ai.prediction.player_reader import GameRoster, PlayerReader
-from ai.prediction.prediction import GamePlayers, StatLine
+from ai.prediction.prediction import GamePlayers
 from ai.prediction.roles import enough_minutes
 from ai.training.model_repository import ModelRepository
 from ai.training.training import ModelVersion
@@ -65,13 +65,8 @@ class GamePlayersService:
 
     def _describe(self, model: ModelVersion, roster: GameRoster) -> GamePlayers:
         forecasts = self._predictor.predict(model, roster)
-        errors = StatLine(
-            points=model.validation["mae_points"],
-            rebounds=model.validation["mae_rebounds_total"],
-            assists=model.validation["mae_assists"],
-        )
         players = [
-            describe_player(player_id, roster, forecasts.get(player_id), errors, self._weights)
+            describe_player(player_id, roster, forecasts.get(player_id), model, self._weights)
             for player_id in roster.player_ids
         ]
         places = self._learned_roles.places(roster) if self._learned_roles else None

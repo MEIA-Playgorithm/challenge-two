@@ -198,6 +198,31 @@ The table `game_features` has a new column after `diff_missing`: `diff_impact`. 
 
 2. Fill the tables, train the models and score the decisions. Run this command from `backend/`: `uv run python src/run_all.py`
 
+## The new columns of the player features
+
+The table `player_features` has 27 new columns for the player model. Read [the player model](MODELS.md#the-player-model) for the proof.
+
+| Columns | What they hold |
+|---|---|
+| `<stat>_decay<games>` | The average of all the earlier games of the player. A game loses half of its weight after 3, 6, 12 or 50 games. The 5 statistics are points, rebounds, assists, shots taken and minutes. |
+| `last_minutes` | His minutes in his last game. |
+| `minutes_scale` | 240 divided by the usual minutes (`minutes_decay12`) of the players of his team who can play tonight. |
+| `<stat>_scaled` | `<stat>_decay12` times `minutes_scale`. |
+
+The columns before 2019-20 have no injury reports, so there `minutes_scale` only uses the missed games. The model trains from 2019-20.
+
+**Every member must do these steps once**, after you pull the change. The backend keeps working with the old model until step 2 ends:
+
+1. Add the columns to your database. Run this command from the repository root:
+
+   ```bash
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_features_2026-12-30.sql
+   ```
+
+2. Fill the tables, train the models and score the decisions. Run this command from `backend/`, with the database, the ML service and the decisions service on: `uv run python src/run_all.py`
+
+A new, empty database already has the columns, from `database/init/schema.sql`. Then you only need step 2.
+
 ## Pending schema change: pregame Elo
 
 Proposed pull request title: Schema: Append pregame Elo features.

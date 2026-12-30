@@ -26,6 +26,7 @@ const CANDIDATE: Record<string, string> = {
   ridge_100: "Ridge, penalty 100",
   forest: "Random forest",
   last10_mean: "Average of the last 10 games",
+  decayed_mean: "Average that counts recent games more",
   players_10: "Players, penalty 10",
   players_100: "Players, penalty 100",
   players_1000: "Players, penalty 1,000",
@@ -41,12 +42,15 @@ const BASELINE: Record<string, string> = {
   "Train average": "Average of the past seasons",
   "Season margin": "Margins so far this season",
   "Last 10 games": "Average of the last 10 games",
+  "Recent form": "Average that counts recent games more",
 };
 export const baselineName = (name: string) => BASELINE[name] ?? name;
 
 export const TARGET_NAME: Record<string, string> = { points: "Points", rebounds_total: "Rebounds", assists: "Assists", minutes: "Minutes" };
 
 const WINDOW: Record<string, string> = { last5: "last 5 games", last10: "last 10 games", season: "this season" };
+// The averages that count recent games more, by the number of games after which a game counts half.
+const DECAY: Record<string, string> = { "3": "very recent games", "6": "recent games", "12": "usual level", "50": "long average" };
 const METRIC: Record<string, string> = {
   win: "Win share",
   points_for: "Points scored",
@@ -82,6 +86,8 @@ const FEATURE: Record<string, string> = {
   home: "Plays at home",
   history_count: "Earlier games this season",
   rest_days: "Rest days",
+  last_minutes: "Minutes, last game",
+  minutes_scale: "Minutes left by missing team mates",
 };
 const PLAYER_STAT: Record<string, string> = {
   ...TARGET_NAME,
@@ -99,6 +105,10 @@ export function featureName(feature: string): string {
   if (window && metric && METRIC[metric]) return `${METRIC[metric]}, ${WINDOW[window]}`;
   const [, stat, last] = /^(.+)_(last5|last10)$/.exec(feature) ?? [];
   if (stat && last && PLAYER_STAT[stat]) return `${PLAYER_STAT[stat]}, ${WINDOW[last]}`;
+  const [, decayed, games] = /^(.+)_decay(\d+)$/.exec(feature) ?? [];
+  if (decayed && games && PLAYER_STAT[decayed]) return `${PLAYER_STAT[decayed]}, ${DECAY[games] ?? "earlier games"}`;
+  const [, scaled] = /^(.+)_scaled$/.exec(feature) ?? [];
+  if (scaled && PLAYER_STAT[scaled]) return `${PLAYER_STAT[scaled]}, for who can play tonight`;
   const words = feature.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }

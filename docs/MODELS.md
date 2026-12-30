@@ -5,7 +5,7 @@ The app has 6 models: 2 give the predictions, 1 helps to choose the starters, 1 
 | Model | Algorithm | Predicts | Used for |
 |---|---|---|---|
 | `game_result` | Linear regression, 16 inputs | The margin of the home team, in points | The win chance |
-| `player_performance` | Ridge, 19 inputs | Points, rebounds, assists and minutes of a player | The production and the plan |
+| `player_performance` | Ridge, 25 inputs | Points, rebounds, assists and minutes of a player | The production and the plan |
 | `starting_fives` | Ridge | The margin, from the 10 starters | The choice of the starters |
 | `player_roles` | K-means, 8 inputs | Nothing: it groups the players who play alike | The [player roles](#player-roles) |
 | `game_win` | Chosen from 10 candidates | The winner | Comparison only |
@@ -32,13 +32,14 @@ Evidence {
   leakage:      { test, passed, detail }[]
   residuals:    { predicted, residual }[]
   forward:      null | { season, rows, mae, winner_right: number | null, baselines: { name, mae, gap_interval }[] }
+  error_groups: { up_to: number | null, low, high }[]
   outcome:      null | { calibration: { bins: { predicted, observed, n }[], ece }, confusion: [[number, number], [number, number]], roc: [number, number][] }
 }
 ```
 
 | Field | What it is | Rows |
 |---|---|---|
-| `baselines` | The error of 2 simple rules: the average of the train rows, and 1 column that already looks like the answer (the season margin, or the average of the last 10 games), moved by its average error on the train rows. `gap_interval` is the 95% interval of the error of the model minus the error of the baseline, from 1,000 random draws of game days. Below 0 means that the model is better. | Test |
+| `baselines` | The error of 2 simple rules: the average of the train rows, and 1 column that already looks like the answer (the season margin, or the recent form of the player: an average that counts recent games more), moved by its average error on the train rows. `gap_interval` is the 95% interval of the error of the model minus the error of the baseline, from 1,000 random draws of game days. Below 0 means that the model is better. | Test |
 | `algorithms` | The error of linear regression and of ridge, each on the season before the validation season and on the validation season. Each one trains on the earlier seasons. | 2 folds |
 | `ablation` | The error with all the features, then without each group of features. The groups are in `config.yaml`. | Validation |
 | `learning_curve` | The error of a model that learns from 50, 150, 500 and more train rows, up to all of them. `train` is the error on these rows and `validation` is the error on the validation season. Each size below all the rows is the mean of 5 random samples. | Train, validation |
@@ -46,13 +47,14 @@ Evidence {
 | `leakage` | The 3 checks below. | |
 | `residuals` | The real value minus the prediction, for 160 random rows. | Test |
 | `forward` | The error of the saved model and of the same 2 simple rules on the season after the test season. No choice was ever made on these games, so it is the cleanest test. `winner_right` is the share of the games with the right winner, only for `home_margin`. It is null when the data has no such season. | Next season |
+| `error_groups` | Only for the players: the 10% and the 90% points of the validation errors, for 8 groups of predictions from the smallest to the largest. They give the 80% ranges. | Validation |
 | `outcome` | Only for `home_margin`, which gives a win chance: how often the said chances happen, the confusion of the winners and the ROC curve. | Test |
 
 Every error is the MAE (mean absolute error) of the target.
 
-**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.28 on these rows and 14.34 on the validation season. The 2 errors come close as the rows grow, to 10.60 and 10.80. For the points of a player they are 4.54 and 4.68. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
+**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.28 on these rows and 14.34 on the validation season. The 2 errors come close as the rows grow, to 10.60 and 10.80. For the points of a player they are 4.58 and 4.57. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
 
-**Outliers.** An outlier here is a value more than 1.5 times the interquartile range outside the middle half of the train rows. We tested 2 common treatments with rolling seasons: 4 seasons for the margin and 5 for the players. We did this test before the margin model had the Elo rating. The table shows the mean absolute error on the season after the train seasons, with all its rows:
+**Outliers.** An outlier here is a value more than 1.5 times the interquartile range outside the middle half of the train rows. We tested 2 common treatments with rolling seasons: 4 seasons for the margin and 5 for the players. We did this test before the margin model had the Elo rating, and with version 1 of the player model. The table shows the mean absolute error on the season after the train seasons, with all its rows:
 
 | Treatment | Margin | Points | Rebounds | Assists | Minutes |
 |---|---|---|---|---|---|
@@ -70,7 +72,7 @@ The leakage checks run on each training:
 
 ## Ridge penalty
 
-The ridge penalty is 1, a constant of the ML service. We tested 7 penalties, from 0 to 10,000, with rolling seasons: each season is scored by a model that trains on the earlier seasons. The table holds the mean error of the seasons 2020-21 to 2024-25. The test season took no part.
+The ridge penalty is 1, a constant of the ML service. We tested 7 penalties, from 0 to 10,000, on the first 19 inputs of the player model, with rolling seasons: each season is scored by a model that trains on the earlier seasons. The table holds the mean error of the seasons 2020-21 to 2024-25. The test season took no part.
 
 | Penalty | Points | Rebounds | Assists | Minutes |
 |---|---|---|---|---|
@@ -80,7 +82,7 @@ The ridge penalty is 1, a constant of the ML service. We tested 7 penalties, fro
 | 1,000 | 4.664 | 1.948 | 1.341 | 5.021 |
 | 10,000 | 4.669 | 1.952 | 1.343 | 5.046 |
 
-The penalty changes nothing up to 1,000, because the train rows are many (more than 100,000) and the features are few (19). So the app has no search for it. The error is also stable: the points error of the 5 seasons goes from 4.61 to 4.72.
+The penalty changes nothing up to 1,000, because the train rows are many (more than 100,000) and the features are few (19 then, 25 now). So the app has no search for it. The error is also stable: the points error of the 5 seasons goes from 4.61 to 4.72.
 
 ## The Elo rating in the margin model
 
@@ -269,6 +271,98 @@ python scripts/study_game_models.py game_features.csv reports/game_models_new
 
 The results of this page are in `reports/game_models/metrics.json`.
 
+## The player model
+
+The model predicts the points, rebounds, assists and minutes of a player who plays. Version 1 had 19 inputs, the plain averages of his last 5 and 10 games. Its points error was 4.66, and a simple average that counts recent games more had 4.64. So version 1 lost to a simple rule. The new version has 25 inputs and beats both.
+
+### What it reads
+
+- **Decayed averages (15 inputs):** the points, rebounds, assists, shots taken and minutes of all his earlier games, also of other seasons. A game loses half of its weight after 3, 12 or 50 games. The 3 speeds give his recent form, his usual level and his long level.
+- **Who can play tonight (6 inputs):** `minutes_scale` is 240 divided by the usual minutes of the players of his team who can play. It is above 1 when team mates are missing. The other 5 are his usual statistics times `minutes_scale`.
+- **The rest (4 inputs):** the minutes of his last game, home, rest days and the number of earlier games this season (10 at most).
+
+The rule of who can play is the rule of the app. A player listed `Out` or `Doubtful` does not play. A player who is not on the report and missed 2 games in a row does not play either. The table never looks at who really played. The third leakage check builds these inputs again for 1 day of the test season.
+
+### How much it gains
+
+Each season is scored by a model that learned only from earlier seasons. The first 2 columns of errors are the mean of 2020-21 to 2024-25 (112,990 player games). We chose everything on them. Then we scored the test season once (23,802 player games).
+
+| Model or rule | Points error (MAE) | Points RMSE | Test season: points error |
+|---|---|---|---|
+| Average of the last 10 games | 4.709 | 6.182 | 4.671 |
+| Best simple rule: a game counts half after 6 games | 4.639 | 6.068 | 4.615 |
+| Version 1: ridge, 19 inputs | 4.664 | 6.093 | 4.633 |
+| Ridge, decayed averages only | 4.608 | 6.002 | not run |
+| **Ridge, 25 inputs (used)** | **4.572** | **5.965** | **4.534** |
+
+The new inputs lower the error in each of the 5 seasons and for each target. The table shows the error saved, with the 95% interval from random draws of game days:
+
+| Error saved against | Points | Rebounds | Assists | Minutes |
+|---|---|---|---|---|
+| Version 1, 5 seasons | 0.092 (0.085 to 0.100) | 0.049 (0.046 to 0.053) | 0.026 (0.024 to 0.029) | 0.210 (0.195 to 0.227) |
+| Version 1, test season | 0.099 (0.078 to 0.123) | 0.056 (0.048 to 0.064) | 0.028 (0.024 to 0.033) | 0.207 (0.163 to 0.268) |
+| Last 10 games, test season | 0.137 (0.108 to 0.171) | 0.063 (0.053 to 0.073) | 0.037 (0.031 to 0.044) | 0.325 (0.267 to 0.404) |
+| Best simple rule, test season | 0.081 (0.059 to 0.109) | 0.032 (0.024 to 0.040) | 0.017 (0.013 to 0.021) | 0.276 (0.222 to 0.353) |
+
+For the minutes, the best simple rule counts half after 3 games. Its error is 4.87 in the test season, against 4.72 for the model.
+
+The gain is clear but small: 2.9% of the points error against the last 10 games, and 1.7% against the best simple rule. It is large where the coach needs it. In the 1,672 player games with many missing team mates (`minutes_scale` above 1.3), version 1 predicted 5.5 minutes and 3.2 points too few. The new version predicts 0.2 minutes and 0.3 points too few. In the test season, 252 games, the gap in points goes from 4.2 to 1.1.
+
+On the 1,432 player games of 2026-27 so far, no choice was ever made. The points error there is 4.72, against 4.92 for the best simple rule (interval of the difference: -0.23 to -0.16).
+
+### Where the error comes from
+
+We gave the model facts that nobody knows before the game. The table shows the points error of the same 5 seasons:
+
+| What we know | Points error |
+|---|---|
+| The model | 4.57 |
+| His level, also from the 10 games after this one, with the minutes of the model | 4.60 |
+| His real minutes tonight, with the model for the rest | 3.76 |
+| His real minutes, and his level also from later games | 3.78 |
+
+- **His level is not the problem.** The later games of a player do not help. The model already knows how good he is.
+- **The minutes cost 0.82 points of error.** Fouls, blowouts and choices of the coach decide them during the game.
+- **About 3.75 points are the luck of 1 night.** This is 82% of the error, and it stays even with the real minutes. So a model with this data has little left to win.
+
+Starters (28 usual minutes or more) have a larger error, 5.7 points. Players with 18 minutes or fewer have 3.5.
+
+### What we tried and did not use
+
+We compared 5 simple rules and about 45 models. These ones use the same 25 inputs:
+
+| Model | Points error (MAE) | Points RMSE |
+|---|---|---|
+| Ridge (used) | 4.572 | 5.965 |
+| Elastic net | 4.575 | 5.968 |
+| Lasso | 4.576 | 5.970 |
+| Gradient boosting | 4.586 | 5.978 |
+| 2 stages: minutes times points per minute | 4.601 | 5.996 |
+| Random forest | 4.603 | 5.994 |
+| Gradient boosting on the absolute error | 4.546 | 6.022 |
+
+- **Gradient boosting on the absolute error** has the lowest MAE, but it predicts the middle night (the median) and not the average night. Its RMSE is higher. The plan adds the production of players, so it needs the average. We keep ridge.
+- **More inputs did not help.** We added the opponent (points allowed, also by position), the Elo ratings, who started the last games and the status of the player. Each group changed the points error by 0.001 or less. These were quick tests and their scripts are not in the repository.
+
+Run the study with `python scripts/study_player_model.py`. The results are in `reports/player_model/results.json`.
+
+### The 80% range
+
+The app shows a range that should hold the real number 8 times out of 10. The first rule used 1 width for every player. It was right on average (81%) and wrong for the best players: for the highest quarter of the predictions it held 67% of the points and 59% of the assists.
+
+The new rule gives each prediction the errors of the predictions of the same size (`error_groups`). We learned the errors on 1 season and scored the next one, from 2021-22 to 2024-25:
+
+| Statistic | First rule: all, highest quarter | New rule: all, highest quarter |
+|---|---|---|
+| Points | 81%, 67% | 80%, 80% |
+| Rebounds | 81%, 66% | 80%, 80% |
+| Assists | 81%, 59% | 80%, 80% |
+| Minutes | 80%, 88% | 80%, 80% |
+
+The saved model gives the same picture on the test season: for the highest quarter, the points go from 69% to 81% and the assists from 61% to 81%. The range of a star is now wider, and the range of a bench player is narrower. A version without `error_groups` keeps the first rule.
+
+**To update your copy.** The inputs are new columns, so read [the steps in the data guide](DATA_GUIDE.md#the-new-columns-of-the-player-features).
+
 ## Player roles
 
 A role says how a player plays, not how good he is. The model `player_roles` learns the roles from real games, with no labels (unsupervised learning). No plan and no prediction uses a role.
@@ -354,17 +448,17 @@ For the learned roles, `x` and `y` are the 2 axes of the map. `x` grows with the
 | Model | Tab | Candidates | The choice uses |
 |---|---|---|---|
 | `game_win` | Winner methods | Logistic regression (C of 0.1, 1 and 10), elastic net (C of 0.03 and 0.1), decision tree (3 and 4 levels), random forest, gradient boosting (L2 of 1 and 10), all with 46 inputs | Mean log loss of 4 rolling seasons, 2021-22 to 2024-25 |
-| `player_production` | Player methods | Ridge (penalty 1 and 100), random forest and the mean of the last 10 games, with 17 inputs | Mean error on the validation season |
+| `player_production` | Player methods | Ridge (penalty 1 and 100), random forest and 2 simple rules: the mean of the last 10 games, and the average in which a game counts half after 6 games. The models read the inputs of `player_performance` and the columns of the 2 rules | Mean error on the validation season |
 | `starting_fives` | Starting fives | Ridge on the players, or on the players and the whole fives (penalty 10, 100 and 1,000), and the mean home margin | Error (RMSE) of the margin on the validation season |
 
 The choice never sees the test season. The winner then learns again from the train and the validation seasons.
 
-These are the scores on the data of the app, from the training of 30 December 2026. The last 2 equal the results of the scripts in `reports/performance/metrics.json`:
+These are the scores on the data of the app, from the training of 30 December 2026. The results of `game_win` and `starting_fives` equal the ones of the scripts in `reports/performance/metrics.json`. The scripts still use the old inputs of `player_production`:
 
 | Model | Chosen | Test season | Best simple rule |
 |---|---|---|---|
 | `game_win` | Elastic net, C = 0.1 | Log loss 0.6017, right winner 68.1%, ROC AUC 0.732 | Elo: log loss 0.6080, right winner 67.8% |
-| `player_production` | Ridge, penalty 1 | Error: points 4.643, rebounds 1.931, assists 1.371 | Last 10 games: 4.671, 1.936, 1.376 |
+| `player_production` | Ridge, penalty 1 | Error: points 4.534, rebounds 1.873, assists 1.338 | A game counts half after 6 games: 4.615, 1.904, 1.355 |
 | `starting_fives` | Players only, penalty 100 | RMSE 15.50 points | Mean home margin: 16.41 points |
 
 - **The 4 seasons that choose the winner method.** Each one is scored by models of the earlier seasons:

@@ -109,9 +109,9 @@ def game_result_margins(rows: list[dict]) -> list[list[float]]:
 
 
 def player_stats(rows: list[dict]) -> list[list[float]]:
-    """Give each player his last-10 average of points, rebounds, assists and minutes."""
+    """Give each player his usual points, rebounds, assists and minutes."""
     stats = ["points", "rebounds_total", "assists", "minutes"]
-    return [[row.get(f"{stat}_last10") or 0.0 for stat in stats] for row in rows]
+    return [[row.get(f"{stat}_decay12") or 0.0 for stat in stats] for row in rows]
 
 
 class FakeMlClient(MlClient):
