@@ -153,6 +153,21 @@ On the 160 games of 2026-27 so far, the error goes from 11.84 to 11.82 points. T
 
 No input helps: the best one saves 0.001 points, and each interval holds 0. So the model has only the production. This was a quick test and its script is not in the repository.
 
+Then we asked when a player is missing, and how old the training games are. The results of a team already hold a player who is out for weeks, but not one who drops out today. We used the same 4 seasons and the same error, 10.735:
+
+| Change | Error saved (95% interval) | Points too high without the star |
+|---|---|---|
+| The model of the app | - | 1.16 |
+| 1 price for a new absence and 1 for an old one | +0.003 (-0.000 to 0.006) | 1.16 |
+| Add the players who return after an absence | -0.007 (-0.024 to 0.011) | 1.12 |
+| A higher price for the best players: production above 15 | -0.001 (-0.009 to 0.006) | 1.14 |
+| 1 fixed price for the star | -0.008 (-0.014 to -0.001) | 1.46 |
+| Older seasons count less: x 0.7 for each season | +0.005 (-0.003 to 0.013) | 0.98 |
+| Older seasons count less: x 0.5 for each season | +0.004 (-0.010 to 0.019) | 0.85 |
+| Train without 2019-20 | -0.014 (-0.037 to 0.010) | 0.58 |
+
+No change lowers the error clearly, so the model stays the same. The last row shows where the low price comes from. Fitted on 1 season at a time, 1 unit of missing production costs 0.00 points in 2019-20 and 0.04 to 0.06 in each of the 5 seasons after it. We do not know why. Without 2019-20 the price of a star is closer to the real one, but the error over all the games is a little higher. These were quick tests too, and their scripts are not in the repository.
+
 **To update your copy.** The input is a new column, so read [the steps in the data guide](DATA_GUIDE.md#the-column-diff_missing).
 
 Run the study with `python src/study_missing_players.py` from `backend/`. It takes about 10 seconds, saves `backend/evidence/missing_players.json` and changes no table.
