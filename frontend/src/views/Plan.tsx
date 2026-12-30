@@ -167,7 +167,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
                 to win
               </>
             )}{" "}
-            <span className="dim">({shown.label})</span>
+            <span className="dim">({shown.label}{dirty ? ", before your changes" : ""})</span>
           </h1>
           <p className="sub">
             {day(date)}, {home ? "home" : "away"}. The models say:{" "}
@@ -219,7 +219,24 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
                   profile={draft.profile}
                   initialPairs={draft.pairs}
                   setProfile={(profile, pairs) => setDraft((d) => ({ ...d, profile, pairs }))}
-                />
+                >
+                  <div className="replan" role="status">
+                    {dirty ? (
+                      <>
+                        <p className="note-stale">
+                          The minutes and the win chance are still the ones of {shown.label}. Plan again to use your changes.
+                        </p>
+                        <button className="btn small primary" onClick={refresh} disabled={busy}>
+                          {busy ? "Planning" : "Plan again"}
+                        </button>
+                      </>
+                    ) : (
+                      <p className="faint">
+                        {shown.label} uses these weights. They choose who plays. The win chance always counts the standard production, so favouring 1 stat does not raise it by itself.
+                      </p>
+                    )}
+                  </div>
+                </Priorities>
                 <section className="board">
                   <header>
                     <h2>Why the model plan uses these weights</h2>

@@ -1,7 +1,7 @@
 import { PlayerAvatar } from "./Media";
 // Plan controls of the game plan hub: the minutes table with its locks, and the coach priorities
 // (a fixed profile or AHP pair judgments).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getProfiles, postAhp, type GamePlayers, type Lock, type Locks, type PlanResult, type Priorities as PrioritiesResult, type ProfileName, type Stat, type Weights } from "../api";
 import { useResource } from "../hooks/useResource";
 import { pct } from "../lib/format";
@@ -13,6 +13,8 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
   const max = result.limits.max_player;
   const rows = [...result.players].sort((a, b) => (minutes.get(b.player_id) ?? -1) - (minutes.get(a.player_id) ?? -1) || b.value_per_minute - a.value_per_minute);
   const noPrediction = roster.players.filter((p) => !p.prediction);
+  // The mark makes sense only when the starting-five model knows some of the players.
+  const lineupModel = result.players.some((p) => p.lineup_coefficient !== null);
   const total = [...minutes.values()].reduce((a, b) => a + b, 0);
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="Minutes by player">
@@ -48,6 +50,7 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
                       </div>
                       <div className="sub">
                         {starters.has(p.player_id) ? "Starter" : m ? "Bench" : lock === "out" ? "Locked out" : "Not in the rotation"}
+                        {lineupModel && starters.has(p.player_id) && p.lineup_coefficient === null && ", no starting-five data"}
                         {p.tired && (
                           <>
                             {", "}
@@ -128,7 +131,8 @@ const PAIRS: [Stat, Stat][] = [
   ["rebounds", "assists"],
 ];
 
-export function Priorities({ profile, initialPairs, setProfile }: { profile: ProfileName | Weights; initialPairs: number[] | null; setProfile: (p: ProfileName | Weights, pairs: number[] | null) => void }) {
+// children: what the plan does with the weights, below them.
+export function Priorities({ profile, initialPairs, setProfile, children }: { profile: ProfileName | Weights; initialPairs: number[] | null; setProfile: (p: ProfileName | Weights, pairs: number[] | null) => void; children: ReactNode }) {
   const profiles = useResource(getProfiles, []);
   const [mode, setMode] = useState<ProfileName | "custom">(typeof profile === "string" ? profile : "custom");
   const [pairs, setPairs] = useState<number[]>(initialPairs ?? [0, 0, 0]); // -8..8, negative favours the second stat
@@ -219,6 +223,7 @@ export function Priorities({ profile, initialPairs, setProfile }: { profile: Pro
           ))}
         </div>
       )}
+      {children}
     </section>
   );
 }

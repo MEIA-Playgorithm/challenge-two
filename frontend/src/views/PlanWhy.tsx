@@ -139,7 +139,7 @@ function PlanMethod() {
         <dt>Chromosome</dt>
         <dd>1 gene per player: bench, play m minutes (8 to 36, steps of 4), or start in slot G, F or C with m minutes (20 or more).</dd>
         <dt>Plan score</dt>
-        <dd>Value per minute times minutes times position fit (1 in his position, 0.8 in another starting slot), minus a cost for straying from the predicted minutes, plus 5% of the predicted production of each starter. A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none.</dd>
+        <dd>Value per minute times minutes times position fit (1 in his position, 0.8 in another starting slot), minus a cost for straying from the predicted minutes, plus 5% of the predicted production of each starter, plus his starting-five coefficient (the points of margin that he adds to a starting five, or 0 when it is unknown). A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none.</dd>
         <dt>Fitness</dt>
         <dd>Plan score, minus a penalty for each broken limit, in proportion to how far outside it the plan is.</dd>
         <dt>Limits</dt>
@@ -159,13 +159,13 @@ function OrderMethod({ solve }: { solve: SubstitutionsResult | null }) {
         <dt>Timeline</dt>
         <dd>The minutes of the plan never change. A timeline spreads them over the 4 quarters, and 1 MDP solves each quarter.</dd>
         <dt>States</dt>
-        <dd>Block, blocks left for each player in the quarter, lineup before, game context (balanced, need passing, need rebounds).</dd>
+        <dd>Block, blocks left for each player in the quarter, blocks in a row of each player, game context (balanced, need passing, need rebounds).</dd>
         <dt>Actions</dt>
         <dd>A lineup of 5 that still lets every player spend his blocks. The first lineup of the game is the starting five.</dd>
         <dt>Transitions</dt>
         <dd>The context stays with chance 0.6, else changes to one of the other 2.</dd>
         <dt>Reward</dt>
-        <dd>Value of the 5 players in the context, minus a cost for each player who comes on. No cost after a break between quarters.</dd>
+        <dd>Value of the 5 players in the context, minus a cost for each player who comes on. A player loses 8% of his value for each block in a row that he played before. After a break between quarters, nobody is tired and a change costs nothing.</dd>
         {solve && (
           <>
             <dt>Solve</dt>

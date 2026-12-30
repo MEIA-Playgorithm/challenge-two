@@ -22,6 +22,7 @@ export type PlanPlayer = {
   value_per_minute: number;
   tired: boolean;
   can_start: boolean;
+  lineup_coefficient: number | null; // points of margin he adds to a starting five; null: unknown, the plan uses 0
 };
 
 // GA: the starters, the minutes and the value of the plan. Pages: Plan (Rotation, Substitutions), court.
