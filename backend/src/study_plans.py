@@ -2,7 +2,7 @@
 
 Run it from the backend folder: python src/study_plans.py. The ML service, the decisions service and the database must
 run. The study fits its own models on earlier seasons and saves none of them. --problems also writes the plans as
-problems for scripts/compare_solvers.py.
+problems for scripts/compare_solvers.py and scripts/study_search_methods.py. --season then takes them from another season.
 """
 
 import argparse
@@ -104,10 +104,13 @@ def problems(model: ModelVersion, lineups: dict[str, float], season: int, games:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--problems", type=Path, help="Write the solver problems to this JSON file.")
+    parser.add_argument("--season", type=int, help="The season of the problems, for example 2023 for 2023-24.")
     args = parser.parse_args()
+    if args.season and not args.problems:
+        parser.error("--season works only with --problems")
     config = settings.config_file
     schema = load_game_data_schema(config)
-    season = load_split_seasons(config).validation_season
+    season = args.season or load_split_seasons(config).validation_season
     ml = MlClient(settings.ml_url)
     spec = next(spec for spec in load_training_specs(config) if spec.name == "player_performance")
     with connect(settings.database) as conn:

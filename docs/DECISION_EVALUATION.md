@@ -100,6 +100,8 @@ cd .. && .venv/bin/python scripts/compare_solvers.py backend/problems.json repor
 
 The results are in [reports/solvers](../reports/solvers/metrics.json).
 
+**Is the genetic algorithm needed at all?** Read [SEARCH_METHODS.md](SEARCH_METHODS.md). It compares 8 search methods, switches off each part of the GA, and tests a plan where the value is not a sum over the players.
+
 ## The settings on the validation season
 
 The saved models learned from 2024-25, so `src/study_plans.py` fits its own models on the seasons before it. It plans 110 games of 2024-25, 4 for each team less the games with a player who has no forecast. The plan chooses from the players who played. The results are in `backend/evidence/plan_settings.json`.

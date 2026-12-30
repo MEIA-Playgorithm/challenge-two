@@ -49,6 +49,7 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 | [Models](docs/MODELS.md) | The training, the versions and the proof that a model works |
 | [Show the app](docs/DEMO.md) | An order for the demo, with the numbers on each screen |
 | [Evaluate the decisions](docs/DECISION_EVALUATION.md) | How the plans compare with real games, simple rules and exact solutions |
+| [Compare the search methods](docs/SEARCH_METHODS.md) | Why the app plans with a genetic algorithm, and when an exact solver is better |
 
 The next sections describe the experiments in `scripts/`. The app does not use them.
 

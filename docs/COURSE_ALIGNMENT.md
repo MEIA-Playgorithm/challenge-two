@@ -57,14 +57,20 @@ The PLNTDIA article rubric gives 35% to PLNTDIA-specific content: state of the a
 | Our method | Status | Course source |
 |---|---|---|
 | GA for the starting five and the minutes (app; tournament, uniform crossover, mutation, elitism) | Covered | MP p.57-100. [DECISION_EVALUATION.md](DECISION_EVALUATION.md) compares it with the exact best plan. |
-| AHP weights with the consistency ratio | Covered | MC p.30-50 |
+| Local search at the end of the GA (app) | Covered | MP p.19 (local search) and p.101-102 (memetic algorithms). [SEARCH_METHODS.md](SEARCH_METHODS.md) shows that it does most of the work. |
+| Hill climbing with restarts, tabu search and simulated annealing (study only) | Covered | MP p.17-32. [SEARCH_METHODS.md](SEARCH_METHODS.md) gives them the same budget as the GA. |
+| Greedy construction (study only) | Covered | RAP p.42-49 (heuristics) |
+| Shadow prices of the rotation limits (study only) | Covered | LP p.18-28. [SEARCH_METHODS.md](SEARCH_METHODS.md#what-is-1-more-minute-worth) checks each price with a new plan. |
+| AHP weights with the consistency ratio | Covered | MC p.30-50. We use the geometric mean of the rows and the slides use the mean of the normalized columns. For 3 criteria, ours is the exact eigenvector. The random index is 0.58. |
+| Scores of the plans under 3 goals (app) | Covered | MC p.7 (choice and ranking) and p.23-29 (weighted sum). [GOALS.md](GOALS.md) also marks the plans that no weights can make the best. |
+| Order of the trades by the Nash product (app) | Partial | TJ p.35-40 teaches the Nash equilibrium, where each side chooses alone. We use the Nash bargaining solution, where 2 sides agree. It is another model of the same author and it is not in the slides. |
 | Weighted production objective | Covered | RAP p.36-38; MC p.23-29 |
 | Sensitivity of the plan and of the substitution order to their settings | Partial | LP p.18-28 teaches it for linear programming. We change 1 setting at a time and plan the same games again. Read [DECISION_EVALUATION.md](DECISION_EVALUATION.md). |
 | CP-SAT rotation (standalone script only; removed from the backend) | Partial | Constraint scheduling PA p.39-43; Branch and Bound MP p.3-8; LP p.4-8. CP-SAT itself is not taught. |
 | Fixed and greedy policy baselines | Partial | Heuristic scheduling rules RAP p.49 |
 | Horizon plan (CP-SAT, standalone script only; removed from the backend) | Partial | Scheduling PA p.39-51. The win-count convolution and the priority weight are not in the slides. |
-| Finite-horizon MDP (Bellman) | Syllabus only | FUC p.2 lists sequential decision models; no slides. The app has 2: the substitution order (1 MDP for each quarter) and the effort of the next games. The decisions service solves both exactly by backward dynamic programming. The contexts and the transition matrix are assumptions. |
-| Monte Carlo simulation of the season wins, with an exact check | Covered | TJ p.30-35 (Monte Carlo). We simulate 10,000 seasons (seed 42), each with 1 strength shift of the team, and compare them with the exact distribution. The Poisson-binomial distribution is not in the slides. |
+| Finite-horizon MDP (Bellman) | Syllabus only | FUC p.2 lists sequential decision models; no slides. The app has 3: the substitution order (1 MDP for each quarter), the effort of the next games and the rest of the starters in the last quarter ([CLOSING.md](CLOSING.md)). The decisions service solves them exactly by backward dynamic programming. In the substitution order, the contexts and the transition matrix are assumptions. In the last quarter, the moves of the lead come from real games. |
+| Monte Carlo simulation of the season wins, with an exact check | Partial | TJ p.30-32 teaches Monte Carlo tree search, which uses random simulations inside a game tree. We use only the simulations. We simulate 10,000 seasons (seed 42), each with 1 strength shift of the team, and compare them with the exact distribution. The Poisson-binomial distribution is not in the slides. |
 
 ### Gaps
 
