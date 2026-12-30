@@ -45,9 +45,6 @@ export function reasonSentence({ feature, label, points }: Driver, { us, them, h
     case "away_rest_days":
     case "away_back_to_back":
       return restSentence(home ? them : us, feature === "away_rest_days" ? value : NaN);
-    case "home_games_played":
-    case "away_games_played":
-      return "How far the season has gone";
     default: {
       // A new input of the model: its name without the number, never an empty line.
       const name = label.split(/, you minus them|:/)[0]?.replaceAll("_", " ").trim() || "Another input";
@@ -62,7 +59,7 @@ const daysOff = (days: number) => (days >= 14 ? "2 weeks or more" : plural(Math.
 
 // All the reasons of a win chance, the largest first. Their points add up to the margin.
 // The rest of the 2 teams is 1 reason, because each push alone only means something against the other. With the same
-// rest, their sum is a part of the home edge.
+// rest, their sum is a part of the home edge. So is the number of games played, which helps no team by itself.
 export function reasonsOf(w: WinChance, us: string, them: string): Reason[] {
   const sides: Sides = { us, them, home: w.home };
   const drivers = w.drivers ?? [];
@@ -72,6 +69,10 @@ export function reasonsOf(w: WinChance, us: string, them: string): Reason[] {
   const rows: Reason[] = [];
   for (const d of drivers) {
     if (homeRest && awayRest && (d === homeRest || d === awayRest)) continue;
+    if (d.feature === "home_games_played" || d.feature === "away_games_played") {
+      edge += d.points;
+      continue;
+    }
     rows.push({ text: reasonSentence(d, sides), points: d.points });
   }
   if (homeRest && awayRest) {
