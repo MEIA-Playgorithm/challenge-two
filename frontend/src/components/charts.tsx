@@ -44,7 +44,7 @@ export function SeasonRibbon({
         if (i >= played) {
           return (
             <g key={g.game_id} onClick={() => onPick?.(i + 1)} style={{ cursor: onPick ? "pointer" : undefined }}>
-              <title>{`${day(g.date)} ${g.home ? "vs" : "at"} ${abbr(g.opponent_id)}: not played yet at this replay point`}</title>
+              <title>{`${day(g.date)} ${g.home ? "vs" : "at"} ${abbr(g.opponent_id)}: not played yet`}</title>
               {column}
               <rect x={x} y={mid - 5} width={w} height={10} rx={2} fill="none" stroke="var(--line-strong)" />
             </g>
@@ -64,7 +64,7 @@ export function SeasonRibbon({
       <g transform={`translate(${played * step}, 0)`}>
         <line y1="2" y2={height} stroke="var(--amber)" strokeWidth="2" strokeDasharray="4 3" />
         <text x={played > n * 0.85 ? -6 : 6} y="12" fontSize="12" fill="var(--amber)" fontWeight="600" textAnchor={played > n * 0.85 ? "end" : "start"}>
-          Replay point
+          Today
         </text>
       </g>
       {months.map((m) => (

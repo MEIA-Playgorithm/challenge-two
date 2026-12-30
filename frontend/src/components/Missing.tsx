@@ -33,8 +33,8 @@ export function Missing({ players, linked, most = 4 }: { players: GamePlayer[]; 
       </ul>
       {(rows.length > most || others > 0) && (
         <p className="faint office-small">
-          {rows.length > most && `${rows.length - most} more regular ${rows.length - most === 1 ? "player" : "players"}. `}
-          {others > 0 && `${others} more out, under ${REGULAR} minutes a game.`}
+          {rows.length > most && `And ${rows.length - most} more out or in doubt. `}
+          {others > 0 && `${others} who ${others === 1 ? "plays" : "play"} under ${REGULAR} minutes ${others === 1 ? "is" : "are"} also out.`}
         </p>
       )}
     </>

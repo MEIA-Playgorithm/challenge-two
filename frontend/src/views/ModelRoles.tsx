@@ -17,7 +17,7 @@ const ROLE_SYMBOLS: Record<string, string> = { Creator: "●", "Scoring wing": "
 // The roles of the players of both teams of the next game. Page: Models (Player roles).
 export function ModelRoles() {
   const { nextGame } = useReplay();
-  if (!nextGame) return <Empty title="No game left">Move the replay point back to see the roles of a game.</Empty>;
+  if (!nextGame) return <Empty title="No game left">Choose an earlier day to see the roles of a game.</Empty>;
   return <Roles key={nextGame.game_id} game={nextGame} />;
 }
 

@@ -98,7 +98,8 @@ function Desk({ game, partnerId, mode }: { game: SeasonGame; partnerId: string; 
   const names = new Map([...(ours.data?.players ?? []), ...(theirs.data?.players ?? [])].map((p) => [p.player_id, p.name]));
   const find = mode === "find";
   const tooMany = find && wanted.length > MOST_WANTED;
-  const ready = find ? !tooMany : mine.length > 0 && wanted.length > 0;
+  const loaded = ours.data !== null && theirs.data !== null; // the answer needs the names of both lists
+  const ready = loaded && (find ? !tooMany : mine.length > 0 && wanted.length > 0);
 
   return (
     <div className="trades-grid fill">
@@ -151,12 +152,12 @@ function Desk({ game, partnerId, mode }: { game: SeasonGame; partnerId: string; 
                 {find ? (
                   <>
                     The app looks for a swap of 1 or 2 players that helps the {team.name} and the {partner.name}, so both could say yes.
-                    {mine.length > 0 && ` It keeps ${players(mine, names)}.`}
-                    {wanted.length > 0 && !tooMany && ` You get ${players(wanted, names)}.`}
+                    {mine.length > 0 && ` It keeps ${players(mine, names)}${stop(players(mine, names))}`}
+                    {wanted.length > 0 && !tooMany && ` You get ${players(wanted, names)}${stop(players(wanted, names))}`}
                   </>
                 ) : mine.length || wanted.length ? (
                   <>
-                    You send <b>{players(mine, names)}</b> and get <b>{players(wanted, names)}</b>.
+                    You send <b>{players(mine, names)}</b> and get <b>{players(wanted, names)}</b>{stop(players(wanted, names))}
                   </>
                 ) : (
                   <>Tick at least 1 player on each side. The app then plans the minutes of both teams with the trade and without it.</>
@@ -174,7 +175,7 @@ function Desk({ game, partnerId, mode }: { game: SeasonGame; partnerId: string; 
               >
                 {find ? `Find a trade with the ${partner.name}` : "Test this trade"}
               </button>
-              <p className="faint office-small">{find ? "This can take up to 30 seconds." : "This takes a few seconds."}</p>
+              <p className="faint office-small">{find ? "This takes about 5 seconds, or longer on a busy computer." : "This takes a few seconds."}</p>
             </div>
           ) : question.kind === "judge" ? (
             <Judged key={JSON.stringify(question.body)} gameId={game.game_id} body={question.body} names={names} />
@@ -192,7 +193,7 @@ function Judged({ gameId, body, names }: { gameId: string; body: TradeRequest; n
   const r = useResource(() => postTrade(team.id, gameId, body), []);
   return (
     <Await r={r} what="the answer. The app plans the minutes of both teams, with the trade and without it">
-      {(result) => <Verdict send={body.send} receive={body.receive} result={result} names={names} />}
+      {(result) => <Verdict send={body.send} receive={body.receive} result={result} names={withNames(names, [result])} />}
     </Await>
   );
 }
@@ -206,10 +207,11 @@ function Found({ gameId, body, names }: { gameId: string; body: TradeSearchReque
     <Await r={r} what="the answer. The app tries every swap of 1 or 2 players, then plans the minutes of both teams for the best ones">
       {(d) => {
         const trade = d.trades[at];
+        const known = withNames(names, d.trades.map((t) => t.result));
         const counts = `The app tried ${d.swaps.toLocaleString("en-US")} swaps and planned the minutes of both teams for the best ${d.checked}.`;
         if (!trade) {
           return (
-            <Empty title={`No trade helps both the ${team.name} and the ${partner}`}>
+            <Empty title={`No trade found that helps both the ${team.name} and the ${partner}`}>
               {counts} {body.untouchable.length + body.wanted.length > 0 ? "Tick fewer players, or choose another team above." : "Choose another team above, or test your own idea."}
             </Empty>
           );
@@ -221,13 +223,13 @@ function Found({ gameId, body, names }: { gameId: string; body: TradeSearchReque
                 {d.trades.map((t, i) => (
                   <li key={`${t.send.join()}-${t.receive.join()}`}>
                     <button className="trade-option" aria-pressed={i === at} onClick={() => setAt(i)}>
-                      <b>{i + 1}.</b> {players(t.send, names)} for {players(t.receive, names)}
+                      <b>{i + 1}.</b> {players(t.send, known)} for {players(t.receive, known)}
                     </button>
                   </li>
                 ))}
               </ol>
             )}
-            <Verdict send={trade.send} receive={trade.receive} result={trade.result} names={names} />
+            <Verdict send={trade.send} receive={trade.receive} result={trade.result} names={known} />
             <p className="faint office-small" style={{ marginTop: 10 }}>{counts}</p>
           </>
         );
@@ -236,7 +238,12 @@ function Found({ gameId, body, names }: { gameId: string; body: TradeSearchReque
   );
 }
 
-const players = (ids: FoundTrade["send"], names: Map<string, string>) => ids.map((id) => names.get(id) ?? id).join(" and ") || "nobody";
+const players = (ids: FoundTrade["send"], names: Map<string, string>) => ids.map((id) => nameOf(names, id)).join(" and ") || "nobody";
+const nameOf = (names: Map<string, string>, id: string) => names.get(id) ?? "Unknown"; // never an id on screen
+// The names of the lists and the ones inside the answer, so the answer never waits for a list.
+const withNames = (names: Map<string, string>, results: TradeResult[]) =>
+  new Map([...names, ...results.flatMap((r) => [r.ours.before, r.theirs.before, r.ours.after, r.theirs.after]).flatMap((plan) => plan.players.map((p) => [p.player_id, p.name] as const))]);
+const stop = (text: string) => (text.endsWith(".") ? "" : "."); // "Kevin Porter Jr." already ends with one
 
 function Verdict({ send, receive, result, names }: { send: string[]; receive: string[]; result: TradeResult; names: Map<string, string> }) {
   const { team, opponent } = useReplay();
@@ -252,7 +259,7 @@ function Verdict({ send, receive, result, names }: { send: string[]; receive: st
         <span className={`badge ${tone}`}>{title}</span>
       </h3>
       <p>
-        The {team.name} send <b>{players(send, names)}</b> and get <b>{players(receive, names)}</b>.{tiny && " The change is very small for both teams."}
+        The {team.name} send <b>{players(send, names)}</b> and get <b>{players(receive, names)}</b>{stop(players(receive, names))}{tiny && " The change is very small for both teams."}
       </p>
       <div className="grid-2">
         {sides.map(({ side, name, incoming }) => (
@@ -332,7 +339,7 @@ function Moves({ side, names, incoming }: { side: TradeSide; names: Map<string, 
         {rows.map((m) => (
           <li key={m.id}>
             <span>
-              {lastName(names.get(m.id) ?? m.id)} {incoming.includes(m.id) && <span className="badge info">new</span>}
+              {lastName(nameOf(names, m.id))} {incoming.includes(m.id) && <span className="badge info">new</span>}
             </span>
             <span className="num">
               {m.from} to <b className={m.to > m.from ? "mint" : "ball"}>{m.to}</b> min
@@ -383,7 +390,7 @@ function PlanTable({ title, r, names, incoming = [] }: { title: string; r: PlanR
           {r.plan.minutes.map((m) => (
             <tr key={m.player_id}>
               <td>
-                {lastName(names.get(m.player_id) ?? m.player_id)} {incoming.includes(m.player_id) && <span className="badge info">new</span>}
+                {lastName(nameOf(names, m.player_id))} {incoming.includes(m.player_id) && <span className="badge info">new</span>}
               </td>
               <td className="r num">{m.minutes} min</td>
             </tr>

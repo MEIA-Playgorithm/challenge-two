@@ -3,9 +3,10 @@ import { getGamePlayers, type GamePlayers, type GameRead } from "../api";
 import { TeamLogo } from "../components/Media";
 import { Src, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName, pct, signed } from "../lib/format";
+import { lastName, nameList, pct, signed } from "../lib/format";
 import { useReplay } from "../state/replay";
-import { driverText, NEED_ACTION, nameList, restText, STAT_WORD, verdict } from "./planText";
+import { reasonsOf } from "../lib/reasons";
+import { NEED_ACTION, STAT_WORD, verdict } from "./planText";
 
 // The needs of the game in plain words: what they do better, and what to do about it.
 export function Needs({ read }: { read: GameRead }) {
@@ -74,14 +75,12 @@ function Absent({ roster }: { roster: GamePlayers }) {
 
 // The scouting report: why the team is favourite or not, who is out on both sides, and what to work on.
 // All the reasons with their bars are on the Predictions page.
-export function PlanMatchup({ gameId, read, roster, oppId, oppCity, home }: { gameId: string; read: GameRead; roster: GamePlayers; oppId: string; oppCity: string; home: boolean }) {
+export function PlanMatchup({ gameId, read, roster, oppId, oppCity }: { gameId: string; read: GameRead; roster: GamePlayers; oppId: string; oppCity: string }) {
   const { team } = useReplay();
   const theirs = useResource(() => getGamePlayers(oppId, gameId), [oppId, gameId]);
   const { win, team_line: line } = read;
   const side = verdict(win.win_probability);
-  const reasons = [...win.drivers.map((d) => ({ key: d.feature, text: driverText(d, team.city, oppCity, home), points: d.points })), { key: "rest", text: restText(win), points: win.intercept }]
-    .filter((r) => Math.abs(r.points) >= 0.05)
-    .sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+  const reasons = reasonsOf(win, team.city, oppCity).filter((r) => Math.abs(r.points) >= 0.05);
   const row = (label: string, a: number, b: number) => (
     <tr>
       <td>{label}</td>
@@ -101,7 +100,7 @@ export function PlanMatchup({ gameId, read, roster, oppId, oppCity, home }: { ga
         <p className="faint plan-small">Points that each reason gives {team.city} (+) or takes away (-)</p>
         <ul className="drivers plan-drivers">
           {reasons.map((r) => (
-            <li key={r.key}>
+            <li key={r.text}>
               <span>{r.text}</span>
               <Src k="win">
                 <span className={`num ${r.points >= 0 ? "mint" : "ball"}`}>

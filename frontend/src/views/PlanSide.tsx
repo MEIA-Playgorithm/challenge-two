@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import type { GamePlayers, GameRead } from "../api";
 import { WinBar } from "../components/charts";
 import { Src } from "../components/ui";
-import { pct, signed } from "../lib/format";
+import { nameList, pct, signed } from "../lib/format";
 import { useReplay, type TriedPlan } from "../state/replay";
-import { minuteChanges, missingPush, nameList, planName, playerName, pointsBetween, unreportedOut, type MinuteChange } from "./planText";
+import { minuteChanges, missingPush, planName, playerName, pointsBetween, unreportedOut, type MinuteChange } from "./planText";
 
 type Props = {
   tried: TriedPlan[];

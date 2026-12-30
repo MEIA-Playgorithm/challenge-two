@@ -3,9 +3,9 @@ import { postGoals, type Goal, type GoalsResult, type PlanScore } from "../api";
 import { describePair } from "../components/PlanControls";
 import { Await, Src, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName, pct } from "../lib/format";
+import { lastName, nameList, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
-import { minuteChanges, nameList, pointsBetween } from "./planText";
+import { minuteChanges, pointsBetween } from "./planText";
 
 const PAIRS: [Goal, Goal][] = [
   ["win", "rest"],
@@ -62,12 +62,12 @@ export function PlanGoals({ gameId, shown, dirty, onUse }: { gameId: string; sho
   const goals = useResource(() => postGoals(team.id, gameId, req), [team.id, gameId, JSON.stringify(req)]);
   return (
     <Await r={goals} what="the plans" slowNote="The app is making up to 8 plans.">
-      {(g) => <Goals g={g} shown={shown} dirty={dirty} pairs={pairs} setPairs={setPairs} onUse={onUse} />}
+      {(g) => <Goals g={g} pending={goals.status === "loading"} shown={shown} dirty={dirty} pairs={pairs} setPairs={setPairs} onUse={onUse} />}
     </Await>
   );
 }
 
-function Goals({ g, shown, dirty, pairs, setPairs, onUse }: { g: GoalsResult; shown: PlanScore; dirty: boolean; pairs: number[]; setPairs: (p: number[]) => void; onUse: (name: string, score: PlanScore) => void }) {
+function Goals({ g, pending, shown, dirty, pairs, setPairs, onUse }: { g: GoalsResult; pending: boolean; shown: PlanScore; dirty: boolean; pairs: number[]; setPairs: (p: number[]) => void; onUse: (name: string, score: PlanScore) => void }) {
   const names = new Map(g.plans.flatMap((p) => p.score.result.players.map((x) => [x.player_id, x.name] as const)));
   const list = (ids: string[]) => nameList(ids.map((id) => lastName(names.get(id) ?? "")).filter(Boolean)) || "nobody";
   const step = steps(g);
@@ -108,7 +108,9 @@ function Goals({ g, shown, dirty, pairs, setPairs, onUse }: { g: GoalsResult; sh
           ))}
         </div>
         <div role="status">
-          {g.consistent ? (
+          {pending ? (
+            <p className="dim plan-small plan-result">Reading your answers.</p>
+          ) : g.consistent ? (
             <p className="dim plan-small plan-result">
               So for you:{" "}
               <Src k="goals">
@@ -131,10 +133,10 @@ function Goals({ g, shown, dirty, pairs, setPairs, onUse }: { g: GoalsResult; sh
       </section>
       <section className="board" aria-labelledby="choices-h">
         <header>
-          <h2 id="choices-h">{g.consistent ? `Best for you: ${planLabel(best.name)}` : "Fix your answers to see the best plan"}</h2>
+          <h2 id="choices-h">{pending ? "Looking for your best plan" : g.consistent ? `Best for you: ${planLabel(best.name)}` : "Fix your answers to see the best plan"}</h2>
         </header>
         {dirty && <p className="note-stale">These plans do not count your last changes yet. Press Update the plan first.</p>}
-        {g.consistent && (
+        {!pending && g.consistent && (
           <div className="plan-best">
             <p>{best === usual ? "The usual plan fits what you want tonight." : usual ? against(best, usual) : null}</p>
             {inUse ? (

@@ -1,10 +1,9 @@
 import { useSearchParams } from "react-router-dom";
 import { postRest, type PlanRequest, type RestChoice, type RestPlan } from "../api";
-import { nameList } from "../components/GameClock";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { day, lastName, pct } from "../lib/format";
+import { day, lastName, nameList, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 const GAMES = 5;
@@ -191,9 +190,9 @@ function Answer({ r, asked, busy, onRestTonight }: { r: RestPlan; asked: string[
   const instead = tie && !tonight.length && asked.length <= r.most_on_a_night && asked.every((id) => typeof r.players.find((p) => p.player_id === id)?.costs[0] === "number");
   return (
     <div className="bench-answer" role="status">
-      <p className="bench-big">Rest {nights.map(({ i, ids }) => `${nameList(ids.map(name))} ${when(i)}`).join(", ")}</p>
+      <p className="bench-big">Rest {nights.map(({ i, ids }) => `${nameList(ids.map(name))} ${when(i)}`).join("; ")}</p>
       <p>
-        Your chance to win at least {r.target} of the next {r.games.length} is{" "}
+        Your chance to win {r.games.length === 1 ? "tonight" : r.target === r.games.length ? `all ${r.target} games` : `at least ${r.target} of the next ${r.games.length}`} is{" "}
         <Src k="restBest" extra={`${r.compared} choices compared.`}>
           <b>{pct(best.target_probability)}</b>
         </Src>

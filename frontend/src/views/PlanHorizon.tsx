@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { postHorizon, type Effort, type HorizonPlan, type PlanRequest } from "../api";
 import { Await, Segmented, Src, Term } from "../components/ui";
-import { nameList } from "../components/GameClock";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
-import { day, lastName, pct } from "../lib/format";
+import { day, lastName, nameList, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 import { PlanRest } from "./PlanRest";
 
@@ -23,6 +22,9 @@ const TIE = 0.01; // under 1 point of chance, the ways are about the same
 
 type HorizonProps = { gameId: string; request: PlanRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void; onRestTonight: (ids: string[]) => void };
 
+// The name of the plan inside a sentence: "the recommended plan", "your plan 1", or the plan "Scoring".
+const planText = (name: string) => (name === "Recommended plan" ? "the recommended plan" : name.startsWith("Your ") ? `your ${name.slice(5)}` : `the plan "${name}"`);
+
 // The Next games tab. Who rests and when comes first, because a missing player moves the win chance more than the
 // effort. The efforts load only when the coach opens them.
 export function PlanHorizon(props: HorizonProps) {
@@ -38,12 +40,13 @@ export function PlanHorizon(props: HorizonProps) {
       ]}
     />
   );
+  const planLabel = planText(props.planLabel);
   // The choice stays in place when the question changes, so the keyboard keeps its focus and a slow answer does not hide it.
   return (
     <div className="hub-horizon">
       <section className="board" aria-label="Next games">
         <div className="hz-bar">{choice}</div>
-        {topic === "rest" ? <PlanRest {...props} /> : <PlanEffort {...props} />}
+        {topic === "rest" ? <PlanRest {...props} planLabel={planLabel} /> : <PlanEffort {...props} planLabel={planLabel} />}
       </section>
     </div>
   );

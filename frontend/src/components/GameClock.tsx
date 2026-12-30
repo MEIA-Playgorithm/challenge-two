@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { lastName } from "../lib/format";
+import { lastName, nameList } from "../lib/format";
 import { benchChanges, clockText } from "../lib/subs";
 import { Court, type CourtStarter } from "./Court";
 import { Segmented } from "./ui";
@@ -27,9 +27,6 @@ function assignSlots(ids: string[], positionOf: (id: string) => string): { id: s
   rest.forEach((id, i) => placed.push({ id, slot: free[i] ?? "C" }));
   return placed;
 }
-
-// "Garza" or "Garza, Harper and Walsh".
-export const nameList = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 // The game minute where the player's current stint started: he is on court from that minute to the current block.
 function stintStart(lineups: string[][], block: number, id: string, blockMinutes: number) {

@@ -4,7 +4,7 @@ import { getGamePlayers, getGameRead, postPlanWinChance, type GamePlayers, type 
 import { Priorities } from "../components/PlanControls";
 import { Await, Empty, Segmented, Src, TabPanel, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { day, pct } from "../lib/format";
+import { day, nameList, pct } from "../lib/format";
 import { draftOf, useReplay, type GamePlanState, type PlanDraft, type TriedPlan } from "../state/replay";
 import { PlanClosing } from "./PlanClosing";
 import { PlanGoals } from "./PlanGoals";
@@ -13,7 +13,7 @@ import { Needs, PlanMatchup, SuggestedMix } from "./PlanMatchup";
 import { PlanRotation } from "./PlanRotation";
 import { PlanSide } from "./PlanSide";
 import { PlanSubs } from "./PlanSubs";
-import { changesOf, nameList, planName, playerName, pointsBetween, RECOMMENDED, STAT_WORD, verdict } from "./planText";
+import { changesOf, planName, playerName, pointsBetween, RECOMMENDED, STAT_WORD, verdict } from "./planText";
 
 // Step 1 of game day: the game plan. Tabs for the matchup, the rotation, the strategy, the substitutions, the last
 // quarter and the next 3 games. The card on the right keeps the win chance, the button that updates the plan, what the
@@ -27,11 +27,11 @@ export function PlanView() {
           title="No game left to plan"
           action={
             <Link className="btn" to="/">
-              Move the replay point
+              Choose an earlier day
             </Link>
           }
         >
-          The replay point is after the last game of the season.
+          The season is over on the day you chose.
         </Empty>
       </div>
     );
@@ -224,7 +224,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
             ]}
           />
           <TabPanel id="hub" value={tab}>
-            {tab === "matchup" && <PlanMatchup gameId={gameId} read={read} roster={roster} oppId={oppId} oppCity={oppCity} home={home} />}
+            {tab === "matchup" && <PlanMatchup gameId={gameId} read={read} roster={roster} oppId={oppId} oppCity={oppCity} />}
             {tab === "rotation" && (
               <PlanRotation gameId={gameId} shown={shown} before={current === base ? null : tried[base]!.score} draft={draft} setDraft={setDraft} setLock={setLock} dirty={dirty} read={read} roster={roster} />
             )}

@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { postSubstitutions, type GamePlayers, type PlanRequest, type PlanResult } from "../api";
-import { GameClock, nameList } from "../components/GameClock";
+import { GameClock } from "../components/GameClock";
 import { Timeline } from "../components/Timeline";
 import { Await, Empty, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName } from "../lib/format";
+import { lastName, nameList } from "../lib/format";
 import { benchChanges, clockText } from "../lib/subs";
 import { useReplay } from "../state/replay";
 import { PlanWhy } from "./PlanWhy";

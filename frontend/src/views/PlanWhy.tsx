@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { postPlanChecks, type PlanPlayer, type PlanRequest, type PlanResult, type SubstitutionsResult } from "../api";
 import { CompareBars, LineChart } from "../components/charts";
-import { nameList } from "../components/GameClock";
 import { Await, Src, TabPanel, Tabs, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName, pct } from "../lib/format";
+import { lastName, nameList, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 type Why = "players" | "rules" | "sure" | "how";

@@ -430,16 +430,12 @@ main:focus, h1:focus { outline: none; }
   .story a { flex: 1; justify-content: center; }
   .main { padding-bottom: 76px; }
   /* The next step stays in reach: the button floats above the bottom navigation. */
-  .btn.float { position: fixed; left: 8px; bottom: 68px; z-index: 24; width: calc(100% - 16px) !important; justify-content: center; }
-  .main:has(.btn.float) { padding-bottom: 136px; }
   .player-hero { flex-wrap: wrap; }
   .player-hero > .aside { flex-basis: 100%; margin-left: 0; }
 }
 
 /* Plan hub additions */
 .stale { opacity: 0.45; }
-.replan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; font-size: 13px; }
-.replan .note-stale { flex: 1 1 220px; margin: 0; }
 .note-stale { color: var(--ball); font-size: 13px; margin-top: 6px; }
 .linklike { background: none; border: 0; padding: 0; color: var(--mint); text-decoration: underline; cursor: pointer; font: inherit; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
