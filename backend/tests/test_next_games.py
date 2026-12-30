@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,9 +16,10 @@ from ai.decision.effort_states import (
     most_effort,
     state_name,
 )
-from ai.decision.next_games import HorizonRequest
+from ai.decision.next_games import HorizonGame, HorizonPlan, HorizonRequest
 from ai.decision.next_games_service import resting_players
 from ai.decision.planning import PlanRequest, PlayerMinutes
+from ai.evaluation.what_ifs import same_effort
 from ai.prediction.prediction import GamePlayers
 from config import load_next_games_settings
 from conftest import CONFIG_FILE, FakeDecisionsClient
@@ -198,3 +200,14 @@ def test_the_error_of_a_game_with_no_plan_gives_its_own_reason() -> None:
         patch.setattr(effort_plans, "production_change", lambda _players, result: 0.0 if result.plan else None)
         with pytest.raises(InvalidDataError, match=r"Game 2 .* has no possible plan\. second game"):
             effort_plans.plan_efforts(service, SETTINGS, players, [False, True], [[], []], request)
+
+
+def test_the_same_effort_needs_an_effort_with_a_plan_in_every_game() -> None:
+    def game(chances: dict[str, float | None]) -> HorizonGame:
+        return HorizonGame("g", date(2026, 1, 1), "o", True, False, 0.5, chances, 0.0)
+
+    plan = HorizonPlan((game({"light": 0.4}), game({"light": 0.5})), (), 64, 64, 2, (), {}, 0)
+    assert same_effort(plan, SETTINGS) == pytest.approx(0.2)
+    assert (
+        same_effort(replace(plan, games=(game({"light": 0.4, "push": None}), game({"light": None}))), SETTINGS) is None
+    )

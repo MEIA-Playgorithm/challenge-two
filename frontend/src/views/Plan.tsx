@@ -71,11 +71,13 @@ const TABS = ["matchup", "rotation", "strategy", "subs", "horizon"] as const;
 const sameRequest = (d: PlanDraft, r: PlanRequest) =>
   JSON.stringify([d.locks, d.profile, d.max_rotation, d.caps]) === JSON.stringify([r.locks, r.profile, r.max_rotation, r.caps]);
 
+const LOCK_TEXT: Record<Lock, string> = { out: "out", starter: "starts", in: "can play" };
+
 // What a plan changes against the model plan, in a few words.
 function summarize(r: PlanRequest, model: PlanRequest, roster: GamePlayers): string {
   const name = (id: string) => lastName(roster.players.find((p) => p.player_id === id)?.name ?? id);
   const parts: string[] = [];
-  for (const [id, lock] of Object.entries(r.locks)) if (model.locks[id] !== lock) parts.push(lock === "out" ? `${name(id)} out` : `${name(id)} starts`);
+  for (const [id, lock] of Object.entries(r.locks)) if (model.locks[id] !== lock) parts.push(`${name(id)} ${LOCK_TEXT[lock]}`);
   for (const id of Object.keys(model.locks)) if (!r.locks[id]) parts.push(`${name(id)} free`);
   if (JSON.stringify(r.profile) !== JSON.stringify(model.profile)) parts.push(typeof r.profile === "string" ? r.profile : "custom weights");
   if (r.max_rotation !== model.max_rotation) parts.push(`at most ${r.max_rotation} players`);

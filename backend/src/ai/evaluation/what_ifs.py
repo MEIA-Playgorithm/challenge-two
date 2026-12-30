@@ -88,11 +88,16 @@ class HorizonTrial:
     effort_change: float
 
 
-def same_effort(plan: HorizonPlan, settings: NextGamesSettings) -> float:
-    """Return the chance of the goal with the same effort in every game: the most effort that the rules allow."""
+def same_effort(plan: HorizonPlan, settings: NextGamesSettings) -> float | None:
+    """Return the chance of the goal with the same effort in every game: the most effort that the rules allow.
+
+    With few available players, a low effort can have no plan, and then no effort fits every game.
+    """
     efforts = [[name for name, chance in game.effort_chances.items() if chance is not None] for game in plan.games]
     allowed = allowed_plans(efforts, [game.back_to_back for game in plan.games], settings)
     equal = [choice for choice in allowed if len(set(choice)) == 1]
+    if not equal:
+        return None
     best = max(equal, key=lambda choice: settings.efforts[choice[0]])
     chances = [game.effort_chances[best[0]] or 0.0 for game in plan.games]
     return sum(exact_distribution(chances)[plan.target :])
@@ -100,8 +105,12 @@ def same_effort(plan: HorizonPlan, settings: NextGamesSettings) -> float:
 
 def horizon_trial(
     service: NextGamesService, settings: NextGamesSettings, team_id: str, game_id: str, request: HorizonRequest
-) -> HorizonTrial:
+) -> HorizonTrial | None:
+    """Return the scores of the next games, or None when no plan gives every game the same effort."""
     plan = service.horizon(team_id, game_id, request)
+    equal = same_effort(plan, settings)
+    if equal is None:
+        return None
     chances = {strategy.name: strategy.target_probability for strategy in plan.strategies}
     changes = []
     for game in plan.games:
@@ -109,7 +118,7 @@ def horizon_trial(
         changes.append(max(known) - min(known))
     return HorizonTrial(
         back_to_back=any(game.back_to_back for game in plan.games[1:]),
-        chances={**chances, "same_effort": same_effort(plan, settings)},
+        chances={**chances, "same_effort": equal},
         effort_change=max(changes),
     )
 

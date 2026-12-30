@@ -104,7 +104,7 @@ def effects(games: list[Game]) -> list[PlanEffect | None]:
     ]
 
 
-def horizons(games: list[Game]) -> list[dict[str, HorizonTrial]]:
+def horizons(games: list[Game]) -> list[dict[str, HorizonTrial | None]]:
     """Return the plan of the next games under the rules of the app, and under 3 harder or freer cases."""
     state = app.state
     config = settings.config_file
@@ -191,7 +191,7 @@ def main() -> None:
         horizon_rows = in_parts(pool, horizons, games)
         order_rows = [(long, short) for long, short in in_parts(pool, orders, games[:FREEDOM_GAMES]) if long and short]
 
-    cases = {name: [row[name] for row in horizon_rows if name in row] for name in horizon_rows[0]}
+    cases = {name: [trial for row in horizon_rows if (trial := row.get(name))] for name in horizon_rows[0]}
     cases["app, with a back-to-back"] = [trial for trial in cases["app"] if trial.back_to_back]
     results = {
         "season": load_data_view_settings(settings.config_file).last_season,

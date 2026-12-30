@@ -173,7 +173,10 @@ def lock_problem(players: list[PlanPlayer], request: PlanRequest, minutes: Minut
     if available < minutes.min_rotation:
         return f"Only {available} players are available. The rotation needs at least {minutes.min_rotation}."
     smallest = smallest_rotation(players, request, minutes)
-    if smallest is None or smallest > request.max_rotation:
-        needed = f" It needs at least {smallest} players." if smallest else ""
-        return f"At most {request.max_rotation} players cannot fill {minutes.total} minutes.{needed}"
-    return None
+    if smallest and smallest <= request.max_rotation:
+        return None
+    if smallest:
+        few, remedy = f"At most {request.max_rotation} players", f"It needs at least {smallest} players."
+    else:
+        few, remedy = f"Only {available} available players", "Set a player who is out to Can play."
+    return f"{few} cannot fill {minutes.total} minutes. {remedy}"
