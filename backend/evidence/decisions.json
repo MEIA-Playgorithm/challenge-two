@@ -98,7 +98,7 @@
           "ahead": 0.16666666666666666
         }
       ],
-      "minutes_mae": 7.297478547730939,
+      "minutes_mae": 7.297478547730941,
       "planned_players": 9.95,
       "real_players": 10.8,
       "absent_share": 0.10805555555555554
@@ -127,21 +127,21 @@
     "mean_gap": 0.0006898164986279091,
     "worst_gap": 0.0034394261907730447,
     "exact_share": 1.0,
-    "mean_seconds": 1.0782606698967043
+    "mean_seconds": 1.2531843501371973
   },
   "orders": {
     "games": 60,
     "fixed_gain": {
-      "mean": 0.025182401345518562,
-      "low": 0.017801845364552607,
-      "high": 0.03350744095185295
+      "mean": 0.03667674803160622,
+      "low": 0.028795063079815067,
+      "high": 0.04593213097492125
     },
     "greedy_gain": {
-      "mean": 0.7748648897805144,
-      "low": 0.7320787675096245,
-      "high": 0.8247580560667087
+      "mean": 0.7359342967379473,
+      "low": 0.6937474773573262,
+      "high": 0.7811399057026798
     },
-    "choice_share": 0.05487700251142621
+    "choice_share": 0.06733946400797035
   },
   "sensitivity": {
     "games": 30,
@@ -272,57 +272,57 @@
         "setting": "persistence",
         "used": 0.6,
         "value": 0.3333333333333333,
-        "fixed_gain": 0.06984463323596257,
-        "greedy_gain": 0.8659014615186026
+        "fixed_gain": 0.07252316799244873,
+        "greedy_gain": 0.8260169134841457
       },
       {
         "setting": "persistence",
         "used": 0.6,
         "value": 0.9,
-        "fixed_gain": 0.013252817912468759,
-        "greedy_gain": 0.7052973293962537
+        "fixed_gain": 0.02643555862679836,
+        "greedy_gain": 0.6664502988739545
       },
       {
         "setting": "substitution_cost",
         "used": 0.5,
         "value": 0.25,
-        "fixed_gain": 0.16223267685890294,
-        "greedy_gain": 0.8226505714100811
+        "fixed_gain": 0.11616395210621115,
+        "greedy_gain": 0.759060488659781
       },
       {
         "setting": "substitution_cost",
         "used": 0.5,
         "value": 1.0,
-        "fixed_gain": 0.10774697009969432,
-        "greedy_gain": 0.9231239959680567
+        "fixed_gain": 0.1563245946107609,
+        "greedy_gain": 0.8961376867263927
       },
       {
         "setting": "fatigue",
         "used": 0.08,
         "value": 0.0,
-        "fixed_gain": 0.07979092881980583,
-        "greedy_gain": 0.8348513173112081
+        "fixed_gain": 0.10343341027345021,
+        "greedy_gain": 0.8057775203289882
       },
       {
         "setting": "fatigue",
         "used": 0.08,
         "value": 0.16,
-        "fixed_gain": 0.5280254010385943,
-        "greedy_gain": 1.2799034885829728
+        "fixed_gain": 0.36707609674005914,
+        "greedy_gain": 1.091717642799453
       },
       {
         "setting": "order_bonus",
         "used": 0.05,
         "value": 0.0,
-        "fixed_gain": 0.2172209933007078,
-        "greedy_gain": 0.5848093248968229
+        "fixed_gain": 0.21223564867274133,
+        "greedy_gain": 0.5450955235350478
       },
       {
         "setting": "order_bonus",
         "used": 0.05,
         "value": 0.1,
-        "fixed_gain": 0.003487299347425162,
-        "greedy_gain": 1.1841997723534368
+        "fixed_gain": 0.010211982867716815,
+        "greedy_gain": 1.1300728555978228
       }
     ]
   },
@@ -608,14 +608,14 @@
     "games": 60,
     "paths": 500,
     "genetic_runs": 5,
-    "mean_run_gap": 0.24407221370849227,
-    "mean_states": 25630.8,
-    "mean_choice_states": 1401.2,
+    "mean_run_gap": 0.23828485398818577,
+    "mean_states": 13939.7,
+    "mean_choice_states": 933.5,
     "policies": [
       {
         "name": "mdp",
-        "expected": 204.50394510968505,
-        "simulated": 204.6013921113468,
+        "expected": 204.35040156972212,
+        "simulated": 204.4516015027669,
         "mean_gap": 0.0,
         "worst_gap": 0.0,
         "exact_share": 1.0,
@@ -625,101 +625,101 @@
       },
       {
         "name": "fixed",
-        "expected": 204.45215345572822,
-        "simulated": 204.54651027035084,
-        "mean_gap": 0.025166418522001483,
-        "worst_gap": 0.132475727240855,
-        "exact_share": 0.2833333333333333,
-        "simulated_loss": 0.054881840995959254,
-        "simulated_loss_low": 0.04827288409066165,
-        "simulated_loss_high": 0.06149079790125686
+        "expected": 204.2752144489252,
+        "simulated": 204.37379747866973,
+        "mean_gap": 0.0366513043485985,
+        "worst_gap": 0.10989288248104412,
+        "exact_share": 0.21666666666666667,
+        "simulated_loss": 0.07780402409714782,
+        "simulated_loss_low": 0.07113469892698165,
+        "simulated_loss_high": 0.08447334926731398
       },
       {
         "name": "greedy",
-        "expected": 202.93473675092642,
-        "simulated": 203.02718714194182,
-        "mean_gap": 0.7685843311221165,
-        "worst_gap": 1.2139808306195543,
+        "expected": 202.85822003301152,
+        "simulated": 202.95428224210752,
+        "mean_gap": 0.7302820122670692,
+        "worst_gap": 1.179056182960525,
         "exact_share": 0.0,
-        "simulated_loss": 1.5742049694049352,
-        "simulated_loss_low": 1.55287996492635,
-        "simulated_loss_high": 1.5955299738835202
+        "simulated_loss": 1.497319260659381,
+        "simulated_loss_low": 1.475668494987116,
+        "simulated_loss_high": 1.5189700263316461
       },
       {
         "name": "genetic",
-        "expected": 204.13377596323346,
-        "simulated": 204.23215206677335,
-        "mean_gap": 0.18181573701191128,
-        "worst_gap": 0.3382640203006049,
+        "expected": 203.98924538384225,
+        "simulated": 204.09146368924772,
+        "mean_gap": 0.17758704971216288,
+        "worst_gap": 0.32205458496068484,
         "exact_share": 0.0,
-        "simulated_loss": 0.3692400445734222,
-        "simulated_loss_low": 0.363549166031292,
-        "simulated_loss_high": 0.3749309231155524
+        "simulated_loss": 0.36013781351917395,
+        "simulated_loss_low": 0.3536742261419817,
+        "simulated_loss_high": 0.3666014008963662
       }
     ],
     "grid": [
       {
         "persistence": 0.3,
         "fatigue": 0.0,
-        "genetic_gap": 0.29119534572973116,
-        "fixed_gap": 0.08889092210821178,
-        "greedy_gap": 0.8093566349597678
+        "genetic_gap": 0.24197684453323082,
+        "fixed_gap": 0.12312414454429173,
+        "greedy_gap": 0.7702461425974562
       },
       {
         "persistence": 0.3,
         "fatigue": 0.08,
-        "genetic_gap": 0.18873776039566412,
-        "fixed_gap": 0.06983041923154852,
-        "greedy_gap": 0.8103609199378691
+        "genetic_gap": 0.1747389017280299,
+        "fixed_gap": 0.07526379227786371,
+        "greedy_gap": 0.7650100424352052
       },
       {
         "persistence": 0.3,
         "fatigue": 0.16,
-        "genetic_gap": 0.17153812853954734,
-        "fixed_gap": 0.6952889232604732,
-        "greedy_gap": 1.355192184188707
+        "genetic_gap": 0.14964980497563785,
+        "fixed_gap": 0.5238637877045651,
+        "greedy_gap": 1.1626462819992767
       },
       {
         "persistence": 0.6,
         "fatigue": 0.0,
-        "genetic_gap": 0.2786268156225043,
-        "fixed_gap": 0.06419421694000838,
-        "greedy_gap": 0.7811738982180816
+        "genetic_gap": 0.24851729034811806,
+        "fixed_gap": 0.10035635421174767,
+        "greedy_gap": 0.7421455989719014
       },
       {
         "persistence": 0.6,
         "fatigue": 0.08,
-        "genetic_gap": 0.18181573701191128,
-        "fixed_gap": 0.025166418522001483,
-        "greedy_gap": 0.7685843311221165
+        "genetic_gap": 0.17758704971216288,
+        "fixed_gap": 0.0366513043485985,
+        "greedy_gap": 0.7302820122670692
       },
       {
         "persistence": 0.6,
         "fatigue": 0.16,
-        "genetic_gap": 0.13924625164829713,
-        "fixed_gap": 0.5598689457743361,
-        "greedy_gap": 1.2382809867002138
+        "genetic_gap": 0.11558315065060148,
+        "fixed_gap": 0.3825116082520253,
+        "greedy_gap": 1.0428635830083306
       },
       {
         "persistence": 0.8,
         "fatigue": 0.0,
-        "genetic_gap": 0.2333112386118491,
-        "fixed_gap": 0.04983608691281597,
-        "greedy_gap": 0.7153489815070257
+        "genetic_gap": 0.198186347152291,
+        "fixed_gap": 0.08619832948591515,
+        "greedy_gap": 0.6764766489581128
       },
       {
         "persistence": 0.8,
         "fatigue": 0.08,
-        "genetic_gap": 0.1718278045495114,
-        "fixed_gap": 0.011670216641849937,
-        "greedy_gap": 0.706336861919633
+        "genetic_gap": 0.17021217265241528,
+        "fixed_gap": 0.023245200176207164,
+        "greedy_gap": 0.6663877047452461
       },
       {
         "persistence": 0.8,
         "fatigue": 0.16,
-        "genetic_gap": 0.09966666849975234,
-        "fixed_gap": 0.4826461009728896,
-        "greedy_gap": 1.1189497221778992
+        "genetic_gap": 0.09371683928746914,
+        "fixed_gap": 0.3119220255807745,
+        "greedy_gap": 0.9263495539342915
       }
     ]
   }

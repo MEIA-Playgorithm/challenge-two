@@ -65,13 +65,13 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 | Test | Result |
 |---|---|
 | GA below the exact best plan, 116 plans | the same plan in all of them |
-| Substitution MDP over a fixed order | +0.03% (0.02 to 0.03) |
-| Substitution MDP over the best lineup of each block | +0.77% (0.73 to 0.82) |
+| Substitution MDP over a fixed order | +0.04% (0.03 to 0.05) |
+| Substitution MDP over the best lineup of each block | +0.74% (0.69 to 0.78) |
 | Chance of 3 wins in 5 games, 20 plans | MDP 55.0%, both fixed plans 54.8% |
 
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
-- **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain over a fixed order is close to 0, for 2 reasons. Only 5% of the states have 2 or more lineups. And the settings that match real coaches make the MDP leave the usual order only when the game context pays for it. Part of this is by design: the reward pays for the usual order. Without the bonus the gain is +0.22%. With the first settings (cost 0.15, no bonus) it was +0.27%, but the orders were not realistic. So this step gives the coach a realistic order, and not more production.
+- **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain over a fixed order is close to 0, for 2 reasons. Only 7% of the states have 2 or more lineups. And the settings that match real coaches make the MDP leave the usual order only when the game context pays for it. Part of this is by design: the reward pays for the usual order. Without the bonus the gain is +0.21%. With the first settings (cost 0.15, no bonus) it was +0.27%, but the orders were not realistic. So this step gives the coach a realistic order, and not more production.
 
 ## Genetic algorithm or CP-SAT
 
@@ -191,13 +191,13 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 
 | Policy | Expected value | Below the MDP | Worst game | Lost in 500 simulated paths |
 |---|---|---|---|---|
-| MDP | 204.50 | 0.00% | 0.00% | - |
-| Fixed order | 204.45 | 0.03% | 0.13% | 0.05 (0.05 to 0.06) |
-| Genetic algorithm | 204.13 | 0.18% | 0.34% | 0.37 (0.36 to 0.37) |
-| Best lineup of each block | 202.93 | 0.77% | 1.21% | 1.57 (1.55 to 1.60) |
+| MDP | 204.35 | 0.00% | 0.00% | - |
+| Fixed order | 204.28 | 0.04% | 0.11% | 0.08 (0.07 to 0.08) |
+| Genetic algorithm | 203.99 | 0.18% | 0.32% | 0.36 (0.35 to 0.37) |
+| Best lineup of each block | 202.86 | 0.73% | 1.18% | 1.50 (1.48 to 1.52) |
 
 - **The simulation agrees with the exact values.** Each path is a random series of game contexts, with the seed 10042. All the policies get the same paths. The 95% interval holds only the error of the simulation. It says nothing about real games.
-- **The differences are small.** A game has about 26,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes. In 17 of the 60 games, a fixed order is as good as the MDP.
+- **The differences are small.** A game has about 14,000 states. Only 7% of them have 2 or more lineups, because the plan already fixes the minutes. In 13 of the 60 games, a fixed order is as good as the MDP.
 - **The values hold the order bonus.** So do not compare them with the values of another bonus or cost.
 - **The MDP is the best one by design.** It solves the model exactly, so no policy can pass it. This test shows how much the other policies lose.
 
@@ -207,17 +207,17 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 
 | Chance that the context stays | Fatigue | Genetic algorithm | Fixed order | Best lineup of each block |
 |---|---|---|---|---|
-| 0.3 | 0 | 0.29% | 0.09% | 0.81% |
-| 0.3 | 0.08 | 0.19% | 0.07% | 0.81% |
-| 0.3 | 0.16 | 0.17% | 0.70% | 1.36% |
-| 0.6 | 0 | 0.28% | 0.06% | 0.78% |
-| 0.6 (used) | 0.08 (used) | 0.18% | 0.03% | 0.77% |
-| 0.6 | 0.16 | 0.14% | 0.56% | 1.24% |
-| 0.8 | 0 | 0.23% | 0.05% | 0.72% |
-| 0.8 | 0.08 | 0.17% | 0.01% | 0.71% |
-| 0.8 | 0.16 | 0.10% | 0.48% | 1.12% |
+| 0.3 | 0 | 0.24% | 0.12% | 0.77% |
+| 0.3 | 0.08 | 0.17% | 0.08% | 0.77% |
+| 0.3 | 0.16 | 0.15% | 0.52% | 1.16% |
+| 0.6 | 0 | 0.25% | 0.10% | 0.74% |
+| 0.6 (used) | 0.08 (used) | 0.18% | 0.04% | 0.73% |
+| 0.6 | 0.16 | 0.12% | 0.38% | 1.04% |
+| 0.8 | 0 | 0.20% | 0.09% | 0.68% |
+| 0.8 | 0.08 | 0.17% | 0.02% | 0.67% |
+| 0.8 | 0.16 | 0.09% | 0.31% | 0.93% |
 
-With the fatigue that we use, or less, the fixed order loses less than 0.1%. With twice the fatigue it loses 0.5% to 0.7%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
+With the fatigue that we use, or less, the fixed order loses 0.12% or less. With twice the fatigue it loses 0.3% to 0.5%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
 
 ## The settings that people chose by hand
 
@@ -244,14 +244,14 @@ The substitution MDP is never behind the simple orders, whatever the value. With
 
 | Setting | Used | Tried | Over a fixed order | Over the best lineup of each block |
 |---|---|---|---|---|
-| Chance that the game context stays | 0.6 | 0.333 | +0.07% | +0.87% |
-| Chance that the game context stays | 0.6 | 0.9 | +0.01% | +0.71% |
-| Cost of a substitution | 0.5 | 0.25 | +0.16% | +0.82% |
-| Cost of a substitution | 0.5 | 1 | +0.11% | +0.92% |
-| Fatigue of each block in a row | 0.08 | 0 | +0.08% | +0.83% |
-| Fatigue of each block in a row | 0.08 | 0.16 | +0.53% | +1.28% |
-| Bonus of the usual order | 0.05 | 0 | +0.22% | +0.58% |
-| Bonus of the usual order | 0.05 | 0.1 | +0.00% | +1.18% |
+| Chance that the game context stays | 0.6 | 0.333 | +0.07% | +0.83% |
+| Chance that the game context stays | 0.6 | 0.9 | +0.03% | +0.67% |
+| Cost of a substitution | 0.5 | 0.25 | +0.12% | +0.76% |
+| Cost of a substitution | 0.5 | 1 | +0.16% | +0.90% |
+| Fatigue of each block in a row | 0.08 | 0 | +0.10% | +0.81% |
+| Fatigue of each block in a row | 0.08 | 0.16 | +0.37% | +1.09% |
+| Bonus of the usual order | 0.05 | 0 | +0.21% | +0.55% |
+| Bonus of the usual order | 0.05 | 0.1 | +0.01% | +1.13% |
 
 ## How much a decision can change
 
