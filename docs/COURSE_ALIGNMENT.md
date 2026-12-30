@@ -5,8 +5,8 @@ This guide checks the project methods against the course material of PLNTDIA (pl
 ## Summary
 
 - **AAUTIA:** The course is strong on data. It teaches preprocessing, the pipeline, the season split, leakage rules, refit and the metrics of regression and classification. Lectures 04 to 08 add classifiers, trees and ensembles, unsupervised learning, association rules and reinforcement learning. We read them on 30 December 2026.
-- **PLNTDIA:** The slides cover GA (genetic algorithm) and TOPSIS (Technique for Order of Preference by Similarity to Ideal Solution) well. They do not cover CP-SAT, the MDP (Markov decision process) or the horizon maths. Decision making is 45% of the syllabus.
-- **The app today:** The team agreed on 4 methods: linear regression, ridge regression, a GA and an MDP. AHP (Analytic Hierarchy Process) sets the priorities of the coach. TOPSIS, linear programming, tabu search and CP-SAT are not in the app. CP-SAT stays in the reference scripts (`scripts/`).
+- **PLNTDIA:** The slides cover GA (genetic algorithm) and TOPSIS (Technique for Order of Preference by Similarity to Ideal Solution) well. They do not cover CP-SAT or the horizon maths. The MDP (Markov decision process) is in the syllabus, and AAUTIA lecture 08 teaches it. Decision making is 45% of the syllabus.
+- **The app today:** Linear regression predicts the margin, ridge regression predicts the players, and k-means groups them in roles. A GA with a local search plans the minutes, and 3 MDPs plan the order, the last quarter and the next games. AHP (Analytic Hierarchy Process) sets the priorities of the coach. The other taught methods are in studies that compare them with the ones of the app ([the search methods](SEARCH_METHODS.md), [Q-learning](Q_LEARNING.md), [the model families](MODELS.md#why-a-linear-model)). TOPSIS is not used.
 - **Both subjects:** Both ask for one combined challenge: "Combine machine learning, planning and decision-making" (AAUTIA 00 p.8; PLNTDIA FUC p.11).
 
 ## Assessment
