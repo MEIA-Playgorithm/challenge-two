@@ -12,6 +12,7 @@ from ai.training.leakage import earlier_games
 from ai.training.lineups import starter_rows, train_lineups
 from ai.training.model_repository import ModelRepository
 from ai.training.player_comparison import train_players
+from ai.training.player_roles import SEASON_TOTALS, train_roles
 from ai.training.scores import score
 from ai.training.training import ModelVersion, SplitSeasons, TrainingSpec
 from config import GameDataSchema, table_columns
@@ -62,6 +63,15 @@ class TrainingService:
                 )
             accepted, rejected = starter_rows(games, players)
             return train_lineups(self._ml, self._models, accepted, rejected, self._seasons)
+        if spec.algorithm == "k_means":
+            with connect(self._database) as conn:
+                totals = read_frame(
+                    conn,
+                    SEASON_TOTALS,
+                    (spec.first_season, self._seasons.test_season),
+                    {**self._schema.player_games, "season_start": "int64"},
+                )
+            return train_roles(self._ml, self._models, spec, totals, self._seasons)
         features = spec.features or table_columns(spec.data, self._schema)
         rows = self._read_rows(spec, features)
 

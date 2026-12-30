@@ -25,7 +25,7 @@ Real data ──► Ridge (player stats and minutes) ──► GA (minutes and s
 |---|---|---|---|
 | None (real data and backend rules) | `data/` | Season, roster, player facts, injuries, chance to play, model versions, tables | Home, Season, Predict, Plan, Trades, Data |
 | Linear regression | `linear-regression/` | Win chance before and with the plan, expected wins | Predict, Plan, Season, Trust |
-| Ridge | `ridge/` | Points, rebounds, assists and minutes of each player, and the player roles (a fixed rule on them) | Predict, Plan, Trades, Season, Trust |
+| Ridge | `ridge/` | Points, rebounds, assists and minutes of each player, and the player roles (learned with k-means, or a fixed rule on the predictions) | Predict, Plan, Trades, Season, Trust |
 | Genetic algorithm | `genetic-algorithm/` | Starters and minutes of one game | Plan, Trades |
 | MDP | `mdp/` | Substitution order in 12 blocks of 4 minutes, and the effort of each of the next games | Plan |
 | None: the coach's choice, set with AHP | `ahp/` | Weights of points, rebounds and assists | Plan |

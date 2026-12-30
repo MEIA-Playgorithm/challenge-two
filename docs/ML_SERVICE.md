@@ -58,6 +58,32 @@ The answer is the model. It is plain JSON, in the units of the features, so you 
 
 `predictions` has one list for each row, with one value for each target. A missing input counts as the mean in `feature_means`.
 
+## POST /clusters/train
+
+This route groups rows that look alike. It needs no target:
+
+```json
+{"features": ["x1", "x2"], "inputs": [[1.0, 2.0], [1.1, 2.1], [8.0, 9.0], [8.2, 9.1]], "clusters": 2}
+```
+
+The service turns each feature into z-scores, fits k-means (the best of 10 starts, seed 42) and fits PCA (principal component analysis) with 2 axes. A missing value is not allowed. The answer is plain JSON:
+
+| Field | What it is |
+|---|---|
+| `algorithm`, `features` | `k_means` and the names of the features |
+| `means`, `scales` | The scaling: (value - mean) / scale |
+| `centres` | 1 list for each group, in scaled units |
+| `axes`, `explained` | The weights of the 2 axes of the map, and the part of the variance of each axis |
+| `silhouette`, `sizes` | How separate the groups of the training rows are (-1 to 1), and their number of rows |
+
+## POST /clusters/predict
+
+The body holds `model` (the answer of `/clusters/train`) and `inputs`. The answer holds 1 item for each row: `clusters`, the number of the nearest centre, and `places`, the place on the 2 axes.
+
+```json
+{"clusters": [0, 1], "places": [[-1.4, 0.0], [1.4, 0.0]]}
+```
+
 ## Errors
 
 The service answers status 400 with a `detail` message when the request makes no sense: no rows, a row with the wrong number of values, or a different number of inputs and outputs. It answers status 422 for a wrong type or an unknown algorithm.

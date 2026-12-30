@@ -5,8 +5,8 @@ from datetime import datetime
 from typing import Literal
 
 Algorithm = Literal["linear_regression", "ridge"]
-ReportAlgorithm = Literal["win_classifier", "player_comparison", "lineup_comparison"]
-Dataset = Literal["game_features", "player_features"]
+ReportAlgorithm = Literal["win_classifier", "player_comparison", "lineup_comparison", "k_means"]
+Dataset = Literal["game_features", "player_features", "player_games"]
 
 
 @dataclass(frozen=True)

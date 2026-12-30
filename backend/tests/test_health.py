@@ -45,6 +45,7 @@ def test_health_route_is_ok_when_every_service_runs_and_lists_the_active_models(
         "models": {
             "game_result": True,
             "player_performance": False,
+            "player_roles": False,
             "player_production": False,
             "starting_fives": False,
             "game_win": False,
@@ -62,6 +63,7 @@ def test_health_route_is_degraded_when_the_ml_service_is_down() -> None:
     assert body["models"] == {
         "game_result": False,
         "player_performance": False,
+        "player_roles": False,
         "player_production": False,
         "starting_fives": False,
         "game_win": False,

@@ -1,12 +1,13 @@
 # Models: training, versions and evidence
 
-The app has 5 models: 2 give the predictions, 1 helps to choose the starters and 2 compare methods. The backend decides what to train, scores it and keeps every version. The [ML service](ML_SERVICE.md) only fits and predicts.
+The app has 6 models: 2 give the predictions, 1 helps to choose the starters, 1 describes the players and 2 compare methods. The backend decides what to train, scores it and keeps every version. The [ML service](ML_SERVICE.md) only fits and predicts.
 
 | Model | Algorithm | Predicts | Used for |
 |---|---|---|---|
 | `game_result` | Linear regression, 15 inputs | The margin of the home team, in points | The win chance |
-| `player_performance` | Ridge, 19 inputs | Points, rebounds, assists and minutes of a player | The production, the plan and the roles |
+| `player_performance` | Ridge, 19 inputs | Points, rebounds, assists and minutes of a player | The production and the plan |
 | `starting_fives` | Ridge | The margin, from the 10 starters | The choice of the starters |
+| `player_roles` | K-means, 8 inputs | Nothing: it groups the players who play alike | The [player roles](#player-roles) |
 | `game_win` | Chosen from 6 candidates | The winner | Comparison only |
 | `player_production` | Chosen from ridge, forest and a simple rule | Points, rebounds and assists of a player | Comparison only |
 
@@ -174,7 +175,56 @@ Run the study with `python src/study_missing_players.py` from `backend/`. It tak
 
 ## Player roles
 
-A role is a label from fixed rules, not a model. It reads the predicted points, rebounds and assists of a player for 36 minutes. The first rule that fits wins:
+A role says how a player plays, not how good he is. The model `player_roles` learns the roles from real games, with no labels (unsupervised learning). No plan and no prediction uses a role.
+
+**How it learns.** Each player and season with 500 or more minutes gives 1 profile: shots, rebounds, assists, steals, blocks and turnovers for 36 minutes, the share of the shots from 3, and the free throws for each shot. K-means puts the z-scores of the profiles in 3 groups. The saved model learns from 2020-21 to 2024-25, which is 1,818 profiles. PCA (principal component analysis) gives a map with 2 axes, which hold 34% and 29% of the variance.
+
+**The names.** The backend names each group from its centre: the most rebounds and blocks, then the most assists, then the last one.
+
+| Role | Share of the profiles | The centre, for 36 minutes |
+|---|---|---|
+| Creator | 29% | 20.5 points, 5.9 rebounds, 6.0 assists, 35% of the shots from 3 |
+| Outside shooter | 51% | 14.5 points, 5.5 rebounds, 2.9 assists, 53% of the shots from 3 |
+| Interior big | 19% | 15.8 points, 11.1 rebounds, 2.4 assists, 14% of the shots from 3, 1.7 blocks |
+
+**The role of a player before a game.** The profile sums his games of this season and the last one, on days before the game. The role is the group with the nearest centre. A player with fewer than 200 of these minutes, or fewer than 4 predicted minutes, has no role.
+
+**The scores of a version.** No right answer exists, so `validation` and `test` hold `kept_role`, the share of the players who keep their role in the next season, and `kept_role_by_chance`. The saved version keeps 85% in 2024-25 and 85% in 2025-26. Chance gives 38%.
+
+### How we chose the groups
+
+`scripts/study_player_roles.py` made these numbers, in `reports/player_roles/metrics.json`. It compares 3 methods with 2 to 8 groups (21 candidates) on the 1,814 profiles of 2020-21 to 2024-25. The rule, fixed before the run: the best silhouette from 3 groups up, among the ones with an adjusted Rand index of 0.8 or more between 2 random halves of the players. An index of 1 means the same groups, and 0 means chance. With 2 groups, the method only splits the big men from the others.
+
+| Method, groups | Silhouette | Rand index between halves |
+|---|---|---|
+| K-means, 2 | 0.294 | 0.93 |
+| **K-means, 3** | **0.265** | **0.90** |
+| K-means, 4 | 0.235 | 0.82 |
+| K-means, 5 | 0.176 | 0.60 |
+| Agglomerative, 3 | 0.234 | 0.67 |
+| Gaussian mixture, 3 | 0.208 | 0.67 |
+
+- **The groups are more than chance, but they overlap.** The silhouette of 0.265 is low. Random normal data with the same correlations gives 0.177, and never more than 0.180 in 20 draws. DBSCAN finds 1 big group at the larger distances, so most players sit close to other groups, with no gap between them.
+- **The scale decides the answer.** Without scaling, the shots and the rebounds make 81% of the distance, and the groups change a lot (index 0.31 with the z-score groups).
+- **The roles last.** Two models learned 1 season apart agree (index 0.94 to 0.99).
+- **The fixed rules make weaker groups.** Their silhouette is 0.133, and their index with the learned roles is 0.52.
+
+### Do the roles help to replace a missing player?
+
+We found no proof that they do. When a player with 24 or more usual minutes misses a game, his teammates take his minutes. We predicted the change of the minutes of each teammate who played, from his usual minutes and from the missing minutes of players like him. We compared 8 ways to say "like him". The gain is the drop of the mean absolute error when the learned role joins the position:
+
+| Seasons | Games | Error with the position | Gain of the learned role (95% interval) | First pick right: gain (95% interval) |
+|---|---|---|---|---|
+| 2022-23 to 2024-25, rolling | 1,866 | 5.419 minutes | 0.013 (0.008 to 0.019) | 1.9 points (0.8 to 3.1) |
+| 2025-26, scored once | 687 | 5.261 minutes | 0.007 (-0.003 to 0.018) | -0.9 points (-2.4 to 0.5) |
+
+The gain is under 1 second of play for each teammate, and the test season does not confirm it. Alone, the position does as well as the learned role. With 4 or 5 groups, the rolling gain falls to 0.004 minutes. The roles describe the players. They do not choose a replacement.
+
+The test has 3 limits. It shows what coaches did, not what was best. It leaves out the teammates who did not play. A new absence only counts in the first game that the player misses.
+
+### The fixed rules
+
+When no version of `player_roles` is active, the roles come from fixed rules on the predicted points, rebounds and assists for 36 minutes. The first rule that fits wins:
 
 | Role | Rule |
 |---|---|
@@ -185,16 +235,21 @@ A role is a label from fixed rules, not a model. It reads the predicted points, 
 
 A player with fewer than 4 predicted minutes has no role.
 
+### The route
+
 `GET /season/{team_id}/games/{game_id}/roles` gives the players of both teams with 8 or more predicted minutes:
 
 ```
 PlayerRoles {
+  learned: boolean
   roles:   { role, centre: { points_per_36, rebounds_per_36, assists_per_36 } }[]
   players: { player_id, name, own_team: boolean, role, x, y }[]
 }
 ```
 
-`centre` is the mean of the players with the role. A role with no player is not in the list. `x` and `y` place the players on a chart. With z the distance of a rate from the mean of these players, in standard deviations: `x` = (z points + z assists) / √2 and `y` = (z rebounds - z assists) / √2.
+`learned` is true for the learned roles and false for the fixed rules. `centre` is the mean of the predictions of the players with the role. A role with no player is not in the list. `x` and `y` place the players on a chart.
+
+For the learned roles, `x` and `y` are the 2 axes of the map. `x` grows with the shots, the assists and the turnovers. `y` grows with the rebounds and the blocks, and falls with the shots from 3. For the fixed rules, with z the distance of a rate from the mean of these players, in standard deviations: `x` = (z points + z assists) / √2 and `y` = (z rebounds - z assists) / √2.
 
 ## The comparison models
 

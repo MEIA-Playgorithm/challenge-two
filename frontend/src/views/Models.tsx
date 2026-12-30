@@ -32,7 +32,7 @@ const GROUPS = [
   { id: "decisions", label: "Decisions", parts: [{ value: "decisions", label: "Plans and substitutions" }] },
   {
     id: "rules",
-    label: "Rules",
+    label: "Players",
     parts: [
       { value: "availability", label: "Who can play" },
       { value: "roles", label: "Player roles" },

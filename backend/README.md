@@ -176,7 +176,7 @@ No model predicts the chance to play. A player with the status `Out` or `Doubtfu
 - **Value per minute.** `value_per_minute` is the predicted production (points, rebounds and assists times the `rotation.weights`) over the predicted minutes. A player with too few games this season uses the averages of his last 10 games. It is null for a player with no prediction.
 - **Injury status.** `status` and `status_reason` come from the `injury_reports` table: the last report before 00:00 US Eastern of the day of the game. `report_time` of the answer is the time of that report. `report_time` null means that no report was read for the team. `status` null with a `report_time` means that the player was not on the last report. See [Chance to play](#chance-to-play) for what a status means. The names of players who are only on the report are turned from `Last, First` into `First Last`. A played game takes its date from the `games` table. The schedule date counts only for a game with no result.
 - **Minutes.** `minutes_prediction` is `{value, low, high}` from the same `player_performance` model, for a player with a model prediction. The 80% range uses the validation MAE of minutes. It is null for the other players.
-- **Role.** `role` comes from fixed rules on the prediction (`ai/prediction/roles.py`, see [docs/MODELS.md](../docs/MODELS.md)). It is null with no prediction or fewer than 4 predicted minutes.
+- **Role.** `role` comes from the active `player_roles` model (`ai/prediction/learned_roles.py`), or from fixed rules when none is active (`ai/prediction/roles.py`). See [docs/MODELS.md](../docs/MODELS.md). It is null with fewer than 4 predicted minutes, or with too few minutes for the model.
 - **Cutoff.** `cutoff` is the day before the game.
 - **Availability.** Each player also has `availability`, 0 or 1. See [Chance to play](#chance-to-play).
 The answer holds `game_id`, `team_id`, `date`, `algorithm`, `model_versions` (model name to version), `report_time` and `players`. The first call after a start also builds the prepared tables and the player tables.
@@ -360,13 +360,13 @@ src/
                     decisions_client.py (DecisionsClient, the client of the decisions service),
                     service_client.py (the HTTP connection of both), parallel.py (independent work at the same time)
   ai/training/      training.py, training_service.py, model_repository.py, scores.py, evidence.py, evidence_types.py,
-                    learning_curve.py, outcome.py, leakage.py, fitting.py, routes/
+                    learning_curve.py, outcome.py, leakage.py, fitting.py, player_roles.py, routes/
   ai/evaluation/    evaluation.py, evaluation_service.py, decision_backtest.py, exact_plan.py, order_value.py, real_value.py,
                     range_coverage.py, season_backtest.py, season_spread.py, sensitivity.py, routes/
   ai/prediction/    prediction.py, player_reader.py, player_predictor.py, player_description.py, production.py,
                     game_players_service.py, box_score_service.py, win_chance_service.py, horizon_chance_service.py,
                     prediction_error_service.py, expected_wins.py, expected_wins_service.py, roles.py,
-                    roles_service.py, routes/
+                    learned_roles.py, roles_service.py, routes/
   ai/decision/      the files of Plan the game, substitution_timeline.py, substitution_states.py,
                     substitution_mdp_service.py, the files of Plan the next games,
                     trade.py, trade_service.py, request_cache.py, routes/

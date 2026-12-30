@@ -53,6 +53,15 @@ class MlClient:
         """Return one list for each row, with one value for each target of the model."""
         return self._post("/predict", {"model": model, "inputs": without_nan(inputs)})["predictions"]
 
+    def train_clusters(self, features: list[str], inputs: list[list[float]], clusters: int) -> dict:
+        """Group the rows with k-means and return the model, with its centres and its map (PCA)."""
+        return self._post("/clusters/train", {"features": features, "inputs": inputs, "clusters": clusters})
+
+    def predict_clusters(self, model: dict, inputs: list[list[float]]) -> tuple[list[int], list[list[float]]]:
+        """Return the group of each row, and its place on the 2 axes of the map."""
+        answer = self._post("/clusters/predict", {"model": model, "inputs": inputs})
+        return answer["clusters"], answer["places"]
+
     def check(self, timeout: float) -> None:
         """Raise an httpx error when the service does not answer. The service has no health route, so ask for its API description."""
         self._client.get("/openapi.json", timeout=timeout).raise_for_status()

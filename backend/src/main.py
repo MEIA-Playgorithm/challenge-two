@@ -31,6 +31,7 @@ from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.horizon_chance_service import HorizonChanceService
+from ai.prediction.learned_roles import LearnedRoles
 from ai.prediction.lineup_ranking_service import LineupRankingService
 from ai.prediction.lineup_service import LineupService
 from ai.prediction.player_predictor import PlayerPredictor
@@ -145,6 +146,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         model_repository,
         rotation_settings.weights,
         player_caches[0],
+        LearnedRoles(ml_client, model_repository),
     )
     box_score_service = BoxScoreService(player_reader)
     app.state.roles_service = RolesService(game_players_service, model_repository)

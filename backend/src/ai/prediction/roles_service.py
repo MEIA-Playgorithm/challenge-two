@@ -3,6 +3,7 @@
 import numpy as np
 
 from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.learned_roles import LEARNED_ROLES
 from ai.prediction.prediction import PlayerRoles, RoleCentre, RolePlayer, RoleSummary
 from ai.prediction.roles import ROLES, per_36
 from ai.training.model_repository import ModelRepository
@@ -26,7 +27,7 @@ class RolesService:
             if player.role and (player.predicted_minutes or 0) >= CHART_MINUTES
         ]
         if not players:
-            return PlayerRoles([], [])
+            return PlayerRoles(learned=False, roles=[], players=[])
         # One row for each player: points, rebounds and assists for 36 minutes.
         rates = np.array(
             [
@@ -35,14 +36,22 @@ class RolesService:
                 if (stats := player.prediction) and player.predicted_minutes
             ]
         )
-        spread = rates.std(axis=0)
-        # A stat with the same rate for every player has a z of 0.
-        z = (rates - rates.mean(axis=0)) / np.where(spread, spread, 1.0)
-        x = (z[:, 0] + z[:, 2]) / np.sqrt(2)
-        y = (z[:, 1] - z[:, 2]) / np.sqrt(2)
+        own_places = self._game_players.role_places(team_id, game_id)
+        opponent_places = self._game_players.role_places(opponent_id, game_id)
+        learned = own_places is not None and opponent_places is not None
+        if learned:
+            # Each player keeps the place that the role model gives him, from his real games.
+            places = [(own_places if own_team else opponent_places)[player.player_id] for player, own_team in players]
+            x, y = [place.x for place in places], [place.y for place in places]
+        else:
+            spread = rates.std(axis=0)
+            # A stat with the same rate for every player has a z of 0.
+            z = (rates - rates.mean(axis=0)) / np.where(spread, spread, 1.0)
+            x = (z[:, 0] + z[:, 2]) / np.sqrt(2)
+            y = (z[:, 1] - z[:, 2]) / np.sqrt(2)
 
         summaries = []
-        for role in ROLES:
+        for role in LEARNED_ROLES if learned else ROLES:
             members = np.array([player.role == role for player, _ in players])
             if members.any():
                 points, rebounds, assists = (round(float(rate), 1) for rate in rates[members].mean(axis=0))
@@ -53,4 +62,4 @@ class RolesService:
             )
             for (player, own_team), a, b in zip(players, x, y, strict=True)
         ]
-        return PlayerRoles(summaries, placed)
+        return PlayerRoles(learned, summaries, placed)

@@ -1,4 +1,4 @@
-// Ridge routes: the player roles, a fixed rule on the ridge predictions.
+// Ridge routes: the player roles, learned from real games or a fixed rule on the ridge predictions.
 import { getJson } from "../client";
 import type { PlayerRoles } from "./types";
 

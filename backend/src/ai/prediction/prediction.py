@@ -251,5 +251,8 @@ class RolePlayer:
 
 @dataclass(frozen=True)
 class PlayerRoles:
+    """learned is True when the roles come from the role model, and False when they come from the fixed rules."""
+
+    learned: bool
     roles: list[RoleSummary]
     players: list[RolePlayer]

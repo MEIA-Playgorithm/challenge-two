@@ -56,6 +56,13 @@ class ModelRepository:
             query = "SELECT * FROM model_versions WHERE name = %s ORDER BY version DESC"
             return cursor.execute(query, (name,)).fetchall()
 
+    def active_version(self, name: str) -> int | None:
+        """Return the number of the active version of a model, without the model. None: no version is active."""
+        with connect(self._database) as conn:
+            query = "SELECT version FROM model_versions WHERE name = %s AND active"
+            row = conn.execute(query, (name,)).fetchone()
+        return None if row is None else row[0]
+
     def version_numbers(self, name: str) -> tuple[int, ...]:
         """Return the number of every version of a model, without the models."""
         with connect(self._database) as conn:

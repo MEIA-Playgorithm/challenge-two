@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -150,6 +151,25 @@ class FakeMlClient(MlClient):
     def predict(self, model: dict, inputs: list[list[float]]) -> list[list[float]]:
         rows = [dict(zip(model["features"], row, strict=True)) for row in without_nan(inputs)]
         return self.predictors[model["targets"][0]](rows)
+
+    def train_clusters(self, features: list[str], inputs: list[list[float]], clusters: int) -> dict:
+        """Group the rows by their rebounds, assists and shots from 3: 1 centre for the highest row of each stat."""
+        rows = pd.DataFrame(inputs, columns=features)
+        json.dumps(inputs, allow_nan=False)
+        tops = [rows.loc[rows[stat].idxmax()].tolist() for stat in ("rebounds", "assists", "three_share")]
+        return {
+            "algorithm": "k_means",
+            "features": features,
+            "centres": tops[:clusters],
+            # The map of the fake: minus the rebounds, then minus the assists.
+            "axes": [[-float(name == stat) for name in features] for stat in ("rebounds", "assists")],
+        }
+
+    def predict_clusters(self, model: dict, inputs: list[list[float]]) -> tuple[list[int], list[list[float]]]:
+        json.dumps(inputs, allow_nan=False)
+        rows = np.array(inputs)
+        distances = ((rows[:, None] - np.array(model["centres"])[None]) ** 2).sum(axis=2)
+        return distances.argmin(axis=1).tolist(), (rows @ np.array(model["axes"]).T).tolist()
 
     def check(self, timeout: float) -> None:
         """The fake service is always up."""

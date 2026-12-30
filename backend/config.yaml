@@ -397,6 +397,17 @@ training:
           [steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10]
         rest and home: [home, history_count, rest_days]
 
+    # The roles of the players: 3 groups of players who play alike, from 1 profile for each player and season.
+    # K-means has no target. The choices come from scripts/study_player_roles.py.
+    - name: player_roles
+      data: player_games
+      algorithm: k_means
+      targets: []
+      first_season: 2020
+      baselines: {}
+      ablation: {}
+      features: [shots, three_share, free_throw_rate, rebounds, assists, steals, blocks, turnovers]
+
     # Report production comparison. Keep the planner's minutes model unchanged.
     - name: player_production
       data: player_features

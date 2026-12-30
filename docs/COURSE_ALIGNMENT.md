@@ -36,6 +36,7 @@ The PLNTDIA article rubric gives 35% to PLNTDIA-specific content: state of the a
 | Ridge (player model of the app, player and lineup models of the scripts) | Partial | Guide 5 p.2. Multi-output Ridge and ±1 coding are not taught. |
 | Rolling-window and Elo features | Partial | Principle only: use earlier data (Lecture 01 p.45) |
 | Running error of the predictions (accuracy, log loss, Brier, MAE, availability accuracy) | Partial | Accuracy, MAE and log loss are covered (Lecture 03 p.24-32). Brier is not in the material (next row). |
+| K-means, scaling, choice of K, silhouette, stability and PCA for the player roles; hierarchical clustering, Gaussian mixtures and DBSCAN in the study | Covered | Lecture 06; Guide 4. Read [MODELS.md](MODELS.md#player-roles). |
 | ROC-AUC, Brier | Not in the material | The classification metrics lecture is not in the folder (Lecture 03 p.28 defers it) |
 
 ### Gaps
@@ -49,7 +50,6 @@ The PLNTDIA article rubric gives 35% to PLNTDIA-specific content: state of the a
 
 - Decision tree or random forest baseline (Guide 6).
 - Lasso or ElasticNet for the 46 features (Lecture 01 p.46; Guide 5 p.2).
-- Clustering of player roles and PCA (Guide 4).
 - Grouped split for unseen players (Lecture 01 p.54-55).
 
 ## PLNTDIA: planning and decision

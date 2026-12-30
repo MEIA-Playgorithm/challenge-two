@@ -6,6 +6,8 @@ The ML (machine learning) service trains and runs 2 algorithms: linear regressio
 |---|---|
 | `POST /train` | Trains a model on rows of numbers and returns it as plain JSON. |
 | `POST /predict` | Predicts rows with a model that the request holds. |
+| `POST /clusters/train` | Groups rows that look alike with k-means, and makes a map with 2 axes (PCA). |
+| `POST /clusters/predict` | Gives the group and the place on the map of new rows. |
 
 The service holds no state, stores no files and uses no database. The ridge strength is a constant in `src/linear_model.py`.
 
@@ -46,6 +48,7 @@ The service reads environment variables. [.env.example](.env.example) lists them
 | `src/main.py` | `create_app()`, the error handlers and the server start. |
 | `src/settings.py` | The host and the port, read from environment variables. |
 | `src/errors.py` | The error class `BadRequestError` (status 400). |
+| `src/cluster_model.py` | The `ClusterModel` dataclass, k-means and PCA. |
 | `src/linear_model.py` | The `LinearModel` dataclass and the train and predict functions. |
 | `src/routes/` | 1 file for each route. |
 | `tests/` | The tests of the 2 routes. |

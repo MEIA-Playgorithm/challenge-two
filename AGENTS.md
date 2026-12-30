@@ -15,7 +15,7 @@ Playgorithm challenge two is an academic machine learning project. It uses NBA (
 | Folder or file | What it holds |
 |---|---|
 | `backend/` | FastAPI service, managed with uv. Read the [backend README](backend/README.md). |
-| `ml/` | The generic ML service (FastAPI, port 8001, managed with uv). It fits linear, ridge and logistic regression, random forests and gradient boosting, and predicts with them. It stores nothing and knows no basketball. Read the [ML README](ml/README.md) and the [contract](docs/ML_SERVICE.md). |
+| `ml/` | The generic ML service (FastAPI, port 8001, managed with uv). It fits linear, ridge and logistic regression, random forests and gradient boosting, and predicts with them. It also groups rows with k-means. It stores nothing and knows no basketball. Read the [ML README](ml/README.md) and the [contract](docs/ML_SERVICE.md). |
 | `decisions/` | The generic decisions service (FastAPI, port 8002, managed with uv, no database). It runs a genetic algorithm (`POST /genetic-algorithm`) and a Markov decision process (`POST /mdp`), with no settings, and knows no basketball. Read the [decisions README](decisions/README.md) and the [contract](docs/DECISIONS_SERVICE.md). |
 | `frontend/` | React and Vite app for the coach (no component library). Read the [frontend README](frontend/README.md). |
 | `docker-compose.yaml` | Runs the backend (port 8000), the ML service (port 8001), the decisions service (port 8002), the frontend (port 4173) and the PostgreSQL database (port 5432). |
