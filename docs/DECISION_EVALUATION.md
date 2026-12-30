@@ -261,42 +261,46 @@ The substitution MDP is never behind the simple orders, whatever the value. With
 
 | Change | Mean | Lowest | Highest |
 |---|---|---|---|
-| Our plan instead of the usual rotation | +0.6 | -0.6 | +1.8 |
-| Our plan instead of equal minutes for the same players | +1.2 | -0.1 | +2.8 |
-| The best player is out, and we plan again | -2.1 | -4.6 | -0.3 |
+| Our plan instead of the usual rotation | +0.3 | -3.7 | +1.8 |
+| Our plan instead of equal minutes for the same players | +1.2 | +0.1 | +2.6 |
+| The best player is out, and we plan again | -2.1 | -4.5 | -0.2 |
+
+The usual rotation follows the injury report only. So it can hold a player whom the plan leaves out because he missed 2 games. In the game with the lowest value, that player is Luka Doncic. In the 27 games with no such player who usually plays 12 minutes or more, the plan adds 0.6 points on average, and it is never more than 0.2 below.
 
 So a plan matters less than who can play. The model learned the value of a rotation from the differences between teams. It cannot prove that a change of minutes causes a win.
 
-**The substitutions, with more freedom.** The plan fixes the minutes, so the order has few choices left. We gave it more: a rotation of 7 players, and blocks of 2 minutes instead of 4. The table shows 18 games. In the other 2, no plan has 7 players.
+**The substitutions, with more freedom.** The plan fixes the minutes, so the order has few choices left. We gave it more: a rotation of 7 players, and blocks of 2 minutes instead of 4. The table shows 16 games. In the other 4, no plan has 7 players.
 
 | Blocks | States of a game | States with a choice | MDP over a fixed order | MDP over the best lineup of each block |
 |---|---|---|---|---|
-| 4 minutes | 624 | 19% | +0.07% | +0.53% |
-| 2 minutes | 145,556 | 43% | +0.95% | +0.69% |
+| 4 minutes | 628 | 19% | +0.08% | +0.55% |
+| 2 minutes | 154,224 | 43% | +0.94% | +0.68% |
 
-More freedom raises the gain: with blocks of 2 minutes, the MDP is 0.95% above a fixed order on average and 1.3% at most. The states grow by 230 times. With 10 players and blocks of 2 minutes, the largest quarter has more than 6 million states, in each of 10 plans that we counted. **This is why the plan fixes the minutes before the order.** The minutes carry most of the value, and 1 problem for both would be too large.
+More freedom raises the gain: with blocks of 2 minutes, the MDP is 0.94% above a fixed order on average and 1.2% at most. The states grow by 246 times. With 10 players and blocks of 2 minutes, the largest quarter has more than 6 million states, in each of 10 plans that we counted. **This is why the plan fixes the minutes before the order.** The minutes carry most of the value, and 1 problem for both would be too large.
 
 **The score.** The order of the app does not see the score. We added it to the last quarter of the 60 games. The new MDP maximizes the win chance, and its state holds the margin. The margin moves by chance with a spread of 5.0 points in each 4 minutes and keeps 97% of its value, as in 7,053 games from 2019-20 to 2024-25.
 
 | Margin after 3 quarters | Best order for the score | Best order for the production | Usual order | Worst order |
 |---|---|---|---|---|
-| -10 | 14.24% | 14.23% | 14.23% | 14.12% |
-| -5 | 29.87% | 29.84% | 29.85% | 29.70% |
-| 0 | 50.54% | 50.50% | 50.52% | 50.33% |
-| +5 | 71.07% | 71.01% | 71.05% | 70.87% |
-| +10 | 86.37% | 86.33% | 86.36% | 86.24% |
+| -10 | 14.24% | 14.22% | 14.22% | 14.08% |
+| -5 | 29.87% | 29.83% | 29.84% | 29.63% |
+| 0 | 50.54% | 50.48% | 50.50% | 50.25% |
+| +5 | 71.06% | 70.99% | 71.03% | 70.81% |
+| +10 | 86.36% | 86.31% | 86.34% | 86.19% |
 
-These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.08 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
+These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.1 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
 
 **The next games.** The goal is 3 wins in the next 5 games. "Same effort" gives each game the same share of the budget.
 
 | Case | Windows | MDP | Same effort | Nearest game first | Most effort first |
 |---|---|---|---|---|---|
-| Rules of the app | 60 | 50.54% | 50.51% | 50.36% | 50.34% |
-| Only the windows with a back-to-back | 42 | 48.86% | 48.82% | 48.67% | 48.66% |
-| Best player out | 60 | 49.92% | 49.86% | 49.74% | 49.68% |
-| 1 more effort of 24 minutes | 60 | 50.55% | 50.51% | 50.24% | 50.19% |
-| Tighter budget: 30 for each game, 60 in a back-to-back | 60 | 50.14% | 49.80% | 50.05% | 50.01% |
+| Rules of the app | 60 | 49.98% | 49.95% | 49.79% | 49.76% |
+| Only the windows with a back-to-back | 42 | 48.33% | 48.30% | 48.14% | 48.12% |
+| Best player out | 58 | 49.03% | 48.99% | 48.85% | 48.80% |
+| 1 more effort of 24 minutes | 60 | 49.98% | 49.95% | 49.66% | 49.61% |
+| Tighter budget: 30 for each game, 60 in a back-to-back | 54 | 49.50% | 49.15% | 49.40% | 49.37% |
+
+Some windows are not in the table: with few players, no effort has a plan in every game. This leaves out 6 windows with the tighter budget and 2 with the best player out.
 
 The MDP is never worse, but it adds only 0.03 points over the same effort. With the tighter budget it adds 0.34 points on average and 0.81 at most. The reason is the size of an effort: from `light` to `push`, the win chance of a game moves by 0.7 points on average. So the plan of the next games is useful to respect the limits of the players, not to win more games.
 
