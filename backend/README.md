@@ -93,7 +93,7 @@ The endpoints read the prepared tables of the database and the raw data in `DATA
 
 ### Prepare, train and score in 1 command
 
-`uv run python src/run_all.py` runs `prepare.py`, `train.py` and `evaluate.py` in this order. Use it for a new database, or after new data. The database, the ML service and the decisions service must run. It takes about 7 minutes. Each run saves and activates new model versions.
+`uv run python src/run_all.py` runs `prepare.py`, `train.py` and `evaluate.py` in this order. Use it for a new database, or after new data. The database, the ML service and the decisions service must run. The evaluation alone takes more than 10 minutes. Each run saves and activates new model versions.
 
 ### Train the models
 
@@ -188,7 +188,7 @@ The answer holds `game_id`, `team_id`, `date`, `algorithm`, `model_versions` (mo
 | `game_read.py`, `game_reasons.py`, `game_read_service.py` | The game read. |
 
 - **Body.** Every plan route and the substitutions route take `PlanRequest`: `locks`, `profile`, `max_rotation` (5 to 12, default 10) and `caps`. Every field has a default.
-- **Options.** Each player has the options `bench`, `play_<m>` and `start_<slot>_<m>`. The value is the value per minute times the minutes times the position fit, minus `decision.minutes_change_cost` times (minutes - predicted minutes) squared.
+- **Options.** Each player has the options `bench`, `play_<m>` and `start_<slot>_<m>`. The value is the value per minute times the minutes times the position fit, minus `decision.minutes_change_cost` times (minutes - predicted minutes) squared. A starter also adds `decision.lineup_weight` times his lineup coefficient, when he has one.
 - **Limits.** 240 minutes, 5 to `max_rotation` players, and 2 G, 2 F and 1 C. A player plays 0, or 8 to 36 minutes in steps of 4. A starter plays at least 20. A player who played the day before plays at most 32. A player who is out has no option but the bench, with no cost.
 - **No plan.** `lock_error` says why, and `plan` is null. This also happens when the GA returns a plan that breaks a limit.
 
@@ -202,12 +202,12 @@ Known limits:
 
 - **Blocks.** A timeline (`substitution_timeline.py`) spreads the minutes over 12 blocks of 4 minutes and gives the blocks of each player in each quarter.
 - **MDP.** `substitution_states.py` writes 1 MDP for each quarter. The decisions service solves it (`POST /mdp`).
-- **State.** The block, the blocks left of each player in the quarter, the lineup before and the context (balanced, playmaking or rebounding).
+- **State.** The block, the blocks left of each player in the quarter, the blocks in a row that each player played in the quarter, and the context (balanced, playmaking or rebounding).
 - **Reward.** The value of the 5 players in the context, minus `substitutions.substitution_cost` for each player who comes on. The first block of a quarter costs nothing.
-- **Value of a player in a block.** (Value per minute under the coach priorities + context bonus) x 4. The bonus is 0.4 times his assists per minute (playmaking) or rebounds per minute (rebounding).
+- **Value of a player in a block.** (Value per minute under the coach priorities + context bonus) x 4 x (1 - `substitutions.fatigue` x blocks in a row before this one). The bonus is 0.4 times his assists per minute (playmaking) or rebounds per minute (rebounding).
 - **Context.** It stays the same with the chance `substitutions.persistence` (0.6).
 
-The answer holds `paths` (the lineups when the context stays the same all game), `expected_value` (the sum over the quarters from a balanced start), `states` (all the states sent) and `seconds`. A plan with 12 players sends about 250,000 states and takes about 10 s. A plan with 10 players takes about 2 s.
+The answer holds `paths` (the lineups when the context stays the same all game), `expected_value` (the sum over the quarters from a balanced start), `states` (all the states sent) and `seconds`. A plan with 12 players sends about 220,000 states and takes about 10 s. A plan with 10 players takes about 2 s.
 
 ### Plan the next games
 

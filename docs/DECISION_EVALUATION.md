@@ -9,7 +9,7 @@ Run it again after you train a model or change a planner. The database, the ML (
 1. Go to the folder: `cd backend`
 2. Run the script: `uv run python src/evaluate.py`
 
-It takes about 2 minutes. It saves the results in `backend/evidence/decisions.json`, and `GET /evaluation` serves that file. The file is part of the repository, so the app shows the results without a new run. Rebuild the backend image to show a new file in Docker.
+It takes more than 10 minutes and uses most of the processor. A run with 9 workers and 9 processes of the decisions service took 11 minutes. It saves the results in `backend/evidence/decisions.json`, and `GET /evaluation` serves that file. The file is part of the repository, so the app shows the results without a new run. Rebuild the backend image to show a new file in Docker.
 
 ## The plan against the real minutes
 
@@ -56,8 +56,8 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 | Test | Result |
 |---|---|
 | GA below the exact best plan, 116 plans | less than 0.01% in every plan |
-| Substitution MDP over a fixed order | +1.13% (1.09 to 1.17) |
-| Substitution MDP over the best lineup of each block | +0.39% (0.36 to 0.42) |
+| Substitution MDP over a fixed order | +0.29% (0.27 to 0.31) |
+| Substitution MDP over the best lineup of each block | +1.27% (1.22 to 1.31) |
 | Chance of 3 wins in 5 games, 20 plans | MDP 55.2%, both fixed plans 55.0% |
 
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA.
@@ -75,6 +75,44 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
   Every one of these problems gets a plan. Before the local search could start outside the limits, 5 of 38 tight problems with 7 players got none. More starts of the local search close most of the gaps, but they take 2 to 10 times longer.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
 - **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain is small because only 5% of the states have 2 or more lineups.
+
+## The 4 policies of the substitution order
+
+A policy says which lineup plays in each state of the game. We compare 4 policies on the plans of the same 60 games. Each policy has the same states, lineups, chances and rewards. The plans use the injury report of the day before.
+
+- **MDP:** the exact best policy.
+- **Genetic algorithm:** the best of 5 runs, with the seeds 42 to 46.
+- **Fixed order:** the lineup never reacts to the game context.
+- **Best lineup of each block:** it takes the best reward now and does not look ahead.
+
+| Policy | Expected value | Below the MDP | Worst game | Lost in 500 simulated paths |
+|---|---|---|---|---|
+| MDP | 212.38 | 0.00% | 0.00% | - |
+| Genetic algorithm | 211.94 | 0.21% | 0.30% | 0.44 (0.43 to 0.44) |
+| Fixed order | 211.77 | 0.29% | 0.51% | 0.60 (0.59 to 0.62) |
+| Best lineup of each block | 209.72 | 1.25% | 1.53% | 2.67 (2.64 to 2.70) |
+
+- **The simulation agrees with the exact values.** Each path is a random series of game contexts, with the seed 10042. All the policies get the same paths. The 95% interval holds only the error of the simulation. It says nothing about real games.
+- **The differences are small.** A game has about 41,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes.
+- **The MDP is the best one by design.** It solves the model exactly, so no policy can pass it. This test shows how much the other policies lose.
+
+**The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.26% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
+
+**Other settings.** The table shows how far each policy is below the MDP:
+
+| Chance that the context stays | Fatigue | Genetic algorithm | Fixed order | Best lineup of each block |
+|---|---|---|---|---|
+| 0.3 | 0 | 0.06% | 1.22% | 0.51% |
+| 0.3 | 0.08 | 0.22% | 0.36% | 1.33% |
+| 0.3 | 0.16 | 0.69% | 0.75% | 3.18% |
+| 0.6 | 0 | 0.05% | 1.12% | 0.39% |
+| 0.6 (used) | 0.08 (used) | 0.21% | 0.29% | 1.25% |
+| 0.6 | 0.16 | 0.68% | 0.76% | 3.16% |
+| 0.8 | 0 | 0.03% | 1.04% | 0.25% |
+| 0.8 | 0.08 | 0.19% | 0.28% | 1.17% |
+| 0.8 | 0.16 | 0.61% | 0.76% | 3.09% |
+
+Fatigue changes the order of the 2 simple policies. Without fatigue, the best lineup of each block beats the fixed order. With fatigue, it loses more, because it does not see that a player gets tired later.
 
 ## The settings that people chose by hand
 
@@ -101,10 +139,12 @@ The substitution MDP is ahead of both simple orders with every value:
 
 | Setting | Used | Tried | Over a fixed order | Over the best lineup of each block |
 |---|---|---|---|---|
-| Chance that the game context stays | 0.6 | 0.333 | +1.15% | +0.55% |
-| Chance that the game context stays | 0.6 | 0.9 | +0.92% | +0.16% |
-| Cost of a substitution | 0.15 | 0.075 | +0.65% | +0.43% |
-| Cost of a substitution | 0.15 | 0.3 | +1.93% | +0.45% |
+| Chance that the game context stays | 0.6 | 0.333 | +0.37% | +1.30% |
+| Chance that the game context stays | 0.6 | 0.9 | +0.30% | +1.05% |
+| Cost of a substitution | 0.15 | 0.075 | +0.40% | +1.67% |
+| Cost of a substitution | 0.15 | 0.3 | +0.51% | +0.60% |
+| Fatigue of each block in a row | 0.08 | 0 | +1.05% | +0.43% |
+| Fatigue of each block in a row | 0.08 | 0.16 | +0.83% | +3.08% |
 
 ## The ranges
 
@@ -135,7 +175,10 @@ All the files are in `backend/src/`:
 | `ai/evaluation/decision_backtest.py` | The plan of each real game and the summaries |
 | `ai/evaluation/real_value.py` | The value of the minutes with the real production |
 | `ai/evaluation/exact_plan.py` | The exact best plan |
-| `ai/evaluation/order_value.py` | The exact value of a substitution order |
+| `ai/evaluation/order_value.py` | The gain of the MDP over the 2 simple orders |
+| `ai/evaluation/policy_comparison.py` | The 4 policies of the substitution order |
+| `ai/evaluation/policy_tables.py` | The states of a game as tables, and the exact and simulated value of a policy |
+| `ai/evaluation/genetic_policy.py` | The genetic algorithm that searches a policy |
 | `ai/evaluation/sensitivity.py` | The plans and the orders with other settings |
 | `ai/evaluation/range_coverage.py` | The coverage of the 80% ranges |
 | `ai/evaluation/season_backtest.py`, `season_spread.py` | The final wins of past seasons |

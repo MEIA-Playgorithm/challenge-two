@@ -153,6 +153,7 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 | Plan and substitutions with other settings | Models (Decisions, Settings) | `GET /evaluation` | `Evaluation.sensitivity { games, plans, orders }` |
 | Genetic algorithm against the exact best plan | Models (Decisions) | same route | `Evaluation.search { games, mean_gap, worst_gap, exact_share, mean_seconds }` |
 | Substitution MDP against 2 simple orders | Models (Decisions) | same route | `Evaluation.orders { games, fixed_gain, greedy_gain, choice_share }` |
+| 4 policies of the substitution order | Models (Decisions) | same route | `Evaluation.policies { games, paths, genetic_runs, mean_run_gap, mean_states, mean_choice_states, policies, grid }` |
 | Next games MDP against 2 fixed plans | Models (Decisions) | same route | `Evaluation.goals { plans, games, target, mdp, closest_game, game_by_game }` |
 | Real results inside the 80% range | Models (Decisions) | same route | `Evaluation.ranges { season, target, rows, coverage }[]` |
 | Final wins inside the 90% range | Models (Decisions) | same route | `Evaluation.spreads { season, share, strength_shift, teams, coverage, width, mae, crps }[]` |
