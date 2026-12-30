@@ -71,6 +71,7 @@ function Pick({ gameId, from, taken, onPick }: { gameId: string; from: string; t
         {players.map((p) => (
           <option key={p.player_id} value={p.player_id}>
             {p.name}, {p.position}
+            {p.availability ? "" : p.status ? ` (${p.status} on the injury report)` : ` (missed the last ${p.missed_games} games)`}
           </option>
         ))}
       </select>
