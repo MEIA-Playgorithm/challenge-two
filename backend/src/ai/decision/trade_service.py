@@ -83,12 +83,14 @@ class TradeService:
         horizon_chance_service: HorizonChanceService,
         model_repository: ModelRepository,
         cache: RequestCache[TradeTeams],
+        searches: RequestCache[TradeSearch],
     ) -> None:
         self._plans = plan_service
         self._game_players = game_players_service
         self._chances = horizon_chance_service
         self._models = model_repository
         self._teams = cache
+        self._searches = searches
 
     def players(self, team_id: str, game_id: str, roster_team_id: str) -> GamePlayers:
         """Return the players of any team on the day of our game, rested."""
@@ -119,6 +121,14 @@ class TradeService:
         A quick sum screens every swap. The planner then judges the best ones. The order is the Nash bargaining
         solution: the largest product of the 2 gains in expected wins, where no trade is a gain of 0.
         """
+        # A new model version gives new numbers, so the versions are a part of the key of the cache.
+        versions = tuple(sorted((model.name, model.version) for model in self._models.active_models()))
+        key = (team_id, game_id, partner_id, versions, tuple(sorted(untouchable)), tuple(sorted(wanted)))
+        return self._searches.get(key, lambda: self._search(team_id, game_id, partner_id, untouchable, wanted))
+
+    def _search(
+        self, team_id: str, game_id: str, partner_id: str, untouchable: list[str], wanted: list[str]
+    ) -> TradeSearch:
         started = perf_counter()
         teams = self._read_teams(team_id, game_id, partner_id)
         swaps = list(all_swaps(tuple(teams.ours.players), tuple(teams.theirs.players), set(untouchable), set(wanted)))

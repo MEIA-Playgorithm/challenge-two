@@ -1,5 +1,6 @@
 from datetime import date
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pandas as pd
 import pytest
@@ -11,6 +12,9 @@ from ai.evaluation.rest_study import repair, score_factor, star_absences
 from conftest import FakeDecisionsClient
 from test_next_games import FIRST_GAME
 from test_plan import MINUTES, TEAM, WEIGHTS, game_player, make_client, plan_player
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 STAR, OTHER = frozenset(["star"]), frozenset(["other"])
 BOTH = STAR | OTHER
@@ -121,6 +125,11 @@ def test_the_absences_route(season_client: TestClient) -> None:
     path = f"/season/{TEAM}/games/{FIRST_GAME}/plan"
     plan = season_client.post(path, json={}).json()["plan"]
     body = season_client.post(f"{path}/absences", json={}).json()
+    # The app keeps the answer, and another choice of the coach gives another one.
+    assert season_client.post(f"{path}/absences", json={}).json() == body
+    locked = {"locks": {plan["minutes"][0]["player_id"]: "starter"}}
+    assert season_client.post(f"{path}/absences", json=locked).status_code == 200
+    assert len(cast("FastAPI", season_client.app).state.absence_service._cache._results) == 2
 
     planned = {item["player_id"]: item["minutes"] for item in plan["minutes"]}
     assert {item["player_id"]: item["minutes"] for item in body["plans"]} == planned
