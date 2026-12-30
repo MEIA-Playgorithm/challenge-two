@@ -9,7 +9,7 @@ Run it again after you train a model or change a planner. The database, the ML (
 1. Go to the folder: `cd backend`
 2. Run the script: `uv run python src/evaluate.py`
 
-It takes more than 10 minutes and uses most of the processor. A run with 9 workers and 9 processes of the decisions service took 11 minutes. It saves the results in `backend/evidence/decisions.json`, and `GET /evaluation` serves that file. The file is part of the repository, so the app shows the results without a new run. Rebuild the backend image to show a new file in Docker.
+It uses most of the processor. The last run took 10 minutes, with 4 workers and 4 processes of the decisions service. It saves the results in `backend/evidence/decisions.json`, and `GET /evaluation` serves that file. The file is part of the repository, so the app shows the results without a new run. Rebuild the backend image to show a new file in Docker.
 
 ## The plan against the real minutes
 
@@ -25,27 +25,36 @@ The 10 extra minutes stop a few real minutes from deciding the rate. A player wh
 
 | Plan minus | Same players | Plan ahead | Injury report only |
 |---|---|---|---|
-| Equal minutes | +8.7 (7.0 to 10.2) | 93% | +10.9 (8.2 to 13.3) |
-| Best 5 play most | -3.2 (-4.9 to -1.6) | 32% | -4.3 (-7.0 to -1.6) |
-| Predicted minutes | +2.7 (2.1 to 3.4) | 84% | +3.1 (2.0 to 4.3) |
-| Real minutes of the coach | +0.8 (-0.5 to 2.1) | 52% | -23.2 (-30.8 to -17.3) |
+| Equal minutes | +8.5 (6.9 to 10.1) | 93% | +10.8 (8.1 to 13.2) |
+| Best 5 play most | -0.4 (-2.4 to 1.2) | 52% | -1.2 (-3.8 to 1.6) |
+| Predicted minutes | +2.6 (2.0 to 3.4) | 84% | +3.0 (1.9 to 4.2) |
+| Real minutes of the coach | +0.7 (-0.5 to 2.1) | 54% | -23.3 (-30.9 to -17.5) |
 
 The intervals hold 95% of 1,000 random draws of game days.
 
-- **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats 2 of the 3 simple rules. It shows no clear difference from the coach.
+- **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats 2 of the 3 simple rules. It shows no clear difference from the third rule or from the coach.
 - **Injury report only:** the plan knows the report of the day before. It gives 13% of its minutes to players who did not play. So lock the late absences and plan again before the game.
 
 The 3 simple rules share the minutes between the players of the plan, with the same starters.
 
-**Why "Best 5 play most" wins.** This rule gives the 5 starters the most minutes that the limits allow, which is 36 for a rested player. The test counts a player as equally good in each minute, so it does not see that he gets tired. The plan has a cost for each minute away from his usual ones, so it does not push the starters that far. We did not lower this cost to win the test. A coach who accepts tired starters can lower the size of the rotation.
+**Why "Best 5 play most" does so well.** This rule gives the 5 starters the most minutes that the limits allow, which is 36 for a rested player. The test counts a player as equally good in each minute, so it does not see that he gets tired. The plan has a cost for each minute away from his usual ones, so it does not push the starters that far. We did not lower this cost to win the test. A coach who accepts tired starters can lower the size of the rotation.
+
+**This rule depends on the starters.** The starting-five coefficients help to choose the starters of the plan, and the rule uses the same starters. We scored the same 56 games with and without the coefficients:
+
+| Weight of the starting-five coefficient | Mean production of the plan | Plan minus "Best 5 play most" |
+|---|---|---|
+| 0 | 211.71 | -3.2 (-4.9 to -1.6) |
+| 1 (used) | 211.67 | -0.4 (-2.4 to 1.2) |
+
+The plan did not get better. The rule got weaker, because it now gives 36 minutes to starters who produce less. So the row with weight 0 is the harder test, and the plan loses it.
 
 **The weight of the forecast.** The plan was made with the predicted rates, so the 10 extra minutes help it a little. We tested other weights against the coach, with the same players:
 
 | Extra minutes | Plan minus the coach |
 |---|---|
-| 0 | +0.0 (-2.2 to 2.7) |
-| 10 (used) | +0.8 (-0.5 to 2.1) |
-| 30 | +1.3 (0.3 to 2.5) |
+| 0 | +0.1 (-2.2 to 2.7) |
+| 10 (used) | +0.7 (-0.5 to 2.1) |
+| 30 | +1.3 (0.2 to 2.5) |
 
 Only the weight of 30, which trusts the forecast the most, puts the plan ahead. So we do not claim that the plan beats the coach.
 
@@ -55,24 +64,12 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 
 | Test | Result |
 |---|---|
-| GA below the exact best plan, 116 plans | less than 0.01% in every plan |
-| Substitution MDP over a fixed order | +0.29% (0.27 to 0.31) |
-| Substitution MDP over the best lineup of each block | +1.27% (1.22 to 1.31) |
+| GA below the exact best plan, 116 plans | the same plan in 115, 0.14% below in the other |
+| Substitution MDP over a fixed order | +0.27% (0.24 to 0.29) |
+| Substitution MDP over the best lineup of each block | +1.23% (1.19 to 1.27) |
 | Chance of 3 wins in 5 games, 20 plans | MDP 55.2%, both fixed plans 55.0% |
 
-- **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA.
-- **Other rotation sizes.** These 116 plans allow 10 players, the default of the app. We also tested the same 60 games with other limits:
-
-| Most players | Most minutes of a player | Plans | Not the exact best | Worst gap |
-|---|---|---|---|---|
-| 7 | 36 | 58 | 2 | 2.08% |
-| 8 | 36 | 60 | 2 | 1.27% |
-| 9 | 28 | 60 | 0 | 0.00% |
-| 10 | 28 | 60 | 0 | 0.00% |
-| 10 | 36 | 60 | 0 | 0.00% |
-| 12 | 36 | 60 | 12 | 0.73% |
-
-  Every one of these problems gets a plan. Before the local search could start outside the limits, 5 of 38 tight problems with 7 players got none. More starts of the local search close most of the gaps, but they take 2 to 10 times longer.
+- **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
 - **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain is small because only 5% of the states have 2 or more lineups.
 
@@ -146,29 +143,29 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 | Policy | Expected value | Below the MDP | Worst game | Lost in 500 simulated paths |
 |---|---|---|---|---|
 | MDP | 212.38 | 0.00% | 0.00% | - |
-| Genetic algorithm | 211.94 | 0.21% | 0.30% | 0.44 (0.43 to 0.44) |
-| Fixed order | 211.77 | 0.29% | 0.51% | 0.60 (0.59 to 0.62) |
-| Best lineup of each block | 209.72 | 1.25% | 1.53% | 2.67 (2.64 to 2.70) |
+| Genetic algorithm | 211.97 | 0.19% | 0.28% | 0.42 (0.41 to 0.42) |
+| Fixed order | 211.81 | 0.27% | 0.46% | 0.55 (0.54 to 0.57) |
+| Best lineup of each block | 209.79 | 1.22% | 1.56% | 2.60 (2.58 to 2.63) |
 
 - **The simulation agrees with the exact values.** Each path is a random series of game contexts, with the seed 10042. All the policies get the same paths. The 95% interval holds only the error of the simulation. It says nothing about real games.
-- **The differences are small.** A game has about 41,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes.
+- **The differences are small.** A game has about 40,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes.
 - **The MDP is the best one by design.** It solves the model exactly, so no policy can pass it. This test shows how much the other policies lose.
 
-**The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.26% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
+**The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.25% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
 
 **Other settings.** The table shows how far each policy is below the MDP:
 
 | Chance that the context stays | Fatigue | Genetic algorithm | Fixed order | Best lineup of each block |
 |---|---|---|---|---|
 | 0.3 | 0 | 0.06% | 1.22% | 0.51% |
-| 0.3 | 0.08 | 0.22% | 0.36% | 1.33% |
-| 0.3 | 0.16 | 0.69% | 0.75% | 3.18% |
-| 0.6 | 0 | 0.05% | 1.12% | 0.39% |
-| 0.6 (used) | 0.08 (used) | 0.21% | 0.29% | 1.25% |
-| 0.6 | 0.16 | 0.68% | 0.76% | 3.16% |
+| 0.3 | 0.08 | 0.21% | 0.33% | 1.30% |
+| 0.3 | 0.16 | 0.69% | 0.68% | 3.10% |
+| 0.6 | 0 | 0.04% | 1.11% | 0.39% |
+| 0.6 (used) | 0.08 (used) | 0.19% | 0.27% | 1.22% |
+| 0.6 | 0.16 | 0.64% | 0.69% | 3.08% |
 | 0.8 | 0 | 0.03% | 1.04% | 0.25% |
-| 0.8 | 0.08 | 0.19% | 0.28% | 1.17% |
-| 0.8 | 0.16 | 0.61% | 0.76% | 3.09% |
+| 0.8 | 0.08 | 0.18% | 0.25% | 1.14% |
+| 0.8 | 0.16 | 0.60% | 0.69% | 3.01% |
 
 Fatigue changes the order of the 2 simple policies. Without fatigue, the best lineup of each block beats the fixed order. With fatigue, it loses more, because it does not see that a player gets tired later.
 
@@ -178,31 +175,31 @@ Some settings have no true value in the data, such as the cost of a substitution
 
 | Setting | Used | Tried | Mean minutes that move, of 240 | Mean starters that change, of 5 | Production |
 |---|---|---|---|---|---|
-| Weight of a rebound | 1.2 | 0.6 | 2.3 | 0.1 | -0.3 (-0.9 to 0.2) |
-| Weight of a rebound | 1.2 | 2.4 | 5.6 | 0.1 | +1.5 (+0.8 to 2.3) |
+| Weight of a rebound | 1.2 | 0.6 | 2.1 | 0.0 | -0.3 (-0.9 to 0.2) |
+| Weight of a rebound | 1.2 | 2.4 | 5.1 | 0.1 | +1.4 (0.7 to 2.2) |
 | Weight of an assist | 1.5 | 0.75 | 1.5 | 0.1 | -0.2 (-0.6 to 0.1) |
-| Weight of an assist | 1.5 | 3 | 5.3 | 0.2 | +0.8 (+0.1 to 1.5) |
-| Fit in another position | 0.8 | 0.6 | 0.0 | 0.0 | +0.0 (+0.0 to 0.0) |
-| Fit in another position | 0.8 | 1 | 0.3 | 0.9 | +0.1 (+0.0 to 0.2) |
-| Bonus of a starter | 0.05 | 0 | 0.9 | 1.5 | +0.1 (-0.3 to 0.6) |
-| Bonus of a starter | 0.05 | 0.1 | 0.0 | 0.0 | +0.0 (+0.0 to 0.0) |
-| Cost of changing the usual minutes | 0.05 | 0.025 | 6.9 | 0.0 | +2.3 (+1.4 to 3.5) |
-| Cost of changing the usual minutes | 0.05 | 0.1 | 3.6 | 0.1 | -0.8 (-1.6 to -0.1) |
+| Weight of an assist | 1.5 | 3 | 4.5 | 0.0 | +0.6 (0.0 to 1.3) |
+| Fit in another position | 0.8 | 0.6 | 0.0 | 0.0 | 0.0 (0.0 to 0.0) |
+| Fit in another position | 0.8 | 1 | 0.8 | 0.8 | 0.0 (-0.1 to 0.0) |
+| Bonus of a starter | 0.05 | 0 | 0.1 | 0.5 | 0.0 (0.0 to 0.1) |
+| Bonus of a starter | 0.05 | 0.1 | 0.0 | 0.2 | 0.0 (0.0 to 0.0) |
+| Cost of changing the usual minutes | 0.05 | 0.025 | 7.7 | 0.1 | +2.3 (1.4 to 3.6) |
+| Cost of changing the usual minutes | 0.05 | 0.1 | 3.2 | 0.1 | -0.9 (-1.7 to -0.3) |
 
-- **The plan is stable.** On average, no change moves more than 7 of the 240 minutes. In a single game, a change can move 24.
-- **The starter bonus works as a rule and not as a weight.** Without it, 1.5 of the 5 starters change. A double bonus changes nothing.
-- **The settings are not tuned to this test.** A lower cost of changing the minutes and a higher weight of a rebound give a little more production. The test does not see tired players, and a search on the test games would adjust the settings to these games. So we keep the values.
+- **The plan is stable.** On average, no change moves more than 8 of the 240 minutes.
+- **The starter bonus does little.** Without it, 0.5 of the 5 starters change on average. The starting-five coefficients now do most of the work of choosing the starters.
+- **The settings are not tuned to this test.** A lower cost of changing the minutes and a higher weight of a rebound give a little more production here. The test does not see tired players, and a search on the test games would adjust the settings to these games. So we keep the values.
 
 The substitution MDP is ahead of both simple orders with every value:
 
 | Setting | Used | Tried | Over a fixed order | Over the best lineup of each block |
 |---|---|---|---|---|
-| Chance that the game context stays | 0.6 | 0.333 | +0.37% | +1.30% |
-| Chance that the game context stays | 0.6 | 0.9 | +0.30% | +1.05% |
-| Cost of a substitution | 0.15 | 0.075 | +0.40% | +1.67% |
-| Cost of a substitution | 0.15 | 0.3 | +0.51% | +0.60% |
-| Fatigue of each block in a row | 0.08 | 0 | +1.05% | +0.43% |
-| Fatigue of each block in a row | 0.08 | 0.16 | +0.83% | +3.08% |
+| Chance that the game context stays | 0.6 | 0.333 | +0.36% | +1.27% |
+| Chance that the game context stays | 0.6 | 0.9 | +0.29% | +1.03% |
+| Cost of a substitution | 0.15 | 0.075 | +0.39% | +1.63% |
+| Cost of a substitution | 0.15 | 0.3 | +0.50% | +0.59% |
+| Fatigue of each block in a row | 0.08 | 0 | +1.04% | +0.42% |
+| Fatigue of each block in a row | 0.08 | 0.16 | +0.81% | +3.02% |
 
 ## The ranges
 
@@ -214,13 +211,13 @@ For each season, we train the game model on earlier seasons only. From 3 dates, 
 
 | From | 2023-24 | 2024-25 | 2025-26 |
 |---|---|---|---|
-| Game 1 | 47% → 87% | 53% → 77% | 40% → 73% |
-| Game 31 | 73% → 93% | 67% → 90% | 57% → 90% |
-| Game 56 | 83% → 97% | 77% → 93% | 67% → 83% |
+| Game 1 | 47% → 93% | 57% → 83% | 40% → 83% |
+| Game 31 | 73% → 100% | 70% → 93% | 60% → 93% |
+| Game 56 | 87% → 97% | 77% → 97% | 63% → 90% |
 
 The first number counts the games as independent. The second one adds 1 strength shift for each team and season. We chose its spread, 4 points of margin, on 2023-24: of 9 values from 0 to 8, it has the lowest mean CRPS (continuous ranked probability score) over the 3 dates. The error of the model already holds this spread, so we take it out of the luck of each game. The win chances and the expected wins do not change. We saw the 3 seasons in the same run, so the later seasons are a check and not a blind test.
 
-At game 1 the ranges are still too narrow, and the expected wins are off by about 10. The model does not know the trades and signings of the summer. With 30 teams, each share has a standard error of about 3 to 9 points.
+At game 1 the ranges are still too narrow, and the expected wins are off by 9 to 10. The model does not know the trades and signings of the summer. With 30 teams, each share has a standard error of about 3 to 9 points.
 
 ## Files
 

@@ -138,7 +138,7 @@ function Plans({ e: { plans, prior_checks } }: { e: Evaluation }) {
         </tbody>
       </table>
       <p className="faint board-note">
-        Mean production for each game (a plan: {fair.value.toFixed(0)}), with the 95% interval. &quot;Best 5 play most&quot; ignores tired players, and so does this test. Injury report only: the plan knows the report of the day before,{" "}
+        Mean production for each game (a plan: {fair.value.toFixed(0)}), with the 95% interval. &quot;Best 5 play most&quot; gives its starters up to 36 minutes. It ignores tired players, and so does this test. Injury report only: the plan knows the report of the day before,{" "}
         {pct(blind.absent_share)} of its minutes go to players who did not play, and those minutes count 0. The rates hold 10 minutes of forecast. Against the coach,{" "}
         {prior_checks.map((c) => `${c.prior_minutes} give ${interval(c.difference)}`).join(" and ")}.
       </p>
