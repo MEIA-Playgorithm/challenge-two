@@ -175,6 +175,7 @@ export function PlanMatchup({ gameId, read, roster, oppId, oppCity }: { gameId: 
             {row("Assists", line.us.assists, line.them.assists)}
           </tbody>
         </table>
+        <p className="faint plan-small">This adds up what we expect from each player. It is not a final score: the win chance also counts the results of each team.</p>
       </section>
     </div>
   );
