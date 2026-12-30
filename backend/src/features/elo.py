@@ -1,6 +1,8 @@
 """Pregame Elo state, updated only after every game of a calendar day."""
 
 from collections import defaultdict
+from itertools import groupby
+from operator import itemgetter
 
 import pandas as pd
 
@@ -17,10 +19,15 @@ def add_elo(features: pd.DataFrame) -> pd.DataFrame:
     """
     ratings, values = {}, {}
     previous_season = None
-    for day, daily in features.sort_values(["game_date", "game_id"]).groupby("game_date", sort=True):
-        if daily["season_start"].nunique() != 1:
+    ordered = features.sort_values(["game_date", "game_id"])
+    columns = ["game_date", "season_start", "game_id", "home_team_id", "away_team_id", "home_win"]
+    # Plain rows: 1 frame for each day of 40 seasons takes seconds.
+    rows = zip(*(ordered[column].tolist() for column in columns), strict=True)
+    for day, daily in groupby(rows, key=itemgetter(0)):
+        games = list(daily)
+        season = int(games[0][1])
+        if any(int(game[1]) != season for game in games):
             raise ValueError("a calendar day cannot belong to multiple seasons")
-        season = int(daily["season_start"].iloc[0])
         if previous_season is not None and season != previous_season:
             ratings = {
                 team: INITIAL_RATING + SEASON_RETENTION * (rating - INITIAL_RATING) for team, rating in ratings.items()
@@ -28,13 +35,12 @@ def add_elo(features: pd.DataFrame) -> pd.DataFrame:
         previous_season = season
         advantage = 0.0 if season == 2019 and str(day) >= "2020-07-30" else HOME_ADVANTAGE
         changes = defaultdict(float)
-        for game in daily.to_dict("records"):
-            home, away = game["home_team_id"], game["away_team_id"]
+        for _, _, game_id, home, away, home_win in games:
             difference = ratings.get(home, INITIAL_RATING) - ratings.get(away, INITIAL_RATING)
             probability = 1 / (1 + 10 ** (-(difference + advantage) / 400))
-            values[game["game_id"]] = (difference, probability)
-            if pd.notna(game["home_win"]):
-                change = UPDATE_RATE * (game["home_win"] - probability)
+            values[game_id] = (difference, probability)
+            if pd.notna(home_win):
+                change = UPDATE_RATE * (home_win - probability)
                 changes[home] += change
                 changes[away] -= change
         for team, change in changes.items():
