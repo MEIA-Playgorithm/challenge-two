@@ -28,7 +28,7 @@ These matter most, because an examiner can compare the report with the demo.
 | Method | State in the report | Ready text |
 |---|---|---|
 | AHP (analytic hierarchy process), for the priorities of the coach | Not mentioned | 1 short passage and 1 reference (Saaty, 1980) |
-| Linear regression for the margin | Only named in the abstract | 1 sentence with its 13 inputs |
+| Linear regression for the margin | Only named in the abstract | 1 sentence with its 14 inputs |
 | Genetic algorithm of the app | Named, not defined | Objective function and settings |
 | Local search after the genetic algorithm | Not mentioned: we added it today | 1 sentence |
 | MDP for the effort of the next games | Not mentioned | States, actions, transitions and reward |
@@ -61,7 +61,7 @@ The report now says that its results come from the scripts and not from the app.
 | The plan against the coach and 3 simple rules | High: it answers "are the decisions good?" | [DECISION_EVALUATION.md](DECISION_EVALUATION.md) |
 | The genetic algorithm against the exact best plan | High for planning | The same guide |
 | The gain of the 2 MDPs | Medium: small, and only inside the model | The same guide |
-| The 4 policies of the substitution order | High: the app now repeats the comparison of the report on 60 games. The genetic algorithm is 0.21% below the MDP, the fixed order 0.29% and the greedy order 1.25%. | The same guide |
+| The 4 policies of the substitution order | High: the app now repeats the comparison of the report on 60 games. The genetic algorithm is 0.19% below the MDP, the fixed order 0.27% and the greedy order 1.22%. | The same guide |
 | Sensitivity to the settings that people chose | Low: 1 sentence is enough | The same guide |
 | Learning curves and extreme values | Low | [MODELS.md](MODELS.md) |
 | Range of the season wins | Low | [DECISION_EVALUATION.md](DECISION_EVALUATION.md) |
@@ -69,7 +69,7 @@ The report now says that its results come from the scripts and not from the app.
 If the results go in, say these openly:
 
 - The plan shows no clear difference from the real coach.
-- For the winner alone, Elo (67.8%) and logistic regression (67.2%) are slightly ahead of the app (66.9%).
+- For the winner alone, the app (68.0%), Elo (67.8%) and logistic regression (67.2%) are close. The gaps are smaller than the error of 1 season.
 
 ## 4. Small corrections
 

@@ -15,7 +15,7 @@ Playgorithm challenge two is an academic machine learning project. It uses NBA (
 | Folder or file | What it holds |
 |---|---|
 | `backend/` | FastAPI service, managed with uv. Read the [backend README](backend/README.md). |
-| `ml/` | The generic ML service (FastAPI, port 8001, managed with uv). It fits linear and ridge regression and predicts with them. It stores nothing and knows no basketball. Read the [ML README](ml/README.md) and the [contract](docs/ML_SERVICE.md). |
+| `ml/` | The generic ML service (FastAPI, port 8001, managed with uv). It fits linear, ridge and logistic regression, random forests and gradient boosting, and predicts with them. It stores nothing and knows no basketball. Read the [ML README](ml/README.md) and the [contract](docs/ML_SERVICE.md). |
 | `decisions/` | The generic decisions service (FastAPI, port 8002, managed with uv, no database). It runs a genetic algorithm (`POST /genetic-algorithm`) and a Markov decision process (`POST /mdp`), with no settings, and knows no basketball. Read the [decisions README](decisions/README.md) and the [contract](docs/DECISIONS_SERVICE.md). |
 | `frontend/` | React and Vite app for the coach (no component library). Read the [frontend README](frontend/README.md). |
 | `docker-compose.yaml` | Runs the backend (port 8000), the ML service (port 8001), the decisions service (port 8002), the frontend (port 4173) and the PostgreSQL database (port 5432). |
@@ -139,7 +139,7 @@ The backend code in `backend/src/` is split into 4 paths: `preparation/` and `fe
 | Preparation | `src/preparation/` | Only the common fixes of the raw CSV (comma-separated values) files. `POST /preparation` writes 9 tables, and it never empties `model_versions`. Read [docs/DATA_GUIDE.md](docs/DATA_GUIDE.md). |
 | Features | `src/features/` | The model inputs and targets: the game and player features and the fixtures. `usual_rotation.py` holds the one rule of the usual rotation: it fills `diff_plan` (stored and fixtures) from what is known before the game, and the win chance of a plan uses it too. |
 | Training | `src/ai/training/`, `src/ai/ml_client.py` | The ML service fits and predicts and keeps nothing ([docs/ML_SERVICE.md](docs/ML_SERVICE.md)). The specs are in `training.models` of `config.yaml`. `TrainingService` splits the rows by season, scores the model, measures its evidence (`evidence.py`, `outcome.py`, `leakage.py`, rules in [docs/MODELS.md](docs/MODELS.md)) and saves it as a new version in `model_versions`. At most 1 version of a name is active. `python src/train.py` trains and activates every model. |
-| Prediction | `src/ai/prediction/` | Builds the feature rows and sends them to the ML service for the models `game_result` (the home margin) and `player_performance` (points, rebounds, assists and minutes). A player with the injury status `Out` or `Doubtful` does not play. It gives the win chance, the horizon chances, the players of a game and their roles (from what is known before the game), the prediction errors and the expected wins. Services never import FastAPI. |
+| Prediction | `src/ai/prediction/` | Builds the feature rows and sends them to the ML service for the models `game_result` (the home margin) and `player_performance` (points, rebounds, assists and minutes). `LineupService` gives the starting-five coefficients to the planner, and only from versions that learned from seasons before the game. The models `game_win` and `player_production` are comparisons for the Models page. A player with the injury status `Out` or `Doubtful` does not play. It gives the win chance, the horizon chances, the players of a game and their roles (from what is known before the game), the prediction errors and the expected wins. Services never import FastAPI. |
 | Decision | `src/ai/decision/` | The planners: the plan of a game (GA) with its win chance, checks and game read, the trades, the substitution order (1 MDP for each quarter) and the plan of the next games (MDP). Both algorithms run in the decisions service, through `DecisionsClient` (`src/ai/decisions_client.py`). A status 400 from it becomes an `InvalidDataError` (status 422). A service or a database that does not answer becomes a `ServiceDownError` (status 503). The rules are in [docs/GAME_PLAN.md](docs/GAME_PLAN.md) and [docs/NEXT_GAMES.md](docs/NEXT_GAMES.md). Services never import FastAPI. |
 | Starting five | `src/ai/prediction/lineup_service.py` | `LineupService.coefficients(team_id, game_id)` gives the starting-five coefficient of each player, in points of margin. It uses only saved `starting_fives` versions fitted on seasons before the game. A player whom the model does not know is left out. `decision.lineup_weight` in `config.yaml` sets the weight of a coefficient in the plan. |
 | Evaluation | `src/ai/evaluation/`, `src/evaluate.py` | Scores the decisions on real games. `python src/evaluate.py` saves the results in `backend/evidence/decisions.json` and `GET /evaluation` serves them. `python src/study_plans.py` studies the plan settings on the validation season with its own models, in `backend/evidence/plan_settings.json`. Read [docs/DECISION_EVALUATION.md](docs/DECISION_EVALUATION.md). |
@@ -216,13 +216,3 @@ Follow these rules:
 ## Known issues
 
 - **`scripts/prepare_data.py` crashes on Windows at the end of a run.** `inventory()` keys inputs with backslashes, but the cross-source reads use forward slashes. `finish()` then raises `KeyError: 'mtime_ns'`.
-
-
-## Allen report-model extension
-
-The ML-service entry above describes the base version. The report-model extension also supports logistic regression,
-random forest classification and regression, and histogram gradient boosting classification. Keep these algorithms generic.
-The margin model remains available for planning. Follow docs/handoff/README.md and docs/handoff/ALLEN.md for ownership.
-Allen works on feature/report-models and targets small pull requests into feature/evaluate-decisions, not development.
-
-The report extension also supports sparse unscaled ridge through generic numeric API routes. The separate player_production and starting_fives families select on validation before test scoring. LineupService uses only saved versions fitted before the requested game's season and date. The decisions algorithms remain the genetic algorithm and the Markov decision process.

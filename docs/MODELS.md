@@ -1,11 +1,14 @@
 # Models: training, versions and evidence
 
-The app has 2 models. The backend decides what to train, scores it and keeps every version. The [ML service](ML_SERVICE.md) only fits and predicts.
+The app has 5 models: 2 give the predictions, 1 helps to choose the starters and 2 compare methods. The backend decides what to train, scores it and keeps every version. The [ML service](ML_SERVICE.md) only fits and predicts.
 
 | Model | Algorithm | Predicts | Used for |
 |---|---|---|---|
-| `game_result` | Linear regression | The margin of the home team, in points | The win chance |
-| `player_performance` | Ridge | Points, rebounds, assists and minutes of a player | The production, the plan and the roles |
+| `game_result` | Linear regression, 14 inputs | The margin of the home team, in points | The win chance |
+| `player_performance` | Ridge, 19 inputs | Points, rebounds, assists and minutes of a player | The production, the plan and the roles |
+| `starting_fives` | Ridge | The margin, from the 10 starters | The choice of the starters |
+| `game_win` | Chosen from 6 candidates | The winner | Comparison only |
+| `player_production` | Chosen from ridge, forest and a simple rule | Points, rebounds and assists of a player | Comparison only |
 
 ## Versions
 
@@ -46,9 +49,9 @@ Evidence {
 
 Every error is the MAE (mean absolute error) of the target.
 
-**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.75 on these rows and 14.08 on the validation season. The 2 errors come close as the rows grow, to 10.79 and 10.96. For the points of a player they are 4.54 and 4.68. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
+**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.56 on these rows and 14.19 on the validation season. The 2 errors come close as the rows grow, to 10.70 and 10.93. For the points of a player they are 4.54 and 4.68. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
 
-**Outliers.** An outlier here is a value more than 1.5 times the interquartile range outside the middle half of the train rows. We tested 2 common treatments with rolling seasons: 4 seasons for the margin and 5 for the players. The table shows the mean absolute error on the season after the train seasons, with all its rows:
+**Outliers.** An outlier here is a value more than 1.5 times the interquartile range outside the middle half of the train rows. We tested 2 common treatments with rolling seasons: 4 seasons for the margin and 5 for the players. We did this test before the margin model had the Elo rating. The table shows the mean absolute error on the season after the train seasons, with all its rows:
 
 | Treatment | Margin | Points | Rebounds | Assists | Minutes |
 |---|---|---|---|---|---|
@@ -122,43 +125,31 @@ PlayerRoles {
 
 `centre` is the mean of the players with the role. A role with no player is not in the list. `x` and `y` place the players on a chart. With z the distance of a rate from the mean of these players, in standard deviations: `x` = (z points + z assists) / √2 and `y` = (z rebounds - z assists) / √2.
 
-## Report integration verified on 29 December 2026
+## The comparison models
 
-The application now configures five saved families. This section supersedes earlier implementation-status descriptions; earlier NBA scores remain measurements of their stated runs.
+3 models compare methods for the report. The planner reads only the coefficients of the starting fives. The Models page shows each comparison in its own tab.
 
-| Family | Role | Selection |
-|---|---|---|
-| game_result | Operational 13-input home margin, used by the planner | Existing linear regression |
-| player_performance | Operational four-output player model, including minutes | Existing ridge |
-| game_win | Six report classifier candidates, 46 inputs, home-frequency and Elo baselines | Validation log loss |
-| player_production | Ridge alpha 1 and 100, forest, selectable last-ten baseline, 17 inputs and three targets | Validation mean MAE |
-| starting_fives | Players-only and players-plus-fives ridge alpha 10, 100 and 1000, selectable home mean | Validation margin RMSE |
+| Model | Tab | Candidates | The choice uses |
+|---|---|---|---|
+| `game_win` | Who wins | Logistic regression (C of 0.1, 1 and 10), random forest, gradient boosting (L2 of 1 and 10), all with 46 inputs | Log loss on the validation season |
+| `player_production` | Player comparison | Ridge (penalty 1 and 100), random forest and the mean of the last 10 games, with 17 inputs | Mean error on the validation season |
+| `starting_fives` | Starting fives | Ridge on the players, or on the players and the whole fives (penalty 10, 100 and 1,000), and the mean home margin | Error (RMSE) of the margin on the validation season |
 
-Every report-family winner is fixed before scoring test. All fitted candidates are refitted on train plus validation, with their validation and test scores retained. The saved model is the winner. Classifier importance uses five validation permutations per feature, seed 42, before final refitting. Starting-five evidence additionally retains the best additive planner candidate, its player coefficients, training cutoff, exclusion coverage and unknown test-player slots.
+The choice never sees the test season. The winner then learns again from the train and the validation seasons.
 
-Models has Who wins, Player report and Starting fives tabs. The existing operational margin, minutes, player-stat and decision tabs remain. Report views have their own TypeScript types and use the existing generic training/version/activation routes.
+These are the scores on the data of the app, from the training of 30 December 2026. They equal the results of the scripts in `reports/performance/metrics.json`:
 
-### Verification scope
+| Model | Chosen | Test season | Best simple rule |
+|---|---|---|---|
+| `game_win` | Logistic regression, C = 0.1 | Log loss 0.6031, right winner 67.2%, ROC AUC 0.729 | Elo: log loss 0.6080, right winner 67.8% |
+| `player_production` | Ridge, penalty 1 | Error: points 4.643, rebounds 1.931, assists 1.371 | Last 10 games: 4.671, 1.936, 1.376 |
+| `starting_fives` | Players only, penalty 100 | RMSE 15.50 points | Mean home margin: 16.41 points |
 
-- Backend: Ruff, formatting and types passed; full suite 249 passed against isolated PostgreSQL 18.6.
-- ML: Ruff, formatting and types passed; 26 tests passed, including native estimator parity and sparse-ridge HTTP tests.
-- Frontend: TypeScript and production build passed.
-- Real backend and ML HTTP servers: preparation, training, activation and GET of all three report families passed using fixture data.
-- Browser: 13 layout checks across the report tabs, 1440 by 900, 1366 by 768 and mobile 390 by 844; no JavaScript errors, no horizontal document overflow and no desktop document scrolling.
-- These cloud checks do not reset or activate models in the original Mac database. Docker Compose with PostgreSQL 17 remains unverified here.
+- **Random forest is ahead on the test season**, with a log loss of 0.5987 and 68.8% of the winners. It was not the best one on the validation season (0.6134 against 0.6029). We do not switch after we see the test.
+- **Starters are missing for most of 2021-22.** Only 1 game of that season has 5 different starters on each side. The model leaves the other 1,229 out.
 
-The fixture splits contain 16/16/16 games and 72/72/72 player appearances for train/validation/test. Final fitting uses 32 games or 144 appearances. The fixture selected logistic C=1, production forest, and lineup home mean. These are smoke-test outcomes, not NBA quality estimates. The lineup fixture call for team 1610612737 and game 0022300001 returned {} because home mean won the additive planner comparison. It took about 0.006 seconds on the isolated database; this single fixture call is not a production benchmark. A separate database test verifies nonzero saved beta 2.5 and excludes a player first observed in the requested game.
+### The starting fives in the plan
 
-### Existing NBA script reference, not a new application run
+`LineupService` gives each player the points of margin that go with starting him. It uses only versions that learned from seasons before the game, so a game of 2024-25 or earlier gets no coefficients. The values go from -2.88 to +4.02 points. A player whom the model does not know has no value: 23% of the available players in our check of real games.
 
-The following values come from the versioned reports/performance/metrics.json. They are preserved to compare a future full-data application run; no new NBA production-model measurement was made in this cloud environment.
-
-| Player target | Script selected ridge alpha 1 test MAE | Script last-ten test MAE |
-|---|---:|---:|
-| Points | 4.642823 | 4.671488 |
-| Rebounds | 1.931483 | 1.935554 |
-| Assists | 1.370781 | 1.375567 |
-
-The script selected players-only lineup ridge alpha 100. Its test margin RMSE was 15.502892 against home mean 16.406902, with 4,600 train, 1,224 validation and 1,230 test games. Its 1,210 unknown test-player slots describe that script run. App fixture coverage does not reproduce the source's 2021-22 gap, so the Models coverage panel states the limitation and reports measured counts separately.
-
-The raw NBA data and the more recent Mac replay cache are unavailable in this cloud workspace. Reconcile those local results before claiming new NBA gains. The 13-input margin model remains unchanged; no test-only gain is used to promote Elo into its specification. The historical test season has previously been inspected and is not a new untouched holdout.
+This is an association and not a cause. A good player often starts with other good players. `GET /lineup-coefficients` gives the highest and the lowest values with the names of the players.

@@ -13,7 +13,7 @@ To find out what each data file contains, read the [data guide](docs/DATA_GUIDE.
 ```
 frontend/                 the web app
 backend/                  the API: data, models, predictions and plans
-ml/                       the service that fits and predicts (linear and ridge regression)
+ml/                       the service that fits and predicts (regression, forests and boosting)
 decisions/                the service that decides (genetic algorithm and Markov decision process)
 database/                 the PostgreSQL schema
 scripts/, reports/        the experiments of the written report, and their results
