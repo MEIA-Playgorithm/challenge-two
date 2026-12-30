@@ -142,6 +142,7 @@ table { border-collapse: collapse; }
 
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 700px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .results-lists .table td { padding-inline: 2px; } .results-lists .with-media { gap: 5px; } }
 
 /* Controls */
 .btn {
@@ -326,7 +327,7 @@ svg text { font-family: var(--font-body); }
 .tried button:hover { border-color: var(--line-strong); }
 .tried button[aria-pressed="true"] { border-color: var(--mint); }
 .tried .sub { grid-column: 1 / -1; font-size: 12px; color: var(--dim); }
-.seg.small { flex-wrap: nowrap; }
+.table .seg.small { flex-wrap: nowrap; }
 
 @media (max-width: 1360px) {
   :root { --pad: 16px; }
@@ -428,6 +429,8 @@ main:focus, h1:focus { outline: none; }
 
 /* Plan hub additions */
 .stale { opacity: 0.45; }
+.replan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; font-size: 13px; }
+.replan .note-stale { flex: 1 1 220px; margin: 0; }
 .note-stale { color: var(--ball); font-size: 13px; margin-top: 6px; }
 .linklike { background: none; border: 0; padding: 0; color: var(--mint); text-decoration: underline; cursor: pointer; font: inherit; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }

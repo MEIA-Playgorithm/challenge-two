@@ -47,7 +47,7 @@ export const SOURCES = {
   },
   plan: {
     title: "Genetic algorithm (PLNTDIA)",
-    text: "The genetic algorithm of the decisions service picks 1 option per player: bench, play, or start in a slot, with minutes. Plan score: value per minute times minutes times position fit, minus a cost for straying from the predicted minutes, plus 5% of the predicted production of each starter.",
+    text: "The genetic algorithm of the decisions service picks 1 option per player: bench, play, or start in a slot, with minutes. Plan score: value per minute times minutes times position fit, minus a cost for straying from the predicted minutes, plus 5% of the predicted production of each starter and his starting-five coefficient.",
   },
   planMinutes: {
     title: "Game plan (PLNTDIA)",
@@ -55,7 +55,7 @@ export const SOURCES = {
   },
   mdp: {
     title: "Substitution MDP (PLNTDIA)",
-    text: "A Markov decision process for each quarter picks the five of each 4-minute block. Reward: the value of the 5 players in the game context, minus a cost for each player who comes on. The context stays the same with chance 0.6, or changes to one of the other 2.",
+    text: "A Markov decision process for each quarter picks the five of each 4-minute block. Reward: the value of the 5 players in the game context, minus a cost for each player who comes on. A player loses 8% of his value for each block in a row that he played before in the quarter. The context stays the same with chance 0.6, or changes to one of the other 2.",
   },
   horizon: {
     title: "Next games MDP (PLNTDIA)",
