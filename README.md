@@ -36,6 +36,8 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 5. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models. The Decisions tab of the Models page works at once, because its results are in the repository.
 6. Open http://localhost:4173.
 
+**Did you run an earlier version?** Its database has old tables, so start with an empty one after you pull. Either delete the old database with `docker compose down -v` before step 3, or keep it: run `docker compose down`, then add `-p playgorithm-new` after `docker compose` in every command.
+
 | Guide | What it explains |
 |---|---|
 | [Architecture](docs/ARCHITECTURE.md) | The services and how they work together |
