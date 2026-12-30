@@ -241,6 +241,29 @@ def test_a_player_who_is_out_does_not_play_unless_the_coach_starts_him(
     assert all(option["name"].startswith("start_") for option in second["380"])
 
 
+def test_the_coach_adds_a_player_of_another_team(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
+    state = cast("FastAPI", season_client.app).state
+    service = state.game_players_service
+    own = service.players(TEAM, LAST_GAME)
+    theirs = service.players(service.opponent_id(TEAM, LAST_GAME), LAST_GAME)
+    newcomer = next(p.player_id for p in theirs.players if p.prediction and p.availability)
+    assert newcomer not in {p.player_id for p in own.players}
+
+    body = season_client.post(plan_path(), json={"locks": {newcomer: "in"}}).json()
+    assert newcomer in {player["player_id"] for player in body["players"]}
+    assert newcomer in {item["name"] for item in decisions.requests[-1]["items"]}
+
+    joined = service.players(TEAM, LAST_GAME, (newcomer, "nobody"))
+    assert {p.player_id for p in joined.players if p.joined} == {newcomer}
+    assert len(joined.players) == len(own.players) + 1
+    # He does not miss games of a team that he just joined.
+    assert next(p for p in joined.players if p.joined).availability == 1.0
+    # A player of the team and a player who is taken out are never new.
+    assert not any(p.joined for p in service.players(TEAM, LAST_GAME, (own.players[0].player_id,)).players)
+    out = season_client.post(plan_path(), json={"locks": {newcomer: "out"}}).json()
+    assert newcomer not in {player["player_id"] for player in out["players"]}
+
+
 def test_a_player_with_a_cap_of_0_rests_at_no_cost(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
     players = season_client.post(plan_path(), json={}).json()["players"]
     resting = next(player["player_id"] for player in players if player["player_id"] != "380")

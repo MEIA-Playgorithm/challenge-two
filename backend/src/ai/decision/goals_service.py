@@ -7,7 +7,7 @@ from dataclasses import astuple
 
 from ai.decision.goals import GOALS, GoalMeasures, GoalPlan, GoalsRequest, GoalsResult
 from ai.decision.plan_score_service import PlanScoreService
-from ai.decision.planning import PlanRequest, PlanScore
+from ai.decision.planning import PlanRequest, PlanScore, joining_players
 from ai.decision.priorities import MAX_CONSISTENCY_RATIO, pair_weights
 from ai.decision.request_cache import RequestCache
 from ai.parallel import in_parallel
@@ -115,7 +115,7 @@ class GoalsService:
         """Return the plans of the game in the order that the goals of the coach give."""
         weights, ratio = pair_weights(GOALS, [(pair.a, pair.b, pair.value) for pair in request.pairs])
         model = self._models.active_model("game_result")
-        game_players = self._game_players.players(team_id, game_id)
+        game_players = self._game_players.players(team_id, game_id, joining_players(request.locks))
         locked_out = {player_id for player_id, lock in request.locks.items() if lock == "out"}
         key = key_players(game_players.players, locked_out)
         young = tuple(

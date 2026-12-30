@@ -59,7 +59,9 @@ export type GameRead = {
 // Real data (facts, chance to play) + ridge (prediction and role). Pages: Predict, Plan, Trades.
 // GET /season/{team_id}/games/{game_id}/players
 // The team_id is the team whose players come back: your team, or the opponent of that game.
-export const getGamePlayers = (teamId: string, gameId: string) => getJson<GamePlayers>(`/season/${teamId}/games/${gameId}/players`);
+// joining: players of other teams that the coach adds to his team, for example after a trade.
+export const getGamePlayers = (teamId: string, gameId: string, joining: string[] = []) =>
+  getJson<GamePlayers>(`/season/${teamId}/games/${gameId}/players${joining.length ? `?${joining.map((id) => `joining=${encodeURIComponent(id)}`).join("&")}` : ""}`);
 
 // Linear regression (outcome) + ridge (stats) + the chance to play rule. Page: Season (Prediction errors).
 // GET /season/{team_id}/prediction-errors (every game of the season; the view keeps the ones before the replay point)

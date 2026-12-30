@@ -46,6 +46,8 @@ class GameRoster:
     report_time: datetime | None
     facts: PlayerFacts
     team_days: list[pd.Timestamp]
+    # The players that the coach adds. The rules of the list and of the absences do not count for them.
+    joined: frozenset[str] = frozenset()
 
     def missed_games(self, player_id: str) -> int:
         """Return the number of games in a row that the team played without him, up to the last 10."""
@@ -92,11 +94,13 @@ class PlayerReader:
             "season_start": "int64",
         }
 
-    def roster(self, team_id: str, game_id: str) -> GameRoster:
+    def roster(self, team_id: str, game_id: str, joining: tuple[str, ...] = ()) -> GameRoster:
+        """Return the listed players. joining holds players to add, and only the ones who played this season count."""
         with connect(self._database) as conn:
             game = self._find_game(conn, team_id, game_id)
             injuries = read_frame(conn, queries.GAME_TEAM_INJURIES, (game_id, team_id), self._injury_dtypes)
-            return self._read_roster(conn, team_id, game, injuries, home=game["home_team_id"] == team_id)
+            home = game["home_team_id"] == team_id
+            return self._read_roster(conn, team_id, game, injuries, home=home, joining=joining)
 
     def roster_on_day_of(self, team_id: str, our_team_id: str, game_id: str) -> GameRoster:
         """Return the players of any team on the day of a game of our team, for a trade.
@@ -113,7 +117,14 @@ class PlayerReader:
             return self._read_roster(conn, team_id, game, injuries, home=False)
 
     def _read_roster(
-        self, conn: psycopg.Connection, team_id: str, game: pd.Series, injuries: pd.DataFrame, *, home: bool
+        self,
+        conn: psycopg.Connection,
+        team_id: str,
+        game: pd.Series,
+        injuries: pd.DataFrame,
+        *,
+        home: bool,
+        joining: tuple[str, ...] = (),
     ) -> GameRoster:
         """Read the listed players of a team on the day of the game. The injuries are the lines of its report."""
         day = game["game_date"]
@@ -124,8 +135,14 @@ class PlayerReader:
             (team_id, team_id, day, ROSTER_TEAM_GAMES, day, team_id),
             self._player_games_dtypes,
         )
-        player_ids = sorted({*listed["player_id"], *injuries["person_id"]})
-        games = read_frame(conn, queries.PLAYERS_EARLIER_GAMES, (player_ids, day), self._player_games_dtypes)
+        own = {*listed["player_id"], *injuries["person_id"]}
+        games = read_frame(
+            conn, queries.PLAYERS_EARLIER_GAMES, (sorted(own | set(joining)), day), self._player_games_dtypes
+        )
+        of_season = games[(games["season_start"] == game["season_start"]) & (games["minutes"] > 0)]
+        joined = frozenset(of_season["player_id"]) - own
+        player_ids = sorted(own | joined)
+        games = games[games["player_id"].isin(player_ids)]
         team_days = read_frame(
             conn,
             queries.TEAM_RECENT_DAYS,
@@ -146,6 +163,7 @@ class PlayerReader:
             report_time=None if injuries.empty else injuries["report_time"].max().to_pydatetime(),
             facts=self.facts(player_ids),
             team_days=team_days["game_date"].tolist(),
+            joined=joined,
         )
 
     def opponent_id(self, team_id: str, game_id: str) -> str:

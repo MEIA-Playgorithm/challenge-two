@@ -4,6 +4,7 @@ import { getClosing, getGamePlayers, getGameRead, postAbsences, postSubstitution
 import { TeamLogo } from "../components/Media";
 import { Await, Empty } from "../components/ui";
 import { useResource } from "../hooks/useResource";
+import { useRoster } from "../hooks/useRoster";
 import { lastName, longDay, pct, POSITION } from "../lib/format";
 import { benchChanges, clockText } from "../lib/subs";
 import { useReplay } from "../state/replay";
@@ -23,9 +24,9 @@ export function SheetView() {
 }
 
 function SheetLoader({ gameId, oppId }: { gameId: string; oppId: string }) {
-  const { team } = useReplay();
+  const { team, gamePlan } = useReplay();
   const read = useResource(() => getGameRead(team.id, gameId), [team.id, gameId]);
-  const roster = useResource(() => getGamePlayers(team.id, gameId), [team.id, gameId]);
+  const roster = useRoster(team.id, gameId, gamePlan?.gameId === gameId ? gamePlan.tried.map((t) => t.score.request.locks) : []);
   const theirs = useResource(() => getGamePlayers(oppId, gameId), [oppId, gameId]);
   return (
     <div className="page sheet-page">

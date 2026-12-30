@@ -90,7 +90,8 @@ def describe_player(
     # A player who is not in the raw players table keeps the name of the injury report.
     report_name = first_last_name(injury["player_name"]) if injury and pd.notna(injury["player_name"]) else None
     status = injury["status"] if injury else None
-    missed_games = roster.missed_games(player_id)
+    joined = player_id in roster.joined
+    missed_games = 0 if joined else roster.missed_games(player_id)
     player = GamePlayer(
         player_id=player_id,
         name=roster.facts.names.get(player_id) or report_name or player_id,
@@ -115,6 +116,7 @@ def describe_player(
         ranges=ranges,
         value_per_minute=None,
         role=None,
+        joined=joined,
     )
     player = replace(player, role=player_role(prediction, player.predicted_minutes, player.position))
     if prediction is None or not player.predicted_minutes or player.predicted_minutes <= 0:

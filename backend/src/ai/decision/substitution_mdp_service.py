@@ -13,6 +13,7 @@ from ai.decision.planning import (
     RotationSettings,
     SubstitutionSettings,
     SubstitutionsResult,
+    joining_players,
 )
 from ai.decision.substitution_states import CONTEXTS, START, blocks_after, quarter_states, runs_after, state_name
 from ai.decision.substitution_timeline import Lineup, build_timeline
@@ -55,7 +56,7 @@ class SubstitutionMdpService:
 
     def substitutions(self, team_id: str, game_id: str, request: PlanRequest) -> SubstitutionsResult:
         """Return the lineups of the MDP for the plan of the request. A problem gives no lineups."""
-        game_players = self._game_players.players(team_id, game_id)
+        game_players = self._game_players.players(team_id, game_id, joining_players(request.locks))
         result = self._plans.plan_with(game_players, request)
         if result.plan is None:
             return self._empty(result.lock_error, None)

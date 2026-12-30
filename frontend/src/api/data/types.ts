@@ -42,6 +42,7 @@ export type TeamRoster = { season_start: number; team_id: string; before: string
 // Real data: the facts of one player before a game. Pages: Predict, Plan, Trades.
 // The other parts of GamePlayer come from ridge and the chance to play rule.
 export type PlayerFacts = {
+  joined: boolean; // the coach added him: his last game was for another team
   player_id: string;
   name: string;
   position: string;

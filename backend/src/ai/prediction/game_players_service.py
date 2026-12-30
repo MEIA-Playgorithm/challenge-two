@@ -24,12 +24,15 @@ class GamePlayersService:
         self._models = model_repository
         self._weights = weights
 
-    def players(self, team_id: str, game_id: str) -> GamePlayers:
-        return self.players_with(self._models.active_model("player_performance"), team_id, game_id)
+    def players(self, team_id: str, game_id: str, joining: tuple[str, ...] = ()) -> GamePlayers:
+        """Describe the players of the team, with the ones that the coach adds after a trade."""
+        return self.players_with(self._models.active_model("player_performance"), team_id, game_id, joining)
 
-    def players_with(self, model: ModelVersion, team_id: str, game_id: str) -> GamePlayers:
+    def players_with(
+        self, model: ModelVersion, team_id: str, game_id: str, joining: tuple[str, ...] = ()
+    ) -> GamePlayers:
         """Describe the players with the player performance model that the caller has read."""
-        return self._describe(model, self._reader.roster(team_id, game_id))
+        return self._describe(model, self._reader.roster(team_id, game_id, joining))
 
     def trade_players(self, model: ModelVersion, team_id: str, our_team_id: str, game_id: str) -> GamePlayers:
         """Describe the players of any team on the day of a game of our team. The game_id of the answer is that game."""

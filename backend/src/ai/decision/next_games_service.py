@@ -24,7 +24,7 @@ from ai.decision.next_games import (
 )
 from ai.decision.plan_score_service import plan_win_chance
 from ai.decision.plan_service import PlanService
-from ai.decision.planning import MinutesSettings
+from ai.decision.planning import MinutesSettings, joining_players
 from ai.decisions_client import DecisionsClient
 from ai.prediction.expected_wins import exact_distribution
 from ai.prediction.game_players_service import GamePlayersService
@@ -113,7 +113,7 @@ class NextGamesService:
             raise InvalidDataError(f"The goal is {request.target} wins, but the plan holds {len(games)} games.")
         model = self._models.active_model("game_result")
         margins = self._chances.horizon_margins(model, team_id, [game.game_id for game in games])
-        game_players = self._game_players.players(team_id, game_id)
+        game_players = self._game_players.players(team_id, game_id, joining_players(request.locks))
         load_managed = load_managed_players(game_players.players, self._settings.load_management_age, self._fewest)
         sitting = [load_managed if tired else [] for tired in back_to_back]
         # The locks of the coach on the first game win over load management.

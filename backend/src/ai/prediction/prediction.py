@@ -92,6 +92,8 @@ class GamePlayer:
     ranges: PlayerRanges | None
     value_per_minute: float | None
     role: str | None
+    # The coach adds him: his last game was for another team, for example before a trade.
+    joined: bool = False
 
     @property
     def predicted_minutes(self) -> float | None:

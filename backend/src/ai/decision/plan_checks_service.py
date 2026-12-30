@@ -3,7 +3,7 @@
 from random import Random
 
 from ai.decision.plan_service import PlanService
-from ai.decision.planning import PlanChecks, PlanRequest, PlanRuns
+from ai.decision.planning import PlanChecks, PlanRequest, PlanRuns, joining_players
 from ai.parallel import in_parallel
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import GamePlayers
@@ -19,7 +19,7 @@ class PlanChecksService:
 
     def checks(self, team_id: str, game_id: str, request: PlanRequest) -> PlanChecks:
         """Return the checks of the plan. A request with no plan has 0 in every value."""
-        game_players = self._game_players.players(team_id, game_id)
+        game_players = self._game_players.players(team_id, game_id, joining_players(request.locks))
         result = self._plans.plan_with(game_players, request)
         if result.plan is None:
             return PlanChecks(PlanRuns(0.0, 0.0, 0.0))

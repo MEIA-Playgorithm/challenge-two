@@ -987,3 +987,10 @@ button.cal-day:hover, a.cal-day:hover { border-color: var(--mint); transform: tr
 .back-mark { display: inline-block; width: 2px; height: 14px; margin: 0 4px 0 12px; vertical-align: middle; background: var(--chalk); }
 @media (max-width: 1100px) { .back-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .back-link { display: none; } }
+
+/* Rotation: add a player who just joined the team. */
+.add-player { margin: 8px 0; }
+.add-player .linklike { font-size: 14px; }
+.add-player p { margin-top: 4px; }
+.add-form { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+.add-form label { display: flex; align-items: center; gap: 8px; font-size: 14px; }

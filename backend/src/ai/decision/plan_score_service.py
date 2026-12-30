@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from ai.decision.plan_service import PlanService
-from ai.decision.planning import PlanRequest, PlanResult, PlanScore
+from ai.decision.planning import PlanRequest, PlanResult, PlanScore, joining_players
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import GamePlayers, WinChance
 from ai.prediction.win_chance_service import WinChanceService, margin_win_chance
@@ -56,7 +56,9 @@ def plan_change(game_players: GamePlayers, result: PlanResult) -> PlanChange | N
         if player.minutes and player.player_id in values
     }
     reported = {player.player_id for player in game_players.players if player.status in NOT_PLAYING}
-    usual = usual_production([item for player_id, item in recent.items() if player_id not in reported])
+    # The model does not know a player that the coach adds, so he is a gain of the plan.
+    joined = {player.player_id for player in game_players.players if player.joined}
+    usual = usual_production([item for player_id, item in recent.items() if player_id not in reported | joined])
     if result.plan is None or usual is None:
         return None
     # The rule of diff_missing: a player counts with enough games this season, when the player model predicts him.
@@ -87,7 +89,9 @@ class PlanScoreService:
     def score(self, team_id: str, game_id: str, request: PlanRequest) -> PlanScore:
         model = self._models.active_model("game_result")
         win = self._win_chance.win_chance_with(model, team_id, game_id)
-        return self.score_with(model, win, self._game_players.players(team_id, game_id), request)
+        return self.score_with(
+            model, win, self._game_players.players(team_id, game_id, joining_players(request.locks)), request
+        )
 
     def score_with(
         self, model: ModelVersion, win: WinChance, game_players: GamePlayers, request: PlanRequest

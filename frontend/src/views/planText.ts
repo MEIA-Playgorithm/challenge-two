@@ -14,10 +14,10 @@ const LOCK_TEXT: Record<Lock, string> = { out: "out", starter: "starts", in: "ca
 const STYLE_TEXT: Record<string, string> = { balanced: "balanced style", scoring: "more scoring", rebounding: "more rebounding", playmaking: "more passing" };
 
 // What 1 request changes against another, in a few words for each change.
-export function changesOf(next: PlanDraft | PlanRequest, before: PlanRequest, name: (id: string) => string): string[] {
+export function changesOf(next: PlanDraft | PlanRequest, before: PlanRequest, name: (id: string) => string, joined: (id: string) => boolean): string[] {
   const parts: string[] = [];
-  for (const [id, lock] of Object.entries(next.locks)) if (before.locks[id] !== lock) parts.push(`${name(id)} ${LOCK_TEXT[lock]}`);
-  for (const id of Object.keys(before.locks)) if (!next.locks[id]) parts.push(`${name(id)} back to auto`);
+  for (const [id, lock] of Object.entries(next.locks)) if (before.locks[id] !== lock) parts.push(`${name(id)} ${joined(id) && !before.locks[id] ? (lock === "in" ? "joins" : "joins and starts") : LOCK_TEXT[lock]}`);
+  for (const id of Object.keys(before.locks)) if (!next.locks[id]) parts.push(`${name(id)} ${joined(id) ? "leaves" : "back to auto"}`);
   if (JSON.stringify(next.profile) !== JSON.stringify(before.profile)) parts.push(typeof next.profile === "string" ? (STYLE_TEXT[next.profile] ?? next.profile) : "your own style mix");
   if (next.max_rotation !== before.max_rotation) parts.push(`at most ${next.max_rotation} players`);
   if (JSON.stringify(next.caps) !== JSON.stringify(before.caps)) parts.push(Object.keys(next.caps).length ? "other minute limits" : "no minute limits");

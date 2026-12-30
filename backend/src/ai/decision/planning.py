@@ -8,7 +8,13 @@ from pydantic import Field
 from ai.decision.priorities import ProfileName, Weights
 
 # "in" says that a player can play, although the injury report or his missed games say no.
+# A player who is not in the team joins it with "in" or "starter", for example after a trade.
 Lock = Literal["out", "starter", "in"]
+
+
+def joining_players(locks: dict[str, Lock]) -> tuple[str, ...]:
+    """Return the players that the coach wants in the team. The ones who are already in it change nothing."""
+    return tuple(sorted(player_id for player_id, lock in locks.items() if lock != "out"))
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 
 from ai.decision.plan_score_service import plan_change, plan_win_chance
 from ai.decision.plan_service import PlanService
-from ai.decision.planning import GamePlan, PlanRequest, PlayerMinutes
+from ai.decision.planning import GamePlan, PlanRequest, PlayerMinutes, joining_players
 from ai.decision.request_cache import RequestCache
 from ai.parallel import in_parallel
 from ai.prediction.game_players_service import GamePlayersService
@@ -72,7 +72,7 @@ class AbsenceService:
     def _plan_absences(self, team_id: str, game_id: str, request: PlanRequest) -> AbsencePlans:
         model = self._models.active_model("game_result")
         margin = self._win_chance.win_chance_with(model, team_id, game_id).margin
-        game_players = self._game_players.players(team_id, game_id)
+        game_players = self._game_players.players(team_id, game_id, joining_players(request.locks))
         result = self._plans.plan_with(game_players, request)
         change = plan_change(game_players, result)
         if result.plan is None or change is None:

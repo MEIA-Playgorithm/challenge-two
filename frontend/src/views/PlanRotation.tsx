@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { GamePlayers, GameRead, Lock, PlanScore } from "../api";
+import { AddPlayer } from "../components/AddPlayer";
 import { Court } from "../components/Court";
 import { MinutesTable } from "../components/PlanControls";
 import { Empty, Segmented, Term } from "../components/ui";
@@ -79,6 +80,13 @@ export function PlanRotation({ gameId, shown, before, draft, setDraft, setLock, 
               </button>
             </p>
           )}
+          <AddPlayer
+            gameId={gameId}
+            roster={roster}
+            added={roster.players.filter((p) => p.joined && draft.locks[p.player_id]).map((p) => p.player_id)}
+            waiting={dirty}
+            setLock={setLock}
+          />
           <MinutesTable result={shown.score.result} before={before?.result ?? null} applied={shown.score.request.locks} dirty={dirty} locks={draft.locks} setLock={setLock} roster={roster} />
         </section>
       </div>

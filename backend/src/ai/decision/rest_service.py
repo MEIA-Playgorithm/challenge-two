@@ -7,7 +7,7 @@ from ai.decision.effort_plans import later_players
 from ai.decision.next_games_service import following_games
 from ai.decision.plan_score_service import PlanChange, plan_change, plan_win_chance
 from ai.decision.plan_service import PlanService
-from ai.decision.planning import Lock, PlanRequest
+from ai.decision.planning import Lock, PlanRequest, joining_players
 from ai.decision.request_cache import RequestCache
 from ai.decision.rest_nights import (
     KEY_PLAYERS,
@@ -133,7 +133,7 @@ class RestService:
         games, back_to_back = following_games(
             self._season.team_season(team_id).games, team_id, game_id, request.games, self._view.last_season
         )
-        listed = self._game_players.players(team_id, game_id)
+        listed = self._game_players.players(team_id, game_id, joining_players(request.locks))
         stars = key_players(listed.players, request.locks)
         ids = [player.player_id for player in stars]
         if not set(request.resting) <= set(ids):
@@ -147,7 +147,8 @@ class RestService:
         problems = {(night.key, group): (night, group) for night in nights for group in groups}
         # A new model version gives new numbers, so the versions are a part of the key of the cache.
         coefficients = tuple(sorted(self._lineups.coefficients(team_id, game_id).items()))
-        version = (team_id, game_id, tuple(sorted(listed.model_versions.items())), coefficients)
+        joined = tuple(player.player_id for player in listed.players if player.joined)
+        version = (team_id, game_id, tuple(sorted(listed.model_versions.items())), coefficients, joined)
         solved = in_parallel(lambda item: self._plan_change(*item, request, version), problems.values())
         changes = dict(zip(problems, solved, strict=True))
         model = self._models.active_model("game_result")

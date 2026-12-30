@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getGamePlayers, getGameRead, postPlanWinChance, type GamePlayers, type GameRead, type Lock, type PlanRequest, type PlanScore } from "../api";
+import { getGameRead, postPlanWinChance, type GamePlayers, type GameRead, type Lock, type PlanRequest, type PlanScore } from "../api";
 import { Priorities } from "../components/PlanControls";
 import { Await, Empty, Segmented, Src, TabPanel, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
+import { useRoster } from "../hooks/useRoster";
 import { day, nameList, pct } from "../lib/format";
 import { draftOf, useReplay, type GamePlanState, type PlanDraft, type TriedPlan } from "../state/replay";
 import { PlanClosing } from "./PlanClosing";
@@ -43,9 +44,10 @@ export function PlanView() {
 type GameInfo = { gameId: string; oppId: string; oppCity: string; home: boolean; date: string };
 
 function PlanLoader(props: GameInfo) {
-  const { team } = useReplay();
+  const { team, gamePlan } = useReplay();
   const read = useResource(() => getGameRead(team.id, props.gameId), [team.id, props.gameId]);
-  const roster = useResource(() => getGamePlayers(team.id, props.gameId), [team.id, props.gameId]);
+  const mine = gamePlan?.gameId === props.gameId ? gamePlan : null;
+  const roster = useRoster(team.id, props.gameId, mine ? [mine.draft.locks, ...mine.tried.map((t) => t.score.request.locks)] : []);
   return (
     <div className="page">
       <Await r={read} what="the game plan" slowNote="The app is building 5 plans for this game.">
@@ -109,7 +111,8 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
   const shown = tried[current] ?? tried[0]!;
   const dirty = !sameRequest(draft, shown.score.request);
   const name = playerName(roster);
-  const pending = dirty ? changesOf(draft, shown.score.request, name) : [];
+  const joined = (id: string) => roster.players.some((p) => p.player_id === id && p.joined);
+  const pending = dirty ? changesOf(draft, shown.score.request, name, joined) : [];
   // Compare with the plan before the last update, or else with the recommended plan.
   const base = before !== null && before !== current && tried[before] ? before : 0;
   const own = tried.filter((t) => t.own && t.label.startsWith("Your plan")).length;
@@ -130,7 +133,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
     try {
       const request: PlanRequest = { locks: draft.locks, profile: draft.profile, max_rotation: draft.max_rotation, caps: draft.caps };
       const score = await postPlanWinChance(team.id, gameId, request);
-      keep(`Your plan ${own + 1}`, changesOf(request, tried[0]!.score.request, name).join(", ") || "Same choices as the recommended plan", score, draft.pairs);
+      keep(`Your plan ${own + 1}`, changesOf(request, tried[0]!.score.request, name, joined).join(", ") || "Same choices as the recommended plan", score, draft.pairs);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

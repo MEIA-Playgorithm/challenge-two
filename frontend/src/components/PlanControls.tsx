@@ -56,7 +56,9 @@ export function MinutesTable({ result, before, applied, dirty, locks, setLock, r
             const lock = locks[p.player_id] ?? "free";
             const waiting = lock !== (applied[p.player_id] ?? "free");
             const change = earlier ? (m ?? 0) - (earlier.get(p.player_id) ?? 0) : 0;
-            const reason = outReason(roster.players.find((x) => x.player_id === p.player_id));
+            const known = roster.players.find((x) => x.player_id === p.player_id);
+            const reason = outReason(known);
+            const joined = known?.joined ?? false; // with no choice he leaves the plan again
             const reportOut = p.availability === 0; // the backend leaves him out with no lock; Can play and Starter override it
             return (
               <tr key={p.player_id} className={waiting ? "plan-waiting" : m === undefined ? "muted" : undefined}>
@@ -72,7 +74,7 @@ export function MinutesTable({ result, before, applied, dirty, locks, setLock, r
                           <b className="ball">Not counted yet</b>
                         ) : (
                           <>
-                            {starters.has(p.player_id) ? "Starter" : m ? "Bench" : lock === "out" ? "Out, your choice" : reason ? <Src k="availability">{reason}</Src> : "Does not play in this plan"}
+                            {starters.has(p.player_id) ? "Starter" : m ? "Bench" : joined && !m ? "New, not in this plan" : lock === "out" ? "Out, your choice" : reason ? <Src k="availability">{reason}</Src> : "Does not play in this plan"}
                             {lineupModel && starters.has(p.player_id) && p.lineup_coefficient === null && ", little data on him as a starter"}
                             {p.tired && (
                               <>
@@ -92,12 +94,20 @@ export function MinutesTable({ result, before, applied, dirty, locks, setLock, r
                     label={`Your choice for ${p.name}`}
                     value={lock}
                     onChange={(v) => setLock(p.player_id, v)}
-                    options={[
-                      { value: "free", label: reportOut ? "Out" : "Auto" },
-                      ...(reportOut ? [{ value: "in" as const, label: "Can play" }] : []),
-                      { value: "starter", label: "Starter" },
-                      ...(reportOut ? [] : [{ value: "out" as const, label: "Out" }]),
-                    ]}
+                    options={
+                      joined
+                        ? [
+                            { value: "in", label: "Auto" },
+                            { value: "starter", label: "Starter" },
+                            { value: "free", label: "Remove" },
+                          ]
+                        : [
+                            { value: "free", label: reportOut ? "Out" : "Auto" },
+                            ...(reportOut ? [{ value: "in" as const, label: "Can play" }] : []),
+                            { value: "starter", label: "Starter" },
+                            ...(reportOut ? [] : [{ value: "out" as const, label: "Out" }]),
+                          ]
+                    }
                   />
                 </td>
                 <td className={dirty ? "num stale" : "num"} data-label="Minutes" style={{ whiteSpace: "nowrap" }}>

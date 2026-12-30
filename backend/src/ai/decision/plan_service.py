@@ -25,6 +25,7 @@ from ai.decision.planning import (
     PlanRequest,
     PlanResult,
     RotationSettings,
+    joining_players,
 )
 from ai.decision.priorities import priority_weights
 from ai.decision.rule_plans import score_rule_plans
@@ -56,7 +57,7 @@ class PlanService:
         self._lineups = lineup_service
 
     def plan(self, team_id: str, game_id: str, request: PlanRequest) -> PlanResult:
-        return self.plan_with(self._game_players.players(team_id, game_id), request)
+        return self.plan_with(self._game_players.players(team_id, game_id, joining_players(request.locks)), request)
 
     def plan_with(
         self,
