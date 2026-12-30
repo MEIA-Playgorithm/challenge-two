@@ -32,9 +32,24 @@ These matter most, because an examiner can compare the report with the demo.
 | Genetic algorithm of the app | Named, not defined | Objective function and settings |
 | Local search after the genetic algorithm | Not mentioned: we added it today | 1 sentence |
 | MDP for the effort of the next games | Not mentioned | States, actions, transitions and reward |
-| Substitution MDP of the app | `substituicoes.tex` defines the version of the scripts, which is different | 1 sentence with the differences |
+| Substitution MDP of the app | `substituicoes.tex` defines the version of the scripts, which is different | 1 sentence with the differences. Read the list below, which is newer than the patch. |
 
 Every method in `scripts/` is already defined.
+
+### Where the planning of the app differs from the report
+
+The app now has fatigue, the coefficient of the starting five and the 4 policies of the report. These differences stay:
+
+| Topic | The report | The app |
+|---|---|---|
+| Solver of the minutes | CP-SAT (a constraint solver) | A genetic algorithm with a local search. The team chose to keep it and to add no solver. [DECISION_EVALUATION.md](DECISION_EVALUATION.md) compares it with the exact best plan. |
+| Players in the plan | 8 to 10 | 5 to 10 by default |
+| Terms of the plan | The value of the minutes and the coefficients of the starters | Also a small bonus for the usual starters, a cost for a change of the usual minutes and the fit of each position |
+| Reward of a block | Uses minutes divided by 48 | Uses the production in real minutes, so the same substitution cost has a different weight |
+| Game context | Continues through the game | Starts again as balanced in each quarter |
+| Fatigue | Continues through the game | Starts again in each quarter, because each quarter has its own MDP |
+| Next games | Gives more weight to close games | Maximizes the chosen goal over the effort levels. The closest rule in the app is the simple plan for the closest game. |
+
 
 ## 3. Results that could go in
 
@@ -46,6 +61,7 @@ The report now says that its results come from the scripts and not from the app.
 | The plan against the coach and 3 simple rules | High: it answers "are the decisions good?" | [DECISION_EVALUATION.md](DECISION_EVALUATION.md) |
 | The genetic algorithm against the exact best plan | High for planning | The same guide |
 | The gain of the 2 MDPs | Medium: small, and only inside the model | The same guide |
+| The 4 policies of the substitution order | High: the app now repeats the comparison of the report on 60 games. The genetic algorithm is 0.21% below the MDP, the fixed order 0.29% and the greedy order 1.25%. | The same guide |
 | Sensitivity to the settings that people chose | Low: 1 sentence is enough | The same guide |
 | Learning curves and extreme values | Low | [MODELS.md](MODELS.md) |
 | Range of the season wins | Low | [DECISION_EVALUATION.md](DECISION_EVALUATION.md) |

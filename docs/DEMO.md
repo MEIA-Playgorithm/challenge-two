@@ -22,7 +22,7 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | 2 to 5 | Predictions | Show the win chance and its reasons. Open the players of both teams. | Linear regression gives Boston 63%. Ridge regression predicts each player, with an 80% range. Tatum is out on the injury report. |
 | 5 to 8 | Game plan, Matchup | Read "What this game needs". | Miami passes better: 29.8 assists against 24.8. The AHP turns this need into the weights of the plan. |
 | 8 to 13 | Rotation | Lock **Jaylen Brown** to **Out** and refresh. Then set him to **Free**. | The genetic algorithm plans 240 minutes under every limit. Without Brown, the win chance falls from 64% to about 60% to 61%. |
-| 13 to 15 | Strategy | Change the priorities and refresh. | The priorities belong to the coach. The algorithm does not choose them. |
+| 13 to 15 | Strategy | Change the priorities. Press **Plan again** on the same tab. | The priorities belong to the coach. The algorithm does not choose them. |
 | 15 to 18 | Substitutions | Press **Play**. Change the context to **Need passing**. Open **Why this plan**. | The Markov decision process chooses who is on court in each block of 4 minutes. |
 | 18 to 20 | Next games | Show the 3 ways to spend the minutes. | The ways are a tie here: 71.9% against 71.7%. The app says so and does not invent an advantage. |
 | 20 to 22 | Trades | Send Sam Hauser and receive Bam Adebayo. | The plan runs before and after. The plan score goes from 207.6 to 220.3. |

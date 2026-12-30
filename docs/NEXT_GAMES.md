@@ -17,7 +17,7 @@ Two rules limit the efforts, because the players must last for all the games:
 - **Budget:** the most minutes of all the games add up to at most 32 x the number of games.
 - **Back-to-back:** the most minutes of 2 games on 2 days in a row add up to at most 64.
 
-So a `push` in 1 game needs a `light` in another one. With 1 game left there is no limit.
+The effort caps every player, so these 2 rules also limit each player: at most 96 minutes in 3 games, and 64 in a back-to-back. So a `push` in 1 game needs a `light` in another one. With 1 game left there is no limit.
 
 A player aged 33 or more sits out the second game of a back-to-back (load management). A lock of the coach on the first game wins over this rule.
 
