@@ -26,7 +26,7 @@ Vite reads 2 settings at build time (`src/config.ts`). To change one, copy `.env
 | Setting | Meaning |
 |---|---|
 | `VITE_API_URL` | The backend address. Default `http://localhost:8000`. |
-| `VITE_NBA_CDN_URL` | The address of the player photos and team logos. Default `https://cdn.nba.com`. |
+| `VITE_NBA_CDN_URL` | The address of the player photos. Default `https://cdn.nba.com`. |
 
 To preview a screen state, add `?state=loading`, `slow` (every call takes 7 seconds more) or `error` to an address.
 

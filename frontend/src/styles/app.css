@@ -29,6 +29,8 @@
   --header-h: 64px;
   --scorebar-h: 58px;
 
+  --logo-back: #dfeae6; /* behind the team logos: most are made for white, and black or navy parts vanish on the floor */
+
   color-scheme: dark;
 }
 
@@ -205,7 +207,7 @@ input[type="checkbox"] { accent-color: var(--mint); width: 16px; height: 16px; }
   .table.fold td[data-label]::before { content: attr(data-label) " "; color: var(--dim); font-size: 12.5px; }
 }
 
-/* Player photos and team logos from the NBA CDN, with local silhouettes when it cannot be reached. */
+/* Player photos from the NBA CDN, with a local silhouette when it cannot be reached. Team logos are local files. */
 .avatar {
   display: inline-flex;
   flex: none;
@@ -218,7 +220,7 @@ input[type="checkbox"] { accent-color: var(--mint); width: 16px; height: 16px; }
   vertical-align: middle;
 }
 .avatar img { width: 140%; max-width: none; height: auto; margin-bottom: -4%; }
-.team-logo { flex: none; object-fit: contain; vertical-align: middle; }
+.team-logo { flex: none; object-fit: contain; vertical-align: middle; background: var(--logo-back); border-radius: 50%; }
 .with-media { display: inline-flex; align-items: center; gap: 8px; }
 .player-cell { display: flex; align-items: center; gap: 10px; }
 /* The Matchup tab: both teams in 1 line, then the team line and the largest reasons of the margin. */
