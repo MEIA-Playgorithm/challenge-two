@@ -25,15 +25,15 @@ The 10 extra minutes stop a few real minutes from deciding the rate. A player wh
 
 | Plan minus | Same players | Plan ahead | Injury report only |
 |---|---|---|---|
-| Equal minutes | +8.5 (6.9 to 10.1) | 93% | +10.8 (8.1 to 13.2) |
-| Best 5 play most | -0.4 (-2.4 to 1.2) | 52% | -1.2 (-3.8 to 1.6) |
-| Predicted minutes | +2.6 (2.0 to 3.4) | 84% | +3.0 (1.9 to 4.2) |
-| Real minutes of the coach | +0.7 (-0.5 to 2.1) | 54% | -23.3 (-30.9 to -17.5) |
+| Equal minutes | +8.5 (6.9 to 10.1) | 93% | +10.1 (7.4 to 12.6) |
+| Best 5 play most | -0.4 (-2.4 to 1.2) | 52% | -1.0 (-3.9 to 1.8) |
+| Predicted minutes | +2.6 (2.0 to 3.4) | 84% | +3.2 (2.2 to 4.2) |
+| Real minutes of the coach | +0.7 (-0.5 to 2.1) | 54% | -19.4 (-25.6 to -14.3) |
 
 The intervals hold 95% of 1,000 random draws of game days.
 
 - **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats 2 of the 3 simple rules. It shows no clear difference from the third rule or from the coach.
-- **Injury report only:** the plan knows the report of the day before. It gives 13% of its minutes to players who did not play. So lock the late absences and plan again before the game.
+- **Injury report only:** the plan knows the report of the day before and the games that each player missed. It gives 11% of its minutes to players who did not play. Before the rule for [absent players](#the-players-who-are-absent-without-a-report), it was 13%, and the plan was 23.3 below the coach. So lock the late absences and plan again before the game.
 
 The 3 simple rules share the minutes between the players of the plan, with the same starters.
 
@@ -64,10 +64,10 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 
 | Test | Result |
 |---|---|
-| GA below the exact best plan, 116 plans | the same plan in 115, 0.14% below in the other |
-| Substitution MDP over a fixed order | +0.02% (0.01 to 0.03) |
-| Substitution MDP over the best lineup of each block | +0.80% (0.76 to 0.85) |
-| Chance of 3 wins in 5 games, 20 plans | MDP 55.2%, both fixed plans 55.0% |
+| GA below the exact best plan, 116 plans | the same plan in all of them |
+| Substitution MDP over a fixed order | +0.03% (0.02 to 0.03) |
+| Substitution MDP over the best lineup of each block | +0.77% (0.73 to 0.82) |
+| Chance of 3 wins in 5 games, 20 plans | MDP 55.0%, both fixed plans 54.8% |
 
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
@@ -190,33 +190,33 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 
 | Policy | Expected value | Below the MDP | Worst game | Lost in 500 simulated paths |
 |---|---|---|---|---|
-| MDP | 206.69 | 0.00% | 0.00% | - |
-| Fixed order | 206.64 | 0.02% | 0.09% | 0.05 (0.04 to 0.05) |
-| Genetic algorithm | 206.31 | 0.19% | 0.35% | 0.38 (0.38 to 0.39) |
-| Best lineup of each block | 205.04 | 0.80% | 1.21% | 1.65 (1.62 to 1.67) |
+| MDP | 204.50 | 0.00% | 0.00% | - |
+| Fixed order | 204.45 | 0.03% | 0.13% | 0.05 (0.05 to 0.06) |
+| Genetic algorithm | 204.13 | 0.18% | 0.34% | 0.37 (0.36 to 0.37) |
+| Best lineup of each block | 202.93 | 0.77% | 1.21% | 1.57 (1.55 to 1.60) |
 
 - **The simulation agrees with the exact values.** Each path is a random series of game contexts, with the seed 10042. All the policies get the same paths. The 95% interval holds only the error of the simulation. It says nothing about real games.
-- **The differences are small.** A game has about 28,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes. In 18 of the 60 games, a fixed order is as good as the MDP.
+- **The differences are small.** A game has about 26,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes. In 17 of the 60 games, a fixed order is as good as the MDP.
 - **The values hold the order bonus.** So do not compare them with the values of another bonus or cost.
 - **The MDP is the best one by design.** It solves the model exactly, so no policy can pass it. This test shows how much the other policies lose.
 
-**The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.25% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
+**The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.24% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
 
 **Other settings.** The table shows how far each policy is below the MDP:
 
 | Chance that the context stays | Fatigue | Genetic algorithm | Fixed order | Best lineup of each block |
 |---|---|---|---|---|
-| 0.3 | 0 | 0.30% | 0.08% | 0.85% |
-| 0.3 | 0.08 | 0.19% | 0.07% | 0.84% |
-| 0.3 | 0.16 | 0.18% | 0.75% | 1.41% |
-| 0.6 | 0 | 0.29% | 0.05% | 0.82% |
-| 0.6 (used) | 0.08 (used) | 0.19% | 0.02% | 0.80% |
-| 0.6 | 0.16 | 0.15% | 0.61% | 1.29% |
-| 0.8 | 0 | 0.25% | 0.03% | 0.75% |
-| 0.8 | 0.08 | 0.18% | 0.01% | 0.74% |
-| 0.8 | 0.16 | 0.11% | 0.53% | 1.17% |
+| 0.3 | 0 | 0.29% | 0.09% | 0.81% |
+| 0.3 | 0.08 | 0.19% | 0.07% | 0.81% |
+| 0.3 | 0.16 | 0.17% | 0.70% | 1.36% |
+| 0.6 | 0 | 0.28% | 0.06% | 0.78% |
+| 0.6 (used) | 0.08 (used) | 0.18% | 0.03% | 0.77% |
+| 0.6 | 0.16 | 0.14% | 0.56% | 1.24% |
+| 0.8 | 0 | 0.23% | 0.05% | 0.72% |
+| 0.8 | 0.08 | 0.17% | 0.01% | 0.71% |
+| 0.8 | 0.16 | 0.10% | 0.48% | 1.12% |
 
-With the fatigue that we use, or less, the fixed order loses less than 0.1%. With twice the fatigue it loses 0.5% to 0.8%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
+With the fatigue that we use, or less, the fixed order loses less than 0.1%. With twice the fatigue it loses 0.5% to 0.7%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
 
 ## The settings that people chose by hand
 

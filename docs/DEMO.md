@@ -19,21 +19,21 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | Minutes | Screen | What to do | What to say |
 |---|---|---|---|
 | 0 to 2 | Home | Show the replay point. | Everything after the replay point is hidden, so the app cannot see the future. |
-| 2 to 5 | Predictions | Show the win chance and its reasons. Open the players of both teams. | Linear regression gives Boston 63%. The Elo rating and the last season are the largest push, with +2.7 points. Ridge regression predicts each player, with an 80% range. Tatum is out on the injury report. |
-| 5 to 8 | Game plan, Matchup | Read "What this game needs". | Miami passes better: 29.8 assists against 24.8. The AHP turns this need into the weights of the plan. |
+| 2 to 5 | Predictions | Show the win chance and its reasons. Open the players of both teams. | Linear regression gives Boston 63%. The Elo rating and the last season are the largest push, with +2.7 points. Ridge regression predicts each player, with an 80% range. Tatum is out on the injury report. Norman Powell of Miami is not on it, but he missed 3 games, so the app counts him as absent. |
+| 5 to 8 | Game plan, Matchup | Read "What this game needs". | Miami passes better, with 30.6 assists against 25.9, and has more centres. The AHP turns these needs into the weights of the plan. |
 | 8 to 13 | Rotation | Lock **Jaylen Brown** to **Out** and refresh. Then set him to **Free**. | The genetic algorithm plans 240 minutes under every limit. Without Brown, the win chance falls from 63% to 60%. |
 | 13 to 15 | Strategy | Change the priorities. Press **Plan again** on the same tab. | The priorities belong to the coach. The algorithm does not choose them. |
 | 15 to 18 | Substitutions | Press **Play**. Change the context to **Need passing**. Open **Why this plan**. | The starters open, rest around the end of a quarter and come back. Most of the players with the most minutes finish the game, as with real coaches. The Markov decision process then changes this order when the game context pays for it. |
 | 18 to 20 | Next games | Show the 3 ways to spend the minutes. | The ways are a tie here: 71.2% against 71.1%. The app says so and does not invent an advantage. |
-| 20 to 22 | Trades | Send Sam Hauser and receive Bam Adebayo. | The plan runs before and after. The plan score goes from 214.0 to 226.6. |
+| 20 to 22 | Trades | Send Sam Hauser and receive Bam Adebayo. | The plan runs before and after. The plan score goes from 226.3 to 238.9. |
 | 22 to 28 | Models | Open **Who wins**. Open **Game result**, then **Checks**. Open **Decisions**, then **Policies**. | Read the next section. |
-| 28 to 30 | Season | Click the bar of the Miami game, the first one after the replay point. | Boston won 98 to 96. The plan and the coach share 4 of the 5 starters: Brown, White, Queta and Hauser. |
+| 28 to 30 | Season | Click the bar of the Miami game, the first one after the replay point. | Powell came back and played 35 minutes: the rule wrongly leaves out a rotation player about once every 4 games, and the lock **Can play** corrects it. Boston won 98 to 96. The plan and the coach share 4 of the 5 starters: Brown, White, Queta and Hauser. |
 
 ## The evidence
 
 - **No leakage.** 3 of 3 leakage tests pass.
 - **No overfitting.** The learning curves meet: an error of 10.70 on the train rows and 10.93 on the validation season.
-- **The search works.** The genetic algorithm finds the exact best plan in 115 of 116 plans. On 299 other plans, the solver CP-SAT finds a better plan in 5, by 0.46% at most.
+- **The search works.** The genetic algorithm finds the exact best plan in all of the 116 plans. On 299 other plans, the solver CP-SAT finds a better plan in 5, by 0.46% at most.
 - **The settings are stable.** We changed each setting that we chose by hand. On average, no change moves more than 8 of the 240 minutes.
 
 ## Questions to expect
@@ -42,12 +42,12 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 |---|---|
 | Is the plan better than the coach? | We cannot say that. With the same players, the difference is +0.7 production for each game, and the 95% interval is -0.5 to 2.1. |
 | Which simple rule beats the plan? | "Best 5 play most" is level with it: the difference is -0.4, with an interval of -2.4 to 1.2. The rule uses our starters. With starters chosen by production alone, it wins by 3.2. The test does not see that players get tired, so it favours that rule. |
-| What is the weakest point? | Late absences. The report of the day before misses some, and 13% of the planned minutes go to players who do not play. |
+| What is the weakest point? | Late absences. The report of the day before misses some, and 11% of the planned minutes go to players who do not play. It was 13% before the rule for the players who missed 2 games. |
 | Why linear models? | They show their reasons. The margin error on the test season is 11.34 points, against 11.72 for the best simple rule. |
 | Is the win model the best one that you have? | For the winner alone, the methods are level. The app is right in 68.0% of the games, Elo in 67.8%, our logistic regression in 67.2% and the random forest in 68.8%. We chose before we saw the test season. The plan needs a margin, and only the linear model gives one. |
 | Does the plan raise the win chance? | Only a little. The plan keeps each player near his usual minutes. The win chance moves more with who can play. |
 | Why a genetic algorithm and not CP-SAT? | CP-SAT is exact and faster: 0.02 seconds against 0.80. The plans are the same in practice. The genetic algorithm needs no solver library, accepts any score and shows its search in the app. |
-| What does the substitution MDP add? | A realistic order that reacts to the game, and not more production. Its value is only 0.02% above a fixed order. The plan already fixes the minutes, so only 5% of the states have a choice. The reward also pays for the usual order: without this bonus the gain is 0.22%. |
+| What does the substitution MDP add? | A realistic order that reacts to the game, and not more production. Its value is only 0.03% above a fixed order. The plan already fixes the minutes, so only 5% of the states have a choice. The reward also pays for the usual order: without this bonus the gain is 0.22%. |
 | Is the substitution order realistic? | We rebuilt the real lineups from the play-by-play. With the real minutes of 143 games of 2024-25, 73% of the players are in their real block. With our first settings it was 56%. |
 | Why do you fix the minutes before the order? | The minutes decide almost all the value. Both together are too large to solve exactly: 1 quarter with 10 players and blocks of 2 minutes has more than 6 million states. |
 | How do you know that the settings are right? | Some have no true value in the data. The Settings view shows what changes with other values. |

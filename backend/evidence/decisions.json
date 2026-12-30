@@ -59,49 +59,49 @@
     {
       "same_players": false,
       "games": 60,
-      "value": 187.56598620851435,
+      "value": 191.52858923933033,
       "comparisons": [
         {
           "name": "Best 5 play most",
           "difference": {
-            "mean": -1.1740113713434697,
-            "low": -3.8035869605142727,
-            "high": 1.6236193089320456
+            "mean": -1.0460144602738737,
+            "low": -3.88261056601645,
+            "high": 1.7513318781869092
           },
           "ahead": 0.48333333333333334
         },
         {
           "name": "Equal minutes",
           "difference": {
-            "mean": 10.809258244905449,
-            "low": 8.073128923749138,
-            "high": 13.19052549964
+            "mean": 10.0636799964339,
+            "low": 7.42304909205396,
+            "high": 12.623351056705786
           },
-          "ahead": 0.8833333333333333
+          "ahead": 0.8666666666666667
         },
         {
           "name": "Predicted minutes",
           "difference": {
-            "mean": 3.0137413138992053,
-            "low": 1.8517091335596332,
-            "high": 4.168192997519319
+            "mean": 3.166530297442392,
+            "low": 2.1609856998730117,
+            "high": 4.200174226393819
           },
-          "ahead": 0.8166666666666667
+          "ahead": 0.7833333333333333
         },
         {
           "name": "real_minutes",
           "difference": {
-            "mean": -23.3132090055607,
-            "low": -30.85025345452118,
-            "high": -17.45346145801209
+            "mean": -19.350605974744727,
+            "low": -25.641089671700275,
+            "high": -14.286383419197273
           },
-          "ahead": 0.15
+          "ahead": 0.16666666666666666
         }
       ],
-      "minutes_mae": 7.715599194113195,
-      "planned_players": 10.0,
+      "minutes_mae": 7.297478547730939,
+      "planned_players": 9.95,
       "real_players": 10.8,
-      "absent_share": 0.13388888888888892
+      "absent_share": 0.10805555555555554
     }
   ],
   "prior_checks": [
@@ -124,24 +124,24 @@
   ],
   "search": {
     "plans": 116,
-    "mean_gap": 0.001964149167949253,
-    "worst_gap": 0.14427822744298238,
-    "exact_share": 0.9913793103448276,
-    "mean_seconds": 1.1234672787566147
+    "mean_gap": 0.0006898164986279091,
+    "worst_gap": 0.0034394261907730447,
+    "exact_share": 1.0,
+    "mean_seconds": 1.0782606698967043
   },
   "orders": {
     "games": 60,
     "fixed_gain": {
-      "mean": 0.02047367070227346,
-      "low": 0.014618630619628101,
-      "high": 0.026715712280250683
+      "mean": 0.025182401345518562,
+      "low": 0.017801845364552607,
+      "high": 0.03350744095185295
     },
     "greedy_gain": {
-      "mean": 0.8027056109158223,
-      "low": 0.7571281708552002,
-      "high": 0.8522475695335582
+      "mean": 0.7748648897805144,
+      "low": 0.7320787675096245,
+      "high": 0.8247580560667087
     },
-    "choice_share": 0.053892956074396516
+    "choice_share": 0.05487700251142621
   },
   "sensitivity": {
     "games": 30,
@@ -600,22 +600,22 @@
     "plans": 20,
     "games": 5,
     "target": 3,
-    "mdp": 0.5518554902722904,
-    "closest_game": 0.5500085976429723,
-    "game_by_game": 0.5499076232095493
+    "mdp": 0.5499538143545342,
+    "closest_game": 0.5481300678247087,
+    "game_by_game": 0.5479468090228237
   },
   "policies": {
     "games": 60,
     "paths": 500,
     "genetic_runs": 5,
-    "mean_run_gap": 0.2461506108966351,
-    "mean_states": 28290.4,
-    "mean_choice_states": 1519.3,
+    "mean_run_gap": 0.24407221370849227,
+    "mean_states": 25630.8,
+    "mean_choice_states": 1401.2,
     "policies": [
       {
         "name": "mdp",
-        "expected": 206.68649317445653,
-        "simulated": 206.7848170911553,
+        "expected": 204.50394510968505,
+        "simulated": 204.6013921113468,
         "mean_gap": 0.0,
         "worst_gap": 0.0,
         "exact_share": 1.0,
@@ -625,101 +625,101 @@
       },
       {
         "name": "fixed",
-        "expected": 206.6438213517353,
-        "simulated": 206.73839826385048,
-        "mean_gap": 0.020462798728302367,
-        "worst_gap": 0.0937642288270979,
-        "exact_share": 0.3,
-        "simulated_loss": 0.046418827304833585,
-        "simulated_loss_low": 0.03933402021866374,
-        "simulated_loss_high": 0.05350363439100343
+        "expected": 204.45215345572822,
+        "simulated": 204.54651027035084,
+        "mean_gap": 0.025166418522001483,
+        "worst_gap": 0.132475727240855,
+        "exact_share": 0.2833333333333333,
+        "simulated_loss": 0.054881840995959254,
+        "simulated_loss_low": 0.04827288409066165,
+        "simulated_loss_high": 0.06149079790125686
       },
       {
         "name": "greedy",
-        "expected": 205.0442210708715,
-        "simulated": 205.1388299756191,
-        "mean_gap": 0.7960049243469955,
+        "expected": 202.93473675092642,
+        "simulated": 203.02718714194182,
+        "mean_gap": 0.7685843311221165,
         "worst_gap": 1.2139808306195543,
         "exact_share": 0.0,
-        "simulated_loss": 1.6459871155361951,
-        "simulated_loss_low": 1.6242517386711077,
-        "simulated_loss_high": 1.6677224924012826
+        "simulated_loss": 1.5742049694049352,
+        "simulated_loss_low": 1.55287996492635,
+        "simulated_loss_high": 1.5955299738835202
       },
       {
         "name": "genetic",
-        "expected": 206.30577019129856,
-        "simulated": 206.40314575282838,
-        "mean_gap": 0.18500900595274056,
-        "worst_gap": 0.34815644293237913,
+        "expected": 204.13377596323346,
+        "simulated": 204.23215206677335,
+        "mean_gap": 0.18181573701191128,
+        "worst_gap": 0.3382640203006049,
         "exact_share": 0.0,
-        "simulated_loss": 0.38167133832691424,
-        "simulated_loss_low": 0.3750532227907445,
-        "simulated_loss_high": 0.388289453863084
+        "simulated_loss": 0.3692400445734222,
+        "simulated_loss_low": 0.363549166031292,
+        "simulated_loss_high": 0.3749309231155524
       }
     ],
     "grid": [
       {
         "persistence": 0.3,
         "fatigue": 0.0,
-        "genetic_gap": 0.30038266943182707,
-        "fixed_gap": 0.07548665837515899,
-        "greedy_gap": 0.8507379555353574
+        "genetic_gap": 0.29119534572973116,
+        "fixed_gap": 0.08889092210821178,
+        "greedy_gap": 0.8093566349597678
       },
       {
         "persistence": 0.3,
         "fatigue": 0.08,
-        "genetic_gap": 0.18985284789726015,
-        "fixed_gap": 0.07207305895585009,
-        "greedy_gap": 0.8416103171561335
+        "genetic_gap": 0.18873776039566412,
+        "fixed_gap": 0.06983041923154852,
+        "greedy_gap": 0.8103609199378691
       },
       {
         "persistence": 0.3,
         "fatigue": 0.16,
-        "genetic_gap": 0.18354339274361145,
-        "fixed_gap": 0.7542127628140605,
-        "greedy_gap": 1.4081349399023508
+        "genetic_gap": 0.17153812853954734,
+        "fixed_gap": 0.6952889232604732,
+        "greedy_gap": 1.355192184188707
       },
       {
         "persistence": 0.6,
         "fatigue": 0.0,
-        "genetic_gap": 0.2908233028826501,
-        "fixed_gap": 0.04748106026636963,
-        "greedy_gap": 0.8182099817847316
+        "genetic_gap": 0.2786268156225043,
+        "fixed_gap": 0.06419421694000838,
+        "greedy_gap": 0.7811738982180816
       },
       {
         "persistence": 0.6,
         "fatigue": 0.08,
-        "genetic_gap": 0.18500900595274056,
-        "fixed_gap": 0.020462798728302367,
-        "greedy_gap": 0.7960049243469955
+        "genetic_gap": 0.18181573701191128,
+        "fixed_gap": 0.025166418522001483,
+        "greedy_gap": 0.7685843311221165
       },
       {
         "persistence": 0.6,
         "fatigue": 0.16,
-        "genetic_gap": 0.15146131163022847,
-        "fixed_gap": 0.613525678089081,
-        "greedy_gap": 1.2884991619478114
+        "genetic_gap": 0.13924625164829713,
+        "fixed_gap": 0.5598689457743361,
+        "greedy_gap": 1.2382809867002138
       },
       {
         "persistence": 0.8,
         "fatigue": 0.0,
-        "genetic_gap": 0.2467685109663746,
-        "fixed_gap": 0.03289804029889357,
-        "greedy_gap": 0.7510966127973787
+        "genetic_gap": 0.2333112386118491,
+        "fixed_gap": 0.04983608691281597,
+        "greedy_gap": 0.7153489815070257
       },
       {
         "persistence": 0.8,
         "fatigue": 0.08,
-        "genetic_gap": 0.17931955347201212,
-        "fixed_gap": 0.00679664828176089,
-        "greedy_gap": 0.7352208047341776
+        "genetic_gap": 0.1718278045495114,
+        "fixed_gap": 0.011670216641849937,
+        "greedy_gap": 0.706336861919633
       },
       {
         "persistence": 0.8,
         "fatigue": 0.16,
-        "genetic_gap": 0.10565702201512223,
-        "fixed_gap": 0.5326132568319797,
-        "greedy_gap": 1.1671051065947897
+        "genetic_gap": 0.09966666849975234,
+        "fixed_gap": 0.4826461009728896,
+        "greedy_gap": 1.1189497221778992
       }
     ]
   }
