@@ -14,7 +14,7 @@ import { ModelRoles } from "./ModelRoles";
 
 const TABS = [
   { id: "game_win", label: "Who wins" },
-  { id: "player_production", label: "Player report" },
+  { id: "player_production", label: "Player comparison" },
   { id: "starting_fives", label: "Starting fives" },
   { id: "game_result", label: "Game result" },
   { id: "availability", label: "Availability" },

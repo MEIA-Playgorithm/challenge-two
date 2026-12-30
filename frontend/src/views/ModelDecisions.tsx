@@ -1,15 +1,17 @@
 import { useSearchParams } from "react-router-dom";
 import { getEvaluation, type Difference, type Evaluation } from "../api";
+import { PolicyComparison } from "../components/PolicyComparison";
 import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { longDay, pct, season, signed } from "../lib/format";
+import { TARGET_NAME } from "../lib/models";
 
 const REAL_MINUTES = "real_minutes";
-const TARGET_NAME: Record<string, string> = { points: "Points", rebounds_total: "Rebounds", assists: "Assists", minutes: "Minutes" };
 
 const VIEWS = [
   { value: "results", label: "Results" },
   { value: "settings", label: "Settings" },
+  { value: "policies", label: "Policies" },
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
 const SETTING_NAME: Record<string, string> = {
@@ -20,6 +22,7 @@ const SETTING_NAME: Record<string, string> = {
   minutes_change_cost: "Cost of changing the usual minutes",
   persistence: "Chance that the game context stays",
   substitution_cost: "Cost of a substitution",
+  fatigue: "Fatigue of each block in a row",
 };
 
 // The scores of the decisions on real games. Page: Models (Decisions).
@@ -40,19 +43,21 @@ export function ModelDecisions() {
       {(e) => (
         <>
           <Answer e={e} view={view} setView={setView} />
-          {view === "results" ? (
+          {view === "results" && (
             <div className="decisions-grid fill">
               <Plans e={e} />
               <Solvers e={e} />
               <Ranges ranges={e.ranges} />
               <Spreads spreads={e.spreads} />
             </div>
-          ) : (
+          )}
+          {view === "settings" && (
             <div className="settings-grid fill">
               <PlanSettings s={e.sensitivity} />
               <OrderSettings s={e.sensitivity} />
             </div>
           )}
+          {view === "policies" && <PolicyComparison p={e.policies} />}
         </>
       )}
     </Await>

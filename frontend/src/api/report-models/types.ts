@@ -26,3 +26,6 @@ export type ReportModel = {
   evidence: { target: string; production?: ReportEvidence; lineups?: ReportEvidence }[];
 };
 export type ReportFamily = "player_production" | "starting_fives";
+// The starting-five coefficients (ridge) with the names of the players. Page: Models, Starting fives.
+export type RankedPlayer = { player_id: string; name: string; coefficient: number };
+export type LineupRanking = { model_version: number; last_season: number; players: number; highest: RankedPlayer[]; lowest: RankedPlayer[] };

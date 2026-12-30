@@ -1,5 +1,5 @@
 import { getJson, postJson } from "../client";
-import type { ReportFamily, ReportModel } from "./types";
+import type { LineupRanking, ReportFamily, ReportModel } from "./types";
 
 // Ridge/forest report family. Page: Models.
 export const getReportModel = (name: ReportFamily) => getJson<ReportModel>(`/training/models/${name}`);
@@ -7,3 +7,5 @@ export const getReportModel = (name: ReportFamily) => getJson<ReportModel>(`/tra
 export const trainReportModel = (name: ReportFamily) => postJson<ReportModel>(`/training/models/${name}`, {});
 // Activate a stored report family version. Page: Models.
 export const activateReportModel = (name: ReportFamily, version: number) => postJson<ReportModel>(`/training/models/${name}/versions/${version}/activate`, {});
+// The players with the highest and the lowest starting-five coefficients. Page: Models, Starting fives.
+export const getLineupRanking = () => getJson<LineupRanking>("/lineup-coefficients");

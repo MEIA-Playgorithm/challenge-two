@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { activateReportModel, getReportModel, trainReportModel, type ReportFamily, type ReportModel } from "../api";
-import { Await, Empty, Tabs } from "../components/ui";
+import { activateReportModel, getLineupRanking, getReportModel, trainReportModel, type RankedPlayer, type ReportEvidence, type ReportFamily, type ReportModel } from "../api";
+import { Await, Empty, Src, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
+import { season, signed } from "../lib/format";
+import { candidateName, splitText, TARGET_NAME } from "../lib/models";
 
+const BASELINE: Record<ReportFamily, string> = { player_production: "last10_mean", starting_fives: "home_mean" };
+
+// The comparisons of the player production and of the starting fives. Page: Models (Player comparison, Starting fives).
 export function ModelReport({ family }: { family: ReportFamily }) {
   const resource = useResource(() => getReportModel(family), [family]);
   const [busy, setBusy] = useState(false);
@@ -20,39 +25,213 @@ export function ModelReport({ family }: { family: ReportFamily }) {
       setBusy(false);
     }
   }
-  return <>
-    <section className="answer"><div><h1>{family === "starting_fives" ? "Starting-five associations" : "Player production comparison"}</h1>
-      <p className="sub">Settings are fixed before test scoring. The planner's margin and minutes models remain separate.</p></div>
-      <button className="btn" disabled={busy} onClick={train}>{busy ? "Training..." : "Train and activate"}</button></section>
-    {error && <p role="alert">{error}</p>}
-    <Await r={resource} what="the report model">{model => <ReportBoards model={model} />}</Await>
-  </>;
+  return (
+    <>
+      <section className="answer">
+        <div>
+          <ReportAnswer family={family} model={resource.data} />
+        </div>
+        <div className="aside">
+          <button className="btn" disabled={busy} onClick={train}>
+            {busy ? "Training..." : "Train and activate"}
+          </button>
+        </div>
+      </section>
+      {error && <p role="alert">{error}</p>}
+      <Await r={resource} what="the model comparison">
+        {(model) => <ReportBoards model={model} />}
+      </Await>
+    </>
+  );
+}
+
+const evidenceOf = (model: ReportModel) => model.evidence[0]?.production ?? model.evidence[0]?.lineups;
+const metricOf = (model: ReportModel) => (model.name === "starting_fives" ? "rmse_home_margin" : "mean_mae");
+
+function ReportAnswer({ family, model }: { family: ReportFamily; model: ReportModel | null }) {
+  const lineups = family === "starting_fives";
+  const evidence = model ? evidenceOf(model) : undefined;
+  const chosen = evidence?.candidates.find((c) => c.name === evidence.selected);
+  const baseline = evidence?.candidates.find((c) => c.name === BASELINE[family]);
+  if (!model || !evidence || !chosen || !baseline) return <h1>{lineups ? "Starting fives" : "Player comparison"}</h1>;
+  const metric = metricOf(model);
+  const gain = (baseline.test[metric] ?? 0) - (chosen.test[metric] ?? 0);
+  return (
+    <>
+      <h1>
+        {lineups ? "A model with only the 10 starters" : candidateName(evidence.selected)} {gain > 0 ? "lowers" : "raises"} the error of{" "}
+        {lineups ? "the margin" : "points, rebounds and assists"} by{" "}
+        <Src k="metrics">
+          <b>{Math.abs(gain).toFixed(lineups ? 2 : 3)}</b>
+        </Src>
+        {lineups ? " points, against a fixed home margin." : ", against the last 10 games."}
+      </h1>
+      <p className="sub">
+        {splitText(model)} {lineups ? "Each player gets the points of margin that go with starting him. It is an association and not a cause." : "The plan uses the model of the Player stats tab, which also predicts the minutes."}
+      </p>
+    </>
+  );
 }
 
 function ReportBoards({ model }: { model: ReportModel }) {
   const [view, setView] = useState("comparison");
-  const evidence = model.evidence[0]?.production ?? model.evidence[0]?.lineups;
-  if (!evidence) return <Empty title="No report comparison evidence. Train a version." />;
+  const evidence = evidenceOf(model);
+  if (!evidence) return <Empty title="No comparison evidence. Train a version." />;
   const lineups = model.name === "starting_fives";
-  const metric = lineups ? "rmse_home_margin" : "mean_mae";
-  const players = (evidence.coefficients ?? []).filter(c => c.feature.startsWith("player:")).sort((a, b) => b.value - a.value);
-  const extremes = players.length <= 12 ? players : [...players.slice(0, 6), ...players.slice(-6)];
-  return <>
-    <p className="sub">Selected {evidence.selected} using {evidence.selection_metric}. Train {model.rows.train}, validation {model.rows.validation}, refit {model.rows.final}, test {model.rows.test}. {evidence.scope}</p>
-    {lineups && <Tabs id="lineup-evidence" label="Starting-five evidence" value={view} onChange={setView}
-      tabs={[["comparison", "Comparison"], ["coverage", "Coverage"], ["coefficients", "Player coefficients"]]} />}
+  return (
+    <>
+      {lineups && (
+        <Tabs
+          id="lineup-evidence"
+          label="Starting-five evidence"
+          value={view}
+          onChange={setView}
+          tabs={[
+            ["comparison", "Comparison"],
+            ["coefficients", "Players"],
+            ["coverage", "Coverage"],
+          ]}
+        />
+      )}
+      {!lineups ? (
+        <div className="settings-grid fill">
+          <Candidates evidence={evidence} metric={metricOf(model)} label="mean error" />
+          <Targets evidence={evidence} />
+        </div>
+      ) : view === "comparison" ? (
+        <Candidates evidence={evidence} metric={metricOf(model)} label="error (RMSE)" />
+      ) : view === "coverage" ? (
+        <Coverage evidence={evidence} />
+      ) : (
+        <Coefficients version={model.version} />
+      )}
+    </>
+  );
+}
+
+function Candidates({ evidence, metric, label }: { evidence: ReportEvidence; metric: string; label: string }) {
+  return (
     <section className="board fill">
-      {view === "comparison" && <table className="table fold"><thead><tr><th>Candidate</th><th>Validation {lineups ? "RMSE" : "mean MAE"}</th><th>Test {lineups ? "RMSE" : "mean MAE"}</th></tr></thead><tbody>
-        {evidence.candidates.map(c => <tr key={c.name}><td data-label="Candidate">{c.name}{c.name === evidence.selected ? " (selected)" : ""}</td><td data-label="Validation">{c.validation[metric]?.toFixed(3)}</td><td data-label="Test">{c.test[metric]?.toFixed(3)}</td></tr>)}
-      </tbody></table>}
-      {!lineups && <table className="table fold"><thead><tr><th>Target</th><th>Selected test MAE</th><th>Last-10 test MAE</th></tr></thead><tbody>
-        {["points", "rebounds_total", "assists"].map(target => <tr key={target}><td data-label="Target">{target}</td><td data-label="Selected MAE">{evidence.candidates.find(c => c.name === evidence.selected)?.test[`mae_${target}`]?.toFixed(3)}</td><td data-label="Last-10 MAE">{evidence.candidates.find(c => c.name === "last10_mean")?.test[`mae_${target}`]?.toFixed(3)}</td></tr>)}
-      </tbody></table>}
-      {view === "coverage" && <><p className="sub">2021-22 has missing starter records. A game needs five distinct starters per side.</p><table className="table fold"><thead><tr><th>Season start</th><th>Accepted</th><th>Excluded</th></tr></thead><tbody>
-        {evidence.coverage?.map(c => <tr key={c.season_start}><td data-label="Season">{c.season_start}</td><td data-label="Accepted">{c.accepted}</td><td data-label="Excluded">{c.excluded}</td></tr>)}
-      </tbody></table></>}
-      {view === "coefficients" && <><p className="sub">Associations in full-game margin points. Positive beta favours a player's team on either side. They are not causal values. Fitted through season {evidence.training_last_season} ({evidence.training_last_day}). Unknown players are omitted.</p>
-        {extremes.length ? <table className="table fold"><thead><tr><th>Player ID</th><th>Beta (points)</th></tr></thead><tbody>{extremes.map(c => <tr key={c.feature}><td data-label="Player">{c.feature.slice(7)}</td><td data-label="Beta">{c.value.toFixed(3)}</td></tr>)}</tbody></table> : <Empty title="The selected baseline has no player coefficients." />}</>}
+      <header>
+        <h2>What we compared</h2>
+        <span className="note">Lower is better</span>
+      </header>
+      <table className="table fold">
+        <thead>
+          <tr>
+            <th>Model or rule</th>
+            <th className="r">Validation {label}</th>
+            <th className="r">Test {label}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {evidence.candidates.map((c) => (
+            <tr key={c.name}>
+              <td>
+                {candidateName(c.name)} {c.name === evidence.selected && <span className="mint">chosen</span>}
+              </td>
+              <td className="r num" data-label={`Validation ${label}`}>{c.validation[metric]?.toFixed(3)}</td>
+              <td className="r num" data-label={`Test ${label}`}>{c.test[metric]?.toFixed(3)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
-  </>;
+  );
+}
+
+function Targets({ evidence }: { evidence: ReportEvidence }) {
+  const error = (name: string, target: string) => evidence.candidates.find((c) => c.name === name)?.test[`mae_${target}`]?.toFixed(3);
+  return (
+    <section className="board">
+      <header>
+        <h2>Each statistic</h2>
+        <span className="note">Mean error on the test season</span>
+      </header>
+      <table className="table fold">
+        <thead>
+          <tr>
+            <th>Statistic</th>
+            <th className="r">Chosen model</th>
+            <th className="r">Last 10 games</th>
+          </tr>
+        </thead>
+        <tbody>
+          {["points", "rebounds_total", "assists"].map((target) => (
+            <tr key={target}>
+              <td>{TARGET_NAME[target]}</td>
+              <td className="r num" data-label="Chosen model">{error(evidence.selected, target)}</td>
+              <td className="r num" data-label="Last 10 games">{error("last10_mean", target)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="faint board-note">The gain is small: the last 10 games already say most of what a box score can say about the next one.</p>
+    </section>
+  );
+}
+
+function Coverage({ evidence }: { evidence: ReportEvidence }) {
+  return (
+    <section className="board fill">
+      <table className="table fold">
+        <thead>
+          <tr>
+            <th>Season</th>
+            <th className="r">Games used</th>
+            <th className="r">Games left out</th>
+          </tr>
+        </thead>
+        <tbody>
+          {evidence.coverage?.map((c) => (
+            <tr key={c.season_start}>
+              <td>{season(c.season_start)}</td>
+              <td className="r num" data-label="Games used">{c.accepted.toLocaleString("en")}</td>
+              <td className="r num" data-label="Games left out">{c.excluded.toLocaleString("en")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="faint board-note">A game needs 5 different starters on each side. The source has no complete starters for 2021-22.</p>
+    </section>
+  );
+}
+
+function Coefficients({ version }: { version: number }) {
+  const ranking = useResource(getLineupRanking, [version]);
+  return (
+    <Await r={ranking} what="the coefficients of the players">
+      {(r) => (
+        <div className="settings-grid fill">
+          <Ranking title="The most points of margin" note={`${r.players} players, seasons to ${season(r.last_season)}`} players={r.highest} />
+          <Ranking title="The fewest" note="Points of margin with him in the starting five" players={r.lowest} />
+        </div>
+      )}
+    </Await>
+  );
+}
+
+function Ranking({ title, note, players }: { title: string; note: string; players: RankedPlayer[] }) {
+  return (
+    <section className="board">
+      <header>
+        <h2>{title}</h2>
+        <span className="note">{note}</span>
+      </header>
+      {players.length ? (
+        <table className="table">
+          <tbody>
+            {players.map((p) => (
+              <tr key={p.player_id}>
+                <td>{p.name}</td>
+                <td className="r num">{signed(p.coefficient, 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <Empty title="No player to show." />
+      )}
+    </section>
+  );
 }

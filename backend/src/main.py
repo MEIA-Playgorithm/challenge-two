@@ -27,12 +27,13 @@ from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.horizon_chance_service import HorizonChanceService
+from ai.prediction.lineup_ranking_service import LineupRankingService
 from ai.prediction.lineup_service import LineupService
 from ai.prediction.player_predictor import PlayerPredictor
 from ai.prediction.player_reader import PlayerReader
 from ai.prediction.prediction_error_service import PredictionErrorService
 from ai.prediction.roles_service import RolesService
-from ai.prediction.routes import expected_wins, players, prediction_errors, roles, win_chance
+from ai.prediction.routes import expected_wins, lineups, players, prediction_errors, roles, win_chance
 from ai.prediction.win_chance_service import WinChanceService
 from ai.training.model_repository import ModelRepository
 from ai.training.routes import training
@@ -195,6 +196,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.box_score_service = box_score_service
     app.state.model_repository = model_repository
     app.state.lineup_service = lineup_service
+    app.state.lineup_ranking_service = LineupRankingService(model_repository, player_reader)
 
 
 def create_app(settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> FastAPI:
@@ -237,6 +239,7 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
     app.include_router(priorities.router)
     app.include_router(training.router)
     app.include_router(evaluation.router)
+    app.include_router(lineups.router)
     return app
 
 

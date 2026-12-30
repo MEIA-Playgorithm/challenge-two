@@ -8,4 +8,4 @@ export type WinEvidence = {
   validation_importance: { feature: string; mean_log_loss_increase: number; std: number; repeats: number }[];
   outcome: { calibration: { bins: { predicted: number; observed: number; n: number }[]; ece: number }; roc: [number, number][]; confusion: number[][] };
 };
-export type WinModelVersion = { name: string; version: number; rows: Record<string, number>; features: string[]; evidence: { target: string; classification: WinEvidence }[] };
+export type WinModelVersion = { name: string; version: number; rows: Record<string, number>; first_season: number; validation_season: number; test_season: number; features: string[]; evidence: { target: string; classification: WinEvidence }[] };
