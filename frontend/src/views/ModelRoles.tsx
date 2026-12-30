@@ -31,10 +31,9 @@ function Roles({ game }: { game: SeasonGame }) {
         <>
           <section className="answer">
             <div>
-              <h1>{d.roles.length} player roles, from predicted per 36 minute rates.</h1>
+              <h1>Each player gets 1 of {d.roles.length} roles, from what we expect him to do on court.</h1>
               <p className="sub">
-                Next game, {game.home ? "vs" : "at"} {opp.city} on {day(game.date)}. {team.city} players are named, {opp.name} players are unnamed points (hover for the name). Shape and colour both mark
-                the role.
+                Next game, {game.home ? "vs" : "at"} {opp.city} on {day(game.date)}. The names are {team.city}. The points without a name are {opp.name}: put the mouse on one to see who he is.
               </p>
             </div>
           </section>
@@ -50,7 +49,7 @@ function Roles({ game }: { game: SeasonGame }) {
             </section>
             <section className="board">
               <header>
-                <h2>Role centres</h2>
+                <h2>The typical player of each role</h2>
                 <span className="note">
                   <Src k="stats">per 36 minutes</Src>
                 </span>
@@ -59,9 +58,9 @@ function Roles({ game }: { game: SeasonGame }) {
                 <thead>
                   <tr>
                     <th>Role</th>
-                    <th className="r">Pts</th>
-                    <th className="r">Reb</th>
-                    <th className="r">Ast</th>
+                    <th className="r">Points</th>
+                    <th className="r">Rebounds</th>
+                    <th className="r">Assists</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -81,7 +80,7 @@ function Roles({ game }: { game: SeasonGame }) {
                 </tbody>
               </table>
               <p className="faint" style={{ fontSize: 13, marginTop: 10 }}>
-                Fixed rules on the predicted rates, not a model. The first rule that fits wins: Creator, 5.5 assists or more. Interior big, 9.5 rebounds or more, or a center. Scoring wing, 19 points or
+                Fixed rules on the predictions for 36 minutes, not a model. The first rule that fits wins: Creator, 5.5 assists or more. Interior big, 9.5 rebounds or more, or a center. Scoring wing, 19 points or
                 more. Connector, everybody else. The chart shows the players with 8 or more predicted minutes.
               </p>
             </section>

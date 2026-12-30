@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { activateWinModel, getWinModel, trainWinModel, type WinMetrics, type WinModelVersion } from "../api";
 import { CompareBars, DiagonalPlot } from "../components/charts";
-import { Await, Empty, Src, Tabs } from "../components/ui";
+import { Await, Empty, Src, Tabs, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { pct, season } from "../lib/format";
 import { candidateName, featureName, splitText } from "../lib/models";
@@ -32,7 +32,7 @@ export function ModelWin() {
         </div>
         <div className="aside">
           <button className="btn" disabled={busy} onClick={train}>
-            {busy ? "Training..." : "Train and activate"}
+            {busy ? "Training" : "Train again and use it"}
           </button>
         </div>
       </section>
@@ -44,22 +44,26 @@ export function ModelWin() {
   );
 }
 
+// Within 1 point, 2 shares of right winners look the same to a coach.
+const versus = (share: number, elo: number) => (Math.abs(share - elo) <= 0.01 ? "about the same as a team rating alone" : share > elo ? "more than a team rating alone" : "less than a team rating alone");
+
 function WinAnswer({ model }: { model: WinModelVersion | null }) {
   const e = model?.evidence[0]?.classification;
   const chosen = e?.candidates.find((c) => c.name === e.selected);
   const elo = e?.baselines.test.elo;
-  if (!model || !e || !chosen || !elo) return <h1>Who wins</h1>;
+  if (!model || !e || !chosen || !elo) return <h1>Which method picks the winner best?</h1>;
   return (
     <>
       <h1>
-        {candidateName(e.selected)} names the right winner in{" "}
+        The best of {e.candidates.length} methods picks the winner in{" "}
         <Src k="metrics">
           <b>{pct(chosen.test.accuracy, 1)}</b>
         </Src>{" "}
-        of the {season(model.test_season)} games. Elo alone: {pct(elo.accuracy, 1)}.
+        of the games, {versus(chosen.test.accuracy, elo.accuracy)} ({pct(elo.accuracy, 1)}).
       </h1>
       <p className="sub">
-        {model.features.length} inputs. {splitText(model)} The lowest log loss on the validation season wins, so the test scores never choose.
+        A comparison only: the win chance of the app comes from Game result. Chosen: {candidateName(e.selected)}, with {model.features.length} inputs. {splitText(model)} We chose the lowest{" "}
+        <Term k="logLoss">log loss</Term> before we saw the test season.
       </p>
     </>
   );
@@ -95,7 +99,7 @@ function WinBoards({ model }: { model: WinModelVersion }) {
         onChange={setView}
         tabs={[
           ["comparison", "Comparison"],
-          ["curves", "Calibration and ROC"],
+          ["curves", "Are the chances honest?"],
           ["importance", "What matters"],
         ]}
       />
@@ -123,7 +127,7 @@ function WinBoards({ model }: { model: WinModelVersion }) {
             </tbody>
           </table>
           <p className="faint board-note">
-            Log loss and Brier score: lower is better, and they punish a wrong chance that was said with confidence.
+            Validation: {season(model.validation_season)}, used to choose. Test: {season(model.test_season)}. Log loss and Brier score: lower is better, and they punish a wrong chance that was said with confidence. ROC AUC: 0.5 is a guess and 1 is perfect.
             {bestTest.name !== e.selected && ` ${candidateName(bestTest.name)} has the lowest loss on the test season. We chose before we saw it, so we do not switch.`}
           </p>
         </section>
@@ -132,15 +136,21 @@ function WinBoards({ model }: { model: WinModelVersion }) {
         <div className="settings-grid fill">
           <section className="board">
             <header>
-              <h2>Calibration</h2>
-              <span className="note">Test, error {e.outcome.calibration.ece.toFixed(3)}</span>
+              <h2>
+                <Term k="calibration">Is a 70% really 70%?</Term>
+              </h2>
+              <span className="note">
+                Calibration on the test: {pct(e.outcome.calibration.ece, 1)} apart on average (ECE {e.outcome.calibration.ece.toFixed(3)})
+              </span>
             </header>
-            <DiagonalPlot points={e.outcome.calibration.bins.map((b) => ({ x: b.predicted, y: b.observed, n: b.n }))} label="Calibration of the classifier" xLabel="said" yLabel="happened" />
+            <DiagonalPlot points={e.outcome.calibration.bins.map((b) => ({ x: b.predicted, y: b.observed, n: b.n }))} label="Calibration of the classifier" xLabel="win chance it said" yLabel="how often it happened" />
           </section>
           <section className="board">
             <header>
-              <h2>ROC curve</h2>
-              <span className="note">Test</span>
+              <h2>
+                <Term k="roc">Does it tell winners from losers?</Term>
+              </h2>
+              <span className="note">ROC curve on the test: the further above the dashed line, the better</span>
             </header>
             <DiagonalPlot points={e.outcome.roc.map(([x, y]) => ({ x, y }))} label="ROC curve of the classifier" xLabel="false alarms" yLabel="hits" dots={false} />
           </section>
@@ -149,10 +159,10 @@ function WinBoards({ model }: { model: WinModelVersion }) {
       {view === "importance" && (
         <section className="board fill">
           <header>
-            <h2>What the model loses without each input</h2>
-            <span className="note">Rise of the validation log loss when the input is shuffled</span>
+            <h2>What it needs most to pick a winner</h2>
+            <span className="note">Permutation importance: rise of the validation log loss when the input is shuffled</span>
           </header>
-          <CompareBars rows={importance.map((i) => ({ name: featureName(i.feature), value: i.mean_log_loss_increase }))} format={(v) => v.toFixed(4)} />
+          <CompareBars fromZero bestLabel="most" rows={importance.map((i) => ({ name: featureName(i.feature), value: i.mean_log_loss_increase }))} format={(v) => v.toFixed(4)} />
           <p className="faint board-note">Mean of 5 shuffles. Inputs that say nearly the same share their importance, for example the shooting of the last 5 and of the last 10 games.</p>
         </section>
       )}

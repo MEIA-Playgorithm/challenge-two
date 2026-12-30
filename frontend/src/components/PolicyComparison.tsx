@@ -13,17 +13,24 @@ const POLICY_NAME: Record<string, string> = {
 // Page: Models (Decisions).
 export function PolicyComparison({ p }: { p: Evaluation["policies"] }) {
   const policies = [...p.policies].sort((a, b) => a.mean_gap - b.mean_gap);
+  const exact = policies.find((x) => x.name === "mdp");
+  const fixed = policies.find((x) => x.name === "fixed");
   return (
     <div className="settings-grid fill">
       <section className="board">
         <header>
-          <h2>4 ways to order the substitutions</h2>
+          <h2>Does the substitution order matter?</h2>
           <span className="note">Same minutes, {p.games} games</span>
         </header>
+        {fixed && exact && (
+          <p style={{ marginBottom: 8 }}>
+            A little. The order of the app is the best of the 4 by its own score, and a fixed order comes within {(((exact.expected - fixed.expected) / exact.expected) * 100).toFixed(2)}% of it.
+          </p>
+        )}
         <table className="table fold">
           <thead>
             <tr>
-              <th>Policy</th>
+              <th>Method</th>
               <th className="r">Expected value</th>
               <th className="r">Below the MDP</th>
               <th className="r">Worst game</th>

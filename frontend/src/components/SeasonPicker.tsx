@@ -80,7 +80,7 @@ export function SeasonPicker({
         }}
       >
         <span id={`${id}-value`}>{season(value)}</span>
-        {value === SEASON && <span className="season-tag">Replay</span>}
+        {value === SEASON && <span className="season-tag">Now</span>}
         <svg className="season-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
           <path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -116,10 +116,10 @@ export function SeasonPicker({
                 </span>
                 <span className="season-option-meta">
                   {s === SEASON ? (
-                    <span className="season-tag">Replay</span>
+                    <span className="season-tag">Now</span>
                   ) : (
                     <>
-                      <b className="num">{games}</b> GP · <b className="num">{f1(points)}</b> PTS
+                      <b className="num">{games}</b> games · <b className="num">{f1(points)}</b> points
                     </>
                   )}
                 </span>

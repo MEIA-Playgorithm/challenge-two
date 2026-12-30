@@ -1,19 +1,20 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getGamePlayers, type PlayerGame, type PlayerHistory } from "../api";
+import { getGamePlayers, type PlayerGame, type PlayerHistory, type Range } from "../api";
 import { TeamLogo } from "../components/Media";
 import { Await, Empty, Segmented, StatusBadge } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { useSize } from "../hooks/useSize";
 import { day, f1, gameCount, pct, season, signed } from "../lib/format";
+import { shortReason } from "../lib/reasons";
 import { useReplay } from "../state/replay";
 
 export type Metric = "minutes" | "points" | "rebounds" | "assists";
 export const METRICS: { id: Metric; label: string; short: string }[] = [
-  { id: "minutes", label: "Minutes", short: "MIN" },
-  { id: "points", label: "Points", short: "PTS" },
-  { id: "rebounds", label: "Rebounds", short: "REB" },
-  { id: "assists", label: "Assists", short: "AST" },
+  { id: "minutes", label: "Minutes", short: "Minutes" },
+  { id: "points", label: "Points", short: "Points" },
+  { id: "rebounds", label: "Rebounds", short: "Rebounds" },
+  { id: "assists", label: "Assists", short: "Assists" },
 ];
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
@@ -109,10 +110,10 @@ export function GameByGame({ games, teamId }: { games: PlayerGame[]; teamId: str
               <i className="swatch" style={{ background: "var(--mint)", opacity: 0.5 }} /> From the bench
             </span>
             <span>
-              <i className="swatch" style={{ background: "var(--red)" }} /> No minutes
+              <i className="swatch" style={{ background: "var(--red)" }} /> Did not play
             </span>
             <span>
-              <i className="swatch" style={{ background: "var(--ball)" }} /> Last 5 average
+              <i className="swatch" style={{ background: "var(--ball)" }} /> Average of the last 5
             </span>
             <span>
               <i className="swatch" style={{ border: "1px dashed var(--chalk)" }} /> Season average {f1(average)}
@@ -123,6 +124,8 @@ export function GameByGame({ games, teamId }: { games: PlayerGame[]; teamId: str
     </section>
   );
 }
+
+const FORM = 3; // a smaller change of his recent production is not worth a line
 
 export function NextGame({ playerId, gameId }: { playerId: string; gameId: string }) {
   const { team, nextGame, opponent } = useReplay();
@@ -143,79 +146,102 @@ export function NextGame({ playerId, gameId }: { playerId: string; gameId: strin
           </Link>
         </div>
       </header>
-      <Await r={r} what="the preview" isEmpty={(d) => !d.players.some((p) => p.player_id === playerId)} empty={<Empty title="Not in the preview">He is not on the list of players for this game.</Empty>}>
+      <Await r={r} what="the next game" isEmpty={(d) => !d.players.some((p) => p.player_id === playerId)} empty={<Empty title="Not on the list">He is not on the list of players for this game.</Empty>}>
         {(d) => {
           const p = d.players.find((x) => x.player_id === playerId)!;
           const m = p.minutes_prediction;
-          return (
-            <div className="next-preview">
-              <div className="stats">
-                <div className="stat">
-                  <small>Chance to play</small>
-                  <strong className={`num ${p.availability < 0.5 ? "red" : ""}`}>{pct(p.availability)}</strong>
-                  <small>
-                    {p.status ? (
-                      <>
-                        <StatusBadge status={p.status} availability={p.availability} /> {p.status_reason}
-                      </>
-                    ) : (
-                      `Not on the injury report${p.missed_games ? `, missed the last ${p.missed_games === 1 ? "game" : `${p.missed_games} games`}` : ""}`
-                    )}
-                  </small>
-                </div>
-                <div className="stat">
-                  <small>Expected minutes</small>
-                  <strong className="num">{m ? f1(m.value) : "n/a"}</strong>
-                  {m && <small className="faint">likely {f1(m.low)} to {f1(m.high)}</small>}
-                </div>
+          const reason = p.status_reason ? shortReason(p.status_reason) : null;
+          if (p.availability === 0) {
+            return (
+              <div className="office-next">
+                <p className="office-lead">
+                  He does <b className="red">not play</b>.
+                </p>
+                <p className="dim">
+                  {p.status ? `The injury report lists him as ${p.status.toLowerCase()}${reason ? `: ${reason}` : ""}.` : `He is not on the injury report, but he missed the last ${p.missed_games >= 10 ? "10 games or more" : gameCount(p.missed_games)}.`}{" "}
+                  If you know better, change it in the game plan.
+                </p>
               </div>
+            );
+          }
+          return (
+            <div className="office-next">
+              <p className="office-lead">
+                {p.ranges ? (
+                  <>
+                    Expect about <b className="mint">{Math.round(p.ranges.points.value)} points</b>
+                    {m ? ` in ${Math.round(m.value)} minutes.` : ", his recent average."}
+                  </>
+                ) : (
+                  "He can play, but he has no numbers yet this season."
+                )}
+              </p>
+              {p.status && p.status !== "Available" && (
+                <p>
+                  <StatusBadge status={p.status} availability={p.availability} /> {reason}
+                </p>
+              )}
               {p.ranges && (
-                <table className="table" style={{ marginTop: 4 }}>
+                <table className="table">
                   <thead>
                     <tr>
-                      <th>Expected</th>
-                      <th className="r">Value</th>
-                      <th className="r">Likely range</th>
-                      <th className="r">Last 10 avg</th>
+                      <th></th>
+                      <th className="r">Expected</th>
+                      <th className="r">8 games in 10</th>
+                      <th className="r">Last 10 games</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(["points", "rebounds", "assists"] as const).map((k) => (
-                      <tr key={k}>
-                        <td style={{ textTransform: "capitalize" }}>{k}</td>
-                        <td className="r num">
-                          <b>{f1(p.ranges![k].value)}</b>
-                        </td>
-                        <td className="r num dim">
-                          {f1(p.ranges![k].low)} to {f1(p.ranges![k].high)}
-                        </td>
-                        <td className="r num dim">{f1(p[k])}</td>
-                      </tr>
-                    ))}
+                    {m && <ExpectedRow name="Minutes" r={m} recent={p.minutes} />}
+                    <ExpectedRow name="Points" r={p.ranges.points} recent={p.points} />
+                    <ExpectedRow name="Rebounds" r={p.ranges.rebounds} recent={p.rebounds} />
+                    <ExpectedRow name="Assists" r={p.ranges.assists} recent={p.assists} />
                   </tbody>
                 </table>
               )}
-              <div className="team-row" style={{ marginTop: 4 }}>
-                <span>
-                  Rest: <b className="num">{p.days_since_last_game === null ? "n/a" : `${p.days_since_last_game} day${p.days_since_last_game === 1 ? "" : "s"}`}</b>
-                </span>
-                <span>
-                  Minutes in the last 7 days (3 games at most): <b className="num">{f1(p.fatigue)}</b>
-                </span>
-                <span>
-                  Production, last 3 games against last 10: <b className={`num ${p.form > 0 ? "mint" : p.form < 0 ? "red" : ""}`}>{signed(p.form, 1)}</b>
-                </span>
+              <ul className="office-notes">
                 {p.role && (
-                  <span>
-                    Role: <b>{p.role}</b>
-                  </span>
+                  <li>
+                    Type of player: <b>{p.role}</b>
+                  </li>
                 )}
-              </div>
+                {p.days_since_last_game !== null && (
+                  <li>
+                    {p.days_since_last_game > 14 ? (
+                      "Has not played for more than 2 weeks"
+                    ) : (
+                      <>
+                        {p.days_since_last_game <= 1 ? "Played the day before" : `Last played ${p.days_since_last_game} days before this game`}, with <b>{Math.round(p.fatigue)} minutes</b> in the last 7 days
+                      </>
+                    )}
+                  </li>
+                )}
+                {Math.abs(p.form) >= FORM && (
+                  <li>
+                    <b className={p.form > 0 ? "mint" : "red"}>{p.form > 0 ? "Better" : "Worse"}</b> in his last 3 games than in his last 10
+                  </li>
+                )}
+              </ul>
             </div>
           );
         }}
       </Await>
     </section>
+  );
+}
+
+function ExpectedRow({ name, r, recent }: { name: string; r: Range; recent: number | null }) {
+  return (
+    <tr>
+      <td>{name}</td>
+      <td className="r num">
+        <b>{f1(r.value)}</b>
+      </td>
+      <td className="r num dim">
+        {r.low.toFixed(0)} to {r.high.toFixed(0)}
+      </td>
+      <td className="r num dim">{f1(recent)}</td>
+    </tr>
   );
 }
 
@@ -229,11 +255,11 @@ export function SeasonCard({ d }: { d: PlayerHistory }) {
   return (
     <section className="board">
       <header>
-        <h2>Season in numbers</h2>
+        <h2>The season in numbers</h2>
         <span className="note">{season(d.season_start)}, regular season</span>
       </header>
       {rows.length === 0 ? (
-        <Empty title="No season totals">There is no total of his for this season in the data.</Empty>
+        <Empty title="No season totals">The data has no totals for this season.</Empty>
       ) : (
         <>
           {rows.map((s) => (
@@ -247,15 +273,15 @@ export function SeasonCard({ d }: { d: PlayerHistory }) {
               </div>
               <div className="stats">
                 <div className="stat">
-                  <small>FG%</small>
+                  <small>Shots made</small>
                   <strong className="num">{s.fg_pct === null ? "-" : pct(s.fg_pct, 1)}</strong>
                 </div>
                 <div className="stat">
-                  <small>3P%</small>
+                  <small>3-pointers made</small>
                   <strong className="num">{s.three_pct === null ? "-" : pct(s.three_pct, 1)}</strong>
                 </div>
                 <div className="stat">
-                  <small>+/- per game</small>
+                  <small>Team score with him on court, per game</small>
                   <strong className={`num ${s.plus_minus > 0 ? "mint" : s.plus_minus < 0 ? "red" : ""}`}>{signed(s.plus_minus)}</strong>
                 </div>
               </div>

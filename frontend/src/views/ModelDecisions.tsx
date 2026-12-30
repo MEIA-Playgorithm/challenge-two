@@ -12,8 +12,9 @@ const REAL_MINUTES = "real_minutes";
 
 const VIEWS = [
   { value: "results", label: "Results" },
-  { value: "settings", label: "Settings" },
-  { value: "policies", label: "Policies" },
+  { value: "ranges", label: "Ranges" },
+  { value: "settings", label: "Other settings" },
+  { value: "policies", label: "Substitutions" },
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
 const SETTING_NAME: Record<string, string> = {
@@ -47,9 +48,13 @@ export function ModelDecisions() {
         <>
           <Answer e={e} view={view} setView={setView} />
           {view === "results" && (
-            <div className="decisions-grid fill">
+            <div className="settings-grid fill">
               <Plans e={e} />
               <Solvers e={e} />
+            </div>
+          )}
+          {view === "ranges" && (
+            <div className="settings-grid fill">
               <Ranges ranges={e.ranges} />
               <Spreads spreads={e.spreads} />
             </div>
@@ -80,11 +85,11 @@ function Answer({ e, view, setView }: { e: Evaluation; view: View; setView: (v: 
           </h1>
         )}
         <p className="sub">
-          {season(e.season)} season, planned with the forecasts of the day before. Run on {longDay(e.created)} with{" "}
+          We planned real games of {season(e.season)} with the forecasts of the day before, then counted what each player really did in his minutes. So it is a what-if, not a proof. Run on {longDay(e.created)} with{" "}
           {PLAN_MODELS.filter((name) => name in e.model_versions)
             .map((name) => `${MODEL_LABEL[name]} version ${e.model_versions[name]}`)
             .join(", ")}
-          . It is a what-if: each player keeps his real production per minute.
+          .
         </p>
       </div>
       <div className="actions">
@@ -97,29 +102,32 @@ function Answer({ e, view, setView }: { e: Evaluation; view: View; setView: (v: 
 // An interval that holds 0 shows no clear difference, whatever the mean is.
 function verdict({ mean, low, high }: Difference) {
   const size = <b>{Math.abs(mean).toFixed(1)}</b>;
-  if (low > 0) return <>The plan is worth {size} more production than the coach&apos;s minutes</>;
-  if (high < 0) return <>The plan is worth {size} less production than the coach&apos;s minutes</>;
-  return <>The plan and the coach&apos;s minutes show no clear difference</>;
+  if (low > 0) return <>The plan gives {size} more production than the real coach</>;
+  if (high < 0) return <>The plan gives {size} less production than the real coach</>;
+  return <>The plan does about as well as the real coach</>;
 }
 
 const interval = (d: Difference, digits = 1) => `${signed(d.mean, digits)} (${signed(d.low, digits)} to ${signed(d.high, digits)})`;
 
-function Plans({ e: { plans, prior_checks } }: { e: Evaluation }) {
+function Plans({ e: { plans, prior_checks, sensitivity } }: { e: Evaluation }) {
   const [fair, blind] = [true, false].map((same) => plans.find((p) => p.same_players === same));
   if (!fair || !blind) return null;
+  const weight = (stat: string) => sensitivity.plans.find((p) => p.setting === `weight of ${stat}`)?.used;
+  const [rebound, assist] = [weight("rebounds_total"), weight("assists")];
+  const early = blind.comparisons.find((c) => c.name === REAL_MINUTES)?.difference;
   return (
     <section className="board">
       <header>
-        <h2>The plan against other minutes</h2>
-        <span className="note">Genetic algorithm</span>
+        <h2>Who shares the minutes best?</h2>
+        <span className="note">The plan (genetic algorithm) minus each other way. Above 0, the plan is better.</span>
       </header>
       <table className="table fold">
         <thead>
           <tr>
-            <th>Plan minus</th>
+            <th>Against</th>
             <th className="r">Same players</th>
-            <th className="r">Plan ahead</th>
-            <th className="r">Day before only</th>
+            <th className="r">Games ahead</th>
+            <th className="r">With the news of the day before</th>
           </tr>
         </thead>
         <tbody>
@@ -133,17 +141,23 @@ function Plans({ e: { plans, prior_checks } }: { e: Evaluation }) {
                     {interval(c.difference)}
                   </Src>
                 </td>
-                <td className="r num" data-label="Plan ahead">{pct(c.ahead)}</td>
-                <td className="r num" data-label="Day before only">{other ? interval(other.difference) : "n/a"}</td>
+                <td className="r num" data-label="Games ahead">{pct(c.ahead)}</td>
+                <td className="r num" data-label="With the news of the day before">{other ? interval(other.difference) : "n/a"}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
       <p className="faint board-note">
-        Mean production for each game (a plan: {fair.value.toFixed(0)}), with the 95% interval. &quot;Best 5 play most&quot; gives its starters up to 36 minutes. It ignores tired players, and so does this test. Day before only: the plan knows the injury report and the missed games of the day before,{" "}
-        {pct(blind.absent_share)} of its minutes go to players who did not play, and those minutes count 0. The rates hold 10 minutes of forecast. Against the coach,{" "}
-        {prior_checks.map((c) => `${c.prior_minutes} give ${interval(c.difference)}`).join(" and ")}.
+        Production for each game{rebound && assist ? `: points + ${rebound} x rebounds + ${assist} x assists` : ""} (a plan: {fair.value.toFixed(0)}). In brackets, the 95% interval: if it holds 0, there is no clear difference.
+      </p>
+      <p className="faint board-note">
+        {early && early.high < 0 ? "Late news matters. " : ""}With only the news of the day before, {pct(blind.absent_share)} of the minutes of the plan go to players who then did not play, and they count 0. The coach knew who
+        was there.
+      </p>
+      <p className="faint board-note">
+        &quot;Best 5 play most&quot; gives the starters up to 36 minutes. The test cannot see that they get tired, so it helps this rule. The rate of each player holds 10 minutes of his forecast. Against the coach,{" "}
+        {prior_checks.map((c) => `${c.prior_minutes} minutes give ${interval(c.difference)}`).join(" and ")}.
       </p>
     </section>
   );
@@ -155,8 +169,8 @@ function PlanSettings({ s }: { s: Evaluation["sensitivity"] }) {
   return (
     <section className="board">
       <header>
-        <h2>The plan with other settings</h2>
-        <span className="note">Genetic algorithm, {s.games} games</span>
+        <h2>Does the plan depend on our settings?</h2>
+        <span className="note">Sensitivity of the genetic algorithm, {s.games} games</span>
       </header>
       <table className="table fold">
         <thead>
@@ -200,8 +214,8 @@ function OrderSettings({ s }: { s: Evaluation["sensitivity"] }) {
   return (
     <section className="board">
       <header>
-        <h2>The substitutions with other settings</h2>
-        <span className="note">MDP</span>
+        <h2>And the substitutions?</h2>
+        <span className="note">Sensitivity of the Markov decision process (MDP)</span>
       </header>
       <table className="table fold">
         <thead>
@@ -226,7 +240,7 @@ function OrderSettings({ s }: { s: Evaluation["sensitivity"] }) {
         </tbody>
       </table>
       <p className="faint board-note">
-        No data of the project gives the true values of these 2 settings. The gain of the MDP is an expected value inside the model. A chance of 0.333 means that the context has no memory.
+        No data of the project gives the true chance that the context stays, or the true fatigue. The gain is a value that the model expects, not a real result. A chance of 0.333 means that the context has no memory.
       </p>
     </section>
   );
@@ -234,11 +248,15 @@ function OrderSettings({ s }: { s: Evaluation["sensitivity"] }) {
 
 function Solvers({ e: { search, orders, goals } }: { e: Evaluation }) {
   return (
-    <section className="board" tabIndex={0} aria-label="The algorithms against simple ways">
+    <section className="board" tabIndex={0} aria-label="Do we need the smart methods?">
       <header>
-        <h2>The algorithms against simple ways</h2>
-        <span className="note">Genetic algorithm and MDP</span>
+        <h2>Do we need the smart methods?</h2>
+        <span className="note">Genetic algorithm and Markov decision process (MDP)</span>
       </header>
+      <p className="trust-lead">
+        The search {search.mean_gap < 0.05 ? "finds the best plan, or one just as good" : `stays ${search.mean_gap.toFixed(1)}% below the best plan`}.{" "}
+        {Math.abs(orders.fixed_gain.mean) < 1 && Math.abs(orders.greedy_gain.mean) < 1 ? "A smart substitution order gains less than 1% over a simple one." : "A smart substitution order changes the value of the game."}
+      </p>
       <table className="table">
         <tbody>
           <tr>
@@ -257,7 +275,7 @@ function Solvers({ e: { search, orders, goals } }: { e: Evaluation }) {
           <tr>
             <td>
               Substitution MDP, over a fixed order
-              <div className="sub">Same minutes. {pct(orders.choice_share)} of the states have 2 or more lineups to choose from.</div>
+              <div className="sub">Same minutes. {pct(orders.choice_share)} of the moments have 2 or more lineups to choose from.</div>
             </td>
             <td className="r num">{interval(orders.fixed_gain, 2)}%</td>
           </tr>
@@ -279,7 +297,7 @@ function Solvers({ e: { search, orders, goals } }: { e: Evaluation }) {
           </tr>
         </tbody>
       </table>
-      <p className="faint board-note">The MDP rows are expected values inside the model, not real results.</p>
+      <p className="faint board-note">The MDP rows are values that the model expects, not real results.</p>
     </section>
   );
 }
@@ -288,10 +306,10 @@ function Ranges({ ranges }: { ranges: Evaluation["ranges"] }) {
   const seasons = [...new Set(ranges.map((r) => r.season))];
   const targets = [...new Set(ranges.map((r) => r.target))];
   return (
-    <section className="board" tabIndex={0} aria-label="Real results inside the 80% range">
+    <section className="board" tabIndex={0} aria-label="Does the 80% range hold 80%?">
       <header>
-        <h2>Real results inside the 80% range</h2>
-        <span className="note">Ridge regression</span>
+        <h2>Does the 80% range hold 80%?</h2>
+        <span className="note">Real results of the players inside the range that the app shows (ridge regression)</span>
       </header>
       <table className="table">
         <thead>
@@ -330,13 +348,13 @@ function Spreads({ spreads }: { spreads: Evaluation["spreads"] }) {
   return (
     <section className="board">
       <header>
-        <h2>Final wins inside the 90% range</h2>
-        <span className="note">Season simulation, 30 teams</span>
+        <h2>Does the season forecast hold?</h2>
+        <span className="note">Teams that ended inside the 90% range of wins (season simulation, 30 teams)</span>
       </header>
       <table className="table">
         <thead>
           <tr>
-            <th>From</th>
+            <th>Forecast from</th>
             {seasons.map((s) => (
               <th key={s} className="r">
                 {season(s)}
@@ -348,7 +366,7 @@ function Spreads({ spreads }: { spreads: Evaluation["spreads"] }) {
           {shares.map((share) => (
             <tr key={share}>
               <td>
-                Game {Math.round(share * 82) + 1} <span className="faint">({off(share).toFixed(1)} wins off)</span>
+                Game {Math.round(share * 82) + 1} <span className="faint">({off(share).toFixed(1)} wins off on average)</span>
               </td>
               {seasons.map((s) => (
                 <td key={s} className="r num">
@@ -360,7 +378,8 @@ function Spreads({ spreads }: { spreads: Evaluation["spreads"] }) {
         </tbody>
       </table>
       <p className="faint board-note">
-        Independent games → with 1 strength shift for each team. The size of the shift was chosen on {season(Math.min(...seasons))}. We saw the later seasons in the same run, so they are a check and not a blind test.
+        Close to 90% is right. Before the arrow: each game counts as independent. After it, in bold and used in the app: each team can also be stronger or weaker than we think, all season. We chose the size of that shift on{" "}
+        {season(Math.min(...seasons))}. We saw the later seasons in the same run, so they are a check and not a blind test.
       </p>
     </section>
   );

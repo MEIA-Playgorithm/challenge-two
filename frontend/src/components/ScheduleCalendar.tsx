@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { SeasonGame } from "../api";
 import { day, gameCount } from "../lib/format";
 import { useReplay } from "../state/replay";
+import { DayChange, useDayChange } from "./DayChange";
 import { TeamLogo } from "./Media";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -10,9 +11,10 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 
 const monthKey = (date: string) => date.slice(0, 7);
 
-// A month grid of the season of the team. Results show up to the replay point; later games show the date and time only.
+// A month grid of the season of the team. Played games show the result; later games show the date and time only.
 export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep: string }) {
-  const { games, played, opponent, setPlayed } = useReplay();
+  const { games, played, opponent } = useReplay();
+  const { asked, ask, cancel } = useDayChange();
   const months = Array.from(new Set(games.map((g) => monthKey(g.date))));
   const start = monthKey((games[played] ?? games[games.length - 1])?.date ?? "2025-10-01");
   const [month, setMonth] = useState(Math.max(0, months.indexOf(start)));
@@ -95,19 +97,16 @@ export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep:
               name={opponent(hit.g.opponent_id)}
               keep={keep}
               onPick={() => {
-                // A played game: the replay point moves after it. A later game: it becomes the next game.
-                setPlayed(hit.i < played ? hit.i + 1 : hit.i);
-                onClose();
+                // A played game: go to the day after it. A later game: it becomes the next game.
+                ask(hit.i < played ? hit.i + 1 : hit.i);
               }}
               onPlan={onClose}
             />
           );
         })}
       </div>
-      <p className="cal-note">
-        Results show up to the replay point. Click a played game to go back to just after it, or a later game to jump
-        forward to it (it becomes the next game). The next game opens its plan.
-      </p>
+      <DayChange asked={asked} cancel={cancel} onDone={onClose} />
+      <p className="cal-note">Click the next game to plan it. Click another game to go to that day of the season.</p>
     </div>
   );
 }
@@ -163,14 +162,14 @@ function GameCell({
         role="gridcell"
         className={`cal-day game done ${g.home ? "home" : "away"}`}
         onClick={onPick}
-        aria-label={`${label}, ${won ? "won" : "lost"} ${g.team_score} to ${g.opponent_score}: move the replay point after this game`}
+        aria-label={`${label}, ${won ? "won" : "lost"} ${g.team_score} to ${g.opponent_score}: go to the day after this game`}
       >
         {body}
       </button>
     );
   }
   return (
-    <button role="gridcell" className={`cal-day game later ${g.home ? "home" : "away"}`} onClick={onPick} aria-label={`${label}: move the replay point forward to this game`}>
+    <button role="gridcell" className={`cal-day game later ${g.home ? "home" : "away"}`} onClick={onPick} aria-label={`${label}: go forward to this game`}>
       {body}
     </button>
   );

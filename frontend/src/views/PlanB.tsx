@@ -6,22 +6,22 @@ import { useReplay } from "../state/replay";
 
 type Props = { gameId: string; request: PlanRequest; locks: Locks; setLock: (id: string, lock: Lock | "free") => void; roster: GamePlayers };
 
-// Plan B: the game planned again without each key player, from the player whom the team misses most.
+// The backup plans: the game planned again without each key player, from the player whom the team misses most.
 export function PlanB({ gameId, request, locks, setLock, roster }: Props) {
   const { team } = useReplay();
   const plans = useResource(() => postAbsences(team.id, gameId, request), [team.id, gameId, JSON.stringify(request)]);
   const name = (id: string) => lastName(roster.players.find((p) => p.player_id === id)?.name ?? id);
   return (
-    <Await r={plans} what="the plans without each player" slowNote="The planner plans the game again for each player.">
+    <Await r={plans} what="the plans without each player" slowNote="The app plans the game again without each player.">
       {(b) =>
         b.win_chance === null ? (
-          <p className="dim">No plan, so there is no plan B.</p>
+          <p className="dim">No plan, so there is no backup plan.</p>
         ) : (
           <>
-            <p className="faint" style={{ fontSize: 12, marginBottom: 6 }}>
-              With this plan: <Src k="winPlan">{pct(b.win_chance, 1)}</Src> to win. Without each player (the real loss is probably larger):
+            <p className="dim plan-small">
+              Your win chance if he cannot play. Now: <Src k="winPlan">{pct(b.win_chance, 1)}</Src>.
             </p>
-            <div className="scroll" tabIndex={0} role="region" aria-label="Plan without each player">
+            <div className="scroll" tabIndex={0} role="region" aria-label="The plan without each player">
               <ul className="planb">
                 {b.plans.map((p) => {
                   const out = locks[p.player_id] === "out";
@@ -37,18 +37,19 @@ export function PlanB({ gameId, request, locks, setLock, roster }: Props) {
                           </Src>
                         )}
                       </span>
-                      <button className="btn small" aria-pressed={out} aria-label={out ? `Bring ${name(p.player_id)} back` : `Lock ${name(p.player_id)} out`} onClick={() => setLock(p.player_id, out ? "free" : "out")}>
-                        {out ? "Undo" : "Out"}
+                      <button className="btn small" aria-pressed={out} aria-label={out ? `Bring ${name(p.player_id)} back` : `Set ${name(p.player_id)} to Out`} onClick={() => setLock(p.player_id, out ? "free" : "out")}>
+                        {out ? "Undo" : "Set Out"}
                       </button>
                       <span className="sub">
-                        {p.gains.map((g) => `${name(g.player_id)} +${g.minutes}`).join(", ")}
-                        {p.new_starters.length > 0 && `. ${p.new_starters.map(name).join(" and ")} start${p.new_starters.length === 1 ? "s" : ""}`}
+                        {p.new_starters.length > 0 && `${p.new_starters.map(name).join(" and ")} start${p.new_starters.length === 1 ? "s" : ""}. `}
+                        {p.gains.length > 0 && `More minutes: ${p.gains.map((g) => `${name(g.player_id)} +${g.minutes}`).join(", ")}`}
                       </span>
                     </li>
                   );
                 })}
               </ul>
             </div>
+            <p className="faint plan-small plan-limit">The app counts about 2 points of score for a missing best player. Teams really lost about 4 to 5, so the real cost can be higher.</p>
           </>
         )
       }

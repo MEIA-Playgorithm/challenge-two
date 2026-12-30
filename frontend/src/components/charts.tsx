@@ -420,16 +420,29 @@ export function Scatter({
 }
 
 // Horizontal bars to compare a few values on one scale; the first is the reference.
-export function CompareBars({ rows, format, lowerIsBetter = false }: { rows: { name: string; value: number; tag?: string }[]; format: (v: number) => string; lowerIsBetter?: boolean }) {
+// fromZero: the bars start at 0, so 2 values that are nearly the same also look nearly the same.
+export function CompareBars({
+  rows,
+  format,
+  lowerIsBetter = false,
+  fromZero = false,
+  bestLabel = "best",
+}: {
+  rows: { name: string; value: number; tag?: string }[];
+  format: (v: number) => string;
+  lowerIsBetter?: boolean;
+  fromZero?: boolean;
+  bestLabel?: string;
+}) {
   const vals = rows.map((r) => r.value);
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
-  const floor = lo - (hi - lo || Math.abs(lo) * 0.05 || 1) * 0.6;
+  const floor = fromZero ? Math.min(0, lo) : lo - (hi - lo || Math.abs(lo) * 0.05 || 1) * 0.6;
   const best = lowerIsBetter ? lo : hi;
   return (
     <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
       {rows.map((r) => {
-        const w = ((r.value - floor) / (hi - floor)) * 100;
+        const w = ((r.value - floor) / (hi - floor || 1)) * 100;
         const isBest = r.value === best;
         return (
           <li key={r.name} style={{ display: "grid", gridTemplateColumns: "minmax(120px, 1fr) 2fr auto", gap: 10, alignItems: "center", fontSize: 14 }}>
@@ -440,7 +453,7 @@ export function CompareBars({ rows, format, lowerIsBetter = false }: { rows: { n
               <span style={{ display: "block", height: "100%", width: `${w}%`, borderRadius: 5, background: isBest ? "var(--mint)" : "var(--line-strong)" }} />
             </span>
             <span className="num" style={{ fontWeight: isBest ? 700 : 500, minWidth: 64, textAlign: "right" }}>
-              {format(r.value)} {isBest && <span className="mint">best</span>}
+              {format(r.value)} {isBest && <span className="mint">{bestLabel}</span>}
             </span>
           </li>
         );

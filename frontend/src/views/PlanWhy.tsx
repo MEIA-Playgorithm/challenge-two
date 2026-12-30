@@ -1,114 +1,196 @@
 import { useState } from "react";
-import { postPlanChecks, type PlanRequest, type PlanResult, type SubstitutionsResult } from "../api";
+import { postPlanChecks, type PlanPlayer, type PlanRequest, type PlanResult, type SubstitutionsResult } from "../api";
 import { CompareBars, LineChart } from "../components/charts";
+import { nameList } from "../components/GameClock";
 import { Await, Src, TabPanel, Tabs, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { pct } from "../lib/format";
+import { lastName, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
-// Why the plan is what it is: simple rules, the GA search, 10 runs, and both formulations.
-type Why = "rules" | "search" | "seeds" | "ga" | "mdp";
+type Why = "players" | "rules" | "sure" | "how";
 
-export function PlanWhy({ gameId, request, result, solve }: { gameId: string; request: PlanRequest; result: PlanResult; names?: Map<string, { name: string }>; solve: SubstitutionsResult | null }) {
+const RULE_NAME: Record<string, string> = {
+  "Best 5 play most": "Starters play the most they can",
+  "Equal minutes": "Equal minutes for everybody",
+  "Predicted minutes": "Expected minutes for everybody",
+};
+const SAME_MINUTES = 3; // under this gap, his minutes are the expected ones
+const SAME_SCORE = 0.01; // 10 tries within 1% of the score are the same answer
+
+const CLOSE_RULE = 0.02; // a rule within 2% of the score is close behind
+
+const place = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+
+// Why the plan is what it is: the reason for each player, the plan against simple rules, and if the answer is stable.
+export function PlanWhy({ gameId, request, result, solve }: { gameId: string; request: PlanRequest; result: PlanResult; solve: SubstitutionsResult | null }) {
   const { team } = useReplay();
-  const [tab, setTab] = useState<Why>("rules");
-  const [wanted, setWanted] = useState(false); // the checks take 10 runs, so they load only when asked for
+  const [tab, setTab] = useState<Why>("players");
+  const [wanted, setWanted] = useState(false); // the check plans the game 10 times, so it loads only when asked for
   const checks = useResource(() => (wanted ? postPlanChecks(team.id, gameId, request) : Promise.resolve(null)), [wanted, team.id, gameId, JSON.stringify(request)]);
   const plan = result.plan;
-  const firstValid = plan?.history.findIndex((score) => score !== null) ?? -1;
+  const rule = [...result.rule_plans].sort((a, b) => b.objective - a.objective)[0];
   return (
     <>
       <Tabs
         id="why"
-        label="Evidence for the plan"
+        label="Why this plan"
         value={tab}
         onChange={setTab}
         tabs={[
-          ["rules", "Rules"],
-          ["search", "Search"],
-          ["seeds", "Seeds"],
-          ["ga", "Plan method"],
-          ["mdp", "Order method"],
+          ["players", "Each player"],
+          ["rules", "Against simple rules"],
+          ["sure", "How sure?"],
+          ["how", "Technical detail"],
         ]}
       />
       <TabPanel id="why" value={tab}>
         {!plan ? (
-          <p className="dim">No plan to explain.</p>
+          <p className="dim">There is no plan to explain. Change the rotation first.</p>
+        ) : tab === "players" ? (
+          <EachPlayer result={result} request={request} />
         ) : tab === "rules" ? (
-          <>
-            <p className="dim" style={{ fontSize: 13, marginBottom: 10 }}>
-              Same players and starters, scored with the same <Term k="planValue">plan score</Term>.
+          <div className="bench-why">
+            <p>
+              {rule && plan.objective > rule.objective ? (
+                <>
+                  <b>This plan scores higher than {result.rule_plans.length} simple ways to share the minutes.</b> The closest one is {(plan.objective - rule.objective).toFixed(0)} behind
+                  {plan.objective - rule.objective < plan.objective * CLOSE_RULE ? ", so the gain over it is small" : ""}. All use the same players and starters.
+                </>
+              ) : (
+                <>
+                  <b>A simple rule does as well as this plan.</b> You can use either one.
+                </>
+              )}
             </p>
-            <CompareBars rows={[{ name: "This plan", value: plan.objective, tag: "GA" }, ...result.rule_plans.map((r) => ({ name: r.name, value: r.objective }))]} format={(v) => v.toFixed(1)} />
-          </>
-        ) : tab === "search" ? (
-          <div style={{ display: "grid", gap: 10 }}>
-            <div className="stats">
-              <div className="stat">
-                <small>
-                  <Term k="planValue">Plan score</Term>
-                </small>
-                <strong className="num mint">
-                  <Src k="plan">{plan.objective.toFixed(1)}</Src>
-                </strong>
-              </div>
-              <div className="stat">
-                <small>First valid plan</small>
-                <strong className="num">{plan.history[firstValid]?.toFixed(1) ?? "-"}</strong>
-              </div>
-              <div className="stat">
-                <small>Time</small>
-                <strong className="num">{(plan.seconds * 1000).toFixed(0)} ms</strong>
-              </div>
-            </div>
-            <p className="dim" style={{ fontSize: 13 }}>
-              The <Term k="ga">genetic algorithm</Term> of the decisions service breeds 200 plans per generation, in 3 separate runs of 34 generations, with seed 42. A local search then improves the best plan of each run, 2 players at a time.
+            <CompareBars rows={[{ name: "This plan", value: plan.objective }, ...result.rule_plans.map((r) => ({ name: RULE_NAME[r.name] ?? r.name, value: r.objective }))]} format={(v) => v.toFixed(0)} fromZero />
+            <p className="dim">
+              The <Term k="planValue">score</Term> adds what each player should give in his minutes, and takes points away when a player is far from his expected minutes or out of position. It compares ways to share the
+              minutes. It is not a promise to win.
             </p>
-            {firstValid >= 0 && (
-              <>
-                <LineChart series={[{ name: "best", values: plan.history.filter((score) => score !== null), color: "var(--mint)" }]} label="Best plan score of the genetic algorithm by generation" />
-                <p className="faint" style={{ fontSize: 12 }}>
-                  Best plan score found so far in each generation, from generation {firstValid + 1}. Before that generation, no plan was inside every limit.
-                </p>
-              </>
-            )}
           </div>
-        ) : tab === "seeds" ? (
-          <div style={{ display: "grid", gap: 10 }}>
-            <p className="dim" style={{ fontSize: 13 }}>
-              The GA draws random numbers. In each of <Term k="seeds">10 runs</Term>, the players come in a different order, so the search takes a different path.
+        ) : tab === "sure" ? (
+          <div className="bench-why">
+            <p>
+              The app tries thousands of plans and keeps the best one. To see if it was only lucky, it can start again <Term k="seeds">10 times</Term> and compare the answers.
             </p>
             {!wanted ? (
-              <button className="btn small" onClick={() => setWanted(true)}>
-                Run 10 times
-              </button>
+              <p>
+                <button className="btn small primary" onClick={() => setWanted(true)}>
+                  Plan this game 10 times
+                </button>
+              </p>
             ) : (
-              <Await r={checks} what="10 GA runs">
+              <Await r={checks} what="the 10 plans" slowNote="The app plans the game 10 times.">
                 {(c) =>
                   c && (
-                    <p>
-                      Mean <b className="num">{c.runs.mean.toFixed(1)}</b>, spread <b className="num">{c.runs.spread.toFixed(1)}</b>, {pct(c.runs.feasible_share)} of the runs inside every limit.
-                    </p>
+                    <div role="status" className="bench-why">
+                      <p className="bench-big">{c.runs.spread <= c.runs.mean * SAME_SCORE ? "Every try gave a plan about as good" : "The tries gave different plans"}</p>
+                      <p>
+                        The best and the worst of the 10 are <b className="num">{c.runs.spread.toFixed(1)}</b> apart, on a score of about <b className="num">{c.runs.mean.toFixed(0)}</b>.{" "}
+                        {c.runs.feasible_share === 1 ? "All 10 follow every limit on minutes and positions." : `${pct(c.runs.feasible_share)} of them follow every limit on minutes and positions.`}
+                      </p>
+                    </div>
                   )
                 }
               </Await>
             )}
+            <p className="dim">This checks the plan, not the game: an injury, fouls or a cold night can still change it.</p>
           </div>
-        ) : tab === "ga" ? (
-          <PlanMethod />
         ) : (
-          <OrderMethod solve={solve} />
+          <div className="bench-why">
+            <p className="dim">You do not need this to use the plan. It shows the methods behind it.</p>
+            <SearchDetail result={result} />
+            <PlanMethod />
+            <OrderMethod solve={solve} />
+          </div>
         )}
       </TabPanel>
     </>
   );
 }
 
-// The two decision problems that the decisions service solves.
+// One line for each player of the plan: his minutes, the expected ones, and the reason in words.
+function EachPlayer({ result, request }: { result: PlanResult; request: PlanRequest }) {
+  const plan = result.plan!;
+  const planned = new Map(plan.minutes.map((m) => [m.player_id, m.minutes]));
+  const starts = new Set(plan.starters.map((s) => s.player_id));
+  const ranked = result.players.filter((p) => p.availability > 0 || planned.has(p.player_id)).sort((a, b) => b.value_per_minute - a.value_per_minute);
+  const rows = ranked.filter((p) => planned.has(p.player_id)).sort((a, b) => planned.get(b.player_id)! - planned.get(a.player_id)!);
+  const left = ranked.filter((p) => !planned.has(p.player_id));
+  const out = result.players.filter((p) => p.availability === 0 && !planned.has(p.player_id));
+  const reason = (p: PlanPlayer) => {
+    const more = planned.get(p.player_id)! - Math.round(p.predicted_minutes);
+    const parts = [`${place(ranked.indexOf(p) + 1)} of ${ranked.length} in value per minute`];
+    if (request.locks[p.player_id] === "starter") parts.unshift("you chose him to start");
+    if (p.tired) parts.push("played yesterday, so fewer minutes at most");
+    if (more >= SAME_MINUTES) parts.push(`${more} minutes more than expected`);
+    if (more <= -SAME_MINUTES) parts.push(`${-more} minutes fewer than expected`);
+    const text = parts.join(", ");
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+  };
+  return (
+    <>
+      <table className="table fold bench-players">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th className="r">Minutes</th>
+            <th className="r">Expected</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.player_id}>
+              <td>
+                <span className="name">{lastName(p.name)}</span> {starts.has(p.player_id) && <span className="dim">starter</span>}
+              </td>
+              <td className="r num" data-label="Minutes">
+                <b>{planned.get(p.player_id)}</b>
+              </td>
+              <td className="r num" data-label="Expected">
+                <Src k="minutes" cell>
+                  {Math.round(p.predicted_minutes)}
+                </Src>
+              </td>
+              <td>{reason(p)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="faint bench-note">
+        {left.length > 0 && `Can play, but not in this plan: ${nameList(left.map((p) => lastName(p.name)))}. `}
+        {out.length > 0 && `Out: ${nameList(out.map((p) => lastName(p.name)))}. `}
+        Value per minute counts points, rebounds and assists, not defence.
+      </p>
+    </>
+  );
+}
+
+function SearchDetail({ result }: { result: PlanResult }) {
+  const plan = result.plan!;
+  const firstValid = plan.history.findIndex((score) => score !== null);
+  return (
+    <details className="bench-detail">
+      <summary>How the search found this plan</summary>
+      <div className="bench-why">
+        <p className="dim">
+          The <Term k="ga">genetic algorithm</Term> breeds 200 plans per generation, in 3 separate runs of 34 generations. A local search then improves the best plan of each run, 2 players at a time. It took{" "}
+          {(plan.seconds * 1000).toFixed(0)} ms. The plan score went from {plan.history[firstValid]?.toFixed(1) ?? "n/a"} to <Src k="plan">{plan.objective.toFixed(1)}</Src>.
+        </p>
+        {firstValid >= 0 && (
+          <LineChart series={[{ name: "best", values: plan.history.filter((score) => score !== null), color: "var(--mint)" }]} label="Best plan score of the genetic algorithm by generation" />
+        )}
+      </div>
+    </details>
+  );
+}
+
+// The two methods behind the plan, folded: a coach does not need them.
 function PlanMethod() {
   return (
-    <div className="formulation">
-      <h3>Game plan: a genetic algorithm</h3>
+    <details className="formulation bench-detail">
+      <summary>How the app sets the minutes (a genetic algorithm)</summary>
       <dl>
         <dt>Chromosome</dt>
         <dd>1 gene per player: bench, play m minutes (8 to 36, steps of 4), or start in slot G, F or C with m minutes (20 or more).</dd>
@@ -121,17 +203,17 @@ function PlanMethod() {
         <dt>Operators</dt>
         <dd>Tournament of 3, uniform crossover, random reset of a gene with chance 0.05, 2 elites, 200 plans per generation, 3 runs of 34 generations, seed 42. The first generation of each run is random. The last step is a local search on the best plan of each run: the best change of 1 or 2 players, again and again until none helps.</dd>
       </dl>
-    </div>
+    </details>
   );
 }
 
 function OrderMethod({ solve }: { solve: SubstitutionsResult | null }) {
   return (
-    <div className="formulation">
-      <h3>Substitution order: a finite-horizon MDP</h3>
+    <details className="formulation bench-detail">
+      <summary>How the app orders the substitutions (a Markov decision process)</summary>
       <dl>
         <dt>Timeline</dt>
-        <dd>The minutes of the plan never change. A timeline spreads them over the 4 quarters, and 1 MDP solves each quarter.</dd>
+        <dd>The minutes of the plan never change. A timeline spreads them over the 4 quarters, and 1 decision process solves each quarter.</dd>
         <dt>States</dt>
         <dd>Block, blocks left for each player in the quarter, blocks in a row of each player, game context (balanced, need passing, need rebounds).</dd>
         <dt>Actions</dt>
@@ -149,6 +231,6 @@ function OrderMethod({ solve }: { solve: SubstitutionsResult | null }) {
           </>
         )}
       </dl>
-    </div>
+    </details>
   );
 }

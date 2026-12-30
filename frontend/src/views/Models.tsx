@@ -4,43 +4,93 @@ import { AvailabilityRule } from "../components/AvailabilityRule";
 import { ModelVersions } from "../components/ModelVersions";
 import { Await, Empty, Segmented, Src, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { ALGORITHM_NAME, season } from "../lib/format";
+import { season } from "../lib/format";
+import { baselineName, compareErrors } from "../lib/models";
 import { SeasonGate } from "../state/replay";
 import { ModelDecisions } from "./ModelDecisions";
 import { ModelEvidence } from "./ModelEvidence";
+import { ModelOverview } from "./ModelOverview";
 import { ModelReport } from "./ModelReport";
 import { ModelWin } from "./ModelWin";
 import { ModelRoles } from "./ModelRoles";
 
-const TABS = [
-  { id: "game_win", label: "Who wins" },
-  { id: "player_production", label: "Player comparison" },
-  { id: "starting_fives", label: "Starting fives" },
-  { id: "game_result", label: "Game result" },
-  { id: "availability", label: "Availability" },
-  { id: "player_minutes", label: "Minutes" },
-  { id: "player_performance", label: "Player stats" },
-  { id: "roles", label: "Player roles" },
-  { id: "decisions", label: "Decisions" },
+// The page has 4 groups. Each technical part keeps its own address (?model=).
+const GROUPS = [
+  { id: "overview", label: "Can I trust it?", parts: [] },
+  {
+    id: "predictions",
+    label: "Predictions",
+    parts: [
+      { value: "game_result", label: "Game result" },
+      { value: "player_performance", label: "Player stats" },
+      { value: "player_minutes", label: "Minutes" },
+      { value: "starting_fives", label: "Starting fives" },
+      { value: "game_win", label: "Winner methods" },
+      { value: "player_production", label: "Player methods" },
+    ],
+  },
+  { id: "decisions", label: "Decisions", parts: [{ value: "decisions", label: "Plans and substitutions" }] },
+  {
+    id: "rules",
+    label: "Rules",
+    parts: [
+      { value: "availability", label: "Who can play" },
+      { value: "roles", label: "Player roles" },
+    ],
+  },
 ] as const;
 
-// The target of each model tab and the metric that judges it.
-const MAIN_METRIC: Record<string, { target: string; key: string; label: string; digits: number }> = {
-  game_result: { target: "home_margin", key: "mae_home_margin", label: "margin MAE", digits: 2 },
-  player_minutes: { target: "minutes", key: "mae_minutes", label: "minutes MAE", digits: 2 },
-  player_performance: { target: "points", key: "mae_points", label: "points MAE", digits: 2 },
+// The target of each model tab, the metric that judges it and the plain words for both.
+export type MainMetric = {
+  target: string;
+  key: string;
+  label: string; // the error, for the tables
+  unit: string;
+  digits: number;
+  what: string; // what the model predicts
+  use: string; // where the app uses it
+};
+const MAIN_METRIC: Record<string, MainMetric> = {
+  game_result: {
+    target: "home_margin",
+    key: "mae_home_margin",
+    label: "margin error",
+    unit: "points",
+    digits: 2,
+    what: "the final margin of a game",
+    use: "Every win chance in the app comes from this margin.",
+  },
+  player_minutes: {
+    target: "minutes",
+    key: "mae_minutes",
+    label: "minutes error",
+    unit: "minutes",
+    digits: 2,
+    what: "a player's minutes",
+    use: "The plan starts from these minutes.",
+  },
+  player_performance: {
+    target: "points",
+    key: "mae_points",
+    label: "points error",
+    unit: "points",
+    digits: 2,
+    what: "a player's points",
+    use: "The plan uses his points, rebounds and assists to share the minutes.",
+  },
 };
 
 const VIEWS = [
   { value: "results", label: "Results" },
-  { value: "checks", label: "Checks" },
+  { value: "checks", label: "Is it sound?" },
   { value: "versions", label: "Versions" },
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
 
 export function ModelsView() {
   const [params, setParams] = useSearchParams();
-  const tab = TABS.find((t) => t.id === params.get("model"))?.id ?? "game_result";
+  const group = GROUPS.find((g) => g.parts.some((x) => x.value === params.get("model"))) ?? GROUPS[0];
+  const tab = group.parts.find((x) => x.value === params.get("model"))?.value ?? "overview";
   const name = tab === "player_minutes" ? "player_performance" : tab; // 1 model predicts the stats and the minutes
   const view = VIEWS.find((v) => v.value === params.get("view"))?.value ?? "results";
   const setView = (v: View) =>
@@ -54,9 +104,23 @@ export function ModelsView() {
   const models = useResource(getModels, []);
   return (
     <div className="page">
-      <Tabs id="models" label="Models" value={tab} onChange={(id) => setParams({ model: id })} tabs={TABS.map((t) => [t.id, t.label] as const)} />
-      <div role="tabpanel" id="models-panel" aria-labelledby={`models-tab-${tab}`} style={{ display: "contents" }}>
-        {tab === "game_win" ? (
+      <div className="trust-nav">
+        <Tabs
+          id="models"
+          label="Models"
+          value={group.id}
+          onChange={(id) => {
+            const first = GROUPS.find((g) => g.id === id)?.parts[0];
+            setParams(first ? { model: first.value } : {});
+          }}
+          tabs={GROUPS.map((g) => [g.id, g.label] as const)}
+        />
+        {group.parts.length > 1 && <Segmented label={group.label} value={tab} onChange={(id) => setParams({ model: id })} options={group.parts.map((x) => ({ ...x }))} />}
+      </div>
+      <div role="tabpanel" id="models-panel" aria-labelledby={`models-tab-${group.id}`} style={{ display: "contents" }}>
+        {tab === "overview" ? (
+          <ModelOverview />
+        ) : tab === "game_win" ? (
           <ModelWin />
         ) : tab === "player_production" || tab === "starting_fives" ? (
           <ModelReport key={tab} family={tab} />
@@ -87,40 +151,30 @@ export function ModelsView() {
   );
 }
 
-function ModelPage({ m, main, view, setView }: { m: ModelVersion; main: (typeof MAIN_METRIC)[string]; view: View; setView: (v: View) => void }) {
+const WORDS = {
+  better: "closer than the best simple rule",
+  same: "about the same as the best simple rule",
+  worse: "worse than the best simple rule",
+};
+
+function ModelPage({ m, main, view, setView }: { m: ModelVersion; main: MainMetric; view: View; setView: (v: View) => void }) {
   const e = m.evidence.find((x) => x.target === main.target);
   if (!e) return <Empty title="No evidence for this version. Train a new version." />;
-  const test = season(m.test_season);
+  const error = m.test[main.key] ?? 0;
   const best = e.baselines.reduce((a, b) => (b.mae < a.mae ? b : a));
-  const gain = Number((best.mae - (m.test[main.key] ?? 0)).toFixed(main.digits)); // above 0: the model is better
-  const value = (
-    <Src k="metrics">
-      <b>{Math.abs(gain).toFixed(main.digits)}</b>
-    </Src>
-  );
   return (
     <>
       <section className="answer">
         <div>
           <h1>
-            On the {test} test, {ALGORITHM_NAME[m.algorithm]}{" "}
-            {gain > 0 ? (
-              <>
-                beats the best simple baseline ({best.name}) by {value} {main.label}.
-              </>
-            ) : gain < 0 ? (
-              <>
-                does not beat the best simple baseline ({best.name}): its {main.label} is {value} higher.
-              </>
-            ) : (
-              <>
-                ties with the best simple baseline ({best.name}) on {main.label}.
-              </>
-            )}
+            On {main.what}, it is off by{" "}
+            <Src k="metrics">
+              <b>{error.toFixed(1)}</b>
+            </Src>{" "}
+            {main.unit} on average, {WORDS[compareErrors(error, best.mae)]} ({best.mae.toFixed(1)}).
           </h1>
           <p className="sub">
-            Target {main.target}. Trained on {season(m.first_season)} to {season(m.validation_season - 1)} ({m.rows.train.toLocaleString("en")} rows), validated on {season(m.validation_season)} (
-            {m.rows.validation.toLocaleString("en")} rows, {main.label} {(m.validation[main.key] ?? 0).toFixed(main.digits)}), tested on {test} ({m.rows.test.toLocaleString("en")} rows).
+            {main.use} Simple rule: {baselineName(best.name).toLowerCase()}. Tested on {m.rows.test.toLocaleString("en")} {main.target === "home_margin" ? "games" : "player games"} of {season(m.test_season)}.
           </p>
         </div>
         <div className="aside">

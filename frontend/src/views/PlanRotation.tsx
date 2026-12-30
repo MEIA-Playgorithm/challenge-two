@@ -2,13 +2,14 @@ import { useState } from "react";
 import type { GamePlayers, GameRead, Lock, PlanScore } from "../api";
 import { Court } from "../components/Court";
 import { MinutesTable } from "../components/PlanControls";
-import { Empty, Segmented, Src, Term } from "../components/ui";
+import { Empty, Segmented, Term } from "../components/ui";
 import type { PlanDraft } from "../state/replay";
 import { PlanB } from "./PlanB";
 
 type Props = {
   gameId: string;
-  shown: { label: string; score: PlanScore };
+  shown: { score: PlanScore };
+  before: PlanScore | null; // the plan that the shown plan is compared with
   draft: PlanDraft;
   setDraft: (f: (d: PlanDraft) => PlanDraft) => void;
   setLock: (id: string, lock: Lock | "free") => void;
@@ -18,16 +19,13 @@ type Props = {
 };
 
 // The Rotation tab of the hub: the starting five on the court and the minutes of each player, with his lock.
-export function PlanRotation({ gameId, shown, draft, setDraft, setLock, dirty, read, roster }: Props) {
+export function PlanRotation({ gameId, shown, before, draft, setDraft, setLock, dirty, read, roster }: Props) {
   const [left, setLeft] = useState<"five" | "planb">("five");
   return (
       <div className="hub-rotation">
         <section className="board" aria-labelledby="five-h">
           <header>
-            <h2 id="five-h">{left === "five" ? <Term k="startingFive">Starting five</Term> : <Term k="planB">Plan B</Term>}</h2>
-            <span className="note">
-              <Src k="plan">{shown.label}</Src>
-            </span>
+            <h2 id="five-h">{left === "five" ? <Term k="startingFive">Starting five</Term> : <Term k="planB">If he cannot play</Term>}</h2>
           </header>
           <div className="hz-bar">
             <Segmented
@@ -37,7 +35,7 @@ export function PlanRotation({ gameId, shown, draft, setDraft, setLock, dirty, r
               onChange={setLeft}
               options={[
                 { value: "five", label: "Starting five" },
-                { value: "planb", label: "If he is out" },
+                { value: "planb", label: "Backup plans" },
               ]}
             />
           </div>
@@ -46,7 +44,7 @@ export function PlanRotation({ gameId, shown, draft, setDraft, setLock, dirty, r
               <div className={dirty ? "plot stale" : "plot"}>
                 <StartingFive score={shown.score} roster={roster} />
               </div>
-              {dirty && <p className="note-stale">Out of date: refresh to see the new starting five.</p>}
+              {dirty && <p className="note-stale">This is the five before your changes. Press Update the plan.</p>}
             </>
           ) : (
             <PlanB gameId={gameId} request={shown.score.request} locks={draft.locks} setLock={setLock} roster={roster} />
@@ -54,13 +52,13 @@ export function PlanRotation({ gameId, shown, draft, setDraft, setLock, dirty, r
         </section>
         <section className="board" aria-labelledby="rot-h">
           <header>
-            <h2 id="rot-h">Rotation</h2>
-            <span className="note">
-              <Term k="lock">Lock</Term> players, then refresh
-            </span>
+            <h2 id="rot-h">Who plays, and how long</h2>
           </header>
-          <label className="slider-row">
-            <span>Most players in the rotation</span>
+          <p className="dim plan-small">
+            <Term k="lock">Your choice</Term>: <b>Auto</b>, the app decides. <b>Starter</b>, he starts. <b>Out</b>, he does not play.
+          </p>
+          <label className="slider-row plan-size">
+            <span>Use at most</span>
             <input
               type="range"
               min={read.smallest_rotation ?? 5}
@@ -69,21 +67,18 @@ export function PlanRotation({ gameId, shown, draft, setDraft, setLock, dirty, r
               aria-valuetext={`${draft.max_rotation} players`}
               onChange={(e) => setDraft((d) => ({ ...d, max_rotation: Number(e.target.value) }))}
             />
-            <b className="num">{draft.max_rotation}</b>
+            <b className="num">{draft.max_rotation} players</b>
           </label>
-          <p className="faint" style={{ fontSize: 12, margin: "-6px 0 10px" }}>
-            From {read.smallest_rotation ?? 5}: fewer players cannot fill 240 minutes inside their minute caps.
-            {Object.keys(draft.caps).length > 0 && (
-              <>
-                {" "}
-                Minute caps from the 3-game plan apply.{" "}
-                <button className="linklike" onClick={() => setDraft((d) => ({ ...d, caps: {} }))}>
-                  Remove them
-                </button>
-              </>
-            )}
-          </p>
-          <MinutesTable result={shown.score.result} locks={draft.locks} setLock={setLock} roster={roster} />
+          {draft.max_rotation <= (read.smallest_rotation ?? 5) && <p className="faint plan-small">With fewer players, nobody could rest enough to fill the game.</p>}
+          {Object.keys(draft.caps).length > 0 && (
+            <p className="faint plan-small">
+              This plan has a minute limit for each player.{" "}
+              <button className="linklike" onClick={() => setDraft((d) => ({ ...d, caps: {} }))}>
+                Remove the limits
+              </button>
+            </p>
+          )}
+          <MinutesTable result={shown.score.result} before={before?.result ?? null} applied={shown.score.request.locks} dirty={dirty} locks={draft.locks} setLock={setLock} roster={roster} />
         </section>
       </div>
   );

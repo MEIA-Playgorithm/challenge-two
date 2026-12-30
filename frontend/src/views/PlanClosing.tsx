@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getClosing, type ClosingPlan, type Risk } from "../api";
 import { ClosingMap } from "../components/ClosingMap";
-import { Await, Segmented, Src, Term } from "../components/ui";
+import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { day, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
@@ -11,11 +11,16 @@ const RISKS: { value: Risk; label: string }[] = [
   { value: "normal", label: "Normal" },
   { value: "bold", label: "Bold" },
 ];
+const RISK_NOTE: Record<Risk, string> = {
+  careful: "Rest only when it costs almost nothing.",
+  normal: "Rest a little earlier, for a small cost.",
+  bold: "Rest the earliest, for the largest cost.",
+};
 const STEP_MINUTES = 2;
 
 const place = (lead: number) => (lead > 0 ? `Ahead by ${lead}` : lead < 0 ? `Behind by ${-lead}` : "Tied");
 
-// The Last quarter tab of the hub: at each score and time, can the starters rest? An MDP answers it from real games.
+// The Last quarter tab of the hub: at each score and time, can the starters rest? The answer comes from real games.
 export function PlanClosing({ gameId, oppCity }: { gameId: string; oppCity: string }) {
   const { team } = useReplay();
   const [risk, setRisk] = useState<Risk>("careful");
@@ -45,13 +50,15 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
   const lost = Math.max(0, (moment.play[at]! - moment.rest[at]!) * 100);
   // The usual minutes of the starters from this moment to the end, added over the 5 of them.
   const saved = p.moments.slice(step).reduce((sum, m) => sum + STEP_MINUTES * m.usual_starters, 0);
-  const limit = lead < 0 ? moment.limits.behind : moment.limits.ahead;
+  const { ahead, behind } = moment.limits;
+  const after = decided.reduce((sum, g) => sum + g.starter_minutes_after, 0);
+  const turned = decided.filter((g) => g.turned).length;
   return (
     <div className="hub-closing">
       <section className="board" aria-labelledby="closing-h">
         <header>
           <h2 id="closing-h">When can the starters rest?</h2>
-          <span className="note">Click the map to pick a moment</span>
+          <span className="note">Click to pick a moment</span>
         </header>
         <ClosingMap
           plan={p}
@@ -66,17 +73,10 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
           }}
         />
         <div className="closing-key">
-          <span>
-            <i style={{ background: "var(--mint)", opacity: 0.5 }} />
-            Rest, ahead
-          </span>
-          <span>
-            <i style={{ background: "var(--ball)", opacity: 0.5 }} />
-            Rest, behind
-          </span>
+          <span>Mint and orange: rest. The numbers show from which lead.</span>
           <span>
             <i className="line" />
-            <Src k="closingCoach">Real coaches take out half of their starters</Src>
+            <Src k="closingCoach">From here real coaches rest half of their starters</Src>
           </span>
         </div>
       </section>
@@ -85,14 +85,86 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
         <h2 id="moment-h" className="sr-only">
           Advice for this moment
         </h2>
+        {past && past.rest_step !== null ? (
+          <div role="status">
+            <p className="dim">{label(past.game_id)}</p>
+            <p className="bench-big">
+              You could rest them with {p.moments[past.rest_step]!.minutes_left} minutes left, {place(past.leads[past.rest_step]!).toLowerCase()}
+            </p>
+            <p style={{ marginTop: 6 }}>
+              After that moment (the yellow dot), the 5 starters still played <b className="num">{past.starter_minutes_after}</b> minutes, added together. {team.city} {past.won ? "won" : "lost"}
+              {past.turned ? ": the result changed after that moment." : ", as the score said at that moment."}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div role="status">
+              <p className="dim">
+                {place(lead)}, {moment.minutes_left} minutes left
+              </p>
+              <p className="bench-big">
+                <Src k="closing">
+                  <span className={rests ? "mint" : "ball"}>{rests ? "Rest the starters" : "Keep the starters in"}</span>
+                </Src>
+              </p>
+              <div className="stats bench-stats">
+                <div className="stat">
+                  <small>Win chance if they rest</small>
+                  <strong className="num">
+                    <Src k="closing">{pct(moment.rest[at]!, 1)}</Src>
+                  </strong>
+                  <small>{lost < 0.05 ? "the same as if they play" : `${lost.toFixed(1)} points less than if they play`}</small>
+                </div>
+                <div className="stat">
+                  <small>Minutes saved if they rest</small>
+                  <strong className="num">up to {Math.round(saved)}</strong>
+                  <small>for the 5 starters together</small>
+                </div>
+              </div>
+              <p className="dim">
+                Real coaches keep <Src k="closingCoach">{moment.coach[at]!.toFixed(1)}</Src> of their 5 starters on court here.
+                {!rests && lead > 0 && ahead !== null && ` Rest them when you are ahead by ${ahead}.`}
+                {!rests && lead < 0 && behind !== null && ` Rest them when you are behind by ${behind}.`}
+              </p>
+            </div>
+            <div className="bench-sliders">
+              <label className="slider-row">
+                <span>Minutes left</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={p.moments.length - 1}
+                  value={step}
+                  aria-valuetext={`${moment.minutes_left} minutes left`}
+                  onChange={(e) => setStep(Number(e.target.value))}
+                />
+                <b className="num">{moment.minutes_left}</b>
+              </label>
+              <label className="slider-row">
+                <span>Lead over {oppCity}</span>
+                <input type="range" min={-most} max={most} value={lead} aria-valuetext={place(lead)} onChange={(e) => setLead(Number(e.target.value))} />
+                <b className="num">{lead > 0 ? `+${lead}` : lead}</b>
+              </label>
+            </div>
+          </>
+        )}
+        <div>
+          <div className="bench-if">
+            <span className="dim">Risk</span>
+            <Segmented small label="Risk you accept" value={risk} onChange={setRisk} options={RISKS} />
+          </div>
+          <p className="dim" style={{ fontSize: 13 }}>
+            {RISK_NOTE[risk]} It gives up at most {(p.price * 1000).toFixed(1)} points of win chance for 10 minutes saved. If the lead shrinks, bring them back.
+          </p>
+        </div>
         {decided.length > 0 && (
-          <div className="closing-past">
-            <p>
-              <b>Your {p.past.length} games so far.</b> The rule said rest in <Src k="closingProof">{decided.length}</Src>. From there your starters still played{" "}
-              <Src k="closingProof">
-                <b className="ball">{decided.reduce((sum, g) => sum + g.starter_minutes_after, 0)}</b>
-              </Src>{" "}
-              minutes in total. The result turned in <Src k="closingProof">{decided.filter((g) => g.turned).length}</Src>.
+          <div className="strip closing-past">
+            <p style={{ fontSize: 14 }}>
+              <b>
+                In <Src k="closingProof">{decided.length}</Src> of your {p.past.length} games the app would say rest.
+              </b>{" "}
+              Your starters still played <Src k="closingProof">{after}</Src> minutes after that, added together.{" "}
+              {turned === 0 ? "The result never changed." : `The result changed in ${turned}.`}
             </p>
             <label className="closing-pick">
               <span className="dim">Show a game</span>
@@ -107,78 +179,10 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
             </label>
           </div>
         )}
-        {past && past.rest_step !== null ? (
-          <div role="status">
-            <p className="verdict">
-              {place(past.leads[past.rest_step]!)}, {p.moments[past.rest_step]!.minutes_left} minutes left: <b className="mint">time to rest</b>
-            </p>
-            <p className="dim" style={{ marginTop: 6 }}>
-              {label(past.game_id)}. The line is the real score, and the yellow dot is the first moment when the rule says rest. The starters still played{" "}
-              <span className="num">{past.starter_minutes_after}</span> minutes in total. {team.city} {past.won ? "won" : "lost"}
-              {past.turned ? ", so the result turned." : ", so the result did not turn."}
-            </p>
-          </div>
-        ) : (
-          <>
-        <label className="slider-row">
-          <span>Minutes left</span>
-          <input
-            type="range"
-            min={0}
-            max={p.moments.length - 1}
-            value={step}
-            aria-valuetext={`${moment.minutes_left} minutes left`}
-            onChange={(e) => setStep(Number(e.target.value))}
-          />
-          <b className="num">{moment.minutes_left}</b>
-        </label>
-        <label className="slider-row">
-          <span>Score against {oppCity}</span>
-          <input type="range" min={-most} max={most} value={lead} aria-valuetext={place(lead)} onChange={(e) => setLead(Number(e.target.value))} />
-          <b className="num">{lead > 0 ? `+${lead}` : lead}</b>
-        </label>
-        <div role="status">
-          <p className="verdict">
-            {place(lead)}, {moment.minutes_left} minutes left:{" "}
-            <Src k="closing">
-              <b className={rests ? "mint" : "ball"}>{rests ? "rest the starters" : "keep playing"}</b>
-            </Src>
-          </p>
-          <p className="dim" style={{ marginTop: 6 }}>
-            {rests ? (
-              <>
-                Rest costs <Src k="closing">{lost < 0.05 ? "under 0.1" : lost.toFixed(1)}</Src> points of a <Src k="closing">{pct(moment.play[at]!, 1)}</Src> win chance and saves up to{" "}
-                <span className="num">{Math.round(saved)}</span> starter minutes.
-              </>
-            ) : (
-              <>
-                Win chance <Src k="closing">{pct(moment.play[at]!, 1)}</Src> if they play the next 2 minutes, <Src k="closing">{pct(moment.rest[at]!, 1)}</Src> if they rest.
-                {limit !== null && lead !== 0 && ` The rule says rest from ${limit} points.`}
-              </>
-            )}{" "}
-            Real coaches keep <Src k="closingCoach">{moment.coach[at]!.toFixed(1)}</Src> starters on court here.
-          </p>
-        </div>
-          </>
-        )}
-        <div>
-          <Segmented small label="Risk" value={risk} onChange={setRisk} options={RISKS} />
-          <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>
-            Pays {(p.price * 1000).toFixed(1)} points of win chance for 10 starter minutes. If the lead shrinks, they come back.
-          </p>
-        </div>
-        <div className="strip">
-          <p style={{ fontSize: 14 }}>
-            <b>Tested on {p.season}.</b> The rule said rest in <Src k="closingProof">{p.proof.team_games.toLocaleString("en")}</Src> team games, and the result turned in{" "}
-            <Src k="closingProof">
-              <b className="mint">{p.proof.turned}</b>
-            </Src>
-            . The starters still played <Src k="closingProof">{p.proof.starter_minutes_after.toFixed(0)}</Src> more minutes in total, on average.
-          </p>
-          <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>
-            The <Term k="mdp">MDP</Term> has {p.states} states and uses the predicted margin of this game. It ignores fouls and injuries.
-          </p>
-        </div>
+        <p className="strip dim" style={{ fontSize: 13 }}>
+          <b>Can I trust it?</b> In {p.season} the app said rest <Src k="closingProof">{p.proof.team_games.toLocaleString("en")}</Src> times, and the result changed after it{" "}
+          <Src k="closingProof">{p.proof.turned === 1 ? "once" : `${p.proof.turned} times`}</Src>. It does not see fouls or injuries.
+        </p>
       </section>
     </div>
   );

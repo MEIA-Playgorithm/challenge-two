@@ -3,15 +3,48 @@ import { getCatalogue, getInjuryAudit, getTableRows, getTableSummary, getTables 
 import { Await, Empty, Segmented, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { bytes, pct, season } from "../lib/format";
+import { featureName } from "../lib/models";
 
 type Kind = "raw" | "processed" | "features";
 const PAGE = 25;
+
+// What each source folder holds, in plain words. A folder with no entry shows its name.
+const SOURCE: Record<string, { name: string; what: string }> = {
+  kaggle_eoinamoore_historical_nba: { name: "NBA history (Kaggle, eoinamoore)", what: "Every game, team and player box score since 1946, the schedules and the play-by-play. Most of the app reads this one." },
+  sportsdataverse_injuries: { name: "Official injury reports (SportsDataverse)", what: "Who was Out, Doubtful, Questionable or Probable before each game, since December 2018." },
+  kaggle_wyattowalsh_basketball: { name: "Basketball database (Kaggle, wyattowalsh)", what: "Games, draft, referees and play-by-play from 1946 to 2023. For the study of the data." },
+  kaggle_nathanlauga_nba_games: { name: "NBA games (Kaggle, nathanlauga)", what: "Games and daily standings from 2003 to 2022. For the study of the data." },
+  boxscorelab: { name: "Season summaries (Box Score Lab)", what: "Totals and standings of the last seasons. For the study of the data." },
+};
+const ORDER = Object.keys(SOURCE);
+const place = (name: string) => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length);
+
+// What 1 row of each table is.
+const TABLE: Record<string, { label: string; row: string }> = {
+  games: { label: "Games", row: "1 row is a game with its final score." },
+  team_games: { label: "Teams in each game", row: "1 row is the box score of a team in a game." },
+  team_statistics: { label: "Teams in each game", row: "1 row is the box score of a team in a game." },
+  player_games: { label: "Players in each game", row: "1 row is the box score of a player in a game." },
+  player_statistics: { label: "Players in each game", row: "1 row is the box score of a player in a game." },
+  players: { label: "Players", row: "1 row is a player, with his birth date and position." },
+  schedule: { label: "Schedule", row: "1 row is a scheduled game, with its start time." },
+  teams: { label: "Teams", row: "1 row is a team." },
+  injury_reports: { label: "Injury reports", row: "1 row is a player on the last report before the day of the game." },
+  game_features: { label: "What we knew before each game", row: "1 row is a game: form, rest, rating and missing players of both teams, from earlier games only." },
+  player_features: { label: "What we knew about each player", row: "1 row is a player before a game: his last 5 and 10 games, then what he really did." },
+};
+const tableLabel = (name: string) => TABLE[name]?.label ?? name;
+
+const KIND_TEXT: Record<Kind, string> = {
+  raw: "As we downloaded it, before any change.",
+  processed: "After the cleaning. The app shows these numbers.",
+  features: "What the predictions learn from.",
+};
 
 export function DataView() {
   const catalogue = useResource(getCatalogue, []);
   const audit = useResource(getInjuryAudit, []);
   const total = catalogue.data?.reduce((a, s) => a + s.size_bytes, 0) ?? 0;
-  const used = catalogue.data?.reduce((a, s) => a + s.files.reduce((b, f) => b + (f.table ? f.size_bytes : 0), 0), 0) ?? 0;
   const [panel, setPanel] = useState<"files" | "injuries">("files");
   return (
     <div className="page">
@@ -20,60 +53,81 @@ export function DataView() {
           <h1>
             {catalogue.data ? (
               <>
-                <b>{catalogue.data.length}</b> sources, {bytes(total)} of CSV. The app reads {bytes(used)} and the injury reports.
+                Every number starts from real NBA games: <b>{catalogue.data.length}</b> public sources, {bytes(total)}.
               </>
             ) : (
-              <>What feeds the models</>
+              <>Every number starts from real NBA games.</>
             )}
           </h1>
-          <p className="sub">
-            The game result model trains on 2019-20 to 2023-24 and the player model on 2014-15 to 2023-24. Both are validated on 2024-25 and tested on 2025-26.
-          </p>
+          <p className="sub">Box scores, schedules and the official injury reports. The app knows nothing that is not in these files.</p>
         </div>
       </section>
+      <ol className="trust-steps" aria-label="How we prepare the data">
+        <li>
+          <h2>1. Keep the games that count</h2>
+          <p>Only regular season games with a final score. No preseason, no playoffs, no game twice.</p>
+        </li>
+        <li>
+          <h2>2. Make the sources agree</h2>
+          <p>Games, teams and players get the same number in every file. Some seasons have no team for a player: we fill it from the game.</p>
+        </li>
+        <li>
+          <h2>3. Stay in the past</h2>
+          <p>A prediction sees only earlier games, and the last injury report from before the day of the game.</p>
+        </li>
+      </ol>
       <div className="data-grid fill">
-        <section className="board" aria-label={panel === "files" ? "Catalogue" : "Injury report audit"}>
+        <section className="board" aria-label={panel === "files" ? "Sources" : "Injury report audit"}>
           <header>
-            <Segmented
-              label="Sources"
-              value={panel}
-              onChange={setPanel}
-              options={[
-                { value: "files", label: "Files" },
-                { value: "injuries", label: "Injury reports" },
-              ]}
-            />
-            <span className="note">{panel === "files" ? "File sizes and column counts" : "Injury report audit, counts from sportsdataverse_injuries"}</span>
+            <h2>Where it comes from</h2>
+            <div className="right">
+              <Segmented
+                small
+                label="Sources"
+                value={panel}
+                onChange={setPanel}
+                options={[
+                  { value: "files", label: "Sources" },
+                  { value: "injuries", label: "Injury reports" },
+                ]}
+              />
+            </div>
           </header>
           {panel === "files" ? (
-            <Await r={catalogue} what="the catalogue" isEmpty={(d) => d.length === 0} empty={<Empty title="No data files">Run data/unzip.sh to rebuild data/csv/.</Empty>}>
+            <Await r={catalogue} what="the sources" isEmpty={(d) => d.length === 0} empty={<Empty title="No data files">Run data/unzip.sh to rebuild data/csv/.</Empty>}>
               {(d) => (
-                <div className="scroll" tabIndex={0} role="region" aria-label="Data files">
-                  <table className="table fold">
-                    <thead>
-                      <tr>
-                        <th>File</th>
-                        <th className="r">Columns</th>
-                        <th className="r">Size</th>
-                        <th>Table</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.flatMap((s) =>
-                        s.files.map((f) => (
-                          <tr key={f.path}>
-                            <td title={f.path}>
-                              {f.path.split("/")[1]}
-                              <div className="sub">{s.name}</div>
-                            </td>
-                            <td className="r num" data-label="Columns">{f.column_count}</td>
-                            <td className="r num" data-label="Size">{bytes(f.size_bytes)}</td>
-                            <td className="dim" data-label={f.table ? "Table" : undefined}>{f.table ?? ""}</td>
-                          </tr>
-                        )),
-                      )}
-                    </tbody>
-                  </table>
+                <div className="scroll" tabIndex={0} role="region" aria-label="Data sources">
+                  {[...d]
+                    .sort((a, b) => place(a.name) - place(b.name))
+                    .map((s) => (
+                      <details key={s.name} className="trust-source">
+                        <summary>
+                          <b>{SOURCE[s.name]?.name ?? s.name}</b>
+                          <span className="num">
+                            {s.files.length} files, {bytes(s.size_bytes)}
+                          </span>
+                          {SOURCE[s.name] && <span className="trust-what">{SOURCE[s.name]?.what}</span>}
+                        </summary>
+                        <table className="table">
+                          <thead>
+                            <tr>
+                              <th>File</th>
+                              <th className="r">Columns</th>
+                              <th className="r">Size</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {s.files.map((f) => (
+                              <tr key={f.path}>
+                                <td>{f.path.split("/")[1]}</td>
+                                <td className="r num">{f.column_count}</td>
+                                <td className="r num">{bytes(f.size_bytes)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </details>
+                    ))}
                 </div>
               )}
             </Await>
@@ -86,9 +140,9 @@ export function DataView() {
                   <thead>
                     <tr>
                       <th>Season</th>
-                      <th className="r">Rows</th>
-                      <th className="r">Player rows</th>
-                      <th className="r">Matched player id</th>
+                      <th className="r">Lines</th>
+                      <th className="r">About a player</th>
+                      <th className="r">Player found</th>
                       <th className="r">Games with a report</th>
                     </tr>
                   </thead>
@@ -96,9 +150,9 @@ export function DataView() {
                     {d.map((a) => (
                       <tr key={a.season}>
                         <td className="num">{season(a.season)}</td>
-                        <td className="r num" data-label="Rows">{a.rows.toLocaleString("en")}</td>
-                        <td className="r num" data-label="Player rows">{a.player_rows.toLocaleString("en")}</td>
-                        <td className="r num" data-label="Matched player id">{a.player_rows ? pct(a.matched_ids / a.player_rows, 1) : "n/a"}</td>
+                        <td className="r num" data-label="Lines">{a.rows.toLocaleString("en")}</td>
+                        <td className="r num" data-label="About a player">{a.player_rows.toLocaleString("en")}</td>
+                        <td className="r num" data-label="Player found">{a.player_rows ? pct(a.matched_ids / a.player_rows, 1) : "n/a"}</td>
                         <td className="r num" data-label="Games with a report">{a.games_with_report.toLocaleString("en")}</td>
                       </tr>
                     ))}
@@ -108,7 +162,7 @@ export function DataView() {
               )}
             </Await>
             <p className="faint" style={{ fontSize: 13, marginTop: 8 }}>
-              The audit does not count the rows left out at each <Term k="cutoff">cutoff</Term>.
+              Player found: the lines that name a player we can match to his games. The app then keeps only the last report before the <Term k="cutoff">day of the game</Term>.
             </p>
             </>
           )}
@@ -119,9 +173,13 @@ export function DataView() {
   );
 }
 
+const missingText = (n: number) => (n === 0 ? "Nothing is missing." : `${n} ${n === 1 ? "column has" : "columns have"} missing values.`);
+
 function TableBrowser() {
   const [kind, setKind] = useState<Kind>("processed");
-  const tables = useResource(() => getTables(kind), [kind]);
+  const answer = useResource(() => getTables(kind).then((list) => ({ kind, list })), [kind]);
+  // The last answer stays while a new one loads: a table of the old kind does not exist in the new one.
+  const tables = { ...answer, data: answer.data?.kind === kind ? answer.data.list : null };
   const [picked, setPicked] = useState<string | null>(null);
   const name = picked && tables.data?.some((t) => t.name === picked) ? picked : (tables.data?.[0]?.name ?? null);
   const [offset, setOffset] = useState(0);
@@ -130,7 +188,7 @@ function TableBrowser() {
   return (
     <section className="board" aria-labelledby="tab-h">
       <header>
-        <h2 id="tab-h">Tables</h2>
+        <h2 id="tab-h">Look at the tables</h2>
         <div className="right">
           <Segmented
             small
@@ -142,9 +200,9 @@ function TableBrowser() {
               setOffset(0);
             }}
             options={[
-              { value: "raw", label: "Raw" },
-              { value: "processed", label: "Processed" },
-              { value: "features", label: "Features" },
+              { value: "raw", label: "Downloaded" },
+              { value: "processed", label: "Cleaned" },
+              { value: "features", label: "For the models" },
             ]}
           />
         </div>
@@ -153,8 +211,9 @@ function TableBrowser() {
         {(ts) => (
           <>
             <label className="field" style={{ marginBottom: 10 }}>
-              Table
+              {KIND_TEXT[kind]}
               <select
+                aria-label="Table"
                 className="select"
                 value={name ?? ""}
                 onChange={(e) => {
@@ -164,7 +223,7 @@ function TableBrowser() {
               >
                 {ts.map((t) => (
                   <option key={t.name} value={t.name}>
-                    {t.name} ({t.columns.length} columns)
+                    {tableLabel(t.name)} ({t.name}, {t.columns.length} columns)
                   </option>
                 ))}
               </select>
@@ -173,8 +232,7 @@ function TableBrowser() {
               {(s) =>
                 s && (
                   <p className="dim" style={{ fontSize: 14, marginBottom: 8 }}>
-                    {s.row_count.toLocaleString("en")} rows.{" "}
-                    {s.columns.filter((c) => c.missing_count > 0).length} columns with missing values.
+                    {name && TABLE[name]?.row} {s.row_count.toLocaleString("en")} rows. {missingText(s.columns.filter((c) => c.missing_count > 0).length)}
                   </p>
                 )
               }
@@ -193,7 +251,7 @@ function TableBrowser() {
                         <thead>
                           <tr>
                             {p.columns.map((c) => (
-                              <th key={c}>{c}</th>
+                              <th key={c} title={kind === "features" ? featureName(c) : undefined}>{c}</th>
                             ))}
                           </tr>
                         </thead>

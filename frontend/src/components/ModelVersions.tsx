@@ -10,7 +10,7 @@ export function ModelVersions({
   onActivated,
 }: {
   name: string;
-  metric: { key: string; label: string; digits: number };
+  metric: { key: string; label: string; unit: string; digits: number };
   onActivated: () => void;
 }) {
   const { setGamePlan } = useReplay();
@@ -23,7 +23,7 @@ export function ModelVersions({
     <section className="board versions fill" aria-labelledby="versions-h">
       <header>
         <h2 id="versions-h">Versions</h2>
-        <span className="note">A new version is not active until you activate it</span>
+        <span className="note">Each training is kept. The app uses the active one, and you can go back to an older one. Lower errors are better.</span>
         <div className="right">
           {pending === "train" && (
             <span className="note" role="status">
@@ -31,7 +31,7 @@ export function ModelVersions({
             </span>
           )}
           <button className="btn small primary" onClick={train} disabled={pending !== null}>
-            {pending === "train" ? "Training" : "Train new version"}
+            {pending === "train" ? "Training" : "Train a new version"}
           </button>
         </div>
       </header>
@@ -49,10 +49,10 @@ export function ModelVersions({
                   <th>Version</th>
                   <th>Trained</th>
                   <th className="r">
-                    <Src k="metrics">Validation {metric.label}</Src>
+                    <Src k="metrics">Validation {metric.label} ({metric.unit})</Src>
                   </th>
                   <th className="r">
-                    <Src k="metrics">Test {metric.label}</Src>
+                    <Src k="metrics">Test {metric.label} ({metric.unit})</Src>
                   </th>
                   <th className="r">Active</th>
                 </tr>

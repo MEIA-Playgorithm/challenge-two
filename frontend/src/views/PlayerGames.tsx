@@ -10,9 +10,9 @@ export function PlayerGames({ games, teamId }: { games: PlayerGame[]; teamId: st
   return (
     <section className="board">
       <header>
-        <h2>Games</h2>
+        <h2>All games</h2>
         <span className="note">
-          Played {games.filter((g) => g.played).length} of {games.length} games on the team sheet
+          He played {games.filter((g) => g.played).length} of {games.length} games
         </span>
       </header>
       {games.length === 0 ? (
@@ -26,10 +26,10 @@ export function PlayerGames({ games, teamId }: { games: PlayerGame[]; teamId: st
                 <th>Opponent</th>
                 <th>Result</th>
                 <th>Role</th>
-                <th className="r">Min</th>
-                <th className="r">Pts</th>
-                <th className="r">Reb</th>
-                <th className="r">Ast</th>
+                <th className="r">Minutes</th>
+                <th className="r">Points</th>
+                <th className="r">Rebounds</th>
+                <th className="r">Assists</th>
               </tr>
             </thead>
             <tbody>

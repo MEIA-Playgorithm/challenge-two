@@ -7,15 +7,16 @@ import { ScheduleCalendar } from "./ScheduleCalendar";
 import { useReplay } from "../state/replay";
 import { day } from "../lib/format";
 
-// Game day: plan the next game and adjust it.
+// Game day: plan the next game, then take the sheet to the bench.
 const STORY = [
   { to: "/plan", label: "Game plan" },
+  { to: "/sheet", label: "Game sheet" },
 ];
 const OFFICE = [
   { to: "/season", label: "Season" },
   { to: "/predict", label: "Predictions" },
   { to: "/trades", label: "Trades" },
-  { to: "/models", label: "Models" },
+  { to: "/models", label: "Trust" },
   { to: "/data", label: "Data" },
 ];
 
@@ -31,6 +32,7 @@ function Logo({ size = 30 }: { size?: number }) {
 const TITLES: Record<string, string> = {
   "/": "Home",
   "/plan": "Game plan",
+  "/sheet": "Game sheet",
   ...Object.fromEntries(OFFICE.map((o) => [o.to, o.label])),
 };
 
@@ -108,10 +110,10 @@ export function Shell() {
         <NavLink
           to={`/${keep}`}
           className="replay-chip"
-          title="Change the replay point"
+          title="Change the day"
           aria-label={`${team.city}: ${wins} wins and ${losses} losses, ${played} of ${total} games played${
             nextGame ? `, next ${nextGame.home ? "against" : "at"} ${opponent(nextGame.opponent_id).name} on ${day(nextGame.date)}` : ""
-          }. Change the replay point.`}
+          }. Change the day.`}
         >
           <span className="rc-part" aria-hidden="true">
             <TeamLogo id={team.id} size={24} />

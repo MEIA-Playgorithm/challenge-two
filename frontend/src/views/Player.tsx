@@ -5,7 +5,7 @@ import { PlayerAvatar, TeamLogo, headshotUrl } from "../components/Media";
 import { SeasonPicker } from "../components/SeasonPicker";
 import { Await, Empty, Segmented, StatusBadge } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { addDaysIso, day, f1, season, signed } from "../lib/format";
+import { addDaysIso, day, f1, season } from "../lib/format";
 import { TEAM_COLORS } from "../lib/teams";
 import { useReplay } from "../state/replay";
 import { Reports, Seasons } from "./PlayerCareer";
@@ -86,7 +86,7 @@ function Profile({ d, onSeason, view, setView }: { d: PlayerHistory; onSeason: (
           <h1>{d.name}</h1>
           <p className="sub with-media">
             <TeamLogo id={teamId} size={20} /> {team.city} {team.name}
-            <span className="faint">·</span> {d.position ?? "n/a"}
+            <span className="faint">·</span> {d.position ?? "Position not known"}
             {d.age !== null && (
               <>
                 <span className="faint">·</span> {d.age} years
@@ -104,7 +104,7 @@ function Profile({ d, onSeason, view, setView }: { d: PlayerHistory; onSeason: (
         <header>
           <h2>Season {season(d.season_start)}</h2>
           <span className="note with-media">
-            {current ? `Before ${day(d.before)}.` : "Regular season"}
+            {current ? `Until ${day(d.before)}.` : "Regular season"}
             {!current &&
               seasonRows.map((s, i) => (
                 <span key={s.team_id} className="with-media">
@@ -112,7 +112,7 @@ function Profile({ d, onSeason, view, setView }: { d: PlayerHistory; onSeason: (
                   {s.team_id ? opponent(s.team_id).abbr : "n/a"}
                 </span>
               ))}
-            {!current && "."} Averages of the games he played.
+            <span>Average per game he played.</span>
           </span>
           {!current && (
             <div className="right">
@@ -123,13 +123,13 @@ function Profile({ d, onSeason, view, setView }: { d: PlayerHistory; onSeason: (
           )}
         </header>
         {played.length === 0 ? (
-          <Empty title="No minutes">{current ? "He has not played a game before the replay point." : "There is no game of his in this season in the data."}</Empty>
+          <Empty title="No minutes">{current ? "He has not played yet this season." : "There is no game of his in this season in the data."}</Empty>
         ) : (
           <div className="stats">
             <div className="stat">
               <small>Games</small>
               <strong className="num">{played.length}</strong>
-              <small>{played.filter((g) => g.start).length} starts{missed ? `, ${missed} without minutes` : ""}</small>
+              <small>{played.filter((g) => g.start).length} starts{missed ? `, ${missed} not played` : ""}</small>
             </div>
             {METRICS.map((m) => {
               const all = avg(m.id);
@@ -140,7 +140,7 @@ function Profile({ d, onSeason, view, setView }: { d: PlayerHistory; onSeason: (
                   <small>{m.label}</small>
                   <strong className="num">{f1(all)}</strong>
                   <small className={Math.abs(diff) < 0.5 ? "faint" : diff > 0 ? "mint" : "red"}>
-                    last 5: {f1(recent)} ({signed(Math.abs(diff) < 0.05 ? 0 : diff)})
+                    last 5: {f1(recent)}{Math.abs(diff) < 0.5 ? "" : diff > 0 ? ", up" : ", down"}
                   </small>
                 </div>
               );
@@ -151,16 +151,18 @@ function Profile({ d, onSeason, view, setView }: { d: PlayerHistory; onSeason: (
 
       </div>
 
+      <div className="office-views">
       <Segmented
         label="Player views"
         value={view}
         onChange={setView}
         options={[
           { value: "season", label: current ? "This season" : "Season" },
-          { value: "games", label: "Games" },
-          { value: "career", label: "Career" },
+          { value: "games", label: "All games" },
+          { value: "career", label: "Career and injuries" },
         ]}
       />
+      </div>
       {view === "season" ? (
         <div className="player-view fill">
           <GameByGame games={d.games} teamId={teamId} />
@@ -173,7 +175,7 @@ function Profile({ d, onSeason, view, setView }: { d: PlayerHistory; onSeason: (
               <header>
                 <h2>Next game</h2>
               </header>
-              <Empty title="No preview">{nextGame ? `He is not in the ${mine.name} squad at this replay point.` : "The season is over."}</Empty>
+              <Empty title="Nothing to show">{nextGame ? `He is not with the ${mine.name} on this day.` : "The season is over."}</Empty>
             </section>
           )}
         </div>

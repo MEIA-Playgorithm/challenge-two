@@ -14,20 +14,20 @@ export function AvailabilityRule() {
     <>
       <section className="answer">
         <div>
-          <h1>A player listed Out or Doubtful does not play, and neither does one who missed the last 2 games.</h1>
-          <p className="sub">This is a rule, not a model. It reads the official injury report published before game day. A player on the report as Questionable, Probable or Available plays, even after missed games.</p>
+          <h1>Out, Doubtful, or missed the last 2 games: the app leaves him out.</h1>
+          <p className="sub">A fixed rule on the official injury report of the day before the game. It can be wrong: when you know better, choose Can play or Starter in the plan.</p>
         </div>
       </section>
       <section className="board">
         <header>
-          <h2>Injury status</h2>
-          <span className="note">A coach lock wins over the rule: Can play and Starter bring a player back, Out keeps him off the plan.</span>
+          <h2>What the report says, and what the app does</h2>
+          <span className="note">Your choice always wins over the rule. A player on the report as Questionable, Probable or Available plays, even after missed games.</span>
         </header>
         <table className="table">
           <thead>
             <tr>
               <th>Status on the report</th>
-              <th className="r">Plays or not</th>
+              <th className="r">In the plan</th>
             </tr>
           </thead>
           <tbody>
@@ -35,7 +35,7 @@ export function AvailabilityRule() {
               <tr key={r.status}>
                 <td>{r.status}</td>
                 <td className="r">
-                  <span className={`badge ${r.plays ? "ok" : "bad"}`}>{r.plays ? "Plays" : "Does not play"}</span>
+                  <span className={`badge ${r.plays ? "ok" : "bad"}`}>{r.plays ? "Can play" : "Left out"}</span>
                 </td>
               </tr>
             ))}

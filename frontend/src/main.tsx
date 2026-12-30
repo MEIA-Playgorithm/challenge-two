@@ -13,6 +13,7 @@ import { ReplayProvider, SeasonGate } from "./state/replay";
 import { HomeView } from "./views/Home";
 import { SeasonView } from "./views/Season";
 import { PlanView } from "./views/Plan";
+import { SheetView } from "./views/Sheet";
 import { PredictView } from "./views/Predict";
 import { PlayerView } from "./views/Player";
 import { TradesView } from "./views/Trades";
@@ -30,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="season" element={<SeasonGate><SeasonView /></SeasonGate>} />
             <Route path="season/player/:playerId" element={<SeasonGate><PlayerView /></SeasonGate>} />
             <Route path="plan" element={<SeasonGate><PlanView /></SeasonGate>} />
+            <Route path="sheet" element={<SeasonGate><SheetView /></SeasonGate>} />
             <Route path="predict" element={<SeasonGate><PredictView /></SeasonGate>} />
             <Route path="decide" element={<Navigate to="/plan?tab=subs" replace />} />
             <Route path="trades" element={<SeasonGate><TradesView /></SeasonGate>} />

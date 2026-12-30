@@ -16,7 +16,7 @@ function coachLimit(plan: ClosingPlan, step: number, side: 1 | -1): number | nul
 }
 
 // The last quarter as a map: the time goes to the right and the lead goes up. The starters rest in the coloured zones.
-// The dashed line shows where real coaches rest them. A click picks a moment.
+// The number at the edge of a zone is the smallest lead or deficit to rest from. The dashed line shows where real coaches rest them. A click picks a moment.
 // past draws the real lead of a game already played.
 export function ClosingMap({ plan, step, lead, us, past, onPick }: { plan: ClosingPlan; step: number; lead: number; us: string; past?: PastQuarter; onPick: (step: number, lead: number) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -43,13 +43,23 @@ export function ClosingMap({ plan, step, lead, us, past, onPick }: { plan: Closi
             {m.limits.behind !== null && (
               <rect x={x(i)} y={y(-m.limits.behind) - row / 2} width={column} height={H - PAD.bottom - y(-m.limits.behind) + row / 2} fill="var(--ball)" opacity={0.32} />
             )}
+            {m.limits.ahead !== null && (
+              <text x={x(i) + column / 2} y={y(m.limits.ahead) + row / 2 + 17} fontSize="15" fontWeight="700" fill="var(--mint)" textAnchor="middle">
+                +{m.limits.ahead}
+              </text>
+            )}
+            {m.limits.behind !== null && (
+              <text x={x(i) + column / 2} y={y(-m.limits.behind) - row / 2 - 7} fontSize="15" fontWeight="700" fill="var(--ball)" textAnchor="middle">
+                -{m.limits.behind}
+              </text>
+            )}
             {([1, -1] as const).map((side) => {
               const limit = coachLimit(plan, i, side);
               if (limit === null || limit > most - 3) return null; // at the edge of the map there are few real games
               const level = y(side * limit) + (side * row) / 2;
               return <line key={side} x1={x(i) + 2} x2={x(i + 1) - 2} y1={level} y2={level} stroke="var(--amber)" strokeWidth="2" strokeDasharray="6 4" />;
             })}
-            <text x={x(i) + column / 2} y={H - PAD.bottom + 15} fontSize="12" fill="var(--dim)" textAnchor="middle">
+            <text x={x(i) + column / 2} y={H - PAD.bottom + 15} fontSize="13" fontWeight={i === step && !past ? 700 : 400} fill={i === step && !past ? "var(--chalk)" : "var(--dim)"} textAnchor="middle">
               {m.minutes_left}
             </text>
           </g>
@@ -62,14 +72,14 @@ export function ClosingMap({ plan, step, lead, us, past, onPick }: { plan: Closi
             </text>
           </g>
         ))}
-        <text x={x(0) + 8} y={PAD.top + 16} fontSize="13" fontWeight="600" fill="var(--chalk)">
-          {us} far ahead: rest the starters
+        <text x={x(0) + 8} y={PAD.top + 16} fontSize="15" fontWeight="600" fill="var(--chalk)">
+          Rest: {us} far ahead
         </text>
-        <text x={x(0) + 8} y={y(0) - 6} fontSize="13" fontWeight="600" fill="var(--chalk)">
-          Open game: the starters play
+        <text x={x(0) + 8} y={y(0) - 8} fontSize="17" fontWeight="600" fill="var(--chalk)">
+          Keep the starters in
         </text>
-        <text x={x(0) + 8} y={H - PAD.bottom - 8} fontSize="13" fontWeight="600" fill="var(--chalk)">
-          {us} far behind: rest the starters
+        <text x={x(0) + 8} y={H - PAD.bottom - 8} fontSize="15" fontWeight="600" fill="var(--chalk)">
+          Rest: {us} far behind
         </text>
         <text x={(PAD.left + W - PAD.right) / 2} y={H - 4} fontSize="12" fill="var(--dim)" textAnchor="middle">
           Minutes left in the game

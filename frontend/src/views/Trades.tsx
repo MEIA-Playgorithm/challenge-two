@@ -2,26 +2,33 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getTradePlayers, postTrade, postTradeSearch, type FoundTrade, type GamePlayers, type PlanResult, type SeasonGame, type TradeRequest, type TradeResult, type TradeSearchRequest, type TradeSide } from "../api";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
-import { Await, Empty, Src } from "../components/ui";
+import { Await, Empty, Segmented, Src } from "../components/ui";
 import { useResource, type Resource } from "../hooks/useResource";
-import { day, gameCount, lastName, signed } from "../lib/format";
+import { gameCount, lastName } from "../lib/format";
 import { useReplay } from "../state/replay";
 
 const VERDICT: Record<TradeResult["verdict"], { title: string; tone: string }> = {
-  both_gain: { title: "Both teams gain", tone: "ok" },
-  only_you: { title: "Only you gain. They would refuse", tone: "warn" },
+  both_gain: { title: "Good for both teams", tone: "ok" },
+  only_you: { title: "Good for you, but they would say no", tone: "warn" },
   no_gain: { title: "You gain nothing", tone: "warn" },
-  you_lose: { title: "You lose", tone: "bad" },
-  no_plan: { title: "Not possible", tone: "bad" },
+  you_lose: { title: "Bad for you", tone: "bad" },
+  no_plan: { title: "This trade is not possible", tone: "bad" },
 };
+// The same answers when neither team wins or loses half a game: a strong word would mislead.
+const TINY: Partial<typeof VERDICT> = {
+  both_gain: { title: "A little good for both teams", tone: "ok" },
+  only_you: { title: "A little good for you, not for them", tone: "warn" },
+  you_lose: { title: "A little bad for you", tone: "warn" },
+};
+const SMALL = 0.5; // under half a win over the games left, a change is "about the same"
 
 export function TradesView() {
   const { nextGame } = useReplay();
   if (!nextGame) {
     return (
       <div className="page">
-        <Empty title="No game left for a trade" action={<Link className="btn" to="/">Move the replay point</Link>}>
-          The replay point is after the last game of the season.
+        <Empty title="No game left for a trade" action={<Link className="btn" to="/">Choose an earlier day</Link>}>
+          The season is over on the day you chose.
         </Empty>
       </div>
     );
@@ -32,6 +39,7 @@ export function TradesView() {
 function Trades({ game }: { game: SeasonGame }) {
   const { team, teams } = useReplay();
   const [partnerId, setPartnerId] = useState(game.opponent_id);
+  const [mode, setMode] = useState<Mode>("find");
   const partners = Object.entries(teams)
     .filter(([id]) => id !== team.id)
     .sort(([, a], [, b]) => a.city.localeCompare(b.city) || a.name.localeCompare(b.name));
@@ -39,12 +47,23 @@ function Trades({ game }: { game: SeasonGame }) {
     <div className="page">
       <section className="answer">
         <div>
-          <h1>Which trade would both teams accept?</h1>
+          <h1>Is there a trade that helps {team.city}?</h1>
           <p className="sub">
-            Known before {day(game.date)}. It leaves out salaries, contracts, the trade deadline, defence beyond the box score and team chemistry. Real trades of 6 seasons did not prove these estimates, so use them to start a talk, not to end it.
+            Use this to start a talk, not to decide. It does not know salaries, contracts or the trade deadline, and real trades of 6 seasons did not prove its estimates.
           </p>
         </div>
-        <label className="aside">
+      </section>
+      <div className="office-trade-bar">
+        <Segmented
+          label="What to do"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "find", label: "Find a trade for me" },
+            { value: "judge", label: "Test my own idea" },
+          ]}
+        />
+        <label>
           <span className="dim">Trade with</span>
           <select className="select" value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
             {partners.map(([id, t]) => (
@@ -54,78 +73,109 @@ function Trades({ game }: { game: SeasonGame }) {
             ))}
           </select>
         </label>
-      </section>
-      <Desk key={partnerId} game={game} partnerId={partnerId} />
+      </div>
+      <Desk key={`${partnerId}-${mode}`} game={game} partnerId={partnerId} mode={mode} />
     </div>
   );
 }
 
+type Mode = "find" | "judge";
 type Question = { kind: "judge"; body: TradeRequest } | { kind: "find"; body: TradeSearchRequest };
 
+const MOST_WANTED = 2; // the search swaps 1 or 2 players
 const toggled = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-// The 2 rosters and the answer, for 1 partner team.
-function Desk({ game, partnerId }: { game: SeasonGame; partnerId: string }) {
+// The 2 rosters and the answer, for 1 partner team. A tick means 1 thing in each mode:
+// find: players to keep and players to get. judge: players to send and players to get.
+function Desk({ game, partnerId, mode }: { game: SeasonGame; partnerId: string; mode: Mode }) {
   const { team, opponent } = useReplay();
   const partner = opponent(partnerId);
   const ours = useResource(() => getTradePlayers(team.id, game.game_id, team.id), [team.id]);
   const theirs = useResource(() => getTradePlayers(team.id, game.game_id, partnerId), [team.id]);
-  const [send, setSend] = useState<string[]>([]);
-  const [receive, setReceive] = useState<string[]>([]);
-  const [keep, setKeep] = useState<string[]>([]);
+  const [mine, setMine] = useState<string[]>([]);
+  const [wanted, setWanted] = useState<string[]>([]);
   const [question, setQuestion] = useState<Question | null>(null); // the question on screen; a new pick clears it
   const names = new Map([...(ours.data?.players ?? []), ...(theirs.data?.players ?? [])].map((p) => [p.player_id, p.name]));
-  const change = (update: () => void) => {
-    update();
-    setQuestion(null);
-  };
+  const find = mode === "find";
+  const tooMany = find && wanted.length > MOST_WANTED;
+  const ready = find ? !tooMany : mine.length > 0 && wanted.length > 0;
 
   return (
     <div className="trades-grid fill">
       <section className="board" aria-labelledby="send-h">
         <header>
           <h2 id="send-h" className="with-media">
-            <TeamLogo id={team.id} size={26} /> Send from the {team.name}
+            <TeamLogo id={team.id} size={26} /> {find ? "1. Who must stay?" : "1. Who do you send?"}
           </h2>
+          <span className="note">{find ? "Tick the players you will not trade. You can skip this." : `Tick the ${team.name} players who leave.`}</span>
         </header>
         <Picks
           r={ours}
           what={`${team.name} players`}
-          legend="Players to send"
-          picked={send}
-          onToggle={(id) => change(() => (setSend((l) => toggled(l, id)), setKeep((l) => l.filter((x) => x !== id))))}
-          kept={keep}
-          onKeep={(id) => change(() => (setKeep((l) => toggled(l, id)), setSend((l) => l.filter((x) => x !== id))))}
+          legend={find ? "Players who must stay" : "Players to send"}
+          picked={mine}
+          onToggle={(id) => {
+            setMine((l) => toggled(l, id));
+            setQuestion(null);
+          }}
         />
       </section>
       <section className="board" aria-labelledby="get-h">
         <header>
           <h2 id="get-h" className="with-media">
-            <TeamLogo id={partnerId} size={26} /> Receive from the {partner.name}
+            <TeamLogo id={partnerId} size={26} /> {find ? "2. Who do you want?" : "2. Who do you get?"}
           </h2>
+          <span className="note">{find ? `Tick up to ${MOST_WANTED} ${partner.name} players. You can skip this.` : `Tick the ${partner.name} players who come.`}</span>
         </header>
-        <Picks r={theirs} what={`${partner.name} players`} legend="Players to receive" picked={receive} onToggle={(id) => change(() => setReceive((l) => toggled(l, id)))} />
+        <Picks
+          r={theirs}
+          what={`${partner.name} players`}
+          legend="Players to get"
+          picked={wanted}
+          onToggle={(id) => {
+            setWanted((l) => toggled(l, id));
+            setQuestion(null);
+          }}
+        />
       </section>
 
       <section className="board" aria-labelledby="res-h">
-        <h2 id="res-h" className="sr-only">The answer</h2>
-        <div className="trade-actions">
-          <button
-            className="btn primary"
-            disabled={receive.length > 2}
-            onClick={() => setQuestion({ kind: "find", body: { partner_id: partnerId, untouchable: keep, wanted: receive } })}
-          >
-            Find a trade both accept
-          </button>
-          <button className="btn" disabled={!send.length && !receive.length} onClick={() => setQuestion({ kind: "judge", body: { partner_id: partnerId, send, receive } })}>
-            Judge my picks
-          </button>
-        </div>
+        <header>
+          <h2 id="res-h">3. The answer</h2>
+          {question && <span className="note">Tick another player to ask again.</span>}
+        </header>
         <div className="scroll">
           {!question ? (
-            <Empty title="Ask for a trade">
-              The search tries every swap of 1 or 2 players. It never sends a player you mark Keep, and a player you tick on their side must be in the trade. To test your own idea, tick players on both sides and judge it.
-            </Empty>
+            <div className="office-ready">
+              <p>
+                {find ? (
+                  <>
+                    The app looks for a swap of 1 or 2 players that helps the {team.name} and the {partner.name}, so both could say yes.
+                    {mine.length > 0 && ` It keeps ${players(mine, names)}.`}
+                    {wanted.length > 0 && !tooMany && ` You get ${players(wanted, names)}.`}
+                  </>
+                ) : mine.length || wanted.length ? (
+                  <>
+                    You send <b>{players(mine, names)}</b> and get <b>{players(wanted, names)}</b>.
+                  </>
+                ) : (
+                  <>Tick at least 1 player on each side. The app then plans the minutes of both teams with the trade and without it.</>
+                )}
+              </p>
+              {tooMany && <p className="office-warn">Tick {MOST_WANTED} {partner.name} players at most.</p>}
+              <button
+                className="btn primary"
+                disabled={!ready}
+                onClick={() =>
+                  setQuestion(
+                    find ? { kind: "find", body: { partner_id: partnerId, untouchable: mine, wanted } } : { kind: "judge", body: { partner_id: partnerId, send: mine, receive: wanted } },
+                  )
+                }
+              >
+                {find ? `Find a trade with the ${partner.name}` : "Test this trade"}
+              </button>
+              <p className="faint office-small">{find ? "This can take up to 30 seconds." : "This takes a few seconds."}</p>
+            </div>
           ) : question.kind === "judge" ? (
             <Judged key={JSON.stringify(question.body)} gameId={game.game_id} body={question.body} names={names} />
           ) : (
@@ -141,7 +191,7 @@ function Judged({ gameId, body, names }: { gameId: string; body: TradeRequest; n
   const { team } = useReplay();
   const r = useResource(() => postTrade(team.id, gameId, body), []);
   return (
-    <Await r={r} what="the plans of both teams" slowNote="Each team plans its minutes again.">
+    <Await r={r} what="the answer. The app plans the minutes of both teams, with the trade and without it">
       {(result) => <Verdict send={body.send} receive={body.receive} result={result} names={names} />}
     </Await>
   );
@@ -151,31 +201,34 @@ function Found({ gameId, body, names }: { gameId: string; body: TradeSearchReque
   const { team, opponent } = useReplay();
   const r = useResource(() => postTradeSearch(team.id, gameId, body), []);
   const [at, setAt] = useState(0);
+  const partner = opponent(body.partner_id).name;
   return (
-    <Await r={r} what="the trades" slowNote="The planner checks the best swaps for both teams.">
+    <Await r={r} what="the answer. The app tries every swap of 1 or 2 players, then plans the minutes of both teams for the best ones">
       {(d) => {
         const trade = d.trades[at];
-        const counts = `${d.swaps.toLocaleString("en-US")} swaps tried, ${d.promising} passed the quick check for both teams, and the planner judged the best ${d.checked}.`;
+        const counts = `The app tried ${d.swaps.toLocaleString("en-US")} swaps and planned the minutes of both teams for the best ${d.checked}.`;
         if (!trade) {
           return (
-            <Empty title={`No trade found that helps both the ${team.name} and the ${opponent(body.partner_id).name}`}>
-              {counts} None gave each team {d.min_gain} points or more in an average game. Try another team.
+            <Empty title={`No trade helps both the ${team.name} and the ${partner}`}>
+              {counts} {body.untouchable.length + body.wanted.length > 0 ? "Tick fewer players, or choose another team above." : "Choose another team above, or test your own idea."}
             </Empty>
           );
         }
         return (
           <>
-            <p className="dim">{counts}</p>
-            <ol className="trade-list">
-              {d.trades.map((t, i) => (
-                <li key={`${t.send.join()}-${t.receive.join()}`}>
-                  <button className="trade-option" aria-pressed={i === at} onClick={() => setAt(i)}>
-                    <b>{i + 1}.</b> {players(t.send, names)} for {players(t.receive, names)}
-                  </button>
-                </li>
-              ))}
-            </ol>
+            {d.trades.length > 1 && (
+              <ol className="trade-list">
+                {d.trades.map((t, i) => (
+                  <li key={`${t.send.join()}-${t.receive.join()}`}>
+                    <button className="trade-option" aria-pressed={i === at} onClick={() => setAt(i)}>
+                      <b>{i + 1}.</b> {players(t.send, names)} for {players(t.receive, names)}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
             <Verdict send={trade.send} receive={trade.receive} result={trade.result} names={names} />
+            <p className="faint office-small" style={{ marginTop: 10 }}>{counts}</p>
           </>
         );
       }}
@@ -187,39 +240,31 @@ const players = (ids: FoundTrade["send"], names: Map<string, string>) => ids.map
 
 function Verdict({ send, receive, result, names }: { send: string[]; receive: string[]; result: TradeResult; names: Map<string, string> }) {
   const { team, opponent } = useReplay();
-  const { title, tone } = VERDICT[result.verdict];
   const sides = [
     { side: result.ours, name: team.name, incoming: receive },
     { side: result.theirs, name: opponent(result.theirs.team_id).name, incoming: send },
   ];
+  const tiny = result.verdict !== "no_plan" && sides.every(({ side }) => side.wins_change !== null && Math.abs(side.wins_change) < SMALL);
+  const { title, tone } = (tiny && TINY[result.verdict]) || VERDICT[result.verdict];
   return (
     <>
       <h3 className="trade-verdict">
         <span className={`badge ${tone}`}>{title}</span>
       </h3>
       <p>
-        You send {players(send, names)} and receive {players(receive, names)}.
+        The {team.name} send <b>{players(send, names)}</b> and get <b>{players(receive, names)}</b>.{tiny && " The change is very small for both teams."}
       </p>
       <div className="grid-2">
-        {sides.map(({ side, name }) => (
-          <SideCard key={side.team_id} side={side} name={name} minGain={result.min_gain} />
+        {sides.map(({ side, name, incoming }) => (
+          <SideCard key={side.team_id} side={side} name={name} minGain={result.min_gain} names={names} incoming={incoming} />
         ))}
       </div>
       <details className="trade-plans">
-        <summary>Minutes before and after</summary>
+        <summary>All minutes, before and after</summary>
         {sides.map(({ side, name, incoming }) => (
           <div key={side.team_id}>
-            <p>
+            <p style={{ marginTop: 10 }}>
               <b>{name}</b>
-              {side.value_change !== null && (
-                <span className="dim">
-                  {" "}
-                  plan score{" "}
-                  <Src k="plan">
-                    <span className="num">{signed(side.value_change)}</span>
-                  </Src>
-                </span>
-              )}
             </p>
             <div className="grid-2">
               <PlanTable title="Before" r={side.before} names={names} />
@@ -232,56 +277,75 @@ function Verdict({ send, receive, result, names }: { send: string[]; receive: st
   );
 }
 
-function SideCard({ side, name, minGain }: { side: TradeSide; name: string; minGain: number }) {
+// A change of wins in words: a small one is "about the same", never a number that looks exact.
+function winsWords(change: number, games: number) {
+  const n = Math.abs(change);
+  if (n < SMALL) return "About the same number of wins";
+  return `About ${n.toFixed(1)} ${change > 0 ? "more" : "fewer"} wins in the ${gameCount(games)} left`;
+}
+
+function SideCard({ side, name, minGain, names, incoming }: { side: TradeSide; name: string; minGain: number; names: Map<string, string>; incoming: string[] }) {
   if (side.margin_change === null || side.wins_change === null) {
     return (
       <div className="board sunk">
         <h4>{name}</h4>
-        <p>{side.after.lock_error ?? side.before.lock_error}</p>
+        <p>{side.after.lock_error ?? side.before.lock_error ?? "This team cannot fill its minutes."}</p>
       </div>
     );
   }
-  const tone = side.margin_change >= minGain ? "mint" : side.margin_change <= -minGain ? "ball" : "dim";
+  const tone = Math.abs(side.wins_change) < SMALL ? "" : side.margin_change >= minGain ? "mint" : side.margin_change <= -minGain ? "ball" : "dim";
   return (
     <div className="board sunk trade-side">
       <h4 className="with-media">
         <TeamLogo id={side.team_id} size={22} /> {name}
       </h4>
-      <p>
-        <Src k="trade">
-          <b className={`num ${tone}`}>{signed(side.margin_change, 2)}</b>
-        </Src>{" "}
-        points in an average game
+      <p className={`office-wins ${tone}`}>
+        <Src k="trade">{winsWords(side.wins_change, side.games_left)}</Src>
       </p>
-      <p>
-        <Src k="trade">
-          <b className={`num ${tone}`}>{signed(side.wins_change, 2)}</b>
-        </Src>{" "}
-        wins over {gameCount(side.games_left)} left <span className="dim">({side.wins_left.toFixed(1)} expected now)</span>
+      <p className="dim office-small">
+        {Math.abs(side.margin_change).toFixed(2)} points {side.margin_change >= 0 ? "better" : "worse"} in an average game. Without the trade: about {side.wins_left.toFixed(0)} wins in {gameCount(side.games_left)}.
       </p>
-      {side.bench_instead && <p className="dim">Compared with leaving the sent players on the bench, which needs no trade.</p>}
+      <Moves side={side} names={names} incoming={incoming} />
+      {side.bench_instead && <p className="dim office-small">This team does better with the players it sends on the bench, which needs no trade. The numbers compare with that.</p>}
     </div>
   );
 }
 
-// The players of one team with a prediction, each with a tick box. Our own players also have a Keep button.
-function Picks({
-  r,
-  what,
-  legend,
-  picked,
-  onToggle,
-  kept,
-  onKeep,
-}: {
-  r: Resource<GamePlayers>;
-  what: string;
-  legend: string;
-  picked: string[];
-  onToggle: (id: string) => void;
-  kept?: string[];
-  onKeep?: (id: string) => void;
-}) {
+const MOVES = 4;
+
+// The players whose minutes change the most, with the minutes before and after.
+function Moves({ side, names, incoming }: { side: TradeSide; names: Map<string, string>; incoming: string[] }) {
+  if (!side.before.plan || !side.after.plan) return null;
+  const minutes = (r: PlanResult) => new Map(r.plan?.minutes.map((m) => [m.player_id, m.minutes]));
+  const before = minutes(side.before);
+  const after = minutes(side.after);
+  const rows = [...new Set([...before.keys(), ...after.keys()])]
+    .map((id) => ({ id, from: before.get(id) ?? 0, to: after.get(id) ?? 0 }))
+    .filter((m) => m.from !== m.to)
+    .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from))
+    .slice(0, MOVES);
+  if (!rows.length) return <p className="dim office-small">Nobody's minutes change.</p>;
+  return (
+    <>
+      <h5>Minutes that change the most</h5>
+      <ul className="office-moves">
+        {rows.map((m) => (
+          <li key={m.id}>
+            <span>
+              {lastName(names.get(m.id) ?? m.id)} {incoming.includes(m.id) && <span className="badge info">new</span>}
+            </span>
+            <span className="num">
+              {m.from} to <b className={m.to > m.from ? "mint" : "ball"}>{m.to}</b> min
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+// The players of one team with a prediction, each with a tick box.
+function Picks({ r, what, legend, picked, onToggle }: { r: Resource<GamePlayers>; what: string; legend: string; picked: string[]; onToggle: (id: string) => void }) {
   return (
     <Await r={r} what={what}>
       {(d) => (
@@ -296,14 +360,10 @@ function Picks({
                     <input type="checkbox" checked={picked.includes(p.player_id)} onChange={() => onToggle(p.player_id)} />
                     <PlayerAvatar id={p.player_id} size={30} />
                     <span>
-                      {p.name} <span className="dim">{p.position}</span> {p.availability === 0 && <span className="badge bad">Out</span>}
+                      {p.name} <span className="dim">{p.position}</span>
                     </span>
                   </label>
-                  {onKeep && (
-                    <button className="btn small" aria-pressed={kept?.includes(p.player_id)} aria-label={`Keep ${p.name}`} onClick={() => onKeep(p.player_id)}>
-                      Keep
-                    </button>
-                  )}
+                  {p.availability === 0 && <span className="badge bad">Out</span>}
                 </div>
               ))}
           </fieldset>
@@ -325,7 +385,7 @@ function PlanTable({ title, r, names, incoming = [] }: { title: string; r: PlanR
               <td>
                 {lastName(names.get(m.player_id) ?? m.player_id)} {incoming.includes(m.player_id) && <span className="badge info">new</span>}
               </td>
-              <td className="r num">{m.minutes}</td>
+              <td className="r num">{m.minutes} min</td>
             </tr>
           ))}
         </tbody>

@@ -3,7 +3,7 @@ import { activateReportModel, getLineupRanking, getReportModel, trainReportModel
 import { Await, Empty, Src, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { season, signed } from "../lib/format";
-import { candidateName, splitText, TARGET_NAME } from "../lib/models";
+import { candidateName, compareErrors, splitText, TARGET_NAME } from "../lib/models";
 
 const BASELINE: Record<ReportFamily, string> = { player_production: "last10_mean", starting_fives: "home_mean" };
 
@@ -33,7 +33,7 @@ export function ModelReport({ family }: { family: ReportFamily }) {
         </div>
         <div className="aside">
           <button className="btn" disabled={busy} onClick={train}>
-            {busy ? "Training..." : "Train and activate"}
+            {busy ? "Training" : "Train again and use it"}
           </button>
         </div>
       </section>
@@ -53,21 +53,33 @@ function ReportAnswer({ family, model }: { family: ReportFamily; model: ReportMo
   const evidence = model ? evidenceOf(model) : undefined;
   const chosen = evidence?.candidates.find((c) => c.name === evidence.selected);
   const baseline = evidence?.candidates.find((c) => c.name === BASELINE[family]);
-  if (!model || !evidence || !chosen || !baseline) return <h1>{lineups ? "Starting fives" : "Player comparison"}</h1>;
+  if (!model || !evidence || !chosen || !baseline) return <h1>{lineups ? "What do the 10 starters say about the margin?" : "Which method predicts a player best?"}</h1>;
   const metric = metricOf(model);
-  const gain = (baseline.test[metric] ?? 0) - (chosen.test[metric] ?? 0);
+  const error = chosen.test[metric] ?? 0;
+  const simple = baseline.test[metric] ?? 0;
+  const verdict = compareErrors(error, simple);
+  const digits = lineups ? 2 : 3;
   return (
     <>
       <h1>
-        {lineups ? "A model with only the 10 starters" : candidateName(evidence.selected)} {gain > 0 ? "lowers" : "raises"} the error of{" "}
-        {lineups ? "the margin" : "points, rebounds and assists"} by{" "}
-        <Src k="metrics">
-          <b>{Math.abs(gain).toFixed(lineups ? 2 : 3)}</b>
-        </Src>
-        {lineups ? " points, against a fixed home margin." : ", against the last 10 games."}
+        {lineups ? "The 10 starters alone say " : "The best method is "}
+        {lineups
+          ? verdict === "worse"
+            ? "nothing useful about the margin."
+            : verdict === "same"
+              ? "very little about the margin."
+              : "something about the margin, but not much."
+          : verdict === "same"
+            ? "about as good as the average of the last 10 games."
+            : verdict === "better"
+              ? "closer than the average of the last 10 games."
+              : "worse than the average of the last 10 games."}
       </h1>
       <p className="sub">
-        {splitText(model)} {lineups ? "Each player gets the points of margin that go with starting him. It is an association and not a cause." : "The plan uses the model of the Player stats tab, which also predicts the minutes."}
+        {lineups
+          ? "Used for: a small push when the plan chooses the starters. Each player gets the points of margin that go with starting him. That is a link and not a cause."
+          : "A comparison of methods for points, rebounds and assists. The app predicts with Player stats, which also gives the minutes."}{" "}
+        {candidateName(evidence.selected)}: {lineups ? "typical error (RMSE)" : "average error"} <Src k="metrics">{error.toFixed(digits)}</Src> against {simple.toFixed(digits)}. {splitText(model)}
       </p>
     </>
   );
@@ -88,8 +100,8 @@ function ReportBoards({ model }: { model: ReportModel }) {
           onChange={setView}
           tabs={[
             ["comparison", "Comparison"],
-            ["coefficients", "Players"],
-            ["coverage", "Coverage"],
+            ["coefficients", "Player by player"],
+            ["coverage", "Games used"],
           ]}
         />
       )}
@@ -99,7 +111,7 @@ function ReportBoards({ model }: { model: ReportModel }) {
           <Targets evidence={evidence} />
         </div>
       ) : view === "comparison" ? (
-        <Candidates evidence={evidence} metric={metricOf(model)} label="error (RMSE)" />
+        <Candidates evidence={evidence} metric={metricOf(model)} label="error (RMSE, points)" />
       ) : view === "coverage" ? (
         <Coverage evidence={evidence} />
       ) : (
@@ -166,7 +178,7 @@ function Targets({ evidence }: { evidence: ReportEvidence }) {
           ))}
         </tbody>
       </table>
-      <p className="faint board-note">The gain is small: the last 10 games already say most of what a box score can say about the next one.</p>
+      <p className="faint board-note">The last 10 games already say most of what a box score can say about the next one.</p>
     </section>
   );
 }
@@ -203,8 +215,8 @@ function Coefficients({ version }: { version: number }) {
     <Await r={ranking} what="the coefficients of the players">
       {(r) => (
         <div className="settings-grid fill">
-          <Ranking title="The most points of margin" note={`${r.players} players, seasons to ${season(r.last_season)}`} players={r.highest} />
-          <Ranking title="The fewest" note="Points of margin with him in the starting five" players={r.lowest} />
+          <Ranking title="Teams do best with him as a starter" note={`Points of margin. ${r.players} players, seasons to ${season(r.last_season)}`} players={r.highest} />
+          <Ranking title="And worst" note="It can also mean a weak team, not a weak player" players={r.lowest} />
         </div>
       )}
     </Await>

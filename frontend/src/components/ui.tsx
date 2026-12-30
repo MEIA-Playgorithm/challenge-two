@@ -65,7 +65,7 @@ export function Term({ k, children }: { k: GlossaryKey; children?: ReactNode }) 
 export function Src({ k, extra, children, cell }: { k: SourceKey; extra?: string; children: ReactNode; cell?: boolean }) {
   const entry = SOURCES[k];
   return (
-    <Tip title={`Comes from: ${entry.title}`} text={extra ? `${entry.text} ${extra}` : entry.text} className="src" cell={cell}>
+    <Tip title={entry.title} text={extra ? `${entry.text} ${extra}` : entry.text} className="src" cell={cell}>
       {children}
     </Tip>
   );

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getGamePlayers, getWinChance, type GamePlayer, type Range } from "../api";
-import { DriverBars, WinBar } from "../components/charts";
-import { Await, Bar, Empty, Segmented, Src, StatusBadge, Term } from "../components/ui";
+import { WinBar } from "../components/charts";
+import { Reasons } from "../components/Reasons";
+import { Await, Empty, Segmented, Src, StatusBadge, Term } from "../components/ui";
 import { PlayerAvatar } from "../components/Media";
 import { useResource } from "../hooks/useResource";
-import { ALGORITHM_NAME, day, longDay, pct, reportTime } from "../lib/format";
+import { day, longDay, reportTime } from "../lib/format";
+import { chanceWords, marginWords, shortReason, timesInTen } from "../lib/reasons";
 import { useReplay } from "../state/replay";
 
 export function PredictView() {
@@ -13,8 +15,8 @@ export function PredictView() {
   if (!nextGame) {
     return (
       <div className="page">
-        <Empty title="No game left to predict" action={<Link className="btn" to="/">Move the replay point</Link>}>
-          The replay point is after the last game of the season.
+        <Empty title="No game left to predict" action={<Link className="btn" to="/">Choose an earlier day</Link>}>
+          The season is over on the day you chose.
         </Empty>
       </div>
     );
@@ -37,27 +39,15 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
           <h1>
             {p === undefined ? (
               <>{team.city} against {opp.city}</>
-            ) : p >= 0.5 ? (
-              <>
-                {team.city} is{" "}
-                <Src k="win">
-                  <b>{pct(p)}</b>
-                </Src>{" "}
-                to beat {opp.city}.
-              </>
             ) : (
               <>
-                {team.city} is the underdog:{" "}
-                <Src k="win">
-                  <b>{pct(p)}</b>
-                </Src>{" "}
-                to beat {opp.city}.
+                {team.city} is <b className={p < 0.5 ? "ball" : undefined}>{chanceWords(p)}</b> against {opp.city}: it wins a game like this {timesInTen(p)}.
               </>
             )}
           </h1>
           <p className="sub">
             {home ? "Home game" : `Away at ${opp.city}`}, {longDay(date)}
-            {tip ? `, ${tip} US Eastern` : ""}. <Term k="cutoff">Injury reports read up to 00:00 US Eastern of {day(date)}</Term>
+            {tip ? `, ${tip} US Eastern` : ""}. <Term k="cutoff">Injury news up to the night before</Term>
             {ours.data?.report_time ? ` (last ${team.city} report: ${reportTime(ours.data.report_time)}).` : "."}
           </p>
         </div>
@@ -75,22 +65,19 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
           </header>
           <Await r={win} what="the win chance">
             {(w) => (
-              <div style={{ display: "grid", gap: 10 }}>
+              <div>
                 <WinBar p={w.win_probability} us={team.city} them={opp.city} usId={team.id} themId={oppId} />
-                <div>
-                  {w.drivers?.length > 0 && (
-                    <p className="dim" style={{ fontSize: 14, marginBottom: 6 }}>
-                      The 5 largest pushes on the predicted margin, in points. Up helps {team.city}.
-                    </p>
-                  )}
-                  <DriverBars drivers={w.drivers} />
-                  <p className="faint" style={{ fontSize: 13, marginTop: 6 }}>
-                    Predicted margin: <Src k="win">{w.margin >= 0 ? "+" : ""}{w.margin.toFixed(1)}</Src> points, with a typical miss of{" "}
-                    {w.sigma.toFixed(1)}. Home edge and other terms: {w.intercept >= 0 ? "+" : ""}
-                    {w.intercept.toFixed(1)}.{" "}
-                    {ALGORITHM_NAME[w.algorithm]}. The model reads only games before {day(date)}.
-                  </p>
-                </div>
+                <p className="office-score">
+                  Most likely: <Src k="win"><b>{marginWords(w.margin)}</b></Src>
+                </p>
+                <p className="dim office-small">
+                  Basketball is hard to predict. About 2 games in 3 end between {marginWords(w.margin - w.sigma)} and {marginWords(w.margin + w.sigma)}.
+                </p>
+                <Reasons w={w} us={team.city} them={opp.city} />
+                <p className="faint office-small" style={{ marginTop: 10 }}>
+                  Points show how much each reason moves the likely score. Reasons under half a point are not shown. The app reads only games before {day(date)}, and
+                  not the plan you make.
+                </p>
               </div>
             )}
           </Await>
@@ -98,29 +85,29 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
 
         <section className="board" aria-labelledby="players-h">
           <header>
-            <h2 id="players-h">What each player does</h2>
-            <span className="note">
-              Predicted line with its <Term k="range80">80% range</Term>
-            </span>
+            <h2 id="players-h">What to expect from each player</h2>
             <div className="right">
               <Segmented
                 label="Team"
                 value={side}
                 onChange={setSide}
                 options={[
-                  { value: "us", label: `${team.city}${ours.data ? ` (${ours.data.players.length})` : ""}` },
-                  { value: "them", label: `${opp.name}${theirs.data ? ` (${theirs.data.players.length})` : ""}` },
+                  { value: "us", label: team.name },
+                  { value: "them", label: opp.name },
                 ]}
               />
             </div>
           </header>
+          <p className="dim office-small" style={{ marginBottom: 6 }}>
+            Large number: what the app expects. Small numbers: <Term k="range80">8 games in 10 land in this range</Term>.
+          </p>
           {side === "us" ? (
-            <Await r={ours} what={`${team.city} players`} isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a recent {team.city} game, and nobody is on the report.</Empty>}>
-              {(d) => <PlayerTable players={d.players} tone="mint" />}
+            <Await r={ours} what={`${team.city} players`} isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a recent {team.city} game, and nobody is on the injury report.</Empty>}>
+              {(d) => <PlayerTable players={d.players} linked />}
             </Await>
           ) : (
             <Await r={theirs} what={`${opp.name} players`} isEmpty={(d) => d.players.length === 0}>
-              {(d) => <PlayerTable players={d.players} tone="ball" />}
+              {(d) => <PlayerTable players={d.players} />}
             </Await>
           )}
         </section>
@@ -145,21 +132,24 @@ function RangeCell({ label, r, digits = 1, src = "stats" }: { label: string; r: 
   );
 }
 
-function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | "ball" }) {
+// The players who can play, with their numbers, then the players who do not play, with the reason only.
+function PlayerTable({ players, linked }: { players: GamePlayer[]; linked?: boolean }) {
+  const active = players.filter((p) => p.availability > 0);
+  const out = players.filter((p) => p.availability === 0);
+  const name = (p: GamePlayer) => (linked ? <Link to={`/season/player/${p.player_id}`}>{p.name}</Link> : p.name);
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="Player predictions">
       <table className="table fold">
         <thead>
           <tr>
-            <th>Player</th>
             <th>
-              <Term k="plays">Plays</Term>
+              <Term k="plays">Can play ({active.length})</Term>
             </th>
             <th className="r">
               <Src k="minutes">Minutes</Src>
             </th>
             <th className="r">
-              <Src k="stats" extra="Under each value: the 80% range.">Points</Src>
+              <Src k="stats">Points</Src>
             </th>
             <th className="r">
               <Src k="stats">Rebounds</Src>
@@ -170,32 +160,23 @@ function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | 
           </tr>
         </thead>
         <tbody>
-          {players.map((p) => (
-            <tr key={p.player_id} className={p.availability < 0.1 ? "muted" : undefined}>
+          {active.map((p) => (
+            <tr key={p.player_id}>
               <td>
                 <div className="player-cell">
-                  <PlayerAvatar id={p.player_id} size={36} />
+                  <PlayerAvatar id={p.player_id} size={34} />
                   <div>
                     <div className="name">
-                      {p.name} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
+                      {name(p)} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
                     </div>
-                    <div className="sub" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
-                      <StatusBadge status={p.status} availability={p.availability} missed={p.missed_games} />
-                      {p.status_reason && <span title={p.status_reason}>{shortReason(p.status_reason)}</span>}
-                      {p.prediction?.source === "average" && (
-                        <span className="badge warn">
-                          <Term k="average">average</Term>
-                        </span>
-                      )}
-                      {!p.status && p.role && <span>{p.role}</span>}
+                    <div className="sub office-tags">
+                      {p.role && <span>{p.role}</span>}
+                      {p.status && p.status !== "Available" && <StatusBadge status={p.status} availability={p.availability} missed={p.missed_games} />}
+                      {p.status_reason && <span>{shortReason(p.status_reason)}</span>}
+                      {p.prediction?.source === "average" && <Term k="average">his recent average</Term>}
                     </div>
                   </div>
                 </div>
-              </td>
-              <td className="num" data-label="Plays" style={{ whiteSpace: "nowrap" }}>
-                <Bar value={p.availability} tone={tone} label={`${pct(p.availability)} to play`} /> <Src k="availability" cell>
-                  {pct(p.availability)}
-                </Src>
               </td>
               {p.prediction ? (
                 <>
@@ -206,17 +187,38 @@ function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | 
                 </>
               ) : (
                 <td colSpan={4} className="dim">
-                  No earlier game this season, so no prediction. Left out of the plan.
+                  No game yet this season, so no prediction.
                 </td>
               )}
+            </tr>
+          ))}
+          {out.length > 0 && (
+            <tr className="office-split">
+              <th colSpan={5} scope="rowgroup">
+                Does not play ({out.length})
+              </th>
+            </tr>
+          )}
+          {out.map((p) => (
+            <tr key={p.player_id}>
+              <td>
+                <div className="player-cell">
+                  <PlayerAvatar id={p.player_id} size={34} />
+                  <div className="name">
+                    {name(p)} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
+                  </div>
+                </div>
+              </td>
+              <td colSpan={4}>
+                <div className="office-tags">
+                  <StatusBadge status={p.status} availability={p.availability} missed={p.missed_games} />
+                  <span className="dim">{p.status_reason ? shortReason(p.status_reason) : "Not on the injury report, but he has not played lately"}</span>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
   );
-}
-
-function shortReason(reason: string) {
-  return reason.replace("Injury/Illness - ", "").replace(/;.*$/, "");
 }

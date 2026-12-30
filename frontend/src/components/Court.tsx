@@ -65,7 +65,7 @@ function Spot({ starter: s, x, y }: { starter: CourtStarter; x: number; y: numbe
         {lastName(s.name)}
       </text>
       {s.detail ? (
-        <text textAnchor="middle" y="74" fontSize="17" fill={s.highlight ? "var(--ball)" : "var(--dim)"} fontWeight={s.highlight ? 700 : 400}>
+        <text textAnchor="middle" y="76" fontSize="21" fill={s.highlight ? "var(--ball)" : "var(--dim)"} fontWeight={s.highlight ? 700 : 400}>
           {s.detail}
         </text>
       ) : (
