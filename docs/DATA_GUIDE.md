@@ -162,6 +162,27 @@ These files hold ready-made season summaries, with three files for each season f
 - **Current season:** The 2026-27 files include only the games played before we downloaded the data, in mid-November 2026.
 - **License:** The wyattowalsh dataset uses the CC BY-SA 4.0 license. If you use it in the report, cite the source.
 
+## The column diff_missing
+
+The table `game_features` has a new column, `diff_missing`. It is the recent production of the players who are `Out` or `Doubtful` on the injury report, home team minus away team. Production is points + 1.2 x rebounds + 1.5 x assists. A player counts with his last 10 games, and he needs 5 games in the season. The win model reads it. Read [the missing players](MODELS.md#the-missing-players) for the proof.
+
+**Every member must do these steps once**, after you pull the change:
+
+1. Add the column to your database:
+
+   ```sql
+   ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;
+   ```
+
+   With Docker, run this command from the repository root:
+
+   ```bash
+   docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;"'
+   ```
+
+2. Fill the tables, train the models and score the decisions. Run this command from `backend/`, with the database, the ML service and the decisions service on: `uv run python src/run_all.py`
+
+A new, empty database already has the column, from `database/init/schema.sql`. Then you only need step 2.
 
 ## Pending schema change: pregame Elo
 

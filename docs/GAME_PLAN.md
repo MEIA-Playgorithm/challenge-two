@@ -24,13 +24,25 @@ This guide says how the app plans a game: which metric each step uses, which met
 
 ## The win chance
 
-The model reads `diff_plan`: the team production of the usual rotation of the home team minus the one of the away team. It uses only what is known before the game: the players whose last game was for the team, and the injury report. It trains on the seasons from 2019, the first with injury reports.
+The model reads 2 inputs about the players, both as home team minus away team:
+
+- `diff_plan`: the team production of the usual rotation.
+- `diff_missing`: the recent production of the players who are `Out` or `Doubtful`. Read [why the model needs it](MODELS.md#the-missing-players).
+
+Both use only what is known before the game: the players whose last game was for the team, and the injury report. The model trains on the seasons from 2019, the first with injury reports.
 
 A plan moves the predicted margin:
 
 ```
 margin with the plan = margin + coefficient of diff_plan x (team production of the plan - team production of the usual rotation)
+                              + coefficient of diff_missing x (production of the players out in the plan - production of the players out on the report)
 ```
+
+In the active model, 1 unit of production is worth 0.025 points in the plan, and 1 unit of a missing player costs 0.043 points. So a lock **Out** has the full price of the player, and a change of minutes moves the win chance only a little.
+
+**A plan can start below the model.** The app also leaves out a player who missed the last 2 games with no report. The model does not know this, but the plan counts him as missing. For Boston against Miami, the model gives 63% and the plan 62%, because Chris Boucher and Amari Williams are out in the plan. In 60 real games, the plan is 1.8 points below the model on average ([the test](DECISION_EVALUATION.md#how-much-a-decision-can-change)).
+
+**Known limit: the 2 plan pages of a game do not add up to 100%.** Each page counts the absences without a report of its own team only, so it is a little careful for that team. We took 29 random Boston games of 2025-26, after the first 20 games. The win chances of the 2 plans add up to 93% to 100%. The model alone always adds up to 100%.
 
 The win chance is the chance that a normal margin, with the spread of the validation errors, is above 0. It always uses the standard production, so the priorities of the coach cannot raise it by themselves.
 
@@ -55,9 +67,9 @@ The coach picks a fixed profile or compares the 3 stats in pairs. The analytic h
 2. The weights are the geometric means of the rows, divided by their sum.
 3. The consistency ratio measures how much the answers contradict each other. The app rejects a ratio of 0.1 or more and keeps the last accepted weights.
 
-These weights change the plan only a little. The view **Goals** of the Strategy tab compares whole plans instead. Read [GOALS.md](GOALS.md).
+These weights change the plan only a little. The view **What matters tonight** of the Strategy tab compares whole plans instead. Read [GOALS.md](GOALS.md).
 
-New priorities do not change the plan by themselves. The Strategy tab says that the minutes and the win chance are out of date, and **Plan again** makes a new plan.
+New priorities do not change the plan by themselves. The Strategy tab says that the minutes and the win chance are out of date, and **Update the plan** makes a new plan.
 
 ## Who plays
 
@@ -69,7 +81,7 @@ New priorities do not change the plan by themselves. The Strategy tab says that 
 
 ## Plan B
 
-What if a player cannot play tonight? The Rotation tab has the answer ready, under **If he is out**. For each of the 8 players with the most minutes, the app locks him out and plans the game again. It shows the new win chance, the points lost, who takes his minutes and who starts now. The list starts with the player whom the team misses most. The button **Out** puts the lock in the plan of the coach.
+What if a player cannot play tonight? The Rotation tab has the answer ready. For each of the 8 players with the most minutes, the app locks him out and plans the game again. It shows the new win chance, the points lost, who takes his minutes and who starts now. The list starts with the player whom the team misses most. The button **Out** puts the lock in the plan of the coach.
 
 The cost is the win chance of the plan minus the one of plan B. It can be below 0 for a player with a low value per minute, and then the app says "no loss".
 
@@ -137,7 +149,7 @@ SubstitutionsResult { lock_error, error, block_minutes, blocks, contexts, paths,
 
 - Every field of `PlanRequest` has a default: no locks, `balanced`, 10 players, no caps. `max_rotation` goes from 5 to 12.
 - `minutes` of a plan lists only the players who play.
-- `objective` is the plan score. `history` is the best plan score found so far in each generation, or null before the first valid plan. `production_change` is the team production of the plan minus the one of the usual rotation. `margin_change` is its push on the margin, in points.
+- `objective` is the plan score. `history` is the best plan score found so far in each generation, or null before the first valid plan. `production_change` is the team production of the plan minus the one of the usual rotation. `margin_change` is the push of the plan on the margin, in points. It also holds the price of the players who are out in the plan and not on the report.
 - `production_weight` is the coefficient of `diff_plan`: the points of margin for 1 unit of production.
 - `rule_plans` scores 3 simple rules with the same starters and players: `Best 5 play most`, `Equal minutes` and `Predicted minutes`.
 - `runs` repeats the genetic algorithm 10 times. The players come in a different order each time, so the search takes a different path.

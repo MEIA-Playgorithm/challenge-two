@@ -34,13 +34,14 @@ To preview a screen state, add `?state=loading`, `slow` (every call takes 7 seco
 
 | Route | What it shows |
 |---|---|
-| `/` | Home: replay point, team choice, services and models |
-| `/season` | The season so far, with the Results, Roster, Prediction errors and Expected wins tabs |
+| `/` | Home: the next game, who is missing, the form of the team, the next steps, and the choice of the team and the day |
+| `/season` | The season so far, with the tabs Results, Roster, Was the app right? and How many wins? |
 | `/season/player/:playerId` | One player: his games, his earlier seasons and his injury reports |
-| `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games |
+| `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions, Last quarter and Next games |
+| `/sheet` | The game sheet: 1 page for the bench with the plan on screen. It prints on 1 A4 page |
 | `/predict` | The predictions for the next game |
 | `/trades` | A trade with any team, judged for both teams, and a search for trades that both can accept |
-| `/models` | Model scores, evidence and versions, the chance to play rule and the player roles |
+| `/models` | Trust: 4 plain answers to "Can I trust it?", then the evidence and the versions of each model, the decisions and the rules |
 | `/data` | The file catalogue, the injury report audit and the tables |
 | `/decide` | Redirects to `/plan?tab=subs` |
 
@@ -48,13 +49,7 @@ Any other address shows a Not found page.
 
 ## Demo
 
-1. **Start.** Open `/` with Boston picked. The replay point stops before Miami on 6 February. Nothing after it shows.
-2. **Season.** Open **Expected wins** and move the win target. Open **Prediction errors** to show how good the earlier predictions were.
-3. **Game plan.** Read **Matchup**. In **Rotation**, lock a player Out. In **Strategy**, pick Rebounding. Click **Refresh win %**.
-4. **Substitutions and next games.** Switch the context to **Need passing**. Open **Next games** and click **Use tonight's effort as caps**.
-5. **Front office.** In **Trades**, choose a team and click **Find a trade both accept**, or tick players and click **Judge my picks**. In **Models**, read the evidence, then click **Train new version** and **Activate**. Open **Data**.
-
-To repeat the demo, pick **Boston Celtics** and click **Back to game 51** on Home.
+The order of the demo, with what to do and what to say, is in [docs/DEMO.md](../docs/DEMO.md).
 
 ## Design
 
@@ -68,8 +63,10 @@ To repeat the demo, pick **Boston Celtics** and click **Back to game 51** on Hom
 
 ### Choices
 
-- **Navigation.** The header shows the Game plan step as a numbered strip. Season, Predictions, Trades, Models and Data sit apart as the front office. Under 1200 pixels the front office moves into a More menu. The replay chip on the right always says where you are.
+- **Navigation.** The header shows the 2 steps of game day as a numbered strip: Game plan and Game sheet. Season, Predictions, Trades, Trust and Data sit apart as the front office. Under 1200 pixels the front office moves into a More menu. The replay chip on the right always says where you are.
 - **One answer per view.** The big sentence at the top is the answer. The evidence sits below, and every model or basketball word has a dotted underline: hover it or focus it with the keyboard for a plain explanation.
+- **Words of a coach.** The pages use no names of methods and no statistics words. Only the technical parts of the Trust page name them, after a plain sentence. No page names a course.
+- **A change is never silent.** A choice that the plan does not count yet has a mark, and 1 button updates the plan. The page then shows what changed.
 - **Colour never alone.** Wins go up and losses go down. Badges have a shape (dot, diamond, dash) and a word. Role points have different shapes.
 - **No page scroll** on windows wider than 1100 pixels, from 1280x720 and 1366x650 up. A view that does not fit is split with a switch. Only a long list of rows scrolls, inside its panel. At 1100 pixels and under, the panels stack and the page scrolls.
 - **No sideways scroll on tables**, except the raw, processed and features tables of the Data page. On a phone, a table with the `fold` class stacks each row: the first cell on top, and the other values under it with their labels (`data-label`).
@@ -94,7 +91,7 @@ No component library and no chart library. Every chart here is a small, specific
 | `src/views/` | The views |
 | `src/components/` | The shell, the court, the rotation grid, the charts and small UI parts |
 | `src/hooks/` | The logic of the views, for example `useResource.ts` |
-| `src/lib/` | Formatting, the glossary and the "Comes from" texts |
+| `src/lib/` | Formatting, the glossary, and the texts that say where each number comes from |
 | `src/styles/app.css` | All the CSS |
 
 Every number a model produces carries a "Comes from" tooltip (`Src` in `src/components/ui.tsx`). In a table, the column header carries it.

@@ -4,7 +4,7 @@ The app has 5 models: 2 give the predictions, 1 helps to choose the starters and
 
 | Model | Algorithm | Predicts | Used for |
 |---|---|---|---|
-| `game_result` | Linear regression, 14 inputs | The margin of the home team, in points | The win chance |
+| `game_result` | Linear regression, 15 inputs | The margin of the home team, in points | The win chance |
 | `player_performance` | Ridge, 19 inputs | Points, rebounds, assists and minutes of a player | The production, the plan and the roles |
 | `starting_fives` | Ridge | The margin, from the 10 starters | The choice of the starters |
 | `game_win` | Chosen from 6 candidates | The winner | Comparison only |
@@ -49,7 +49,7 @@ Evidence {
 
 Every error is the MAE (mean absolute error) of the target.
 
-**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.56 on these rows and 14.19 on the validation season. The 2 errors come close as the rows grow, to 10.70 and 10.93. For the points of a player they are 4.54 and 4.68. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
+**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.50 on these rows and 14.12 on the validation season. The 2 errors come close as the rows grow, to 10.63 and 10.82. For the points of a player they are 4.54 and 4.68. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
 
 **Outliers.** An outlier here is a value more than 1.5 times the interquartile range outside the middle half of the train rows. We tested 2 common treatments with rolling seasons: 4 seasons for the margin and 5 for the players. We did this test before the margin model had the Elo rating. The table shows the mean absolute error on the season after the train seasons, with all its rows:
 
@@ -83,7 +83,7 @@ The penalty changes nothing up to 1,000, because the train rows are many (more t
 
 ## The Elo rating in the margin model
 
-The margin model reads 14 inputs. The last one is `diff_elo`, the Elo rating of the home team minus the one of the away team ([DATA_GUIDE.md](DATA_GUIDE.md) defines it). We chose it with 4 rolling seasons, all before the test season: each season is scored by a model that trains on the earlier seasons from 2019-20.
+The margin model reads 15 inputs. One of them is `diff_elo`, the Elo rating of the home team minus the one of the away team ([DATA_GUIDE.md](DATA_GUIDE.md) defines it). We made this test before the model had `diff_missing`, so the tables compare 13 and 14 inputs. We chose it with 4 rolling seasons, all before the test season: each season is scored by a model that trains on the earlier seasons from 2019-20.
 
 | Scored season | Margin error, 13 inputs | With Elo | Log loss of the winner, 13 inputs | With Elo |
 |---|---|---|---|---|
@@ -110,15 +110,15 @@ No choice was ever made on the games of 2026-27. The sample is small, so its sha
 
 The lower margin error is clear in both seasons. The gain in right winners is not: both intervals hold 0.
 
-## The missing players: a tested input that is not in the model yet
+## The missing players
 
-**The problem.** The model counts too little for a missing star ([the test](DECISION_EVALUATION.md#the-rest-nights-and-plan-b)). It has 1 input for the players, `diff_plan`, the production of the usual rotation. This input says 2 things at the same time: how good the team is, and who is missing tonight. The margins and the Elo rating already know the first one, so the model gives `diff_plan` a small weight. The second one then gets the same small weight.
+**The problem.** The model counted too little for a missing star ([the test](DECISION_EVALUATION.md#the-rest-nights-and-plan-b)). It had 1 input for the players, `diff_plan`, the production of the usual rotation. This input says 2 things at the same time: how good the team is, and who is missing tonight. The margins and the Elo rating already know the first one, so the model gave `diff_plan` a small weight. The second one then got the same small weight.
 
-**The new input.** `diff_missing` is the recent production of the players who are `Out` or `Doubtful`, home minus away. It follows the rules of `diff_plan`: earlier games only, and 5 games in the season or more.
+**The input.** `diff_missing` is the recent production of the players who are `Out` or `Doubtful`, home minus away. It follows the rules of `diff_plan`: earlier games only, and 5 games in the season or more. Version 4 of `game_result` is the first one with this input. The app uses it.
 
 Each season below uses models that saw only earlier seasons. The error is the mean absolute error of the margin, in points.
 
-| Season | Error now | Error with the input | Saved (95% interval) | Winners now | Winners with the input |
+| Season | Error without the input | Error with it | Saved (95% interval) | Winners without | Winners with |
 |---|---|---|---|---|---|
 | 2021-22 | 11.20 | 11.16 | 0.04 (-0.01 to 0.10) | 64.0% | 64.7% |
 | 2022-23 | 10.18 | 10.11 | 0.08 (0.02 to 0.14) | 63.2% | 63.9% |
@@ -127,17 +127,33 @@ Each season below uses models that saw only earlier seasons. The error is the me
 | These 4 seasons | 10.82 | 10.74 | 0.08 (0.05 to 0.12) | 64.9% | 65.5% |
 | 2025-26, the test season | 11.34 | 11.26 | 0.08 (0.01 to 0.16) | 68.0% | 68.5% |
 
-In the first 4 seasons, the model puts a team without its star 2.5 points too high on average. With the input, this falls to 1.2 points. We chose the input on these 4 seasons and scored the test season once.
+In the first 4 seasons, the model put a team without its star 2.5 points too high on average. With the input, this falls to 1.2 points. We chose the input on these 4 seasons and scored the test season once.
 
-**Why the app does not use it yet.** It adds a column to `game_features`, so every member must prepare the data and train again. It also changes the numbers of the plans, the trades, the guides and the report. This is a decision of the team. To add it:
+On the 160 games of 2026-27 so far, the error goes from 11.84 to 11.82 points. The right winners go from 111 to 110 games. So these games show no clear change.
 
-1. Fill `diff_missing` in `features/usual_rotation.py`, next to `diff_plan`, and add the column to `game_features` in `config.yaml` and in `database/init/schema.sql`.
-2. Add it to the features of `game_result` and to its driver group in `win_chance_service.py`.
-3. In `plan_score_service.py`, add its coefficient for each player whom the coach takes out. A lock **Out** then has the full price.
-4. Check the smallest gain of a trade, because the weight of `diff_plan` falls from 0.057 to 0.025.
-5. Run `python src/run_all.py` and the studies again, and update the numbers.
+**What it changes in the app.** The weight of `diff_plan` falls from 0.057 to 0.025 points for 1 unit of production, and `diff_missing` gets -0.043. So the app now separates 2 questions:
 
-We tried these steps in a separate copy with its own database. For Boston against Miami, the win chance of the model stays at 63%. The cost of losing Jaylen Brown rises from 2.9 to 6.7 points.
+- **Who can play?** This matters more than before. A lock **Out** has the full price of the player. For Boston against Miami, the win chance without Jaylen Brown falls by 6.7 points. It fell by 2.9 before.
+- **Who plays how long?** This matters less than before. A change of minutes moves the win chance less than half as much, and so does a trade.
+
+**What is left.** The price of a missing star is still too low. In 98 games of 2025-26, the model predicts a loss of 2.0 points and the teams lost 4.5. Read [the price of an absence](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
+
+**What we tried and did not use.** Does the defence or the impact of the missing players say more? We built the same input with other numbers and scored it on 4,914 games of 2021-22 to 2024-25. Each season used only earlier seasons. The error with `diff_missing` is 10.735 points. The table shows what each extra input saves beyond that:
+
+| Extra input, for the missing players | Error saved (95% interval) |
+|---|---|
+| Plus-minus, last 10 games | +0.001 (-0.004 to 0.007) |
+| Blocks | +0.001 (-0.002 to 0.004) |
+| Steals and blocks | -0.001 (-0.005 to 0.003) |
+| Minutes | -0.001 (-0.005 to 0.004) |
+| Plus-minus, last 40 games | -0.001 (-0.005 to 0.002) |
+| Steals | -0.002 (-0.005 to 0.001) |
+| Rebounds | -0.002 (-0.004 to 0.000) |
+| Turnovers | -0.007 (-0.014 to 0.000) |
+
+No input helps: the best one saves 0.001 points, and each interval holds 0. So the model has only the production. This was a quick test and its script is not in the repository.
+
+**To update your copy.** The input is a new column, so read [the steps in the data guide](DATA_GUIDE.md#the-column-diff_missing).
 
 Run the study with `python src/study_missing_players.py` from `backend/`. It takes about 10 seconds, saves `backend/evidence/missing_players.json` and changes no table.
 
@@ -167,12 +183,12 @@ PlayerRoles {
 
 ## The comparison models
 
-3 models compare methods for the report. The planner reads only the coefficients of the starting fives. The Models page shows each comparison in its own tab.
+3 models compare methods for the report. The planner reads only the coefficients of the starting fives. The Trust page (`/models`) shows each comparison in its group Predictions.
 
 | Model | Tab | Candidates | The choice uses |
 |---|---|---|---|
-| `game_win` | Who wins | Logistic regression (C of 0.1, 1 and 10), random forest, gradient boosting (L2 of 1 and 10), all with 46 inputs | Log loss on the validation season |
-| `player_production` | Player comparison | Ridge (penalty 1 and 100), random forest and the mean of the last 10 games, with 17 inputs | Mean error on the validation season |
+| `game_win` | Winner methods | Logistic regression (C of 0.1, 1 and 10), random forest, gradient boosting (L2 of 1 and 10), all with 46 inputs | Log loss on the validation season |
+| `player_production` | Player methods | Ridge (penalty 1 and 100), random forest and the mean of the last 10 games, with 17 inputs | Mean error on the validation season |
 | `starting_fives` | Starting fives | Ridge on the players, or on the players and the whole fives (penalty 10, 100 and 1,000), and the mean home margin | Error (RMSE) of the margin on the validation season |
 
 The choice never sees the test season. The winner then learns again from the train and the validation seasons.

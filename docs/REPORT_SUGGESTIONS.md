@@ -28,7 +28,7 @@ These matter most, because an examiner can compare the report with the demo.
 | Method | State in the report | Ready text |
 |---|---|---|
 | AHP (analytic hierarchy process), for the priorities of the coach | Not mentioned | 1 short passage and 1 reference (Saaty, 1980) |
-| Linear regression for the margin | Only named in the abstract | 1 sentence with its 14 inputs |
+| Linear regression for the margin | Only named in the abstract | 1 sentence with its 15 inputs |
 | Genetic algorithm of the app | Named, not defined | Objective function and settings |
 | Local search after the genetic algorithm | Not mentioned: we added it today | 1 sentence |
 | MDP for the effort of the next games | Not mentioned | States, actions, transitions and reward |
@@ -69,7 +69,7 @@ The report now says that its results come from the scripts and not from the app.
 If the results go in, say these openly:
 
 - The plan shows no clear difference from the real coach.
-- For the winner alone, the app (68.0%), Elo (67.8%) and logistic regression (67.2%) are close. The gaps are smaller than the error of 1 season.
+- For the winner alone, the app (68.5%), Elo (67.8%) and logistic regression (67.2%) are close. The gaps are smaller than the error of 1 season.
 
 ## 4. Small corrections
 

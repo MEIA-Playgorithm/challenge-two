@@ -1,6 +1,6 @@
 # Evaluate the decisions
 
-This guide says how we test the decisions of the app on real games, and what the tests show. The Models page shows the same results in the Decisions tab.
+This guide says how we test the decisions of the app on real games, and what the tests show. The Trust page shows the same results in the tab Decisions.
 
 ## Run the evaluation
 
@@ -67,8 +67,9 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 | GA below the exact best plan, 116 plans | the same plan in all of them |
 | Substitution MDP over a fixed order | +0.04% (0.03 to 0.05) |
 | Substitution MDP over the best lineup of each block | +0.74% (0.69 to 0.78) |
-| Chance of 3 wins in 5 games, 20 plans | MDP 55.0%, both fixed plans 54.8% |
+| Chance of 3 wins in 5 games, 20 plans | MDP 52.1%, both fixed plans 52.0% |
 
+- **The chance of 3 wins was 55.0% with the old win model.** The new model also counts the players of your own team who are absent without a report as missing. Read [the known limit](GAME_PLAN.md#the-win-chance).
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
 - **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain over a fixed order is close to 0, for 2 reasons. Only 7% of the states have 2 or more lineups. And the settings that match real coaches make the MDP leave the usual order only when the game context pays for it. Part of this is by design: the reward pays for the usual order. Without the bonus the gain is +0.21%. With the first settings (cost 0.15, no bonus) it was +0.27%, but the orders were not realistic. So this step gives the coach a realistic order, and not more production.
@@ -261,11 +262,18 @@ The substitution MDP is never behind the simple orders, whatever the value. With
 
 | Change | Mean | Lowest | Highest |
 |---|---|---|---|
-| Our plan instead of the usual rotation | +0.3 | -3.7 | +1.8 |
-| Our plan instead of equal minutes for the same players | +1.2 | +0.1 | +2.6 |
-| The best player is out, and we plan again | -2.1 | -4.5 | -0.2 |
+| Our plan instead of the usual rotation | -1.8 | -9.2 | +0.8 |
+| Our plan instead of equal minutes for the same players | +0.5 | +0.1 | +1.1 |
+| The best player is out, and we plan again | -5.0 | -8.1 | -0.5 |
 
-The usual rotation follows the injury report only. So it can hold a player whom the plan leaves out because he missed 2 games. In the game with the lowest value, that player is Luka Doncic. In the 27 games with no such player who usually plays 12 minutes or more, the plan adds 0.6 points on average, and it is never more than 0.2 below.
+The usual rotation follows the injury report only. So it can hold a player whom the plan leaves out because he missed 2 games. The plan then counts him as missing, with the full price. In the game with the lowest value, that player is Luka Doncic. This explains most of the -1.8:
+
+| Games | Number | Plan minus usual rotation, mean |
+|---|---|---|
+| With an absent player who has no report and usually plays 12 minutes or more | 33 | -3.1 |
+| With no such player | 27 | -0.2 |
+
+So the plan does not raise the win chance of the usual rotation in this test. With the old win model, the 3 means were +0.3, +1.2 and -2.1. The plans are the same. Only their value changed: minutes count less, and a missing player counts more.
 
 So a plan matters less than who can play. The model learned the value of a rotation from the differences between teams. It cannot prove that a change of minutes causes a win.
 
@@ -282,27 +290,27 @@ More freedom raises the gain: with blocks of 2 minutes, the MDP is 0.94% above a
 
 | Margin after 3 quarters | Best order for the score | Best order for the production | Usual order | Worst order |
 |---|---|---|---|---|
-| -10 | 14.24% | 14.22% | 14.22% | 14.08% |
-| -5 | 29.87% | 29.83% | 29.84% | 29.63% |
-| 0 | 50.54% | 50.48% | 50.50% | 50.25% |
-| +5 | 71.06% | 70.99% | 71.03% | 70.81% |
-| +10 | 86.36% | 86.31% | 86.34% | 86.19% |
+| -10 | 14.05% | 14.05% | 14.04% | 13.98% |
+| -5 | 29.60% | 29.58% | 29.58% | 29.49% |
+| 0 | 50.24% | 50.21% | 50.22% | 50.11% |
+| +5 | 70.81% | 70.78% | 70.80% | 70.70% |
+| +10 | 86.21% | 86.19% | 86.20% | 86.14% |
 
-These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.1 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
+These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.04 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
 
 **The next games.** The goal is 3 wins in the next 5 games. "Same effort" gives each game the same share of the budget.
 
 | Case | Windows | MDP | Same effort | Nearest game first | Most effort first |
 |---|---|---|---|---|---|
-| Rules of the app | 60 | 49.98% | 49.95% | 49.79% | 49.76% |
-| Only the windows with a back-to-back | 42 | 48.33% | 48.30% | 48.14% | 48.12% |
-| Best player out | 58 | 49.03% | 48.99% | 48.85% | 48.80% |
-| 1 more effort of 24 minutes | 60 | 49.98% | 49.95% | 49.66% | 49.61% |
-| Tighter budget: 30 for each game, 60 in a back-to-back | 54 | 49.50% | 49.15% | 49.40% | 49.37% |
+| Rules of the app | 60 | 45.99% | 45.98% | 45.91% | 45.90% |
+| Only the windows with a back-to-back | 42 | 44.11% | 44.10% | 44.03% | 44.02% |
+| Best player out | 58 | 44.46% | 44.44% | 44.38% | 44.36% |
+| 1 more effort of 24 minutes | 60 | 45.99% | 45.98% | 45.84% | 45.83% |
+| Tighter budget: 30 for each game, 60 in a back-to-back | 54 | 46.39% | 46.24% | 46.35% | 46.33% |
 
 Some windows are not in the table: with few players, no effort has a plan in every game. This leaves out 6 windows with the tighter budget and 2 with the best player out.
 
-The MDP is never worse, but it adds only 0.03 points over the same effort. With the tighter budget it adds 0.34 points on average and 0.81 at most. The reason is the size of an effort: from `light` to `push`, the win chance of a game moves by 0.7 points on average. So the plan of the next games is useful to respect the limits of the players, not to win more games.
+The MDP is never worse, but it adds only 0.01 points over the same effort. With the tighter budget it adds 0.15 points on average and 0.35 at most. The reason is the size of an effort: from `light` to `push`, the win chance of a game moves by 0.3 points on average. So the plan of the next games is useful to respect the limits of the players, not to win more games.
 
 **Tired players from game to game.** The plan does not make a player worse after a hard game. We checked this on 70,661 player games from 2019-20 to 2024-25: after 10 minutes more than usual, the production per minute of the next game changes by -0.11% (-0.61 to 0.40). On back-to-backs it changes by -0.46% (-1.80 to 0.83), with 11,222 player games. Both intervals hold 0. Coaches already rest tired players, so this does not prove that load has no effect.
 
@@ -312,22 +320,26 @@ To measure the tired players, the moves of the margin and the minutes of the sta
 
 `python src/study_rest.py` (from `backend/`) runs this test and saves `backend/evidence/rest_nights.json`. It chooses no setting of the app. The first 2 parts use the 60 games of 2025-26 of the other tests. Each interval holds 95%, from random draws of game days.
 
-**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.20 points more chance of the goal than the back-to-back, 0.17 more than random nights and 0.32 more than the worst nights. [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
+**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.31 points more chance of the goal than the back-to-back, 0.39 more than random nights and 0.64 more than the worst nights. A night of the top player costs 4.60 points of win chance (4.29 to 4.90). [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
 
 **Plan B against a simple repair.** In each game we take out each of the 3 players with the most planned minutes, 180 absences in all. One answer is a new plan. The other keeps the plan and shares his minutes in proportion, inside the limits. Both use only players who really played, and we value them with the real production per minute. The new plan gives 1.02 less production a game (-1.68 to -0.39), and it is better in 31% of the absences. The repair may use fractions of a minute and does not check the positions, which helps it a little.
 
 **The price of an absence.** We take the first game that the best player of a team misses, with his name on the injury report. The model of each season saw only earlier seasons. It predicts the margin with him and without him, and we compare the drop with the real one.
 
-| Seasons | Games | Predicted drop | Real drop |
-|---|---|---|---|
-| 2021-22 to 2024-25 | 256 | 0.90 points | 3.55 points (1.94 to 5.22) |
-| 2025-26 | 98 | 0.90 points | 4.71 points (1.87 to 7.59) |
-| 2021-22 to 2024-25, no other regular out | 152 | 0.84 points | 2.64 points (0.59 to 4.76) |
-| 2025-26, no other regular out | 59 | 0.90 points | 4.64 points (0.64 to 8.80) |
+| Seasons | Games | Predicted drop, old model | Predicted drop | Real drop | Gap left |
+|---|---|---|---|---|---|
+| 2021-22 to 2024-25 | 256 | 0.90 | 1.86 | 3.20 (1.63 to 4.80) | 1.33 (-0.25 to 2.91) |
+| 2025-26 | 98 | 0.90 | 1.98 | 4.55 (1.70 to 7.51) | 2.57 (-0.23 to 5.52) |
+| 2021-22 to 2024-25, no other regular out | 152 | 0.84 | 1.83 | 2.56 (0.52 to 4.70) | 0.73 (-1.38 to 2.88) |
+| 2025-26, no other regular out | 59 | 0.90 | 2.04 | 4.87 (0.88 to 8.84) | 2.83 (-1.25 to 6.80) |
 
-The real drop is the prediction with him minus the real margin. A regular played 20 minutes or more in the game before. **So the app counts too little for a missing star**, and the costs of the rest nights and of plan B are low. When no other regular is out, the intervals are wide and the gap to the prediction can still be 0.
+All the drops are in points of margin. The real drop is the prediction with him minus the real margin, so it moves a little with the model. A regular played 20 minutes or more in the game before. The old model had no input for [the missing players](MODELS.md#the-missing-players).
 
-A factor of 3.94 on the drop fits the first seasons. On 2025-26 it lowers the error of the margin from 11.95 to 11.76 points, but the interval of the change holds 0 (-0.81 to 0.42). The app does not use the factor. A new input of the win model repairs a part of the problem. Read [the missing players](MODELS.md#the-missing-players-a-tested-input-that-is-not-in-the-model-yet).
+- **The model now counts about twice as much for a missing star.** In 2025-26 the gap fell from 3.81 to 2.57 points, about a third. In the 4 seasons before, it fell from 2.65 to 1.33, about half.
+- **The price is probably still too low.** The gap is above 0 in each row. Its intervals now hold 0, so these games cannot prove it. The costs of the rest nights and of plan B can be low for the same reason.
+- **Both inputs must change with the player.** With him, he is in the usual rotation and not in the missing production. Without him, it is the opposite. The study first changed only the usual rotation, and then it gave a false drop of 0.39 points.
+
+A factor of 1.72 on the drop fits the first seasons. It was 3.94 with the old model. On 2025-26 it lowers the error of the margin from 11.51 to 11.40 points, but the interval of the change holds 0 (-0.42 to 0.19). The app does not use the factor.
 
 ## The ranges
 
@@ -339,13 +351,13 @@ For each season, we train the game model on earlier seasons only. From 3 dates, 
 
 | From | 2023-24 | 2024-25 | 2025-26 |
 |---|---|---|---|
-| Game 1 | 47% → 93% | 57% → 83% | 40% → 83% |
-| Game 31 | 73% → 100% | 70% → 93% | 60% → 93% |
-| Game 56 | 87% → 97% | 77% → 97% | 63% → 90% |
+| Game 1 | 47% → 97% | 57% → 83% | 37% → 83% |
+| Game 31 | 73% → 100% | 63% → 93% | 63% → 93% |
+| Game 56 | 87% → 97% | 80% → 97% | 67% → 90% |
 
 The first number counts the games as independent. The second one adds 1 strength shift for each team and season. We chose its spread, 4 points of margin, on 2023-24: of 9 values from 0 to 8, it has the lowest mean CRPS (continuous ranked probability score) over the 3 dates. The error of the model already holds this spread, so we take it out of the luck of each game. The win chances and the expected wins do not change. We saw the 3 seasons in the same run, so the later seasons are a check and not a blind test.
 
-At game 1 the ranges are still too narrow, and the expected wins are off by 9 to 10. The model does not know the trades and signings of the summer. With 30 teams, each share has a standard error of about 3 to 9 points.
+At game 1 the ranges are still too narrow, and the expected wins are off by 9 to 11. The model does not know the trades and signings of the summer. With 30 teams, each share has a standard error of about 3 to 9 points.
 
 ## Files
 

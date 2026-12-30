@@ -2,8 +2,8 @@
 
 This guide says how the app plans several games in a row. It uses the player forecasts, the plan and the win chance of [one game](GAME_PLAN.md). The Next games tab answers 2 questions, for the goal of the coach: win at least X of the next N games.
 
-1. **Rest nights:** which game should each key player miss?
-2. **Effort:** how hard should the team play each game? A Markov decision process (MDP) chooses. The rest of this guide, after the rest nights, is about it.
+1. **Rest nights** (the view Nights off): which game should each key player miss?
+2. **Effort** (the view Minutes limit): how hard should the team play each game? A Markov decision process (MDP) chooses. The rest of this guide, after the rest nights, is about it.
 
 The rest nights come first, because a missing player moves the win chance more than an effort does.
 
@@ -25,13 +25,13 @@ The priorities and the size of the rotation of the coach apply to every game. Th
 
 | The best nights against | Windows | Chance of the goal | Wins |
 |---|---|---|---|
-| Both on the second game of a back-to-back | 44 | +0.20 points (0.14 to 0.26) | +0.006 |
-| Random nights | 60 | +0.17 points (0.13 to 0.21) | +0.005 |
-| The worst nights | 60 | +0.32 points (0.28 to 0.38) | +0.010 |
+| Both on the second game of a back-to-back | 44 | +0.31 points (0.20 to 0.43) | +0.008 |
+| Random nights | 60 | +0.39 points (0.32 to 0.48) | +0.012 |
+| The worst nights | 60 | +0.64 points (0.54 to 0.75) | +0.019 |
 
-So the choice of the night is close to a tie. A night of the top player costs 1.46 points of win chance (1.22 to 1.70), and the cost moves by only 0.49 points between his 5 games. **Who rests matters, and when hardly matters.** The advice for the coach is to rest the players when their bodies need it: the back-to-back costs almost nothing more. The tab says so when the gap is under 1 point.
+So the choice of the night is close to a tie. A night of the top player costs 4.60 points of win chance (4.29 to 4.90), and the cost moves by only 1.24 points between his 5 games. The 2 nights of rest together cost 0.07 wins in 5 games. **Who rests matters, and when hardly matters.** The advice for the coach is to rest the players when their bodies need it: the back-to-back costs little more. The tab says so when the gap is under 1 point.
 
-**The costs are too low.** The model counts too little for a missing best player. Read [the price of an absence](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
+**The costs can still be too low.** The model now has an input for [the missing players](MODELS.md#the-missing-players), and the cost of a night is about 3 times the old one (1.46 points). But teams lose more than the model predicts without their best player. Read [the price of an absence](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
 
 ### Route
 

@@ -33,10 +33,12 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 2. Copy the database settings: `cp database/.env.example database/.env`.
 3. Run `docker compose up -d --build`.
 4. Run `curl -X POST http://localhost:8000/preparation` (in Windows PowerShell, `curl.exe`). It fills the database in about 7 minutes.
-5. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models. The Decisions tab of the Models page works at once, because its results are in the repository.
+5. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models. The Decisions tab of the Trust page works at once, because its results are in the repository.
 6. Open http://localhost:4173.
 
-**Did you run an earlier version?** Its database has old tables, so start with an empty one after you pull. Either delete the old database with `docker compose down -v` before step 3, or keep it: run `docker compose down`, then add `-p playgorithm-new` after `docker compose` in every command.
+**Is your database older than 30 December 2026?** The win model has a new input, so the table `game_features` needs 1 more column. Run `ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;` in the database. Then run `uv run python src/run_all.py` from `backend/`. The [data guide](docs/DATA_GUIDE.md#the-column-diff_missing) has the full commands.
+
+**Did you run a much earlier version?** Its database has old tables, so start with an empty one after you pull. Either delete the old database with `docker compose down -v` before step 3, or keep it: run `docker compose down`, then add `-p playgorithm-new` after `docker compose` in every command.
 
 | Guide | What it explains |
 |---|---|
@@ -165,4 +167,4 @@ We converted every source to CSV and removed duplicates without losing data:
 Allen's prediction work follows [the handoff](docs/handoff/ALLEN.md) on feature/report-models.
 Pull requests target feature/evaluate-decisions. Read [ML_SERVICE.md](docs/ML_SERVICE.md) for the generic ML extension.
 The separate pending Elo schema patch is documented in [DATA_GUIDE.md](docs/DATA_GUIDE.md).
-The margin and minutes models remain available. Report classifiers, player-production comparison and starting-five models have their own Models tabs. Read docs/MODELS.md for verification scope and historical measurements.
+The margin and minutes models remain available. Report classifiers, player-production comparison and starting-five models have their own tabs in the Trust page. Read docs/MODELS.md for verification scope and historical measurements.
