@@ -29,6 +29,7 @@ from ai.evaluation.evaluation import (
     SeasonSpread,
     ShiftScore,
 )
+from ai.evaluation.policy_comparison import GamePolicies, PolicyBacktest, summarize_policies
 from ai.evaluation.range_coverage import range_coverage
 from ai.evaluation.season_backtest import SEASON_SHARES, season_model, team_outlooks
 from ai.evaluation.season_spread import score_spread
@@ -98,6 +99,7 @@ def play_games(games: list[Game]) -> list[tuple[GameTrial | None, GameTrial | No
         load_minutes_settings(config),
         load_decision_settings(config),
         load_rotation_settings(config).weights,
+        load_substitution_settings(config).persistence,
     )
     return [
         (
@@ -125,8 +127,22 @@ def try_settings(games: list[Game]) -> list[GameChanges | None]:
         app.state.game_players_service,
         app.state.box_score_service,
         DecisionsClient(settings.decisions_url),
+        app.state.lineup_service,
     )
     return [backtest.changes(team_id, game_id) for team_id, game_id in games]
+
+
+def compare_orders_of(games: list[Game]) -> list[GamePolicies | None]:
+    """Return the 4 policies of the substitution order in each game."""
+    config = settings.config_file
+    backtest = PolicyBacktest(
+        load_rotation_settings(config),
+        load_substitution_settings(config),
+        app.state.plan_service,
+        app.state.game_players_service,
+        DecisionsClient(settings.decisions_url),
+    )
+    return [backtest.compare(team_id, game_id) for team_id, game_id in games]
 
 
 def goal_chances(games: list[Game]) -> list[dict[str, float]]:
@@ -175,9 +191,9 @@ def ranges() -> list[RangeCoverage]:
 
 
 def in_parts[Row](pool: ProcessPoolExecutor, work: Callable[[list[Game]], list[Row]], games: list[Game]) -> list[Row]:
-    """Split the games between the workers. The order of the rows does not depend on which worker ends first."""
-    parts = pool.map(work, [games[start::WORKERS] for start in range(WORKERS)])
-    return [row for part in parts for row in part]
+    """Split the games between the workers. The rows come in the order of the games, for any number of workers."""
+    parts = list(pool.map(work, [games[start::WORKERS] for start in range(WORKERS)]))
+    return [parts[index % WORKERS][index // WORKERS] for index in range(len(games))]
 
 
 def main() -> None:
@@ -187,6 +203,7 @@ def main() -> None:
         spread_parts = pool.map(spreads, SPREAD_SEASONS)
         trials = in_parts(pool, play_games, games)
         tried = in_parts(pool, try_settings, games[:SENSITIVITY_GAMES])
+        policies = in_parts(pool, compare_orders_of, games)
         goals = in_parts(pool, goal_chances, games[:GOAL_PLANS])
         season_scores = list(spread_parts)
         range_rows = range_part.result()
@@ -213,6 +230,7 @@ def main() -> None:
             closest_game=float(np.mean([goal["closest_game"] for goal in goals])),
             game_by_game=float(np.mean([goal["game_by_game"] for goal in goals])),
         ),
+        policies=summarize_policies([game for game in policies if game is not None]),
     )
     app.state.evaluation_service.save(evaluation)
     print(evaluation)

@@ -8,6 +8,7 @@ from datetime import date
 
 import numpy as np
 
+from ai.decision.lineup_service import LineupService
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import (
     DecisionSettings,
@@ -109,6 +110,7 @@ def order_variants(base: PlannerSettings) -> list[Variant]:
         # 1/3 is no memory: each context is as likely as the others in the next block.
         "persistence": (1 / 3, 0.9),
         "substitution_cost": (used.substitution_cost * HALF, used.substitution_cost * DOUBLE),
+        "fatigue": (0.0, used.fatigue * DOUBLE),
     }
     return [
         Variant(name, getattr(used, name), value, replace(base, substitution=replace(used, **{name: value})))
@@ -126,11 +128,13 @@ class SensitivityBacktest:
         game_players_service: GamePlayersService,
         box_score_service: BoxScoreService,
         decisions_client: DecisionsClient,
+        lineup_service: LineupService,
     ) -> None:
         self._base = base
         self._game_players = game_players_service
         self._box_scores = box_score_service
         self._decisions = decisions_client
+        self._lineups = lineup_service
 
     def changes(self, team_id: str, game_id: str) -> GameChanges | None:
         """Return the change of each variant in a game, or None when a variant has no plan or no timeline."""
@@ -155,12 +159,14 @@ class SensitivityBacktest:
             problems = service.quarter_problems(game_players, used, used.plan)
             if not problems:
                 return None
-            values = order_values(problems)
+            values = order_values(problems, variant.settings.substitution.persistence)
             order_gains.append({name: 100 * (values["mdp"] / values[name] - 1) for name in ("fixed", "greedy")})
         return GameChanges(plan_changes, order_gains)
 
     def _plan_service(self, settings: PlannerSettings) -> PlanService:
-        return PlanService(settings.rotation, settings.decision, settings.minutes, self._game_players, self._decisions)
+        return PlanService(
+            settings.rotation, settings.decision, settings.minutes, self._game_players, self._decisions, self._lineups
+        )
 
 
 def summarize(base: PlannerSettings, games: list[GameChanges]) -> Sensitivity:

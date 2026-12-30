@@ -46,4 +46,25 @@ export type Evaluation = {
   shift_scores: { strength_shift: number; crps: number }[];
   // Next games MDP: the mean chance of the goal, computed by the model.
   goals: { plans: number; games: number; target: number; mdp: number; closest_game: number; game_by_game: number };
+  // Substitution MDP: 4 policies on the same states. The gaps are the distance to the exact MDP, in %.
+  policies: {
+    games: number;
+    paths: number; // simulated paths of game contexts
+    genetic_runs: number;
+    mean_run_gap: number; // of 1 run of the genetic algorithm, not the best one
+    mean_states: number;
+    mean_choice_states: number; // the states with 2 or more lineups
+    policies: {
+      name: string; // mdp, genetic, fixed or greedy
+      expected: number;
+      simulated: number;
+      mean_gap: number;
+      worst_gap: number;
+      exact_share: number;
+      simulated_loss: number; // the MDP minus the policy on the same paths, with its 95% interval
+      simulated_loss_low: number;
+      simulated_loss_high: number;
+    }[];
+    grid: { persistence: number; fatigue: number; genetic_gap: number; fixed_gap: number; greedy_gap: number }[];
+  };
 };

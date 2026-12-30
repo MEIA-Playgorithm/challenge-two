@@ -161,6 +161,51 @@ class GoalComparison:
 
 
 @dataclass(frozen=True)
+class PolicyScore:
+    """A policy of the substitution order: mdp (exact), genetic, fixed or greedy.
+
+    expected and simulated: the mean value of a game, exact and over the simulated paths. The gaps are the distance of
+    the expected value to the one of the MDP, in %. exact_share: the share of the games where it equals the MDP.
+    simulated_loss: the MDP minus the policy on the same paths. Its 95% interval holds only the error of the simulation.
+    """
+
+    name: str
+    expected: float
+    simulated: float
+    mean_gap: float
+    worst_gap: float
+    exact_share: float
+    simulated_loss: float
+    simulated_loss_low: float
+    simulated_loss_high: float
+
+
+@dataclass(frozen=True)
+class PolicyGrid:
+    """The mean distance of each policy to the MDP, in %, with another persistence and fatigue."""
+
+    persistence: float
+    fatigue: float
+    genetic_gap: float
+    fixed_gap: float
+    greedy_gap: float
+
+
+@dataclass(frozen=True)
+class PolicyComparison:
+    """The 4 policies on the same MDP. mean_run_gap: the mean gap of 1 run of the genetic algorithm, not the best one."""
+
+    games: int
+    paths: int
+    genetic_runs: int
+    mean_run_gap: float
+    mean_states: float
+    mean_choice_states: float
+    policies: list[PolicyScore]
+    grid: list[PolicyGrid]
+
+
+@dataclass(frozen=True)
 class Evaluation:
     created: str
     season: int
@@ -174,3 +219,4 @@ class Evaluation:
     spreads: list[SeasonSpread]
     shift_scores: list[ShiftScore]
     goals: GoalComparison
+    policies: PolicyComparison
