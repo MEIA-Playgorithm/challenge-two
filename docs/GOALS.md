@@ -33,7 +33,7 @@ The view **Style of play** weighs points, rebounds and assists. We measured both
 |---|---|
 | Stats: scoring, rebounding or playmaking, against balanced | 3.5 to 6.3 of 240 minutes move. The win chance moves by 0.4 points at most. |
 | Goals: rest first, against win first | The key players play 27.9 minutes less. The win chance falls by 0.6 points. |
-| Goals: young first, against win first | The young players play 10.5 minutes more. The win chance falls by 0.4 points. |
+| Goals: young first, against win first | The young players play 10.9 minutes more. The win chance falls by 0.4 points. |
 
 "First" means 9 times as important as each of the other 2 goals. These are means of the 30 teams. With the old win model, the 2 prices were 1.3 and 0.9 points. The model now gives less weight to the minutes ([why](MODELS.md#the-missing-players)), so all the goals look cheaper.
 
@@ -58,4 +58,4 @@ Start the app, then run this command from the repository root. It takes about 4 
 .venv/bin/python scripts/study_goals.py reports/goals_new
 ```
 
-The results are in [reports/goals_missing_players](../reports/goals_missing_players/metrics.json). The ones of the old win model are in [reports/goals](../reports/goals/metrics.json).
+The results are in [reports/goals_new_rule](../reports/goals_new_rule/metrics.json). They use the rule that only a choice of the coach has a price. The results before this rule are in [reports/goals_missing_players](../reports/goals_missing_players/metrics.json), and are almost the same. The ones of the old win model are in [reports/goals](../reports/goals/metrics.json).
