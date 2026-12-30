@@ -95,7 +95,7 @@ The minutes of the plan never change here. The order has 2 steps.
 
 The backend builds the states and sends them to `POST /mdp`. The settings are in `substitutions` of `config.yaml`. We chose the cost and the bonus on real lineups ([DECISION_EVALUATION.md](DECISION_EVALUATION.md)). The fatigue, the context bonus and the chances of the context are assumptions.
 
-**What the order does not promise.** Each quarter is a problem of its own. So a player can end a quarter with 1 run and start the next one with another: in 20 real games, every order had a player with 4 to 6 blocks in a row across a break. The position rule (2 guards, 2 forwards, 1 center) holds only for the starting five. In the same games, 50% of the blocks kept it.
+**What the order does not promise.** Each quarter is a problem of its own. So a player can end a quarter with 1 run and start the next one with another: in 20 real games, every order had a player with 5 or 6 blocks in a row across a break. The position rule (2 guards, 2 forwards, 1 center) holds only for the starting five. In the same games, 50% of the blocks kept it.
 
 ## Routes
 
