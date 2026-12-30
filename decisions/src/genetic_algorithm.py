@@ -1,7 +1,7 @@
 """The genetic algorithm: choose 1 option for each item so that the total value is high and the limits hold.
 
-A chromosome is a list with the index of the chosen option of each item. The genetic algorithm explores the choices, and a
-local search finishes its best one.
+A chromosome is a list with the index of the chosen option of each item. The genetic algorithm explores the choices in a few
+separate runs, and a local search finishes the best chromosome of each run.
 """
 
 import random
@@ -13,7 +13,9 @@ from pydantic import FiniteFloat
 from errors import BadRequestError
 
 POPULATION = 200
-GENERATIONS = 100
+# Short runs from different first populations find the best choice more often than 1 long run.
+RUNS = 3
+GENERATIONS = 34
 TOURNAMENT = 3
 ELITES = 2
 MUTATION_RATE = 0.05
@@ -162,27 +164,31 @@ def best_change(
     chosen = chosen_options(items, chromosome)
     totals = total_uses(chosen, limits)
     distance = distance_outside(totals, limits, largest)
-    # The value and the uses of each option, against the option that the item has now.
+    # The value and the uses of each option against the option that the item has now, from the most value to the least.
     changes = [
-        [
+        sorted(
             (
-                option.value - now.value,
-                [option.uses.get(limit.resource, 0) - now.uses.get(limit.resource, 0) for limit in limits],
-            )
-            for option in item.options
-        ]
+                (
+                    option.value - now.value,
+                    [option.uses.get(limit.resource, 0) - now.uses.get(limit.resource, 0) for limit in limits],
+                    gene,
+                )
+                for gene, option in enumerate(item.options)
+            ),
+            key=lambda change: -change[0],
+        )
         for item, now in zip(items, chosen, strict=True)
     ]
     # How much closer to the limits a change comes, and then the value that it adds.
     best_gain = (0.0, SMALLEST_GAIN)
     best = None
     for first, second in combinations(range(len(items)), 2):
-        for i, (first_value, first_uses) in enumerate(changes[first]):
-            for j, (second_value, second_uses) in enumerate(changes[second]):
+        for first_value, first_uses, i in changes[first]:
+            for second_value, second_uses, j in changes[second]:
                 value = first_value + second_value
-                # Inside the limits only the value counts, so most changes need no other check.
+                # Inside the limits only the value counts, and the next options have even less of it.
                 if distance == 0 and value <= best_gain[1]:
-                    continue
+                    break
                 after = [total + a + b for total, a, b in zip(totals, first_uses, second_uses, strict=True)]
                 closer = distance - distance_outside(after, limits, largest)
                 if (closer, value) > best_gain:
@@ -218,30 +224,47 @@ def local_search(items: list[Item], limits: list[Limit], chromosome: list[int]) 
     return chromosome
 
 
+def evolve(items: list[Item], limits: list[Limit], rng: random.Random, history: list[float | None]) -> list[int]:
+    """Run the genetic algorithm once and return its best chromosome.
+
+    It adds the best value so far, over all the runs, to the history after each generation.
+    """
+    # 1. The first population is random.
+    population = [[rng.randrange(len(item.options)) for item in items] for _ in range(POPULATION)]
+    ranked = population
+    best: list[int] | None = None
+    best_value: float | None = None
+    for generation in range(GENERATIONS):
+        ranked, valid = rank(items, limits, population)
+        if valid is not None:
+            value = total_value(chosen_options(items, valid))
+            if best_value is None or value > best_value:
+                best, best_value = valid, value
+        history.append(max((value for value in (best_value, *history[-1:]) if value is not None), default=None))
+        # 2. Each next generation keeps the best chromosomes. Children fill the rest.
+        if generation < GENERATIONS - 1:
+            population = ranked[:ELITES] + [make_child(items, ranked, rng) for _ in range(POPULATION - ELITES)]
+    # Without a chromosome inside the limits, the best of the last generation is the one that comes closest.
+    return ranked[0] if best is None else best
+
+
 def solve(items: list[Item], limits: list[Limit]) -> GeneticAlgorithmResult:
     check_items(items)
     check_limits(items, limits)
     rng = random.Random(SEED)
+    history: list[float | None] = []
+    starts = [evolve(items, limits, rng, history) for _ in range(RUNS)]
 
-    # 1. The first population is random.
-    population = [[rng.randrange(len(item.options)) for item in items] for _ in range(POPULATION)]
-    ranked, best = rank(items, limits, population)  # best is the best valid chromosome so far.
-    history = [None if best is None else total_value(chosen_options(items, best))]
+    # 3. The local search finishes the best chromosome of each run. The best result wins, and inside the limits comes first.
+    largest = largest_uses(items, limits)
 
-    # 2. Each next generation keeps the best chromosomes. Children fill the rest.
-    for _ in range(GENERATIONS - 1):
-        children = [make_child(items, ranked, rng) for _ in range(POPULATION - ELITES)]
-        ranked, valid = rank(items, limits, ranked[:ELITES] + children)
-        if valid is not None:
-            value = total_value(chosen_options(items, valid))
-            if best is None or value > total_value(chosen_options(items, best)):
-                best = valid
-        history.append(None if best is None else total_value(chosen_options(items, best)))
+    def score(chromosome: list[int]) -> tuple[float, float]:
+        options = chosen_options(items, chromosome)
+        return -distance_outside(total_uses(options, limits), limits, largest), total_value(options)
 
-    # 3. The local search finishes the best valid chromosome. Without one, it starts from the best of the last generation.
-    final = local_search(items, limits, ranked[0] if best is None else best)
+    final = max((local_search(items, limits, start) for start in starts), key=score)
     options = chosen_options(items, final)
-    feasible = distance_outside(total_uses(options, limits), limits, largest_uses(items, limits)) == 0
+    feasible = score(final)[0] == 0
     if feasible:
         history.append(total_value(options))
 

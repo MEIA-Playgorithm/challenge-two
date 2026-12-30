@@ -38,15 +38,15 @@ It chooses 1 option for each item, so that the total value is as high as possibl
 - `choices`: the chosen option of each item.
 - `value`: the sum of the chosen values.
 - `feasible`: true when every limit holds.
-- `history`: for each generation, the best value found so far inside every limit. It is null until the first valid choice. The last value comes after the local search.
+- `history`: for each generation of each run, the best value found so far inside every limit. It is null until the first valid choice. The last value comes after the local search.
 
 How it works:
 
 1. A chromosome holds the chosen option of each item. The first population is random, with a fixed seed.
 2. The fitness is the total value minus a penalty for each limit that is broken. The penalty has no fixed size. The distance outside a limit is measured in the largest use of that resource by 1 option. Each such distance costs the largest difference between the best and the worst value of an item. So the units of the resources and the size of the values change nothing.
 3. Each generation keeps the best chromosomes. Children of 2 tournament winners fill the rest, with uniform crossover and a small chance of mutation.
-4. A local search finishes the best valid chromosome of all the generations. It makes the best change of 1 or 2 genes inside every limit, and repeats while the value grows. This matters for a limit with an exact total, where 2 changes must balance each other.
-5. With tight limits, no generation may have a valid chromosome. The local search then starts from the best chromosome of the last generation, and its changes first come closer to the limits.
+4. The steps 1 to 3 run 3 times, for 34 generations each, from different first populations. A local search finishes the best valid chromosome of each run, and the best result wins. It makes the best change of 1 or 2 genes inside every limit, and repeats while the value grows. This matters for a limit with an exact total, where 2 changes must balance each other.
+5. With tight limits, a run may find no valid chromosome. The local search then starts from the best chromosome of its last generation, and its changes first come closer to the limits.
 6. The answer is the chromosome after the local search. `feasible` is false when it is still outside a limit.
 
 The population size, the number of generations and the other settings are constants in the code.

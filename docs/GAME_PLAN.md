@@ -42,8 +42,8 @@ The genetic algorithm (GA) chooses 1 option for each player.
 - **Chromosome:** 1 gene for each player.
 - **Limits:** 240 minutes in total, 5 to 10 players (the coach can change the 10), and a starting five with 2 guards, 2 forwards and 1 center. A player in the rotation plays 8 to 36 minutes. A starter plays at least 20.
 - **Fitness:** the plan score, minus a penalty that grows with the distance outside the limits.
-- **Operators:** tournaments of 3, uniform crossover, a mutation chance of 0.05 for each gene, and the 2 best plans go on. It runs 100 generations of 200 plans, with seed 42.
-- **Local search:** at the end, the best change of 1 or 2 players, again and again until no change helps. An exact total of 240 minutes needs 2 changes that balance each other, and mutation seldom finds them.
+- **Operators:** tournaments of 3, uniform crossover, a mutation chance of 0.05 for each gene, and the 2 best plans go on. It runs 3 times, for 34 generations of 200 plans each, with seed 42.
+- **Local search:** at the end of each run, the best change of 1 or 2 players, again and again until no change helps. An exact total of 240 minutes needs 2 changes that balance each other, and mutation seldom finds them.
 
 Read [DECISIONS_SERVICE.md](DECISIONS_SERVICE.md) for the contract, and [DECISION_EVALUATION.md](DECISION_EVALUATION.md) for the distance to the exact best plan.
 

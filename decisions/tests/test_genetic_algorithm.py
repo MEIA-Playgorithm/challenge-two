@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from genetic_algorithm import (
     GENERATIONS,
+    RUNS,
     Item,
     Limit,
     Option,
@@ -39,7 +40,15 @@ def test_contract_example(client: TestClient) -> None:
     assert body["feasible"] is True
     assert body["history"][-1] == 5.0
     # The best value of each generation, and the value after the local search.
-    assert len(body["history"]) == GENERATIONS + 1
+    assert len(body["history"]) == RUNS * GENERATIONS + 1
+
+
+def test_the_history_never_goes_down(client: TestClient) -> None:
+    history = client.post("/genetic-algorithm", json=knapsack(1, 1)).json()["history"]
+
+    valid = [value for value in history if value is not None]
+    assert valid == sorted(valid)
+    assert None not in history[len(history) - len(valid) :]
 
 
 def test_same_request_same_answer(client: TestClient) -> None:
@@ -60,7 +69,7 @@ def test_history_is_null_without_a_valid_choice(client: TestClient) -> None:
     request = example_request()
     request["limits"] = [{"resource": "minutes", "lower": 30}]
 
-    assert client.post("/genetic-algorithm", json=request).json()["history"] == [None] * GENERATIONS
+    assert client.post("/genetic-algorithm", json=request).json()["history"] == [None] * (RUNS * GENERATIONS)
 
 
 def test_the_local_search_moves_minutes_between_2_items_when_the_total_is_exact() -> None:
