@@ -66,14 +66,19 @@ class LineupService:
     def _roster(self, team_id: str, day: pd.Timestamp, first_season: int) -> list[str]:
         """Return the players whose last game before the day was for the team, without the starters of the game itself.
 
-        Every player with a coefficient started a game since first_season, so older games cannot change the answer.
+        Every player with a coefficient started a game since first_season, so older games cannot change the answer. Only
+        the players with a game for the team are candidates, so the query does not read the games of the whole league.
         """
+        before = day.to_pydatetime()
         with connect(self._database) as conn:
             players = conn.execute(
                 "SELECT player_id FROM (SELECT DISTINCT ON (p.player_id) p.player_id, p.team_id "
                 "FROM player_games p JOIN games g USING (game_id) "
-                "WHERE g.game_date < %s AND g.season_start >= %s AND p.minutes > 0 "
+                "WHERE p.player_id IN (SELECT own.player_id FROM player_games own JOIN games played USING (game_id) "
+                "WHERE own.team_id = %s AND (played.home_team_id = %s OR played.away_team_id = %s) "
+                "AND played.game_date < %s AND played.season_start >= %s) "
+                "AND g.game_date < %s AND g.season_start >= %s AND p.minutes > 0 "
                 "ORDER BY p.player_id, g.game_date DESC, g.game_id DESC) latest WHERE team_id = %s ORDER BY player_id",
-                (day.to_pydatetime(), first_season, team_id),
+                (team_id, team_id, team_id, before, first_season, before, first_season, team_id),
             ).fetchall()
         return [str(player[0]) for player in players]
