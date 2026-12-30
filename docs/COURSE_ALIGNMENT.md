@@ -53,7 +53,7 @@ The status says how well the project uses what the course teaches. "Study" means
 | Rolling averages, Elo and the impact of the squad | From earlier games only | In the app | Principle only: use earlier data (Lecture 01 p.45) |
 | Association rules | Not used by the game models | Not used | Lecture 07 |
 | Markov decision process | The substitution order and the next games. The decisions service solves it exactly, because the model is known. | In the app | Lecture 08 p.11, p.21 |
-| Q-learning | Not used by the game models | Not used | Lecture 08; Guide 7 |
+| Q-learning | A study on the rest of the starters in the last quarter. The exact solution is better there. Read [Q_LEARNING.md](Q_LEARNING.md). | Study | Lecture 08; Guide 7 |
 | K-means, scaling, choice of K, silhouette, stability and PCA | 3 groups give the player roles. Hierarchical clustering, Gaussian mixtures and DBSCAN are in the study. Read [MODELS.md](MODELS.md#player-roles). | In the app and study | Lecture 06; Guide 4 |
 
 Read [why a linear model](MODELS.md#why-a-linear-model) for the numbers of the margin.
@@ -86,7 +86,8 @@ Read [why a linear model](MODELS.md#why-a-linear-model) for the numbers of the m
 | CP-SAT rotation (standalone script only; removed from the backend) | Partial | Constraint scheduling PA p.39-43; Branch and Bound MP p.3-8; LP p.4-8. CP-SAT itself is not taught. |
 | Fixed and greedy policy baselines | Partial | Heuristic scheduling rules RAP p.49 |
 | Horizon plan (CP-SAT, standalone script only; removed from the backend) | Partial | Scheduling PA p.39-51. The win-count convolution and the priority weight are not in the slides. |
-| Finite-horizon MDP (Bellman) | Syllabus only | FUC p.2 lists sequential decision models; no slides. The app has 3: the substitution order (1 MDP for each quarter), the effort of the next games and the rest of the starters in the last quarter ([CLOSING.md](CLOSING.md)). The decisions service solves them exactly by backward dynamic programming. In the substitution order, the contexts and the transition matrix are assumptions. In the last quarter, the moves of the lead come from real games. |
+| Finite-horizon MDP (Bellman) | Covered | AAUTIA 08 p.10-16 and p.21 teach the Markov property, the MDP, the discount and the Bellman equation. The app has 3: the substitution order (1 MDP for each quarter), the rest of the starters in the last quarter and the effort of the next games. The decisions service solves them exactly by backward dynamic programming. The transitions of the last quarter come from real games. The contexts of the substitution order and their chances are assumptions. |
+| Q-learning, exploration and policy evaluation (standalone script only) | Covered | AAUTIA 08 p.22-39. A study on the last quarter, not a part of the app. Read [Q_LEARNING.md](Q_LEARNING.md). |
 | Monte Carlo simulation of the season wins, with an exact check | Partial | TJ p.30-32 teaches Monte Carlo tree search, which uses random simulations inside a game tree. We use only the simulations. We simulate 10,000 seasons (seed 42), each with 1 strength shift of the team, and compare them with the exact distribution. The Poisson-binomial distribution is not in the slides. |
 
 ### Gaps

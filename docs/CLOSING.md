@@ -15,6 +15,7 @@ A coach with a large lead wants to rest his best players. If he does it too soon
 | State | The minutes left (12, 10, 8, 6, 4 or 2) and the lead, from -60 to 60 points |
 | Action | `play`: the usual lineups of a close game. `rest`: no starter on court |
 | Next state | The lead 2 minutes later, with the chance of each value |
+| Discount | None: the quarter has an end, so a win counts the same at any time |
 | Reward | At the end: 1 for a win, 0.5 for a tie and 0 for a loss. In each step: minus the price of the starter minutes |
 
 The backend builds the 727 states and sends them to `POST /mdp`. The policy can change its mind: when the lead shrinks, the starters come back.
@@ -87,6 +88,7 @@ This table uses the model and the scores of 2025-26 at the start of the last qua
 - **A larger value of a starter changes little.** With 2 times the value, the careful rule waits for 0 to 3 more points. Against the coach, it then saves 3.8 starter minutes instead of 4.9.
 - **We do not know how much the rest helps.** Rested players had no clear gain in the next game ([the test](DECISION_EVALUATION.md#how-much-a-decision-can-change)). The rule saves minutes. The coach decides what they are worth, through the price.
 - **All starters count the same.** The model does not know fouls, injuries or the names of the players.
+- **Can the app learn the rule from games instead?** We tried Q-learning, on simulated and on real games. The exact solution is better here. Read [Learn the rest rule from experience](Q_LEARNING.md).
 
 ## Your own games
 
