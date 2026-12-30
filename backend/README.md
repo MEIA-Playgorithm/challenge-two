@@ -268,7 +268,7 @@ Known limits:
 
 ### Score the decisions
 
-`python src/evaluate.py` plans real games of the test season and compares the plans with the real minutes, simple rules and exact solutions. It saves `evidence/decisions.json`, and `GET /evaluation` serves that file. Run it again after you train a model. The services and the database must run. Read [DECISION_EVALUATION.md](../docs/DECISION_EVALUATION.md).
+`python src/evaluate.py` plans real games of the test season and compares the plans with the real minutes, simple rules and exact solutions. It saves `evidence/decisions.json`, and `GET /evaluation` serves that file. Run it again after you train a model. `python src/study_plans.py` tests the plan settings on the validation season, and `python src/study_decisions.py` measures how much a decision can change. The app does not read their results. The services and the database must run. Read [DECISION_EVALUATION.md](../docs/DECISION_EVALUATION.md).
 
 ### Data schema
 
@@ -336,6 +336,8 @@ src/
   errors.py         the error classes
   train.py          python src/train.py: trains and activates every model of the config
   evaluate.py       python src/evaluate.py: scores the decisions on real games
+  study_plans.py    python src/study_plans.py: tests the plan settings on the validation season
+  study_decisions.py  python src/study_decisions.py: measures how much a decision can change
   run_all.py        python src/run_all.py: prepares the data, trains the models and scores the decisions
   preparation/      clean_data.py, raw_data_repository.py, raw_data_service.py, preparation_service.py, routes/
   features/         game_features.py, player_features.py, usual_rotation.py

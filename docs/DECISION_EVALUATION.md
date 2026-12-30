@@ -201,6 +201,57 @@ The substitution MDP is ahead of both simple orders with every value:
 | Fatigue of each block in a row | 0.08 | 0 | +1.04% | +0.42% |
 | Fatigue of each block in a row | 0.08 | 0.16 | +0.81% | +3.02% |
 
+## How much a decision can change
+
+`src/study_decisions.py` asks what each decision can gain at most. It uses the same 60 games of 2025-26 and chooses no setting. The results are in `backend/evidence/decision_study.json`.
+
+**The win chance.** The table holds the change in percentage points, over 60 games:
+
+| Change | Mean | Lowest | Highest |
+|---|---|---|---|
+| Our plan instead of the usual rotation | +0.6 | -0.6 | +1.8 |
+| Our plan instead of equal minutes for the same players | +1.2 | -0.1 | +2.8 |
+| The best player is out, and we plan again | -2.1 | -4.6 | -0.3 |
+
+So a plan matters less than who can play. The model learned the value of a rotation from the differences between teams. It cannot prove that a change of minutes causes a win.
+
+**The substitutions, with more freedom.** The plan fixes the minutes, so the order has few choices left. We gave it more: a rotation of 7 players, and blocks of 2 minutes instead of 4. The table shows 18 games. In the other 2, no plan has 7 players.
+
+| Blocks | States of a game | States with a choice | MDP over a fixed order | MDP over the best lineup of each block |
+|---|---|---|---|---|
+| 4 minutes | 920 | 15% | +0.32% | +0.46% |
+| 2 minutes | 827,432 | 37% | +0.48% | +1.33% |
+
+More freedom raises the gain, and it stays below 1.5%. The states grow by 900 times. With 10 players and blocks of 2 minutes, 1 quarter has more than 600,000 states. **This is why the plan fixes the minutes before the order.** The minutes carry most of the value, and 1 problem for both would be too large.
+
+**The score.** The order of the app does not see the score. We added it to the last quarter of the 60 games. The new MDP maximizes the win chance, and its state holds the margin. The margin moves by chance with a spread of 5.0 points in each 4 minutes and keeps 97% of its value, as in 7,053 games from 2019-20 to 2024-25.
+
+| Margin after 3 quarters | Best order for the score | Order of the app | Worst order |
+|---|---|---|---|
+| -10 | 14.16% | 14.14% | 14.02% |
+| -5 | 29.74% | 29.72% | 29.54% |
+| 0 | 50.37% | 50.36% | 50.13% |
+| +5 | 70.91% | 70.91% | 70.69% |
+| +10 | 86.27% | 86.26% | 86.11% |
+
+The score adds at most 0.07 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
+
+**The next games.** The goal is 3 wins in the next 5 games. "Same effort" gives each game the same share of the budget.
+
+| Case | Windows | MDP | Same effort | Nearest game first | Most effort first |
+|---|---|---|---|---|---|
+| Rules of the app | 60 | 50.54% | 50.51% | 50.36% | 50.34% |
+| Only the windows with a back-to-back | 42 | 48.86% | 48.82% | 48.67% | 48.66% |
+| Best player out | 60 | 49.92% | 49.86% | 49.74% | 49.68% |
+| 1 more effort of 24 minutes | 60 | 50.55% | 50.51% | 50.24% | 50.19% |
+| Tighter budget: 30 for each game, 60 in a back-to-back | 60 | 50.14% | 49.80% | 50.05% | 50.01% |
+
+The MDP is never worse, but it adds only 0.03 points over the same effort. With the tighter budget it adds 0.34 points on average and 0.81 at most. The reason is the size of an effort: from `light` to `push`, the win chance of a game moves by 0.7 points on average. So the plan of the next games is useful to respect the limits of the players, not to win more games.
+
+**Tired players from game to game.** The plan does not make a player worse after a hard game. We checked this on 70,661 player games from 2019-20 to 2024-25: after 10 minutes more than usual, the production per minute of the next game changes by -0.11% (-0.61 to 0.40). On back-to-backs it changes by -0.46% (-1.80 to 0.83), with 11,222 player games. Both intervals hold 0. Coaches already rest tired players, so this does not prove that load has no effect.
+
+To measure the tired players, the moves of the margin and the minutes of the starters again, run `python scripts/study_game_data.py reports/game_data_new` from the repository root. The results are in [reports/game_data](../reports/game_data/metrics.json).
+
 ## The ranges
 
 The 80% range of the player model holds 81.3% to 81.8% of the real results of 2025-26, for each of the 4 targets. On the first games of 2026-27 it holds 80.9% to 85.0%.
@@ -235,5 +286,9 @@ All the files are in `backend/src/`:
 | `ai/evaluation/policy_tables.py` | The states of a game as tables, and the exact and simulated value of a policy |
 | `ai/evaluation/genetic_policy.py` | The genetic algorithm that searches a policy |
 | `ai/evaluation/sensitivity.py` | The plans and the orders with other settings |
+| `study_plans.py` | The script that tests the settings on the validation season |
+| `study_decisions.py` | The script that measures how much a decision can change |
+| `ai/evaluation/score_order.py` | The order of the last quarter with the score in the state |
+| `ai/evaluation/what_ifs.py` | The order with more freedom, the next games under other rules and the effect of a plan on the win chance |
 | `ai/evaluation/range_coverage.py` | The coverage of the 80% ranges |
 | `ai/evaluation/season_backtest.py`, `season_spread.py` | The final wins of past seasons |

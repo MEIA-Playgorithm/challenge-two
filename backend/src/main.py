@@ -196,6 +196,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.box_score_service = box_score_service
     app.state.model_repository = model_repository
     app.state.lineup_service = lineup_service
+    app.state.horizon_chance_service = horizon_chance_service
     app.state.lineup_ranking_service = LineupRankingService(model_repository, player_reader)
 
 
