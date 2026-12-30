@@ -38,7 +38,7 @@ class TradeService:
         received = [player for player in theirs.players if player.player_id in receive]
         request = PlanRequest(profile=profile)
         before = self._plans.plan_with(ours, request)
-        after = self._plans.plan_with(replace(ours, players=kept + received), request)
+        after = self._plans.plan_with(replace(ours, players=kept + received), request, other_team_id=opponent_id)
         value_change = None
         if before.plan and after.plan:
             value_change = round(after.plan.objective - before.plan.objective, 2)

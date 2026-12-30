@@ -114,6 +114,14 @@ def test_a_better_player_gains_more_from_starting() -> None:
     assert gain(star) > gain(other) > 0
 
 
+def test_the_starting_five_coefficient_counts_only_for_a_starter() -> None:
+    known, unknown = options_of(plan_player(lineup_coefficient=-2.5)), options_of(plan_player())
+
+    # A player with no coefficient counts 0.
+    assert known["start_G_24"]["value"] == pytest.approx(unknown["start_G_24"]["value"] - 2.5 * DECISION.lineup_weight)
+    assert known["play_24"] == unknown["play_24"]
+
+
 def test_the_cap_is_the_tired_rule_or_the_coach_cap() -> None:
     assert player_cap(plan_player(), {}, MINUTES) == MINUTES.max_player
     assert player_cap(plan_player(tired=True), {}, MINUTES) == MINUTES.max_tired

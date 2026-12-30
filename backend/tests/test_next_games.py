@@ -115,6 +115,10 @@ def test_the_horizon_route(season_client: TestClient) -> None:
     for strategy in body["strategies"]:
         efforts = [game["effort"] for game in strategy["games"]]
         assert sum(SETTINGS.efforts[effort] for effort in efforts) <= 64
+        # So no player passes the shared limit over the games.
+        played = [item for game in strategy["games"] for item in game["minutes"]]
+        for player_id in {item["player_id"] for item in played}:
+            assert sum(item["minutes"] for item in played if item["player_id"] == player_id) <= body["budget"]
     mdp, *others = body["strategies"]
     assert all(mdp["target_probability"] >= other["target_probability"] - 1e-9 for other in others)
     assert {step["game_id"] for step in mdp["policy"]} == {game["game_id"] for game in games}

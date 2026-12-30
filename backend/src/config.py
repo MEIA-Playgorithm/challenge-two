@@ -145,9 +145,11 @@ def load_data_view_settings(config_file: Path) -> DataViewSettings:
 
 
 def load_decision_settings(config_file: Path) -> DecisionSettings:
-    """Read the fit of the starting five and the cost of a minutes change from the config file."""
+    """Read the weights of the plan score from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]
-    return DecisionSettings(config["off_position_fit"], config["starter_bonus"], config["minutes_change_cost"])
+    return DecisionSettings(
+        config["off_position_fit"], config["starter_bonus"], config["minutes_change_cost"], config["lineup_weight"]
+    )
 
 
 def load_minutes_settings(config_file: Path) -> MinutesSettings:

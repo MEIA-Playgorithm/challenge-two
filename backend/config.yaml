@@ -411,6 +411,8 @@ substitutions:
   persistence: 0.6
   # The cost of each player that enters the court.
   substitution_cost: 0.15
+  # The share of his value that a player loses for each block in a row that he played before, inside the quarter.
+  fatigue: 0.08
 
 # Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their predicted margins.
 expected_wins:
@@ -434,6 +436,9 @@ decision:
   starter_bonus: 0.05
   # The plan score loses this value times (planned minutes - predicted minutes) squared, for each player.
   minutes_change_cost: 0.05
+  # The plan score gains this value times the starting-five coefficient of each starter (the lambda of the report). A
+  # coefficient is the points of margin that the player adds to a starting five. A player with none counts 0.
+  lineup_weight: 1.0
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
   # A player is tired when he played the day before.

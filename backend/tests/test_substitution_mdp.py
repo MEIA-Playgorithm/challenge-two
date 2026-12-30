@@ -2,6 +2,8 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from ai.decision.planning import (
     GamePlan,
     PlanLimits,
@@ -38,17 +40,31 @@ def test_the_states_of_a_quarter_open_with_the_starters_and_charge_each_player_w
     budget = (2, 1, 1)
     values = [[1.0, 2.0, 3.0]] * 3
 
-    states = quarter_states(budget, 2, (0, 1), values, 0.6, 0.5)
+    states = quarter_states(budget, 2, (0, 1), values, 0.6, 0.5, 0.0)
 
     first = states[state_name(0, budget, (), 0)]
     # The first block of the quarter is the starting five and costs no substitution.
     assert list(first) == ["0 1"]
     assert first["0 1"]["reward"] == 3.0
-    after = state_name(1, (1, 0, 1), (0, 1), 0)
+    after = state_name(1, (1, 0, 1), (1, 1, 0), 0)
     assert first["0 1"]["next"][after] == 0.6
     # Player 0 has 1 block left and must play. Player 2 enters.
     assert states[after] == {"0 2": {"reward": 3.5, "next": {}}}
     assert set(states["start"]["start"]["next"]) == {state_name(0, budget, (), context) for context in range(3)}
+
+
+def test_a_player_loses_value_for_each_block_in_a_row_and_a_block_on_the_bench_rests_him() -> None:
+    budget = (3, 2, 1)
+    values = [[1.0, 10.0, 100.0]] * 3
+
+    states = quarter_states(budget, 3, (0, 1), values, 1.0, 0.0, 0.1)
+
+    # Players 0 and 1 come with 1 block in a row. Player 2 is fresh.
+    second = states[state_name(1, (2, 1, 1), (1, 1, 0), 0)]
+    assert second["0 1"]["reward"] == pytest.approx(0.9 + 9.0)
+    assert second["0 2"]["reward"] == pytest.approx(0.9 + 100.0)
+    # After the block on the bench, player 1 is fresh again. Player 0 comes with 2 blocks in a row.
+    assert states[state_name(2, (1, 1, 0), (2, 0, 1), 0)]["0 1"]["reward"] == pytest.approx(0.8 + 10.0)
 
 
 def game_player(player_id: str) -> GamePlayer:

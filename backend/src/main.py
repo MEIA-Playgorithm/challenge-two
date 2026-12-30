@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from ai.decision.game_read_service import GameReadService
+from ai.decision.lineup_service import LineupService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
@@ -122,12 +123,14 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         prediction_errors_cache,
     )
     minutes_settings = load_minutes_settings(settings.config_file)
+    lineup_service = LineupService()
     plan_service = PlanService(
         rotation_settings,
         load_decision_settings(settings.config_file),
         minutes_settings,
         game_players_service,
         decisions_client,
+        lineup_service,
     )
     plan_score_service = PlanScoreService(plan_service, game_players_service, win_chance_service, model_repository)
     app.state.plan_checks_service = PlanChecksService(plan_service, game_players_service)
@@ -191,6 +194,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     app.state.plan_score_service = plan_score_service
     app.state.box_score_service = box_score_service
     app.state.model_repository = model_repository
+    app.state.lineup_service = lineup_service
 
 
 def create_app(settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> FastAPI:
