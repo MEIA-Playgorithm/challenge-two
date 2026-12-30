@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from config import GameDataSchema
+from features.elo import add_elo
 from features.usual_rotation import add_plan_differences
 
 
@@ -100,6 +101,13 @@ def build_features(games: pd.DataFrame, team_games: pd.DataFrame, schema: GameDa
     A game without the statistics of both teams is left out. A game without a score is not played yet: it has no home win.
     """
     games = games.sort_values(["game_date", "game_id"])
+    # Ratings use all observed results, including games without efficiency statistics.
+    elo_games = add_elo(
+        games.assign(
+            home_win=(games["home_score"] > games["away_score"]).astype(float).where(games["home_score"].notna())
+        )
+    )
+    elo_values = elo_games.set_index("game_id")
     statistics = {(row["game_id"], row["team_id"]): row for row in team_games.to_dict("records")}
     has_statistics = [
         (game_id, home) in statistics and (game_id, away) in statistics
@@ -155,7 +163,10 @@ def build_features(games: pd.DataFrame, team_games: pd.DataFrame, schema: GameDa
             margin_sums[(season, away)] += away_observation["margin"]
             last_day[home] = last_day[away] = day
     features = pd.DataFrame(rows, columns=list(schema.features))
-    return features.astype(schema.features)
+    features = features.astype(schema.features)
+    features["diff_elo"] = features["game_id"].map(elo_values["diff_elo"])
+    features["elo_probability"] = features["game_id"].map(elo_values["elo_probability"])
+    return features
 
 
 def build_fixture_features(

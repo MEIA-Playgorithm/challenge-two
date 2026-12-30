@@ -8,7 +8,6 @@ from datetime import date
 
 import numpy as np
 
-from ai.decision.lineup_service import LineupService
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import (
     DecisionSettings,
@@ -26,6 +25,7 @@ from ai.evaluation.order_value import order_values
 from ai.evaluation.real_value import minutes_value, real_rates
 from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.lineup_service import LineupService
 
 # Most settings are tried at half and at double their value. The others have values that say more, such as no bonus.
 HALF, DOUBLE = 0.5, 2.0

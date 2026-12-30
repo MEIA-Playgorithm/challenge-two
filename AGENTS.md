@@ -141,7 +141,7 @@ The backend code in `backend/src/` is split into 4 paths: `preparation/` and `fe
 | Training | `src/ai/training/`, `src/ai/ml_client.py` | The ML service fits and predicts and keeps nothing ([docs/ML_SERVICE.md](docs/ML_SERVICE.md)). The specs are in `training.models` of `config.yaml`. `TrainingService` splits the rows by season, scores the model, measures its evidence (`evidence.py`, `outcome.py`, `leakage.py`, rules in [docs/MODELS.md](docs/MODELS.md)) and saves it as a new version in `model_versions`. At most 1 version of a name is active. `python src/train.py` trains and activates every model. |
 | Prediction | `src/ai/prediction/` | Builds the feature rows and sends them to the ML service for the models `game_result` (the home margin) and `player_performance` (points, rebounds, assists and minutes). A player with the injury status `Out` or `Doubtful` does not play. It gives the win chance, the horizon chances, the players of a game and their roles (from what is known before the game), the prediction errors and the expected wins. Services never import FastAPI. |
 | Decision | `src/ai/decision/` | The planners: the plan of a game (GA) with its win chance, checks and game read, the trades, the substitution order (1 MDP for each quarter) and the plan of the next games (MDP). Both algorithms run in the decisions service, through `DecisionsClient` (`src/ai/decisions_client.py`). A status 400 from it becomes an `InvalidDataError` (status 422). A service or a database that does not answer becomes a `ServiceDownError` (status 503). The rules are in [docs/GAME_PLAN.md](docs/GAME_PLAN.md) and [docs/NEXT_GAMES.md](docs/NEXT_GAMES.md). Services never import FastAPI. |
-| Starting five | `src/ai/decision/lineup_service.py` | A stand-in for the service of the lineup coefficients. `LineupService.coefficients(team_id, game_id)` returns no coefficient until the real service replaces it. `decision.lineup_weight` in `config.yaml` sets the weight of a coefficient in the plan. |
+| Starting five | `src/ai/prediction/lineup_service.py` | `LineupService.coefficients(team_id, game_id)` gives the starting-five coefficient of each player, in points of margin. It uses only saved `starting_fives` versions fitted on seasons before the game. A player whom the model does not know is left out. `decision.lineup_weight` in `config.yaml` sets the weight of a coefficient in the plan. |
 | Evaluation | `src/ai/evaluation/`, `src/evaluate.py` | Scores the decisions on real games. `python src/evaluate.py` saves the results in `backend/evidence/decisions.json` and `GET /evaluation` serves them. Read [docs/DECISION_EVALUATION.md](docs/DECISION_EVALUATION.md). |
 | Policy comparison | `src/ai/evaluation/policy_comparison.py` | Compares 4 policies of the substitution order: the exact MDP, a genetic algorithm, the fixed order and the best lineup of each block. It serves the evaluation only. The app never plans with it. |
 | Caches | in memory | `RequestCache` serves the expected wins and the prediction errors services. `RawDataService` and `TableService` keep their tables. |
@@ -216,3 +216,13 @@ Follow these rules:
 ## Known issues
 
 - **`scripts/prepare_data.py` crashes on Windows at the end of a run.** `inventory()` keys inputs with backslashes, but the cross-source reads use forward slashes. `finish()` then raises `KeyError: 'mtime_ns'`.
+
+
+## Allen report-model extension
+
+The ML-service entry above describes the base version. The report-model extension also supports logistic regression,
+random forest classification and regression, and histogram gradient boosting classification. Keep these algorithms generic.
+The margin model remains available for planning. Follow docs/handoff/README.md and docs/handoff/ALLEN.md for ownership.
+Allen works on feature/report-models and targets small pull requests into feature/evaluate-decisions, not development.
+
+The report extension also supports sparse unscaled ridge through generic numeric API routes. The separate player_production and starting_fives families select on validation before test scoring. LineupService uses only saved versions fitted before the requested game's season and date. The decisions algorithms remain the genetic algorithm and the Markov decision process.

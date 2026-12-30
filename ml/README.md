@@ -49,3 +49,12 @@ The service reads environment variables. [.env.example](.env.example) lists them
 | `src/linear_model.py` | The `LinearModel` dataclass and the train and predict functions. |
 | `src/routes/` | 1 file for each route. |
 | `tests/` | The tests of the 2 routes. |
+
+
+## Report-model algorithms
+
+The service also fits logistic regression, random forest classifiers, histogram gradient boosting classifiers
+and multi-output random forest regression. The original linear and ridge contracts remain compatible.
+Read the settings, numeric JSON format and verification status in [the service contract](../docs/ML_SERVICE.md#report-model-extension-part-1-foundation).
+
+The report integration also supports ridge alpha 1 or 100 on /train and unscaled sparse ridge alpha 10, 100 or 1000 on /train/sparse-ridge. Sparse prediction uses /predict/sparse with a learned numeric coefficient model. Feature vocabularies are fitted on training inputs only; unknown prediction categories contribute zero. See docs/ML_SERVICE.md in the repository root for the exact request shapes and settings. SciPy 1.18.1 is pinned directly for sparse matrices.

@@ -11,7 +11,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from ai.decision.game_read_service import GameReadService
-from ai.decision.lineup_service import LineupService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
@@ -28,6 +27,7 @@ from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.horizon_chance_service import HorizonChanceService
+from ai.prediction.lineup_service import LineupService
 from ai.prediction.player_predictor import PlayerPredictor
 from ai.prediction.player_reader import PlayerReader
 from ai.prediction.prediction_error_service import PredictionErrorService
@@ -123,7 +123,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         prediction_errors_cache,
     )
     minutes_settings = load_minutes_settings(settings.config_file)
-    lineup_service = LineupService()
+    lineup_service = LineupService(model_repository, database)
     plan_service = PlanService(
         rotation_settings,
         load_decision_settings(settings.config_file),

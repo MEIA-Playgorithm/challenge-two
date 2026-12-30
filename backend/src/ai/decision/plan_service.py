@@ -8,7 +8,6 @@ from dataclasses import replace
 from random import Random
 from time import perf_counter
 
-from ai.decision.lineup_service import LineupService
 from ai.decision.plan_problem import (
     build_limits,
     build_player,
@@ -31,6 +30,7 @@ from ai.decision.priorities import priority_weights
 from ai.decision.rule_plans import score_rule_plans
 from ai.decisions_client import DecisionsClient
 from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.lineup_service import LineupService
 from ai.prediction.prediction import GamePlayers
 
 NO_PLAN = "The genetic algorithm found no plan that meets every limit. Free a lock or allow more players."

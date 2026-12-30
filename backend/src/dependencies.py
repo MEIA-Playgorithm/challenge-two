@@ -15,6 +15,7 @@ from ai.evaluation.evaluation_service import EvaluationService
 from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.lineup_service import LineupService
 from ai.prediction.prediction_error_service import PredictionErrorService
 from ai.prediction.roles_service import RolesService
 from ai.prediction.win_chance_service import WinChanceService
@@ -172,3 +173,10 @@ def get_trade_service(request: Request) -> TradeService:
 
 
 TradeServiceDep = Annotated[TradeService, Depends(get_trade_service)]
+
+
+def get_lineup_service(request: Request) -> LineupService:
+    return request.app.state.lineup_service
+
+
+LineupServiceDep = Annotated[LineupService, Depends(get_lineup_service)]
