@@ -19,7 +19,7 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | Minutes | Screen | What to do | What to say |
 |---|---|---|---|
 | 0 to 2 | Home | Show the replay point. | Everything after the replay point is hidden, so the app cannot see the future. |
-| 2 to 5 | Predictions | Show the win chance and its reasons. Open the players of both teams. | Linear regression gives Boston 63%. The Elo rating is the largest push, with +3.3 points. Ridge regression predicts each player, with an 80% range. Tatum is out on the injury report. |
+| 2 to 5 | Predictions | Show the win chance and its reasons. Open the players of both teams. | Linear regression gives Boston 63%. The Elo rating and the last season are the largest push, with +2.7 points. Ridge regression predicts each player, with an 80% range. Tatum is out on the injury report. |
 | 5 to 8 | Game plan, Matchup | Read "What this game needs". | Miami passes better: 29.8 assists against 24.8. The AHP turns this need into the weights of the plan. |
 | 8 to 13 | Rotation | Lock **Jaylen Brown** to **Out** and refresh. Then set him to **Free**. | The genetic algorithm plans 240 minutes under every limit. Without Brown, the win chance falls from 63% to 60%. |
 | 13 to 15 | Strategy | Change the priorities. Press **Plan again** on the same tab. | The priorities belong to the coach. The algorithm does not choose them. |

@@ -22,7 +22,7 @@ TOP_DRIVERS = 5
 class DriverGroup:
     """Features that measure nearly the same thing, shown as 1 push with the value of the first one.
 
-    Linear regression can give opposite signs to 2 features that move together, such as the win share and the margin of
+    Linear regression can give opposite signs to 2 features that move together, such as the Elo rating and the margin of
     last season. Alone, each push would mislead the coach. Their sum does not.
     """
 
@@ -31,12 +31,11 @@ class DriverGroup:
 
 
 DRIVER_GROUPS = (
-    DriverGroup("Elo rating", ("diff_elo",)),
+    DriverGroup("Elo rating and last season", ("diff_elo", "diff_previous_margin", "diff_previous_win")),
     DriverGroup(
         "Margin per game this season",
         ("diff_season_margin", "diff_opponent_adjusted_margin", "diff_last5_margin", "diff_last10_margin"),
     ),
-    DriverGroup("Margin per game last season", ("diff_previous_margin", "diff_previous_win")),
     DriverGroup("Production of the usual rotations", ("diff_plan",)),
     DriverGroup("Rest days of the home team", ("home_rest_days", "home_back_to_back")),
     DriverGroup("Rest days of the away team", ("away_rest_days", "away_back_to_back")),
