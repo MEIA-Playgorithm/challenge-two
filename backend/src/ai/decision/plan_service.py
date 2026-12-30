@@ -8,6 +8,7 @@ from dataclasses import replace
 from random import Random
 from time import perf_counter
 
+from ai.decision.lineup_service import LineupService
 from ai.decision.plan_problem import (
     build_limits,
     build_player,
@@ -45,20 +46,29 @@ class PlanService:
         minutes_settings: MinutesSettings,
         game_players_service: GamePlayersService,
         decisions_client: DecisionsClient,
+        lineup_service: LineupService,
     ) -> None:
         self._rotation = rotation_settings
         self._decision = decision_settings
         self._minutes = minutes_settings
         self._game_players = game_players_service
         self._decisions = decisions_client
+        self._lineups = lineup_service
 
     def plan(self, team_id: str, game_id: str, request: PlanRequest) -> PlanResult:
         return self.plan_with(self._game_players.players(team_id, game_id), request)
 
-    def plan_with(self, game_players: GamePlayers, request: PlanRequest, shuffle: Random | None = None) -> PlanResult:
+    def plan_with(
+        self,
+        game_players: GamePlayers,
+        request: PlanRequest,
+        shuffle: Random | None = None,
+        other_team_id: str | None = None,
+    ) -> PlanResult:
         """Return the plan of the players that the caller has read. A problem gives a lock error and no plan.
 
-        shuffle changes the order of the items, so the genetic algorithm searches in a different way.
+        shuffle changes the order of the items, so the genetic algorithm searches in a different way. other_team_id is
+        the team that some of the players come from, as in a trade.
         """
         # A player who does not play (availability 0) or who rests (a cap of 0) is out. A lock of the coach on him wins.
         out: dict[str, Lock] = {
@@ -68,7 +78,14 @@ class PlanService:
         }
         locks = {**out, **request.locks}
         weights = priority_weights(self._rotation.weights, request.profile)
-        built = (build_player(player, locks.get(player.player_id), weights) for player in game_players.players)
+        team_ids = [game_players.team_id, *([other_team_id] if other_team_id else [])]
+        coefficients: dict[str, float] = {}
+        for team_id in team_ids:
+            coefficients |= self._lineups.coefficients(team_id, game_players.game_id)
+        built = (
+            build_player(player, locks.get(player.player_id), weights, coefficients.get(player.player_id))
+            for player in game_players.players
+        )
         players = sorted((player for player in built if player is not None), key=lambda p: -p.value_per_minute)
 
         problem = lock_problem(players, replace(request, locks=locks), self._minutes)

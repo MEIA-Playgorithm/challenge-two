@@ -14,7 +14,7 @@ from ai.decision.planning import (
     SubstitutionSettings,
     SubstitutionsResult,
 )
-from ai.decision.substitution_states import CONTEXTS, START, blocks_after, quarter_states, state_name
+from ai.decision.substitution_states import CONTEXTS, START, blocks_after, quarter_states, runs_after, state_name
 from ai.decision.substitution_timeline import Lineup, build_timeline
 from ai.decisions_client import DecisionsClient
 from ai.prediction.game_players_service import GamePlayersService
@@ -122,6 +122,7 @@ class SubstitutionMdpService:
                 values,
                 self._substitution.persistence,
                 self._substitution.substitution_cost,
+                self._substitution.fatigue,
             )
             problems.append(QuarterProblem(budget, lineups, states))
         return problems
@@ -150,12 +151,13 @@ class SubstitutionMdpService:
     def _follow(self, policy: dict[str, str], budget: Lineup, quarter_blocks: int, context: int) -> list[Lineup]:
         """Return the lineups of a quarter when the context stays the same."""
         left = budget
-        previous: Lineup = ()
+        runs: Lineup = ()
         lineups = []
         for block in range(quarter_blocks):
-            previous = tuple(int(i) for i in policy[state_name(block, left, previous, context)].split())
-            left = blocks_after(left, previous)
-            lineups.append(previous)
+            lineup = tuple(int(i) for i in policy[state_name(block, left, runs, context)].split())
+            left = blocks_after(left, lineup)
+            runs = runs_after(runs, lineup, len(budget))
+            lineups.append(lineup)
         return lineups
 
     def _blocks(self) -> int:

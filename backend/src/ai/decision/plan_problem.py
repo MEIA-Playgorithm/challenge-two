@@ -23,10 +23,12 @@ OUT = "out"
 STARTER = "starter"
 
 
-def build_player(player: GamePlayer, lock: str | None, weights: dict[str, float]) -> PlanPlayer | None:
+def build_player(
+    player: GamePlayer, lock: str | None, weights: dict[str, float], coefficient: float | None = None
+) -> PlanPlayer | None:
     """Return the planning data of a player, or None for a player with no prediction, earlier game or minutes.
 
-    weights are the production weights under the priorities of the coach.
+    weights are the production weights under the priorities of the coach. coefficient is his starting-five coefficient.
     """
     predicted = player.predicted_minutes
     if player.prediction is None or player.days_since_last_game is None or not predicted or predicted <= 0:
@@ -42,6 +44,7 @@ def build_player(player: GamePlayer, lock: str | None, weights: dict[str, float]
         value_per_minute=production / predicted,
         tired=player.days_since_last_game == 1,
         can_start=lock != OUT,
+        lineup_coefficient=coefficient,
     )
 
 
@@ -62,9 +65,12 @@ def minutes_value(player: PlanPlayer, played: int, fit: float, change_cost: floa
 
 
 def starter_value(player: PlanPlayer, played: int, slot: str, decision: DecisionSettings) -> float:
-    """Return the value of the minutes of a starter: his position fit counts, and so does starting a better player."""
+    """Return the value of the minutes of a starter, plus what he adds to the starting five.
+
+    His position fit counts, and so does starting a better player. A player with no coefficient adds 0.
+    """
     fit = slot_fit(player.position, slot, decision.off_position_fit)
-    bonus = decision.starter_bonus * player.production
+    bonus = decision.starter_bonus * player.production + decision.lineup_weight * (player.lineup_coefficient or 0.0)
     return minutes_value(player, played, fit, decision.minutes_change_cost) + bonus
 
 

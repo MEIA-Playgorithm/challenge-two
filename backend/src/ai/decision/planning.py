@@ -21,6 +21,7 @@ class RotationSettings:
 class SubstitutionSettings:
     persistence: float
     substitution_cost: float
+    fatigue: float
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,7 @@ class DecisionSettings:
     off_position_fit: float
     starter_bonus: float
     minutes_change_cost: float
+    lineup_weight: float
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,8 @@ class PlanPlayer:
     value_per_minute: float
     tired: bool
     can_start: bool
+    # The starting-five coefficient, in points of margin. None: the model does not know him and the plan uses 0.
+    lineup_coefficient: float | None = None
 
 
 @dataclass(frozen=True)
