@@ -5,6 +5,7 @@ import { MinutesTable } from "../components/PlanControls";
 import { Empty, Segmented, Term } from "../components/ui";
 import type { PlanDraft } from "../state/replay";
 import { PlanB } from "./PlanB";
+import { POSITION } from "../lib/format";
 
 type Props = {
   gameId: string;
@@ -90,7 +91,7 @@ function StartingFive({ score, roster }: { score: PlanScore; roster: GamePlayers
   const names = new Map(roster.players.map((p) => [p.player_id, p]));
   return (
     <Court
-      label={`Starting five: ${plan.starters.map((s) => `${names.get(s.player_id)?.name ?? s.player_id} as ${s.slot}`).join(", ")}`}
+      label={`Starting five: ${plan.starters.map((s) => `${names.get(s.player_id)?.name ?? s.player_id} as ${POSITION[s.slot] ?? s.slot}`).join(", ")}`}
       starters={plan.starters.map((s) => ({
         id: s.player_id,
         name: names.get(s.player_id)?.name ?? s.player_id,

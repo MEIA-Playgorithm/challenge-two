@@ -4,7 +4,7 @@ import { getClosing, getGamePlayers, getGameRead, postAbsences, postSubstitution
 import { TeamLogo } from "../components/Media";
 import { Await, Empty } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName, longDay, pct } from "../lib/format";
+import { lastName, longDay, pct, POSITION } from "../lib/format";
 import { benchChanges, clockText } from "../lib/subs";
 import { useReplay } from "../state/replay";
 
@@ -40,7 +40,6 @@ function SheetLoader({ gameId, oppId }: { gameId: string; oppId: string }) {
   );
 }
 
-const SLOT: Record<string, string> = { G: "Guard", F: "Forward", C: "Centre" };
 
 function Sheet({ gameId, oppId, read, roster, theirs }: { gameId: string; oppId: string; read: GameRead; roster: GamePlayers; theirs: GamePlayers }) {
   const { team, nextGame, opponent, gamePlan } = useReplay();
@@ -115,7 +114,7 @@ function Sheet({ gameId, oppId, read, roster, theirs }: { gameId: string; oppId:
               {plan.starters.map((s) => (
                 <li key={s.player_id}>
                   <b>{name(s.player_id)}</b>
-                  <span>{SLOT[s.slot.charAt(0)] ?? s.slot}</span>
+                  <span>{POSITION[s.slot.charAt(0)] ?? s.slot}</span>
                   <span className="num">{minutes.get(s.player_id)} min</span>
                 </li>
               ))}

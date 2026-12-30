@@ -19,7 +19,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
       <div className="page">
         <div className="state error" role="alert">
           <h3>Could not show this page</h3>
-          <p>{error.message}</p>
+          <p>The app made a mistake here. Your plan is safe. Try again, or open another page.</p>
+          <details className="faint">
+            <summary>Technical detail</summary>
+            {error.message}
+          </details>
           <button className="btn small" onClick={() => this.setState({ error: null })}>
             Try again
           </button>

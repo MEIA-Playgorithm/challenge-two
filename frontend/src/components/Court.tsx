@@ -1,8 +1,8 @@
 import { useId } from "react";
-import { lastName } from "../lib/format";
+import { lastName, POSITION } from "../lib/format";
 import { usePlayerImage } from "./Media";
 
-// detail replaces the second line ("G slot · 32 min"). highlight draws an orange ring, for example a player who enters.
+// detail replaces the second line ("Guard · 32 min"). highlight draws an orange ring, for example a player who enters.
 export type CourtStarter = { id: string; name: string; slot: string; position: string; minutes: number; detail?: string; highlight?: boolean };
 
 // Half court seen from above, basket at the bottom. G slots up top, F on the wings, C under the basket.
@@ -70,7 +70,7 @@ function Spot({ starter: s, x, y }: { starter: CourtStarter; x: number; y: numbe
         </text>
       ) : (
         <text textAnchor="middle" y="74" fontSize="17" fill={off ? "var(--amber)" : "var(--dim)"} fontWeight={off ? 700 : 400}>
-          {off ? `${s.position.split("-")[0]} at ${s.slot}` : `${s.slot} slot`}
+          {off ? `${s.position.split("-")[0]} as ${POSITION[s.slot] ?? s.slot}` : (POSITION[s.slot] ?? s.slot)}
           <tspan fill="var(--dim)" fontWeight={400}>
             {" "}
             · <tspan className="svg-num">{s.minutes}</tspan> min
