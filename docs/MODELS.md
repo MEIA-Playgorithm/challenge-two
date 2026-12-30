@@ -131,11 +131,13 @@ In the first 4 seasons, the model puts a team without its star 2.5 points too hi
 
 **Why the app does not use it yet.** It adds a column to `game_features`, so every member must prepare the data and train again. It also changes the numbers of the plans, the trades, the guides and the report. This is a decision of the team. To add it:
 
-1. Fill `diff_missing` in `features/usual_rotation.py`, next to `diff_plan`, and add the column to `game_features` in `config.yaml`.
+1. Fill `diff_missing` in `features/usual_rotation.py`, next to `diff_plan`, and add the column to `game_features` in `config.yaml` and in `database/init/schema.sql`.
 2. Add it to the features of `game_result` and to its driver group in `win_chance_service.py`.
 3. In `plan_score_service.py`, add its coefficient for each player whom the coach takes out. A lock **Out** then has the full price.
 4. Check the smallest gain of a trade, because the weight of `diff_plan` falls from 0.057 to 0.025.
 5. Run `python src/run_all.py` and the studies again, and update the numbers.
+
+We tried these steps in a separate copy with its own database. For Boston against Miami, the win chance of the model stays at 63%. The cost of losing Jaylen Brown rises from 2.9 to 6.7 points.
 
 Run the study with `python src/study_missing_players.py` from `backend/`. It takes about 10 seconds, saves `backend/evidence/missing_players.json` and changes no table.
 
