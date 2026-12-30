@@ -31,7 +31,7 @@ The page keeps the plan score as a detail, under "Minutes before and after".
 1. **List the swaps.** We try every swap of 1 or 2 players for 1 or 2 players, about 2,000 to 3,500 for a pair of teams. A player needs 12 recent minutes and must be able to play. You can mark players to keep, and tick players that you want.
 2. **Screen them.** A quick sum replaces the planner: the 10 players with the most minutes, scaled to 240 minutes. This is the usual rotation of the win chance model. We keep the swaps where both teams gain.
 3. **Check the best 5.** The planner plans both teams again for the 5 best swaps, with at most 1 swap for each group of players to receive. A swap stays only when each team gains 0.05 points or more.
-4. **Rank them.** We use the Nash bargaining solution: the largest product of the 2 gains in expected wins. The point of disagreement is no trade. The product prefers a fair deal: gains of 4 and 4 (product 16) beat gains of 9 and 1 (product 9).
+4. **Rank them.** We use the Nash bargaining solution: the largest product of the 2 gains in expected wins. The point of disagreement is no trade. The product prefers a fair deal: gains of 4 and 4 (product 16) beat gains of 9 and 1 (product 9). The gains keep 4 decimals. With 2 decimals, a small gain near the end of the season became 0 and could not be ranked. This is a cooperative model, where 2 teams agree on a deal. It is not the Nash equilibrium, where each side chooses alone.
 
 When no swap passes, the page says so. The search checks only the best 5 swaps with the planner, so it can miss a trade. We checked up to 40 swaps with the planner for 5 teams (156 swaps). It missed 2 trades, 1 with Milwaukee and 1 with Brooklyn, with gains of 0.05 to 0.08 points.
 

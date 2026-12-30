@@ -75,6 +75,17 @@ def plan_production(result: PlanResult) -> float | None:
     return sum(values[item.player_id] * item.minutes for item in result.plan.minutes)
 
 
+def wins_gained(model: ModelVersion, margins: tuple[float, ...], change: float) -> float:
+    """Return the expected wins that a change of the margin adds over these games.
+
+    The search ranks the trades by the product of 2 of these gains, so they keep 4 decimals. With 2 decimals, a small
+    gain near the end of the season became 0, and all such trades had the same product.
+    """
+    return round(
+        sum(margin_win_chance(model, margin + change) - margin_win_chance(model, margin) for margin in margins), 4
+    )
+
+
 class TradeService:
     def __init__(
         self,
@@ -212,7 +223,7 @@ class TradeService:
             margin_change=round(change, 2),
             games_left=len(margins),
             wins_left=round(wins, 1),
-            wins_change=round(sum(margin_win_chance(teams.model, margin + change) for margin in margins) - wins, 2),
+            wins_change=wins_gained(teams.model, margins, change),
             bench_instead=alone > now,
             before=before,
             after=after,

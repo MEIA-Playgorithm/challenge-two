@@ -7,7 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ai.decision.trade import MIN_GAIN, Swap, all_swaps, best_swaps, can_be_traded, trade_verdict
+from ai.decision.trade_service import wins_gained
 from ai.prediction.prediction import GamePlayer, PlayerPrediction, Range
+from ai.training.training import ModelVersion
 from conftest import TEST_DATABASE
 from db import connect
 from test_plan import LAST_GAME, TEAM, make_client
@@ -195,3 +197,15 @@ def test_the_verdict_needs_a_gain_above_the_rounding_of_the_plan() -> None:
     assert trade_verdict(MIN_GAIN / 2, 1.0) == "no_gain"
     assert trade_verdict(-1.0, 1.0) == "you_lose"
     assert trade_verdict(None, 1.0) == "no_plan"
+
+
+def test_small_gains_near_the_end_of_the_season_still_rank_the_trades() -> None:
+    residual_std = {"home_margin": 14.0}
+    model = ModelVersion(
+        "game_result", "games", "linear", [], ["home_margin"], 2019, 2024, 2025, {}, {}, {}, residual_std, {}
+    )
+
+    small, large = (wins_gained(model, (0.0, 3.0), change) for change in (0.05, 0.08))
+
+    # Both gains are under 0.005 wins, so 2 decimals would make them equal.
+    assert 0 < small < large < 0.005
