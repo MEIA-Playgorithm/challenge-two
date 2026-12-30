@@ -13,7 +13,7 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 3. Choose **Boston Celtics** and move the slider to **51** games played.
 4. Open **Season**, then **Was the app right?**. The first time takes about 6 seconds, and later it is instant.
 5. Open **Game sheet** and wait until all its parts are there. The app then keeps the backup plans.
-6. Open **Trades**, choose **Search every team** and search. It takes about 75 seconds the first time. The app then keeps the answers.
+6. Open **Trades**, choose **Search every team** and search. It takes about 2 minutes the first time. The app then keeps the answers.
 7. Close the browser tab and open a new one. This clears the plans that you tried.
 
 Do not run a study or the evaluation during the demo. They use most of the processor, and each answer then takes 3 to 6 times as long.

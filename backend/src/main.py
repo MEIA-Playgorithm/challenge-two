@@ -106,7 +106,8 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     expected_wins_cache: RequestCache[ExpectedWins] = RequestCache()
     prediction_errors_cache: RequestCache[PredictionErrors] = RequestCache()
     trade_cache: RequestCache[TradeTeams] = RequestCache()
-    trade_search_cache: RequestCache[TradeSearch] = RequestCache()
+    # "Search every team" asks for 29 teams, so the cache holds the searches of several game days.
+    trade_search_cache: RequestCache[TradeSearch] = RequestCache(256)
     absence_cache: RequestCache[AbsencePlans] = RequestCache()
     goals_cache: RequestCache[list[tuple[str, PlanScore]]] = RequestCache()
     # A plan of the next games holds up to 33 problems, and the coach changes the players who rest.
