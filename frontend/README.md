@@ -41,7 +41,7 @@ To preview a screen state, add `?state=loading`, `slow` (every call takes 7 seco
 | `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions, Last quarter and Next games |
 | `/sheet` | The game sheet: 1 page for the bench with the plan on screen. It prints on 1 A4 page |
 | `/predict` | The predictions for the next game |
-| `/trades` | A trade with any team, judged for both teams, and a search for trades that both can accept |
+| `/trades` | A trade with any team, judged for both teams, and a search, with 1 team or with every team, for trades that both can accept |
 | `/models` | Trust: 4 plain answers to "Can I trust it?", then the evidence and the versions of each model, the decisions and the rules |
 | `/data` | The file catalogue, the injury report audit and the tables |
 | `/decide` | Redirects to `/plan?tab=subs` |

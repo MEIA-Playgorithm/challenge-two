@@ -41,6 +41,8 @@ The first search with a team took 3 to 9 seconds, with a median of 4. The same s
 
 A game has 240 minutes for each team. A swap of 1 player for 1 player moves production from one team to the other, so 1 team mostly gains what the other loses. A swap of 2 for 1 can help both: a team with a deep bench fills the free minutes well, and a team with a thin bench needs the second player.
 
+**Search every team** in the Trades page runs this search with the 29 other teams, 2 at a time, and lists the trades as they come. The whole search took 75 seconds. The second time it is much faster, because the backend keeps the answers.
+
 Such trades are rare in the model. On 30 December 2026 we ran `POST /season/1610612738/games/0022500741/trade/search` (Boston, game of 6 February 2026) with each of the 29 other teams:
 
 - 4 teams have a trade that passes: Cleveland, the LA Clippers, New York and Portland. The search finds 1 trade with each of them.

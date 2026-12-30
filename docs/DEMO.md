@@ -13,7 +13,7 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 3. Choose **Boston Celtics** and move the slider to **51** games played.
 4. Open **Season**, then **Was the app right?**. The first time takes about 6 seconds, and later it is instant.
 5. Open **Game sheet** and wait until all its parts are there. The app then keeps the backup plans.
-6. Open **Trades**, choose the **LA Clippers** and find a trade. The app then keeps the answer.
+6. Open **Trades**, choose **Search every team** and search. It takes about 75 seconds the first time. The app then keeps the answers.
 7. Close the browser tab and open a new one. This clears the plans that you tried.
 
 Do not run a study or the evaluation during the demo. They use most of the processor, and each answer then takes 3 to 6 times as long.
@@ -31,7 +31,7 @@ Do not run a study or the evaluation during the demo. They use most of the proce
 | 16 to 19 | Last quarter | Read the advice for 6 minutes left and a lead of 20. Then choose the Houston game in **Show a game**. | A second Markov decision process says when the starters can rest. Against Houston they could rest with 8 minutes left, and they still played 26 minutes in total. In all the games of 2025-26, the careful rule said rest 1,252 times, and 1 result turned. |
 | 19 to 21 | Next games | Tick **Brown** and **White**. | The app rests both against Chicago, the easiest game. The chance to win 3 of 5 is 68%, 4 points less than when nobody rests. It also says that the other nights are about as good: who rests matters more than when. |
 | 21 to 22 | Game sheet | Press **Print or save as PDF**. | The coach takes 1 page to the bench: the starters, the minutes, each substitution, when to rest the starters and what to do if a player drops out. |
-| 22 to 24 | Trades | Choose the **LA Clippers** and find a trade. | 1 swap helps both teams: Brown and Hugo Gonzalez for Kawhi Leonard. The gain is small. Say that real trades did not prove the estimate, as the page says. |
+| 22 to 24 | Trades | Choose **Search every team** and search. | Only 4 of the 29 teams have a swap that helps both sides. The first one is Brown and Hugo Gonzalez for Kawhi Leonard, of the LA Clippers. The gain is small. Say that real trades did not prove the estimate, as the page says. |
 | 24 to 28 | Trust | Read the 4 answers and **What the app does not know**. Open **Predictions**, **Game result**, then **Is it sound?**. Open **Decisions**. | Read the next section. |
 | 28 to 30 | Season, Look back | Click the bar of the Miami game, the first one after the current day, and go to the day after it. Then press **Look back** on that game. | Boston won 98 to 96, and the app gave it 63%. The plan and the coach agree on 191 of 240 minutes. The largest difference is Nikola Vucevic: it was his first game after a trade, so the plan did not have him. Before that game, the coach can press **Add a player who just joined** in Rotation: the plan then gives him 28 minutes, and he really played 28. This is 1 game and not a proof. Norman Powell of Miami came back, although he had missed 3 games: the rule for absent players is wrong about once every 4 games. The coach can correct it for his own team with **Can play**. |
 

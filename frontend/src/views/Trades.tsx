@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getTradePlayers, postTrade, postTradeSearch, type FoundTrade, type GamePlayers, type PlanResult, type SeasonGame, type TradeRequest, type TradeResult, type TradeSearchRequest, type TradeSide } from "../api";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { Await, Empty, Segmented, Src } from "../components/ui";
+import { useTradeHunt, type HuntedTrade } from "../hooks/useTradeHunt";
 import { useResource, type Resource } from "../hooks/useResource";
 import { gameCount, lastName } from "../lib/format";
 import { useReplay } from "../state/replay";
@@ -59,27 +60,30 @@ function Trades({ game }: { game: SeasonGame }) {
           value={mode}
           onChange={setMode}
           options={[
-            { value: "find", label: "Find a trade for me" },
+            { value: "find", label: "Search 1 team" },
+            { value: "all", label: "Search every team" },
             { value: "judge", label: "Test my own idea" },
           ]}
         />
-        <label>
-          <span className="dim">Trade with</span>
-          <select className="select" value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
-            {partners.map(([id, t]) => (
-              <option key={id} value={id}>
-                {t.city} {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {mode !== "all" && (
+          <label>
+            <span className="dim">Trade with</span>
+            <select className="select" value={partnerId} onChange={(e) => setPartnerId(e.target.value)}>
+              {partners.map(([id, t]) => (
+                <option key={id} value={id}>
+                  {t.city} {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
-      <Desk key={`${partnerId}-${mode}`} game={game} partnerId={partnerId} mode={mode} />
+      {mode === "all" ? <EveryTeam game={game} partners={partners.map(([id]) => id)} /> : <Desk key={`${partnerId}-${mode}`} game={game} partnerId={partnerId} mode={mode} />}
     </div>
   );
 }
 
-type Mode = "find" | "judge";
+type Mode = "find" | "all" | "judge";
 type Question = { kind: "judge"; body: TradeRequest } | { kind: "find"; body: TradeSearchRequest };
 
 const MOST_WANTED = 2; // the search swaps 1 or 2 players
@@ -87,7 +91,7 @@ const toggled = (list: string[], id: string) => (list.includes(id) ? list.filter
 
 // The 2 rosters and the answer, for 1 partner team. A tick means 1 thing in each mode:
 // find: players to keep and players to get. judge: players to send and players to get.
-function Desk({ game, partnerId, mode }: { game: SeasonGame; partnerId: string; mode: Mode }) {
+function Desk({ game, partnerId, mode }: { game: SeasonGame; partnerId: string; mode: Exclude<Mode, "all"> }) {
   const { team, opponent } = useReplay();
   const partner = opponent(partnerId);
   const ours = useResource(() => getTradePlayers(team.id, game.game_id, team.id), [team.id]);
@@ -185,6 +189,91 @@ function Desk({ game, partnerId, mode }: { game: SeasonGame; partnerId: string; 
         </div>
       </section>
     </div>
+  );
+}
+
+// Which team to call: the search with each of the other teams, with the trades that help both sides.
+function EveryTeam({ game, partners }: { game: SeasonGame; partners: string[] }) {
+  const { team } = useReplay();
+  const ours = useResource(() => getTradePlayers(team.id, game.game_id, team.id), [team.id]);
+  const [mine, setMine] = useState<string[]>([]);
+  const [keep, setKeep] = useState<string[] | null>(null); // the players of the search on screen; a new pick clears it
+  return (
+    <div className="trades-grid trades-all fill">
+      <section className="board" aria-labelledby="keep-h">
+        <header>
+          <h2 id="keep-h" className="with-media">
+            <TeamLogo id={team.id} size={26} /> 1. Who must stay?
+          </h2>
+          <span className="note">Tick the players you will not trade. You can skip this.</span>
+        </header>
+        <Picks
+          r={ours}
+          what={`${team.name} players`}
+          legend="Players who must stay"
+          picked={mine}
+          onToggle={(id) => {
+            setMine((l) => toggled(l, id));
+            setKeep(null);
+          }}
+        />
+      </section>
+      <section className="board" aria-labelledby="call-h">
+        <header>
+          <h2 id="call-h">2. Which team can you call?</h2>
+          {keep && <span className="note">Tick another player to ask again.</span>}
+        </header>
+        <div className="scroll">
+          {keep ? (
+            <Hunt key={keep.join()} gameId={game.game_id} partners={partners} untouchable={keep} />
+          ) : (
+            <div className="office-ready">
+              <p>The app looks for a swap of 1 or 2 players with each of the {partners.length} other teams. It shows only the ones that help both sides.</p>
+              <button className="btn primary" onClick={() => setKeep([...mine].sort())}>
+                Search all {partners.length} teams
+              </button>
+              <p className="faint office-small">This takes about 2 minutes. The trades appear as soon as the app finds them.</p>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Hunt({ gameId, partners, untouchable }: { gameId: string; partners: string[]; untouchable: string[] }) {
+  const { team, opponent } = useReplay();
+  const hunt = useTradeHunt(team.id, gameId, partners, untouchable);
+  const [picked, setPicked] = useState<string | null>(null); // by name: a better trade can come before it in the list
+  const keyOf = (t: HuntedTrade) => [t.partnerId, ...t.trade.send, ...t.trade.receive].join();
+  const shown = hunt.found.find((t) => keyOf(t) === picked) ?? hunt.found[0];
+  const known = withNames(new Map(), hunt.found.map((t) => t.trade.result));
+  const teamsFound = new Set(hunt.found.map((t) => t.partnerId)).size;
+  const count = `${teamsFound} of ${hunt.searched} teams ${teamsFound === 1 ? "has" : "have"} a trade that helps both sides`;
+  return (
+    <>
+      <p role="status">{hunt.done ? <b>{count}.</b> : <>Searched {hunt.searched} of {partners.length} teams. {hunt.searched > 0 && `${count} so far.`}</>}</p>
+      {!hunt.done && <progress className="hunt-bar" max={partners.length} value={hunt.searched} aria-label="Teams searched" />}
+      {hunt.failed.length > 0 && <p className="office-warn">No answer for {hunt.failed.map((id) => opponent(id).name).join(", ")}. Try {hunt.failed.length === 1 ? "that team" : "those teams"} in "Search 1 team".</p>}
+      {hunt.done && !shown && <Empty title="No trade to propose today">{untouchable.length > 0 ? "Tick fewer players who must stay, or keep your team." : "Your best move is to keep your team."}</Empty>}
+      {shown && (
+        <>
+          <ol className="trade-list">
+            {hunt.found.map((t) => (
+              <li key={keyOf(t)}>
+                <button className="trade-option with-media" aria-pressed={t === shown} onClick={() => setPicked(keyOf(t))}>
+                  <TeamLogo id={t.partnerId} size={22} />
+                  <span>
+                    <b>{opponent(t.partnerId).name}:</b> {players(t.trade.send, known)} for {players(t.trade.receive, known)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <Verdict send={shown.trade.send} receive={shown.trade.receive} result={shown.trade.result} names={known} />
+        </>
+      )}
+    </>
   );
 }
 
