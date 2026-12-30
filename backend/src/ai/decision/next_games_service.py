@@ -1,5 +1,7 @@
 """The plan of the next games: how hard to play each one, to win at least a number of them."""
 
+from math import ceil
+
 from ai.decision.effort_plans import EffortPlan, plan_efforts
 from ai.decision.effort_states import (
     Choice,
@@ -22,6 +24,7 @@ from ai.decision.next_games import (
 )
 from ai.decision.plan_score_service import plan_win_chance
 from ai.decision.plan_service import PlanService
+from ai.decision.planning import MinutesSettings
 from ai.decisions_client import DecisionsClient
 from ai.prediction.expected_wins import exact_distribution
 from ai.prediction.game_players_service import GamePlayersService
@@ -47,10 +50,26 @@ def resting_players(players: list[GamePlayer], sitting: list[str]) -> tuple[str,
     )
 
 
+def load_managed_players(players: list[GamePlayer], age: int, fewest: int) -> list[str]:
+    """Return the players of this age or more who sit out the second game of a back-to-back, the oldest first.
+
+    The youngest of them play when fewer than fewest players are left, so the team can fill the game.
+    """
+    available = [player for player in players if player.availability]
+    veterans = sorted(
+        (player for player in players if player.age is not None and player.age >= age),
+        key=lambda player: (-(player.age or 0), player.player_id),
+    )
+    spare = max(0, len(available) - fewest)
+    resting = [player.player_id for player in veterans if player.availability][:spare]
+    return [player.player_id for player in veterans if not player.availability or player.player_id in resting]
+
+
 class NextGamesService:
     def __init__(
         self,
         settings: NextGamesSettings,
+        minutes_settings: MinutesSettings,
         data_view_settings: DataViewSettings,
         season_service: SeasonService,
         horizon_chance_service: HorizonChanceService,
@@ -60,6 +79,8 @@ class NextGamesService:
         decisions_client: DecisionsClient,
     ) -> None:
         self._settings = settings
+        # The fewest players who fill a game on the second of 2 days in a row.
+        self._fewest = ceil(minutes_settings.total / minutes_settings.max_tired)
         self._view = data_view_settings
         self._season = season_service
         self._chances = horizon_chance_service
@@ -76,11 +97,7 @@ class NextGamesService:
         model = self._models.active_model("game_result")
         margins = self._chances.horizon_margins(model, team_id, [game.game_id for game in games])
         game_players = self._game_players.players(team_id, game_id)
-        load_managed = [
-            player.player_id
-            for player in game_players.players
-            if player.age is not None and player.age >= self._settings.load_management_age
-        ]
+        load_managed = load_managed_players(game_players.players, self._settings.load_management_age, self._fewest)
         sitting = [load_managed if tired else [] for tired in back_to_back]
         # The locks of the coach on the first game win over load management.
         sitting[0] = [player_id for player_id in sitting[0] if player_id not in request.locks]

@@ -17,7 +17,7 @@ from ai.decision.effort_states import (
     state_name,
 )
 from ai.decision.next_games import HorizonGame, HorizonPlan, HorizonRequest
-from ai.decision.next_games_service import resting_players
+from ai.decision.next_games_service import load_managed_players, resting_players
 from ai.decision.planning import PlanRequest, PlayerMinutes
 from ai.evaluation.what_ifs import same_effort
 from ai.prediction.prediction import GamePlayers
@@ -81,6 +81,20 @@ def test_the_forward_pass_follows_every_result() -> None:
 
     assert totals == pytest.approx({0: 0.125, 1: 0.375, 2: 0.375, 3: 0.125})
     assert decisions[(1, 1, "normal")] == pytest.approx(0.5)
+
+
+def test_the_youngest_veteran_plays_when_too_few_players_are_left() -> None:
+    players = [
+        game_player(player_id="oldest", age=38.0),
+        game_player(player_id="veteran", age=34.0),
+        game_player(player_id="injured", age=35.0, availability=0.0),
+        *(game_player(player_id=f"young{i}", age=25.0) for i in range(3)),
+    ]
+
+    assert load_managed_players(players, 33, 3) == ["oldest", "injured", "veteran"]
+    assert load_managed_players(players, 33, 4) == ["oldest", "injured"]
+    assert load_managed_players(players, 33, 5) == ["injured"]
+    assert load_managed_players(players, 33, 9) == ["injured"]
 
 
 def test_only_an_available_load_managed_player_with_many_minutes_is_resting() -> None:

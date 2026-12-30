@@ -19,7 +19,7 @@ Two rules limit the efforts, because the players must last for all the games:
 
 The effort caps every player, so these 2 rules also limit each player: at most 96 minutes in 3 games, and 64 in a back-to-back. So a `push` in 1 game needs a `light` in another one. With 1 game left there is no limit.
 
-A player aged 33 or more sits out the second game of a back-to-back (load management). A lock of the coach on the first game wins over this rule.
+A player aged 33 or more sits out the second game of a back-to-back (load management). A lock of the coach on the first game wins over this rule. A team needs 8 players to fill 240 minutes, because a tired player plays 32 minutes at most. When the rest leaves fewer than 8, the youngest of these players play.
 
 ## The win chance of each effort
 

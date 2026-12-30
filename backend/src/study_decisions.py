@@ -117,6 +117,7 @@ def horizons(games: list[Game]) -> list[dict[str, HorizonTrial | None]]:
     services = {
         name: NextGamesService(
             case,
+            load_minutes_settings(config),
             load_data_view_settings(config),
             state.season_service,
             state.horizon_chance_service,

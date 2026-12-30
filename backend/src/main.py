@@ -152,6 +152,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     )
     app.state.next_games_service = NextGamesService(
         load_next_games_settings(settings.config_file),
+        minutes_settings,
         data_view_settings,
         season_service,
         horizon_chance_service,
