@@ -1,4 +1,4 @@
-"""Study a new input of the win model, the production of the missing players, and save evidence/missing_players.json.
+"""Study the input diff_missing of the win model, the production of the missing players: evidence/missing_players.json.
 
 Run it from the backend folder: python src/study_missing_players.py. The ML service and the database must run, with the
 prepared tables. The study changes no table and no model. Each season is scored by models that saw only earlier seasons.
@@ -28,7 +28,7 @@ RESULTS = Path(__file__).resolve().parents[1] / "evidence" / "missing_players.js
 
 @dataclass(frozen=True)
 class SeasonScore:
-    """The mean absolute error of the margin with the inputs of the app and with the new one.
+    """The mean absolute error of the margin without diff_missing (now) and with it (new).
 
     gain is the error saved, with the 95% interval of random draws of game days. star_games are the games where 1 team
     misses its player with the most minutes. The bias is how many points too high the model puts that team.
@@ -135,13 +135,19 @@ def main() -> None:
         stored = read_frame(conn, of_games.format("game_features"), seasons, schema.features)
     weights = load_rotation_settings(config).weights
     values = missing_differences(games, box_scores, reports, weights, schema.player_min_games)
-    rows = stored.merge(values, on="game_id", validate="one_to_one").dropna(subset=spec.targets)
+    # The app has the input since version 4 of the model, so the study takes it out to compare.
+    before = [feature for feature in spec.features if feature != NEW]
+    rows = (
+        stored.drop(columns=NEW, errors="ignore")
+        .merge(values, on="game_id", validate="one_to_one")
+        .dropna(subset=spec.targets)
+    )
 
     parts, coefficients = [], {}
     for season in range(FIRST_SCORED, split.test_season + 1):
         train, scored = rows[rows["season_start"] < season], rows[rows["season_start"] == season]
         predictions = {}
-        for name, features in {"now": spec.features, "new": [*spec.features, NEW]}.items():
+        for name, features in {"now": before, "new": [*before, NEW]}.items():
             model = fit(ml, spec.algorithm, features, spec.targets, train)
             predictions[name] = predict(ml, model, scored)[:, 0]
             weight = dict(zip(features, model["coefficients"][0], strict=True))

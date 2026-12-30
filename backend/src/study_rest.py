@@ -13,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from ai.evaluation.rest_study import (
+    ABSENCE_INPUTS,
     RepairTrial,
     RestTrial,
     absence_differences,
@@ -73,10 +74,11 @@ def absence_margins() -> pd.DataFrame:
             model, _ = season_model(conn, ml, spec, features, schema, season)
             of_season = rows[rows["season_start"] == season].dropna(subset=spec.targets)
             sign = of_season["home"].map({True: 1, False: -1})
-            margins = {
-                f"margin_{case}": sign * predict(ml, model, of_season.assign(diff_plan=of_season[case]))[:, 0]
-                for case in ("with", "without")
-            }
+            margins = {}
+            for case in ("with", "without"):
+                # Both inputs change with the player. With 1 of them, the model would still count him as missing.
+                changed = of_season.assign(**{column: of_season[f"{column}_{case}"] for column in ABSENCE_INPUTS})
+                margins[f"margin_{case}"] = sign * predict(ml, model, changed)[:, 0]
             parts.append(of_season.assign(margin=sign * of_season["home_margin"], **margins))
     return pd.concat(parts)
 

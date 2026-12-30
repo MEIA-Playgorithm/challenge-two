@@ -23,6 +23,8 @@ from features.usual_rotation import NOT_PLAYING, RECENT_GAMES, add_plan_differen
 
 # The players of each plan who get a plan B in the study: the ones with the most minutes.
 ABSENT_PLAYERS = 3
+# The inputs of the win model that change when a player is out.
+ABSENCE_INPUTS = ("diff_plan", "diff_missing")
 # A teammate with these minutes in the last game of the team is a regular.
 REGULAR_MINUTES = 20
 
@@ -212,13 +214,17 @@ def absence_differences(
     weights: dict[str, float],
     schema: GameDataSchema,
 ) -> pd.DataFrame:
-    """Return each absence of a best player, with diff_plan as it is (without him) and as if he played (with him)."""
+    """Return each absence of a best player, with the inputs as they are (without him) and as if he played (with him).
+
+    Each of ABSENCE_INPUTS gives 2 columns, for example diff_missing_without and diff_missing_with.
+    """
     absences = star_absences(games, player_games, reports, weights, schema.player_min_games)
     fixtures = games[games["game_id"].isin(absences["game_id"])]
     for name, listed in (("without", reports), ("with", without_star_reports(reports, absences))):
         filled = add_plan_differences(fixtures, player_games, games, listed, weights, schema.player_min_games)
-        absences[name] = absences["game_id"].map(filled.set_index("game_id")["diff_plan"])
-    return absences.dropna(subset=["without", "with"])
+        for column in ABSENCE_INPUTS:
+            absences[f"{column}_{name}"] = absences["game_id"].map(filled.set_index("game_id")[column])
+    return absences.dropna(subset=["diff_plan_without", "diff_plan_with"])
 
 
 @dataclass(frozen=True)

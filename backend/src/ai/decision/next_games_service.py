@@ -126,7 +126,7 @@ class NextGamesService:
         ]
         allowed = allowed_plans([list(efforts) for efforts in plans], back_to_back, self._settings)
         if not allowed:
-            raise InvalidDataError("No efforts with a possible plan respect the budget of the next games.")
+            raise InvalidDataError("No plan keeps the players inside their minutes over these games.")
 
         states = effort_states(allowed, chances, request.target, self._settings)
         budget = effort_budget(len(games), self._settings)

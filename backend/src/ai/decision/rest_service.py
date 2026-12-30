@@ -113,7 +113,7 @@ class RestService:
         game_ids = [game.game_id for game in games]
         nobody = rest_choice("nobody", (), (), chances, game_ids, request.target)
         if nobody is None:
-            raise InvalidDataError("A game has no possible plan, also when nobody rests.")
+            raise InvalidDataError("1 of these games has too few players who can play, even when nobody rests.")
         scored = self.choices(table, resting, request.target) if resting else []
         return RestPlan(
             games=tuple(
@@ -137,7 +137,7 @@ class RestService:
         stars = key_players(listed.players, request.locks)
         ids = [player.player_id for player in stars]
         if not set(request.resting) <= set(ids):
-            raise InvalidDataError("Only the key players of the table can get a rest night.")
+            raise InvalidDataError("Only the key players of the table can get a night off.")
         nights = [Night(listed, request.locks)]
         nights += [Night(later_players(listed, back_to_back=tired), {}) for tired in back_to_back[1:]]
         groups = [NOBODY, *(frozenset([player]) for player in ids)]

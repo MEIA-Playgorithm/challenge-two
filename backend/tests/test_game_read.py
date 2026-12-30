@@ -68,10 +68,10 @@ def test_their_rebounds_passing_and_best_player_and_a_low_chance_are_reasons() -
     reasons = game_reasons(TEAM, theirs, 0.2)
 
     assert [(reason.need, reason.title) for reason in reasons] == [
-        ("rebounds", "Height mismatch on the glass"),
-        ("assists", "They move the ball better"),
+        ("rebounds", "They are stronger on the boards"),
+        ("assists", "They pass better"),
         ("points", "Their best player is out"),
-        ("points", "Underdog at 20%"),
+        ("points", "They are the favourites"),
     ]
     points_rebounds = reason_pairs(reasons)[0]
     assert points_rebounds.value == pytest.approx(3 * 2 / reasons[0].judgment)
