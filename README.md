@@ -87,6 +87,8 @@ A [genetic algorithm comparison](docs/GENETIC_SUBSTITUTIONS.md) evaluates adapti
 ## Plan goals across several games
 
 Element 6 integrates the earlier modules into a multi-game plan with win probabilities and shared minute budgets.
+Read the [solver comparison](docs/DECISION_EVALUATION.md#genetic-algorithm-or-cp-sat) of CP-SAT with the genetic algorithm of the app.
+
 Read the [integration guide](docs/HORIZON_PLANNING.md) and the [example horizon](reports/horizon/RESULTS.md).
 Run `.venv/bin/python scripts/plan_horizon.py` after preparing data and training the models.
 

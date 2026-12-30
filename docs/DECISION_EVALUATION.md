@@ -76,6 +76,64 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
 - **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain is small because only 5% of the states have 2 or more lineups.
 
+## Genetic algorithm or CP-SAT
+
+CP-SAT is the constraint solver of Google OR-Tools. The scripts use it, and the app uses the genetic algorithm (GA). We gave both of them the same 300 plan problems: 60 games of the validation season 2024-25, each with 5 sizes of the limits.
+
+| Most players | Most minutes of a player | Plans | GA not the best | Worst gap of the GA | Median time, CP-SAT | Median time, GA |
+|---|---|---|---|---|---|---|
+| 7 | 36 | 59 | 0 | 0.00% | 0.02 s | 0.91 s |
+| 8 | 36 | 60 | 0 | 0.00% | 0.02 s | 0.89 s |
+| 10 | 28 | 60 | 0 | 0.00% | 0.01 s | 0.49 s |
+| 10 | 36 | 60 | 0 | 0.00% | 0.02 s | 0.86 s |
+| 12 | 36 | 60 | 5 | 0.46% | 0.02 s | 0.81 s |
+
+- **CP-SAT is the better solver for this problem.** It proves the best plan every time, in 0.02 seconds. The GA needs 0.80 seconds and finds the same value in 294 of 299 plans. Its gap is 0.003% on average and 0.46% at worst.
+- **1 problem has no plan.** CP-SAT proves it, and the GA only finds none.
+- **Why the app keeps the GA.** The plans are the same in practice, and the coach cannot see a gap of less than 0.5%. The GA needs no solver library, and it shows its search in the app. It also accepts any score, and CP-SAT needs whole numbers and linear terms.
+- **This test made the GA better.** With 1 run of 100 generations, it missed the best plan in 25 of the 299 plans, by 15.3% at worst. With 3 runs of 34 generations, it misses 5.
+
+To run it again:
+
+```bash
+cd backend && uv run python src/study_plans.py --problems problems.json
+cd .. && .venv/bin/python scripts/compare_solvers.py backend/problems.json reports/solvers_new
+```
+
+The results are in [reports/solvers](../reports/solvers/metrics.json).
+
+## The settings on the validation season
+
+The saved models learned from 2024-25, so `src/study_plans.py` fits its own models on the seasons before it. It plans 110 games of 2024-25, 4 for each team less the games with a player who has no forecast. The plan chooses from the players who played. The results are in `backend/evidence/plan_settings.json`.
+
+| Setting | Value | Plan minus the coach | Change against the used value | Starters in common with the coach, of 5 | Minutes apart, mean for each player |
+|---|---|---|---|---|---|
+| Weight of the starting-five coefficient | 0 | +1.3 (-0.1 to 2.6) | +0.0 (-0.0 to 0.2) | 3.91 | 5.1 |
+| Weight of the starting-five coefficient | 0.5 | +1.3 (-0.1 to 2.7) | +0.0 (-0.0 to 0.1) | 3.84 | 5.1 |
+| Weight of the starting-five coefficient | 1 (used) | +1.2 (-0.1 to 2.6) | - | 3.75 | 5.1 |
+| Weight of the starting-five coefficient | 2 | +1.2 (-0.1 to 2.6) | -0.0 (-0.1 to 0.1) | 3.55 | 5.1 |
+| Cost of changing the usual minutes | 0.0125 | +6.0 (4.1 to 7.9) | +4.7 (4.0 to 5.6) | 3.68 | 6.3 |
+| Cost of changing the usual minutes | 0.025 | +3.2 (1.6 to 4.8) | +2.0 (1.5 to 2.5) | 3.71 | 5.4 |
+| Cost of changing the usual minutes | 0.05 (used) | +1.2 (-0.1 to 2.6) | - | 3.75 | 5.1 |
+| Cost of changing the usual minutes | 0.1 | +0.1 (-1.2 to 1.4) | -1.1 (-1.5 to -0.8) | 3.74 | 5.0 |
+| Bonus of a starter | 0 | +1.3 (-0.1 to 2.6) | +0.0 (-0.1 to 0.2) | 3.51 | 5.1 |
+| Bonus of a starter | 0.05 (used) | +1.2 (-0.1 to 2.6) | - | 3.75 | 5.1 |
+| Bonus of a starter | 0.1 | +1.3 (-0.1 to 2.7) | +0.1 (-0.0 to 0.2) | 3.85 | 5.1 |
+
+- **The starting-five coefficient changes who starts and not the production.** So we keep the weight of 1 that the report defines. The plan agrees with the coach a little less with it: 3.75 starters of 5, against 3.91 without it.
+- **A lower cost of changing the minutes gives more production in this test.** The test counts a player as equally good in each minute, so it cannot see that he gets tired. We keep the cost and say so.
+- **The plan and the coach show no clear difference.** The result agrees with the one of the test season.
+
+**Is the rotation realistic?** The table compares the shape of the plans with the real rotations of the same games:
+
+| | Plan | Coach |
+|---|---|---|
+| Players who play | 9.6 | 10.7 |
+| Most minutes of a player | 34.9 | 36.2 |
+| Minutes of the 5 players who play most | 155 | 158 |
+| Games with all 5 starters at 36 minutes or more | 0% | 0% |
+| Games where a substitute plays more than a starter | 85% | 65% |
+
 ## The 4 policies of the substitution order
 
 A policy says which lineup plays in each state of the game. We compare 4 policies on the plans of the same 60 games. Each policy has the same states, lineups, chances and rewards. The plans use the injury report of the day before.
