@@ -457,6 +457,21 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
 .predict-grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .predict-grid { grid-template-columns: minmax(0, 1fr); } }
 
+/* The last quarter: the map of the lead and the time, and the advice for 1 moment */
+.hub-closing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.closing-map { height: 380px; }
+.closing-map svg { display: block; width: 100%; height: 100%; }
+.closing-advice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; align-content: start; }
+.closing-advice .verdict { font-family: var(--font-display); font-size: 22px; font-weight: 600; line-height: 1.1; }
+.closing-past { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.closing-pick { display: flex; gap: 10px; align-items: center; }
+.closing-pick .select { flex: 1; min-width: 0; }
+.closing-pick span { white-space: nowrap; }
+.closing-advice .slider-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 34px; gap: 10px; align-items: center; }
+.closing-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--dim); margin-top: 6px; }
+.closing-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.closing-key i.line { height: 0; width: 18px; border-top: 2px dashed var(--amber); border-radius: 0; vertical-align: 4px; }
+
 /* Dashboard layout. On wide screens the page fills the window: no page scroll. The grid of each view
    (class "fill") takes the height left under the answer, and long content scrolls inside its card.
    Narrow screens (1100 px and under) keep the stacked layout and the page scroll. */
@@ -518,10 +533,12 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
   .hub { align-items: stretch; grid-template-rows: minmax(0, 1fr); }
   .hub-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .hub-main > [role="tabpanel"] { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .hub-matchup, .hub-strategy, .hub-rotation, .hub-subs, .hub-horizon, .predict-grid { align-items: stretch; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .hub-matchup, .hub-strategy, .hub-rotation, .hub-subs, .hub-closing, .hub-horizon, .predict-grid { align-items: stretch; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .hub-matchup { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .hub-strategy { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .hub-subs { grid-template-columns: minmax(250px, 0.75fr) minmax(0, 2fr); }
+  .hub-closing { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .closing-map { flex: 1 1 0; min-height: 200px; height: auto; }
   .fill .game-clock { flex: 1 1 0; min-height: 0; }
   .fill .game-clock .court-svg { flex: 1 1 0; min-height: 190px; max-height: none; }
   .hub-horizon { grid-template-rows: minmax(0, 1fr); }

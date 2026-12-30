@@ -10,13 +10,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from ai.decision.closing_service import ClosingService
 from ai.decision.game_read_service import GameReadService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
 from ai.decision.request_cache import RequestCache
-from ai.decision.routes import game_read, next_games, plan, priorities, substitutions, trade
+from ai.decision.routes import closing, game_read, next_games, plan, priorities, substitutions, trade
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.trade_service import TradeService
 from ai.decisions_client import DecisionsClient
@@ -170,6 +171,9 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         game_players_service,
         decisions_client,
     )
+    app.state.closing_service = ClosingService(
+        settings.evaluation_file.parent, season_service, win_chance_service, decisions_client
+    )
 
     app.state.season_service = season_service
     app.state.win_chance_service = win_chance_service
@@ -248,6 +252,7 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
     app.include_router(plan.router)
     app.include_router(substitutions.router)
     app.include_router(game_read.router)
+    app.include_router(closing.router)
     app.include_router(next_games.router)
     app.include_router(trade.router)
     app.include_router(priorities.router)

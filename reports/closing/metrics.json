@@ -1,0 +1,800 @@
+{
+  "games": {
+    "2019": 583,
+    "2020": 1076,
+    "2021": 1,
+    "2022": 1229,
+    "2023": 1228,
+    "2024": 1224,
+    "2025": 1230
+  },
+  "starter_effect": {
+    "points": 0.27636795295378597,
+    "low": 0.22362489109008774,
+    "high": 0.325520396261726
+  },
+  "limits": {
+    "careful": [
+      {
+        "ahead": 26,
+        "behind": 24
+      },
+      {
+        "ahead": 24,
+        "behind": 22
+      },
+      {
+        "ahead": 22,
+        "behind": 20
+      },
+      {
+        "ahead": 19,
+        "behind": 17
+      },
+      {
+        "ahead": 16,
+        "behind": 15
+      },
+      {
+        "ahead": 12,
+        "behind": 11
+      }
+    ],
+    "normal": [
+      {
+        "ahead": 22,
+        "behind": 20
+      },
+      {
+        "ahead": 21,
+        "behind": 19
+      },
+      {
+        "ahead": 19,
+        "behind": 17
+      },
+      {
+        "ahead": 17,
+        "behind": 15
+      },
+      {
+        "ahead": 14,
+        "behind": 13
+      },
+      {
+        "ahead": 11,
+        "behind": 10
+      }
+    ],
+    "bold": [
+      {
+        "ahead": 20,
+        "behind": 17
+      },
+      {
+        "ahead": 18,
+        "behind": 16
+      },
+      {
+        "ahead": 17,
+        "behind": 14
+      },
+      {
+        "ahead": 15,
+        "behind": 13
+      },
+      {
+        "ahead": 13,
+        "behind": 11
+      },
+      {
+        "ahead": 10,
+        "behind": 9
+      }
+    ]
+  },
+  "2024-25": {
+    "calibration": {
+      "mean_error": 0.008796605387637628,
+      "groups": [
+        {
+          "from": 0.0,
+          "rows": 4154,
+          "model": 0.02007758885326099,
+          "real": 0.02431391429947039
+        },
+        {
+          "from": 0.1,
+          "rows": 944,
+          "model": 0.14584778899729678,
+          "real": 0.149364406779661
+        },
+        {
+          "from": 0.2,
+          "rows": 793,
+          "model": 0.24436177061963324,
+          "real": 0.2471626733921816
+        },
+        {
+          "from": 0.3,
+          "rows": 784,
+          "model": 0.3489324314551975,
+          "real": 0.3647959183673469
+        },
+        {
+          "from": 0.4,
+          "rows": 741,
+          "model": 0.46030666323291153,
+          "real": 0.41970310391363025
+        },
+        {
+          "from": 0.5,
+          "rows": 655,
+          "model": 0.5582807621342216,
+          "real": 0.601526717557252
+        },
+        {
+          "from": 0.6,
+          "rows": 697,
+          "model": 0.6553652329193661,
+          "real": 0.6384505021520803
+        },
+        {
+          "from": 0.7,
+          "rows": 810,
+          "model": 0.7554442213191098,
+          "real": 0.7506172839506173
+        },
+        {
+          "from": 0.8,
+          "rows": 895,
+          "model": 0.8524977417355443,
+          "real": 0.846927374301676
+        },
+        {
+          "from": 0.9,
+          "rows": 4203,
+          "model": 0.9784499891070298,
+          "real": 0.9750178443968593
+        }
+      ]
+    },
+    "policies": {
+      "coach": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5034689171946419,
+          "starter_minutes": 32.7130804258608
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.500363038422573,
+          "starter_minutes": 25.300247271907324
+        }
+      },
+      "never rest": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5000266016167815,
+          "starter_minutes": 37.45987201500874
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.5000052982490079,
+          "starter_minutes": 37.45987201500874
+        }
+      },
+      "coach + careful": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5032214002532869,
+          "starter_minutes": 27.88640482250459
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.49984370956780527,
+          "starter_minutes": 14.291344610227295
+        }
+      },
+      "coach + normal": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5025086761274191,
+          "starter_minutes": 25.76266619268295
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.4985088069114841,
+          "starter_minutes": 10.272430548546792
+        }
+      },
+      "coach + bold": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.500869883333036,
+          "starter_minutes": 23.49591382510922
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.4960758147813869,
+          "starter_minutes": 6.876695940348874
+        }
+      },
+      "coach + 12 points": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.4961014911875761,
+          "starter_minutes": 21.277199664207824
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.49126784389060363,
+          "starter_minutes": 4.086868993892451
+        }
+      },
+      "coach + 15 points": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5008494110261688,
+          "starter_minutes": 24.95597332989679
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.49447579750802273,
+          "starter_minutes": 6.9450166384002365
+        }
+      },
+      "coach + 18 points": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5026015627249857,
+          "starter_minutes": 27.620156366724103
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.4979734489779633,
+          "starter_minutes": 11.539618367322658
+        }
+      },
+      "coach + 20 points": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5030713374797315,
+          "starter_minutes": 28.93113840456793
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.49918865892119196,
+          "starter_minutes": 14.490038521590733
+        }
+      },
+      "coach + 22 points": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5033022402809757,
+          "starter_minutes": 29.950765229639842
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.4998552332932447,
+          "starter_minutes": 17.128583747887724
+        }
+      },
+      "coach + 25 points": {
+        "all games": {
+          "team_games": 2446,
+          "win_chance": 0.5034247317574578,
+          "starter_minutes": 31.01380291191733
+        },
+        "15 points or more": {
+          "team_games": 788,
+          "win_chance": 0.5002262961163167,
+          "starter_minutes": 20.137320390229622
+        }
+      }
+    },
+    "real_games": {
+      "careful": {
+        "ahead": {
+          "team_games": 579,
+          "turned": 1,
+          "starter_minutes_after": 8.518134715025907,
+          "turned_share": 0.0017271157167530224
+        },
+        "behind": {
+          "team_games": 624,
+          "turned": 2,
+          "starter_minutes_after": 10.926282051282051,
+          "turned_share": 0.003205128205128205
+        }
+      },
+      "normal": {
+        "ahead": {
+          "team_games": 634,
+          "turned": 4,
+          "starter_minutes_after": 12.167192429022082,
+          "turned_share": 0.006309148264984227
+        },
+        "behind": {
+          "team_games": 695,
+          "turned": 8,
+          "starter_minutes_after": 14.83453237410072,
+          "turned_share": 0.011510791366906475
+        }
+      },
+      "bold": {
+        "ahead": {
+          "team_games": 697,
+          "turned": 9,
+          "starter_minutes_after": 15.311334289813486,
+          "turned_share": 0.01291248206599713
+        },
+        "behind": {
+          "team_games": 781,
+          "turned": 13,
+          "starter_minutes_after": 18.49423815620999,
+          "turned_share": 0.016645326504481434
+        }
+      }
+    }
+  },
+  "2025-26": {
+    "calibration": {
+      "mean_error": 0.007404653952259109,
+      "groups": [
+        {
+          "from": 0.0,
+          "rows": 4307,
+          "model": 0.019759779376803132,
+          "real": 0.019038774088692825
+        },
+        {
+          "from": 0.1,
+          "rows": 854,
+          "model": 0.14613582572798764,
+          "real": 0.16510538641686182
+        },
+        {
+          "from": 0.2,
+          "rows": 934,
+          "model": 0.24893665700364834,
+          "real": 0.2505353319057816
+        },
+        {
+          "from": 0.3,
+          "rows": 663,
+          "model": 0.3552398158533113,
+          "real": 0.39668174962292607
+        },
+        {
+          "from": 0.4,
+          "rows": 726,
+          "model": 0.4553965065145756,
+          "real": 0.4724517906336088
+        },
+        {
+          "from": 0.5,
+          "rows": 573,
+          "model": 0.5592505782463093,
+          "real": 0.5445026178010471
+        },
+        {
+          "from": 0.6,
+          "rows": 734,
+          "model": 0.6518533293114125,
+          "real": 0.6267029972752044
+        },
+        {
+          "from": 0.7,
+          "rows": 796,
+          "model": 0.7547135009229481,
+          "real": 0.7550251256281407
+        },
+        {
+          "from": 0.8,
+          "rows": 854,
+          "model": 0.8503231133066768,
+          "real": 0.8348946135831382
+        },
+        {
+          "from": 0.9,
+          "rows": 4307,
+          "model": 0.9790545056683271,
+          "real": 0.9809612259113072
+        }
+      ]
+    },
+    "policies": {
+      "coach": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5018337961755787,
+          "starter_minutes": 32.33261290599692
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.5002358511332328,
+          "starter_minutes": 25.350391777308708
+        }
+      },
+      "never rest": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5000261887603167,
+          "starter_minutes": 37.45987201500874
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.5000057547618947,
+          "starter_minutes": 37.459872015008735
+        }
+      },
+      "coach + careful": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5015982971432726,
+          "starter_minutes": 27.45462842722982
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.49976491012463753,
+          "starter_minutes": 14.537622738933512
+        }
+      },
+      "coach + normal": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5009116266736203,
+          "starter_minutes": 25.388803055534925
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.49852320647295656,
+          "starter_minutes": 10.759692429466764
+        }
+      },
+      "coach + bold": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.4992776384058416,
+          "starter_minutes": 23.107919454553265
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.4960539649805698,
+          "starter_minutes": 7.295126927749995
+        }
+      },
+      "coach + 12 points": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.4942698966772348,
+          "starter_minutes": 20.75630177700592
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.4907441360761702,
+          "starter_minutes": 4.188835082241557
+        }
+      },
+      "coach + 15 points": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.49902926253118574,
+          "starter_minutes": 24.41666523508812
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.49402356593734986,
+          "starter_minutes": 7.0831997791018795
+        }
+      },
+      "coach + 18 points": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5009383156002828,
+          "starter_minutes": 27.13947013241791
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.49787632935836795,
+          "starter_minutes": 11.842729193950658
+        }
+      },
+      "coach + 20 points": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5014563799597032,
+          "starter_minutes": 28.471547418517307
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.49917767294001675,
+          "starter_minutes": 14.783575158779223
+        }
+      },
+      "coach + 22 points": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5016797815733304,
+          "starter_minutes": 29.460002996659334
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.49978936227725684,
+          "starter_minutes": 17.22861999517243
+        }
+      },
+      "coach + 25 points": {
+        "all games": {
+          "team_games": 2458,
+          "win_chance": 0.5017938411142688,
+          "starter_minutes": 30.478651238495264
+        },
+        "15 points or more": {
+          "team_games": 830,
+          "win_chance": 0.5001179427776121,
+          "starter_minutes": 19.971641734127576
+        }
+      }
+    },
+    "real_games": {
+      "careful": {
+        "ahead": {
+          "team_games": 601,
+          "turned": 0,
+          "starter_minutes_after": 8.858569051580698,
+          "turned_share": 0.0
+        },
+        "behind": {
+          "team_games": 651,
+          "turned": 1,
+          "starter_minutes_after": 11.062980030721967,
+          "turned_share": 0.0015360983102918587
+        }
+      },
+      "normal": {
+        "ahead": {
+          "team_games": 657,
+          "turned": 1,
+          "starter_minutes_after": 12.636225266362253,
+          "turned_share": 0.0015220700152207
+        },
+        "behind": {
+          "team_games": 699,
+          "turned": 1,
+          "starter_minutes_after": 14.300429184549357,
+          "turned_share": 0.001430615164520744
+        }
+      },
+      "bold": {
+        "ahead": {
+          "team_games": 701,
+          "turned": 1,
+          "starter_minutes_after": 14.94151212553495,
+          "turned_share": 0.0014265335235378032
+        },
+        "behind": {
+          "team_games": 787,
+          "turned": 5,
+          "starter_minutes_after": 17.837357052096568,
+          "turned_share": 0.0063532401524777635
+        }
+      }
+    }
+  },
+  "double effect, 2025-26": {
+    "coach": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.5036518082705401,
+        "starter_minutes": 32.370601077289244
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.5004938269525747,
+        "starter_minutes": 25.486425312578987
+      }
+    },
+    "never rest": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.5000764604468826,
+        "starter_minutes": 37.45987201500874
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.5000289874660985,
+        "starter_minutes": 37.45987201500874
+      }
+    },
+    "coach + careful": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.5034661609467024,
+        "starter_minutes": 28.608803164727334
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.5000963114168925,
+        "starter_minutes": 16.880027682244222
+      }
+    },
+    "coach + normal": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.5029987822606224,
+        "starter_minutes": 27.236184122860024
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.49915023215364185,
+        "starter_minutes": 14.144859887086952
+      }
+    },
+    "coach + bold": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.5016743498698453,
+        "starter_minutes": 25.451653692693938
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.49689147002960843,
+        "starter_minutes": 11.145820050996797
+      }
+    },
+    "coach + 12 points": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.48772749098509716,
+        "starter_minutes": 21.078291048819956
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.47995546077437945,
+        "starter_minutes": 4.949956780305457
+      }
+    },
+    "coach + 15 points": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.49766808664860784,
+        "starter_minutes": 24.668220452873594
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.48732106115297147,
+        "starter_minutes": 7.686879634217951
+      }
+    },
+    "coach + 18 points": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.5017037263955333,
+        "starter_minutes": 27.32576338434525
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.4954034890209737,
+        "starter_minutes": 12.36231701630592
+      }
+    },
+    "coach + 20 points": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.50281730725678,
+        "starter_minutes": 28.617713542284612
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.4981702211689127,
+        "starter_minutes": 15.22644998949332
+      }
+    },
+    "coach + 22 points": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.503305522599614,
+        "starter_minutes": 29.570008168902028
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.499494574064391,
+        "starter_minutes": 17.582800453268064
+      }
+    },
+    "coach + 25 points": {
+      "all games": {
+        "team_games": 2458,
+        "win_chance": 0.5035597440277589,
+        "starter_minutes": 30.544921783863494
+      },
+      "15 points or more": {
+        "team_games": 830,
+        "win_chance": 0.5002225939442267,
+        "starter_minutes": 20.201180304674665
+      }
+    }
+  },
+  "double effect, limits": {
+    "careful": [
+      {
+        "ahead": 29,
+        "behind": 25
+      },
+      {
+        "ahead": 27,
+        "behind": 23
+      },
+      {
+        "ahead": 25,
+        "behind": 21
+      },
+      {
+        "ahead": 22,
+        "behind": 18
+      },
+      {
+        "ahead": 18,
+        "behind": 15
+      },
+      {
+        "ahead": 14,
+        "behind": 11
+      }
+    ],
+    "normal": [
+      {
+        "ahead": 26,
+        "behind": 22
+      },
+      {
+        "ahead": 25,
+        "behind": 20
+      },
+      {
+        "ahead": 22,
+        "behind": 18
+      },
+      {
+        "ahead": 20,
+        "behind": 16
+      },
+      {
+        "ahead": 17,
+        "behind": 14
+      },
+      {
+        "ahead": 13,
+        "behind": 10
+      }
+    ],
+    "bold": [
+      {
+        "ahead": 24,
+        "behind": 19
+      },
+      {
+        "ahead": 22,
+        "behind": 18
+      },
+      {
+        "ahead": 20,
+        "behind": 16
+      },
+      {
+        "ahead": 18,
+        "behind": 14
+      },
+      {
+        "ahead": 15,
+        "behind": 12
+      },
+      {
+        "ahead": 12,
+        "behind": 9
+      }
+    ]
+  }
+}

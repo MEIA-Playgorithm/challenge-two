@@ -6,6 +6,7 @@ import { Await, Empty, Src, TabPanel, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { day, lastName, pct } from "../lib/format";
 import { draftOf, useReplay, type GamePlanState, type PlanDraft, type TriedPlan } from "../state/replay";
+import { PlanClosing } from "./PlanClosing";
 import { PlanHorizon } from "./PlanHorizon";
 import { NEED_LABEL, PlanMatchup, Reasons } from "./PlanMatchup";
 import { PlanRotation } from "./PlanRotation";
@@ -65,8 +66,8 @@ const OPTION_LABEL: Record<GameRead["options"][number]["name"], string> = {
 // AHP value (1/9 to 9) to the priority slider (-8 to 8).
 const toSlider = (x: number) => (x >= 1 ? Math.round(x - 1) : -Math.round(1 / x - 1));
 
-type Tab = "matchup" | "rotation" | "strategy" | "subs" | "horizon";
-const TABS = ["matchup", "rotation", "strategy", "subs", "horizon"] as const;
+type Tab = "matchup" | "rotation" | "strategy" | "subs" | "closing" | "horizon";
+const TABS = ["matchup", "rotation", "strategy", "subs", "closing", "horizon"] as const;
 
 const sameRequest = (d: PlanDraft, r: PlanRequest) =>
   JSON.stringify([d.locks, d.profile, d.max_rotation, d.caps]) === JSON.stringify([r.locks, r.profile, r.max_rotation, r.caps]);
@@ -206,6 +207,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
               ["rotation", "Rotation"],
               ["strategy", "Strategy"],
               ["subs", "Substitutions"],
+              ["closing", "Last quarter"],
               ["horizon", "Next games"],
             ]}
           />
@@ -248,6 +250,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
               </div>
             )}
             {tab === "subs" && <PlanSubs gameId={gameId} request={shown.score.request} result={shown.score.result} roster={roster} />}
+            {tab === "closing" && <PlanClosing gameId={gameId} oppCity={oppCity} />}
             {tab === "horizon" && (
               <PlanHorizon
                 gameId={gameId}

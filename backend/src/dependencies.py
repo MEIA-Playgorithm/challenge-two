@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from ai.decision.closing_service import ClosingService
 from ai.decision.game_read_service import GameReadService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
@@ -188,3 +189,10 @@ def get_lineup_ranking_service(request: Request) -> LineupRankingService:
 
 
 LineupRankingServiceDep = Annotated[LineupRankingService, Depends(get_lineup_ranking_service)]
+
+
+def get_closing_service(request: Request) -> ClosingService:
+    return request.app.state.closing_service
+
+
+ClosingServiceDep = Annotated[ClosingService, Depends(get_closing_service)]

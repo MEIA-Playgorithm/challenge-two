@@ -52,3 +52,43 @@ export type HorizonPlan = {
   caps: Record<string, number>; // the most minutes of each player tonight, with the effort of the MDP; 0 for a resting player
   states: number; // states of the MDP
 };
+
+// MDP: how much win chance the coach gives up for the rest of his starters. Page: Plan (Last quarter).
+export type Risk = "careful" | "normal" | "bold";
+
+// MDP: the advice with some minutes left. Each list has 1 value for each lead of ClosingPlan. Page: Plan (Last quarter).
+export type ClosingMoment = {
+  minutes_left: number;
+  usual_starters: number; // starters on court in close games
+  limits: { ahead: number | null; behind: number | null }; // the starters rest from this lead or deficit on; null: never
+  rests: boolean[];
+  play: number[]; // win chance when the starters play the next 2 minutes
+  rest: number[]; // win chance when they rest
+  coach: number[]; // mean number of starters that real coaches had on court
+};
+
+// Real data against the rule of the MDP: the last quarter of a game already played. Page: Plan (Last quarter).
+export type PastQuarter = {
+  game_id: string;
+  leads: number[]; // every 2 minutes, from 12 minutes left to the end
+  starters: number[]; // on court in each of the 2 minutes
+  won: boolean;
+  rest_step: number | null; // the first moment when the rule says rest
+  starter_minutes_after: number; // what the starters still played from there, added over the 5 of them
+  turned: boolean; // the result changed after the rule said rest
+};
+
+// MDP: when the starters can rest in the last quarter. Page: Plan (Last quarter).
+export type ClosingPlan = {
+  risk: Risk;
+  price: number; // win chance given up for 1 minute of rest of 1 starter
+  margin: number; // the predicted margin of the game, from linear regression
+  leads: number[];
+  moments: ClosingMoment[]; // from 12 to 2 minutes left
+  past: PastQuarter[]; // the games of the team before this one
+  // The rule on the real games of the test season.
+  proof: { team_games: number; turned: number; starter_minutes_after: number; starter_minutes_saved: number; win_chance_lost: number };
+  season: string;
+  calibration_error: number; // mean error of the win chance, from 0 to 1
+  states: number; // states of the MDP
+};

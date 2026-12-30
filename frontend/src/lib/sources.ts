@@ -57,6 +57,18 @@ export const SOURCES = {
     title: "Substitution MDP (PLNTDIA)",
     text: "A Markov decision process for each quarter picks the five of each 4-minute block. Reward: the value of the 5 players in the game context, minus a cost for each player who comes on, plus a small bonus for keeping the usual order. The usual order gives the starters and the substitutes their blocks as real coaches do. A player loses 8% of his value for each block in a row that he played before in the quarter. The context stays the same with chance 0.6, or changes to one of the other 2.",
   },
+  closing: {
+    title: "Last quarter MDP (PLNTDIA)",
+    text: "A Markov decision process over the lead and the time left. Every 2 minutes the starters play or rest. The reward is the win, minus a small price for each minute of a starter. It learned how a lead moves, and what the starters are worth, from 4,117 real games of 2019-20 to 2023-24.",
+  },
+  closingCoach: {
+    title: "Real coaches",
+    text: "The mean number of starters on court in real games from 2019-20 to 2023-24 with nearly the same lead and time left, from the play-by-play.",
+  },
+  closingProof: {
+    title: "Test on real games",
+    text: "The rule read the score of every game of 2025-26, a season that it did not learn from. We looked at the first time in each game that it said rest, and at the final result.",
+  },
   horizon: {
     title: "Next games MDP (PLNTDIA)",
     text: "A Markov decision process picks 1 effort for each game, the most minutes of a player: light 28, normal 32, push 36. Budget: 32 minutes per game, 64 over a back-to-back. The genetic algorithm plans each game at each effort. The reward is reaching the goal.",

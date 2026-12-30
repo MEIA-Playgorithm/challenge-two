@@ -1,7 +1,7 @@
 // MDP routes: the substitution order and the plan of the next games.
-import { postJson } from "../client";
+import { getJson, postJson } from "../client";
 import type { PlanRequest } from "../genetic-algorithm/types";
-import type { HorizonPlan, HorizonRequest, SubstitutionsResult } from "./types";
+import type { ClosingPlan, HorizonPlan, HorizonRequest, Risk, SubstitutionsResult } from "./types";
 
 // MDP: the lineup of each 4-minute block, from the GA minutes. Page: Plan (Substitutions).
 // POST /season/{team_id}/games/{game_id}/substitutions
@@ -12,3 +12,7 @@ export const postSubstitutions = (teamId: string, gameId: string, req: PlanReque
 // POST /season/{team_id}/games/{game_id}/horizon
 export const postHorizon = (teamId: string, gameId: string, req: HorizonRequest) =>
   postJson<HorizonPlan>(`/season/${teamId}/games/${gameId}/horizon`, req);
+
+// MDP: when the starters can rest in the last quarter. Page: Plan (Last quarter).
+// GET /season/{team_id}/games/{game_id}/closing
+export const getClosing = (teamId: string, gameId: string, risk: Risk) => getJson<ClosingPlan>(`/season/${teamId}/games/${gameId}/closing?risk=${risk}`);
