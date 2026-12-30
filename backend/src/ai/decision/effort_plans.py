@@ -3,7 +3,7 @@
 from dataclasses import dataclass, replace
 
 from ai.decision.next_games import HorizonRequest, NextGamesSettings
-from ai.decision.plan_score_service import production_change
+from ai.decision.plan_score_service import PlanChange, plan_change
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import Lock, PlanRequest, PlanResult, PlayerMinutes
 from ai.parallel import in_parallel
@@ -16,10 +16,10 @@ RESTED_DAYS = 2
 
 @dataclass(frozen=True)
 class EffortPlan:
-    """The minutes of the plan and the production that it adds to the usual rotation."""
+    """The minutes of the plan and what it changes against the usual rotation."""
 
     minutes: tuple[PlayerMinutes, ...]
-    production_change: float
+    change: PlanChange
 
 
 def later_players(game_players: GamePlayers, *, back_to_back: bool) -> GamePlayers:
@@ -33,7 +33,7 @@ def later_players(game_players: GamePlayers, *, back_to_back: bool) -> GamePlaye
 
 
 def effort_plan(players: GamePlayers, result: PlanResult) -> EffortPlan | None:
-    change = production_change(players, result)
+    change = plan_change(players, result)
     return None if result.plan is None or change is None else EffortPlan(result.plan.minutes, change)
 
 

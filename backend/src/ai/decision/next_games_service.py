@@ -121,7 +121,7 @@ class NextGamesService:
 
         plans = plan_efforts(self._plans, self._settings, game_players, back_to_back, sitting, request)
         chances = [
-            {effort: plan_win_chance(model, margin, plan.production_change) for effort, plan in efforts.items()}
+            {effort: plan_win_chance(model, margin, plan.change) for effort, plan in efforts.items()}
             for margin, efforts in zip(margins, plans, strict=True)
         ]
         allowed = allowed_plans([list(efforts) for efforts in plans], back_to_back, self._settings)

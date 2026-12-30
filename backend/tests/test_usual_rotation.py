@@ -44,6 +44,8 @@ def test_only_what_is_known_before_the_game_counts() -> None:
 
     # Home: h0 to h5 (h_out is Out), 60 points in 144 minutes. Away: 50 points in 120 minutes. The same rate.
     assert result["diff_plan"].iloc[0] == pytest.approx(0.0)
+    # The recent production of h_out, who is missing.
+    assert result["diff_missing"].iloc[0] == pytest.approx(40.0)
     everyone = add_plan_differences(features, pd.DataFrame(rows), games, injuries.iloc[:0], WEIGHTS, min_games=2)
     assert everyone["diff_plan"].iloc[0] == pytest.approx(240 * 100 / 168 - 100)
     # A player needs min_games games.

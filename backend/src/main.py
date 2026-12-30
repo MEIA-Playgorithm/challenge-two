@@ -76,6 +76,7 @@ from preparation.routes import preparation
 from settings import Settings, load_settings
 
 if TYPE_CHECKING:
+    from ai.decision.plan_score_service import PlanChange
     from ai.decision.planning import PlanScore
     from ai.decision.trade_service import TradeTeams
     from ai.prediction.prediction import ExpectedWins, PredictionErrors
@@ -105,7 +106,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     trade_cache: RequestCache[TradeTeams] = RequestCache()
     goals_cache: RequestCache[list[tuple[str, PlanScore]]] = RequestCache()
     # A plan of the next games holds up to 33 problems, and the coach changes the players who rest.
-    rest_caches: tuple[RequestCache[float | None], RequestCache[tuple[float, ...]]] = (
+    rest_caches: tuple[RequestCache[PlanChange | None], RequestCache[tuple[float, ...]]] = (
         RequestCache(256),
         RequestCache(),
     )

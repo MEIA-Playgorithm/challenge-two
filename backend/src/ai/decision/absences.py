@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 
-from ai.decision.plan_score_service import plan_win_chance, production_change
+from ai.decision.plan_score_service import plan_change, plan_win_chance
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import GamePlan, PlanRequest, PlayerMinutes
 from ai.parallel import in_parallel
@@ -64,7 +64,7 @@ class AbsenceService:
         margin = self._win_chance.win_chance_with(model, team_id, game_id).margin
         game_players = self._game_players.players(team_id, game_id)
         result = self._plans.plan_with(game_players, request)
-        change = production_change(game_players, result)
+        change = plan_change(game_players, result)
         if result.plan is None or change is None:
             return AbsencePlans(None, ())
         base, everybody = result.plan, plan_win_chance(model, margin, change)
@@ -74,7 +74,7 @@ class AbsenceService:
             out = replace(request, locks={**request.locks, player.player_id: "out"})
             other = self._plans.plan_with(game_players, out)
             # Both changes start from the usual rotation with everybody, so the loss of the player counts.
-            other_change = production_change(game_players, other)
+            other_change = plan_change(game_players, other)
             if other.plan is None or other_change is None:
                 return AbsencePlan(player.player_id, player.minutes, None, None, (), ())
             chance = plan_win_chance(model, margin, other_change)

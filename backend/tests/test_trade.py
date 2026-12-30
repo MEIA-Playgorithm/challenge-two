@@ -191,7 +191,7 @@ def test_the_best_swap_has_the_largest_product_of_the_gains() -> None:
 
 def test_the_verdict_needs_a_gain_above_the_rounding_of_the_plan() -> None:
     assert trade_verdict(MIN_GAIN, MIN_GAIN) == "both_gain"
-    assert trade_verdict(1.0, 0.05) == "only_you"
-    assert trade_verdict(0.05, 1.0) == "no_gain"
+    assert trade_verdict(1.0, MIN_GAIN / 2) == "only_you"
+    assert trade_verdict(MIN_GAIN / 2, 1.0) == "no_gain"
     assert trade_verdict(-1.0, 1.0) == "you_lose"
     assert trade_verdict(None, 1.0) == "no_plan"

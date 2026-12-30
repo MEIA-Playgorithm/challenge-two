@@ -1,5 +1,7 @@
 """The win chance of a plan: the game result model, moved by the production that the plan adds."""
 
+from dataclasses import dataclass
+
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import PlanRequest, PlanResult, PlanScore
 from ai.prediction.game_players_service import GamePlayersService
@@ -10,33 +12,61 @@ from ai.training.training import ModelVersion
 from features.usual_rotation import NOT_PLAYING, usual_production
 
 
+@dataclass(frozen=True)
+class PlanChange:
+    """What a plan changes against the players that the model expects.
+
+    production is the one of the plan minus the one of the usual rotation. missing is the recent production of the
+    players who are out in the plan, minus the one of the players who are out on the injury report.
+    """
+
+    production: float
+    missing: float = 0.0
+
+
+def model_weight(model: ModelVersion, feature: str) -> float:
+    return dict(zip(model.features, model.model["coefficients"][0], strict=True)).get(feature, 0.0)
+
+
 def production_weight(model: ModelVersion) -> float:
     """Return the points of margin for 1 unit of production: the coefficient of diff_plan of the game result model."""
-    return dict(zip(model.features, model.model["coefficients"][0], strict=True)).get("diff_plan", 0.0)
+    return model_weight(model, "diff_plan")
 
 
-def plan_win_chance(model: ModelVersion, margin: float, change: float) -> float:
-    """Return the win chance when a plan adds this production to a team with this predicted margin."""
-    return margin_win_chance(model, margin + production_weight(model) * change)
+def margin_change(model: ModelVersion, change: PlanChange) -> float:
+    return production_weight(model) * change.production + model_weight(model, "diff_missing") * change.missing
 
 
-def production_change(game_players: GamePlayers, result: PlanResult) -> float | None:
-    """Return the standard production of the plan minus the one of the usual rotation, or None without both.
+def plan_win_chance(model: ModelVersion, margin: float, change: PlanChange) -> float:
+    """Return the win chance of a team with this predicted margin and this plan."""
+    return margin_win_chance(model, margin + margin_change(model, change))
 
-    Both use the value per minute of the player model and the standard weights, so priorities cannot raise it. The usual
-    rotation follows the rule of diff_plan, so a player who is absent without a report lowers the win chance.
+
+def plan_change(game_players: GamePlayers, result: PlanResult) -> PlanChange | None:
+    """Return what the plan changes against the model, or None without a plan or a usual rotation.
+
+    Both parts use the value per minute of the player model and the standard weights, so priorities cannot raise them.
+    The usual rotation follows the rule of diff_plan, so a player who is absent without a report lowers the win chance.
     """
     values = {p.player_id: p.value_per_minute for p in game_players.players if p.value_per_minute is not None}
-    usual = usual_production(
-        [
-            (player.minutes, values[player.player_id] * player.minutes)
-            for player in game_players.players
-            if player.status not in NOT_PLAYING and player.minutes and player.player_id in values
-        ]
-    )
+    recent = {
+        player.player_id: (player.minutes, values[player.player_id] * player.minutes)
+        for player in game_players.players
+        if player.minutes and player.player_id in values
+    }
+    reported = {player.player_id for player in game_players.players if player.status in NOT_PLAYING}
+    usual = usual_production([item for player_id, item in recent.items() if player_id not in reported])
     if result.plan is None or usual is None:
         return None
-    return sum(values[item.player_id] * item.minutes for item in result.plan.minutes) - usual
+    # The rule of diff_missing: a player counts with enough games this season, when the player model predicts him.
+    known = {p.player_id for p in game_players.players if p.prediction is not None and p.prediction.source == "model"}
+    out = {player.player_id for player in result.players if not player.can_start}
+    missing = {player_id: production for player_id, (_, production) in recent.items() if player_id in known}
+    return PlanChange(
+        production=sum(values[item.player_id] * item.minutes for item in result.plan.minutes) - usual,
+        missing=sum(missing.get(player_id, 0.0) for player_id in out)
+        - sum(missing.get(player_id, 0.0) for player_id in reported),
+    )
 
 
 class PlanScoreService:
@@ -62,9 +92,9 @@ class PlanScoreService:
     ) -> PlanScore:
         """Score a plan with the model, the win chance and the players that the caller has read."""
         result = self._plans.plan_with(game_players, request)
-        change = production_change(game_players, result)
+        change = plan_change(game_players, result)
         if change is None:
             return PlanScore(request, result, 0.0, 0.0, None)
-        margin_change = production_weight(model) * change
+        points = margin_change(model, change)
         chance = plan_win_chance(model, win.margin, change)
-        return PlanScore(request, result, round(change, 2), round(margin_change, 2), round(chance, 3))
+        return PlanScore(request, result, round(change.production, 2), round(points, 2), round(chance, 3))

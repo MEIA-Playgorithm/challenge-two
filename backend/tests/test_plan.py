@@ -1,6 +1,7 @@
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from ai.decision.plan_problem import (
     read_choices,
     smallest_rotation,
 )
+from ai.decision.plan_score_service import plan_change
 from ai.decision.planning import PlanPlayer, PlanRequest, PlayerMinutes, Starter
 from ai.prediction.prediction import GamePlayer, PlayerPrediction
 from config import load_decision_settings, load_minutes_settings, load_rotation_settings
@@ -24,6 +26,9 @@ from conftest import (
     make_settings,
     trained_client,
 )
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 TEAM = "1610612738"
 LAST_GAME = "0022300048"
@@ -303,6 +308,26 @@ def test_the_win_chance_of_a_plan_moves_the_margin_by_the_coefficient_of_diff_pl
 
     none = season_client.post(f"{plan_path()}/win-chance", json={"locks": {"nobody": "starter"}}).json()
     assert (none["production_change"], none["win_probability"]) == (0.0, None)
+
+
+def test_a_player_who_the_coach_takes_out_costs_his_recent_production(season_client: TestClient) -> None:
+    state = cast("FastAPI", season_client.app).state
+    players = state.game_players_service.players(TEAM, LAST_GAME)
+    result = state.plan_service.plan_with(players, PlanRequest())
+    planned = {item.player_id for item in result.plan.minutes}
+    out = next(p for p in players.players if p.player_id in planned and p.prediction.source == "model")
+
+    # The same minutes, with the lock Out on 1 player: only the missing production changes.
+    locked = replace(
+        result,
+        players=tuple(replace(p, can_start=p.can_start and p.player_id != out.player_id) for p in result.players),
+    )
+    before, after = plan_change(players, result), plan_change(players, locked)
+
+    assert before is not None
+    assert after is not None
+    assert after.production == before.production
+    assert after.missing - before.missing == pytest.approx(out.value_per_minute * out.minutes)
 
 
 def test_the_checks_run_the_search_10_times(season_client: TestClient, decisions: FakeDecisionsClient) -> None:

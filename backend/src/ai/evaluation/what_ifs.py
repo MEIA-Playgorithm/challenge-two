@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from ai.decision.effort_states import allowed_plans
 from ai.decision.next_games import HorizonPlan, HorizonRequest, NextGamesSettings
 from ai.decision.next_games_service import NextGamesService
-from ai.decision.plan_score_service import plan_win_chance, production_change, production_weight
+from ai.decision.plan_score_service import PlanChange, plan_change, plan_win_chance, production_weight
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import MinutesSettings, PlanRequest, RotationSettings, SubstitutionSettings
 from ai.decision.rule_plans import rule_minutes
@@ -142,21 +142,22 @@ def plan_effect(
 ) -> PlanEffect | None:
     """Return how much the minutes and the absence of the best player move the win chance of a game."""
     result = plans.plan_with(players, PlanRequest())
-    change = production_change(players, result)
+    change = plan_change(players, result)
     if result.plan is None or change is None:
         return None
     planned = {item.player_id: item.minutes for item in result.plan.minutes}
     rates = {player.player_id: player.value_per_minute for player in result.players}
     produced = sum(rates[player] * given for player, given in planned.items())
     equal = rule_minutes(list(result.players), list(result.plan.starters), set(planned), {}, minutes)["Equal minutes"]
-    equal_change = change + sum(rates[player] * given for player, given in equal.items()) - produced
+    equal_produced = sum(rates[player] * given for player, given in equal.items())
+    equal_change = PlanChange(change.production + equal_produced - produced, change.missing)
 
     best = max(planned, key=lambda player: rates[player] * planned[player])
     other = plans.plan_with(players, PlanRequest(locks={best: "out"}))
     # Both plans are measured from the usual rotation with everybody, so the loss of the player counts.
-    without = production_change(players, other)
+    without = plan_change(players, other)
     return PlanEffect(
-        model=plan_win_chance(model, margin, 0.0),
+        model=plan_win_chance(model, margin, PlanChange(0.0)),
         plan=plan_win_chance(model, margin, change),
         equal_minutes=plan_win_chance(model, margin, equal_change),
         without_best=None if without is None else plan_win_chance(model, margin, without),

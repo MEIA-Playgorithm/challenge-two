@@ -305,7 +305,8 @@ features:
     # plan: the production of the usual rotation of each team (with the rotation weights), from what is known before
     # the game. The players whose last game was for the team, without the ones listed Out or Doubtful: the 10 with the
     # most minutes in their last 10 games of the season, with their minutes scaled to 240. See docs/GAME_PLAN.md.
-    plan: [diff_plan]
+    # diff_missing: the recent production of the players who are Out or Doubtful, home minus away. See docs/MODELS.md.
+    plan: [diff_plan, diff_missing]
     # Pregame ratings and a fixed Elo baseline, appended to the stored frame.
     elo: [diff_elo, elo_probability]
   # Key columns of the table. The model columns follow them, all float64.
@@ -360,6 +361,7 @@ training:
         - home_back_to_back
         - away_back_to_back
         - diff_plan
+        - diff_missing
         # The Elo rating lowers the error in each of the 4 rolling seasons before the test season. See docs/MODELS.md.
         - diff_elo
       # The first season with injury reports, which diff_plan needs.
@@ -373,7 +375,7 @@ training:
         last season: [diff_previous_win, diff_previous_margin]
         rest and schedule:
           [home_games_played, away_games_played, home_rest_days, away_rest_days, home_back_to_back, away_back_to_back]
-        usual rotation: [diff_plan]
+        usual rotation: [diff_plan, diff_missing]
         team rating: [diff_elo]
     # The player model uses about 10 seasons: all the rows go to the ML service in the request.
     - name: player_performance

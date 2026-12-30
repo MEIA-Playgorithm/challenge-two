@@ -5,7 +5,7 @@ from itertools import combinations
 
 from ai.decision.effort_plans import later_players
 from ai.decision.next_games_service import following_games
-from ai.decision.plan_score_service import plan_win_chance, production_change
+from ai.decision.plan_score_service import PlanChange, plan_change, plan_win_chance
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import Lock, PlanRequest
 from ai.decision.request_cache import RequestCache
@@ -90,7 +90,7 @@ class RestService:
         plan_service: PlanService,
         lineup_service: LineupService,
         model_repository: ModelRepository,
-        plan_cache: RequestCache[float | None],
+        plan_cache: RequestCache[PlanChange | None],
         margin_cache: RequestCache[tuple[float, ...]],
     ) -> None:
         self._view = data_view_settings
@@ -148,7 +148,7 @@ class RestService:
         # A new model version gives new numbers, so the versions are a part of the key of the cache.
         coefficients = tuple(sorted(self._lineups.coefficients(team_id, game_id).items()))
         version = (team_id, game_id, tuple(sorted(listed.model_versions.items())), coefficients)
-        solved = in_parallel(lambda item: self._production_change(*item, request, version), problems.values())
+        solved = in_parallel(lambda item: self._plan_change(*item, request, version), problems.values())
         changes = dict(zip(problems, solved, strict=True))
         model = self._models.active_model("game_result")
         game_ids = [game.game_id for game in games]
@@ -178,7 +178,7 @@ class RestService:
         ]
         return sorted(scored, key=lambda item: (-item[1].target_probability, -item[1].expected_wins, item[0]))
 
-    def _production_change(self, night: Night, group: Resting, request: RestRequest, version: tuple) -> float | None:
+    def _plan_change(self, night: Night, group: Resting, request: RestRequest, version: tuple) -> PlanChange | None:
         """Return what the best plan without the group adds to the usual rotation, from the cache when it is known."""
         # A player who must start in this game cannot rest in it.
         if any(night.locks.get(player) == "starter" for player in group):
@@ -187,7 +187,7 @@ class RestService:
         plan_request = PlanRequest({**night.locks, **out}, request.profile, request.max_rotation)
         key = (version, night.key, tuple(sorted(group)), str(request.profile), request.max_rotation)
         return self._plan_cache.get(
-            key, lambda: production_change(night.players, self._plans.plan_with(night.players, plan_request))
+            key, lambda: plan_change(night.players, self._plans.plan_with(night.players, plan_request))
         )
 
     def _player(self, player: GamePlayer, chances: list[dict[Resting, float | None]]) -> RestPlayer:

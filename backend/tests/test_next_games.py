@@ -18,6 +18,7 @@ from ai.decision.effort_states import (
 )
 from ai.decision.next_games import HorizonGame, HorizonPlan, HorizonRequest
 from ai.decision.next_games_service import load_managed_players, resting_players
+from ai.decision.plan_score_service import PlanChange
 from ai.decision.planning import PlanRequest, PlayerMinutes
 from ai.evaluation.what_ifs import same_effort
 from ai.prediction.prediction import GamePlayers
@@ -211,7 +212,7 @@ def test_the_error_of_a_game_with_no_plan_gives_its_own_reason() -> None:
     service: Any = SimpleNamespace(plan_with=plan_with)
     request = HorizonRequest(games=2, target=1, locks={"first": "out"})
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(effort_plans, "production_change", lambda _players, result: 0.0 if result.plan else None)
+        patch.setattr(effort_plans, "plan_change", lambda _players, result: PlanChange(0.0) if result.plan else None)
         with pytest.raises(InvalidDataError, match=r"Game 2 .* has no possible plan\. second game"):
             effort_plans.plan_efforts(service, SETTINGS, players, [False, True], [[], []], request)
 

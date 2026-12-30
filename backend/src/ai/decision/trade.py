@@ -13,8 +13,8 @@ from features.usual_rotation import usual_production
 # minute of a player with fewer minutes says little about him in a bigger role.
 MIN_MINUTES = 12
 # The smallest gain that counts, in points of margin. The plan moves minutes in steps of 4, and 1 step from a bench
-# player to a regular (about 0.45 more production each minute) is worth 0.1 points. Less can be a rounding of the plan.
-MIN_GAIN = 0.1
+# player to a regular (about 0.45 more production each minute) is worth 0.05 points. Less can be a rounding of the plan.
+MIN_GAIN = 0.05
 
 Verdict = Literal["both_gain", "only_you", "no_gain", "you_lose", "no_plan"]
 
