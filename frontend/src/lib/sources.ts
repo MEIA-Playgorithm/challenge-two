@@ -57,6 +57,10 @@ export const SOURCES = {
     title: "Substitution MDP (PLNTDIA)",
     text: "A Markov decision process for each quarter picks the five of each 4-minute block. Reward: the value of the 5 players in the game context, minus a cost for each player who comes on, plus a small bonus for keeping the usual order. The usual order gives the starters and the substitutes their blocks as real coaches do. A player loses 8% of his value for each block in a row that he played before in the quarter. The context stays the same with chance 0.6, or changes to one of the other 2.",
   },
+  goals: {
+    title: "AHP on the goals of the coach (PLNTDIA)",
+    text: "Analytic hierarchy process: the coach compares 3 goals in pairs, and the geometric mean of each row gives the weights. The alternatives are up to 8 plans of the genetic algorithm, with other sizes of the rotation and other minute caps.",
+  },
   closing: {
     title: "Last quarter MDP (PLNTDIA)",
     text: "A Markov decision process over the lead and the time left. Every 2 minutes the starters play or rest. The reward is the win, minus a small price for each minute of a starter. It learned how a lead moves, and what the starters are worth, from 4,117 real games of 2019-20 to 2023-24.",

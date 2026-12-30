@@ -466,6 +466,15 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
 .predict-grid { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .predict-grid { grid-template-columns: minmax(0, 1fr); } }
 
+/* The goals of the coach */
+.strategy-tab { display: grid; gap: 12px; justify-items: start; grid-template-columns: minmax(0, 1fr); }
+.strategy-tab > .hub-strategy { width: 100%; }
+.goal-pairs { display: grid; gap: 12px; margin-top: 10px; font-size: 13px; }
+.goal-pairs label { display: grid; gap: 2px; }
+.goal-pairs input { width: 100%; }
+.goal-ends { display: flex; justify-content: space-between; gap: 12px; }
+.goal-ends b:last-child { text-align: right; }
+
 /* The last quarter: the map of the lead and the time, and the advice for 1 moment */
 .hub-closing { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .closing-map { height: 380px; }
@@ -546,6 +555,7 @@ input[type="checkbox"], input[type="radio"]:not(.seg input) { width: 18px; heigh
   .hub-matchup { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .hub-strategy { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .hub-subs { grid-template-columns: minmax(250px, 0.75fr) minmax(0, 2fr); }
+  .strategy-tab { flex: 1 1 0; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
   .hub-closing { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   .closing-map { flex: 1 1 0; min-height: 200px; height: auto; }
   .fill .game-clock { flex: 1 1 0; min-height: 0; }

@@ -16,7 +16,7 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   mdp: { title: "Markov decision process (MDP)", text: "Picks the best action step by step, when results are uncertain. For the substitution order, it picks who is on court in each 4-minute block. For the next games, it picks the effort of each game to reach your win goal. For the last quarter, it picks when the starters rest." },
   context: { title: "Context", text: "A coach scenario for the game, not a forecast: what if you need more passing, or more rebounds? Each gives its own order with the same minutes." },
   priorities: { title: "Coach priorities", text: "How much the coach values points, rebounds and assists. A custom profile comes from pair comparisons (AHP)." },
-  ahp: { title: "AHP", text: "Analytic hierarchy process. You compare stats in pairs from 1 (equal) to 9. The weights come from the comparisons. A consistency ratio of 0.1 or more is rejected." },
+  ahp: { title: "AHP", text: "Analytic hierarchy process. You compare goals or stats in pairs from 1 (equal) to 9. The weights come from the comparisons. A consistency ratio of 0.1 or more is rejected." },
   cr: { title: "Consistency ratio", text: "How much your pair comparisons contradict each other. Under 0.1 is accepted." },
   tired: { title: "Tired", text: "Played the day before. He then plays at most 32 minutes instead of 36." },
   seeds: { title: "10 runs", text: "The genetic algorithm uses random numbers. Running it 10 times, with the players in a different order, shows whether the answer depends on luck." },

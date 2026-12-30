@@ -72,19 +72,25 @@ def priority_weights(weights: dict[str, float], profile: ProfileName | Weights) 
     }
 
 
-def ahp(pairs: list[Pair], name: str = "custom") -> Priorities:
-    """Turn pair comparisons into weights: the geometric mean of each row of the comparison matrix.
+def pair_weights(names: tuple[str, ...], pairs: list[tuple[str, str, float]]) -> tuple[dict[str, float], float]:
+    """Return the AHP weights and the consistency ratio: the geometric mean of each row of the comparison matrix.
 
-    A pair that is not given counts as equal (1).
+    names holds 3 things to compare. A pair (a, b, value) says that a is value times as important as b. A pair that is
+    not given counts as equal (1).
     """
-    matrix = {(a, b): 1.0 for a in STATS for b in STATS}
-    for pair in pairs:
-        if pair.a == pair.b:
-            raise InvalidDataError(f"A pair compares {pair.a} with itself.")
-        matrix[(pair.a, pair.b)] = pair.value
-        matrix[(pair.b, pair.a)] = 1 / pair.value
-    means = {a: prod(matrix[(a, b)] for b in STATS) ** (1 / len(STATS)) for a in STATS}
+    matrix = {(a, b): 1.0 for a in names for b in names}
+    for a, b, value in pairs:
+        if a == b:
+            raise InvalidDataError(f"A pair compares {a} with itself.")
+        matrix[(a, b)] = value
+        matrix[(b, a)] = 1 / value
+    means = {a: prod(matrix[(a, b)] for b in names) ** (1 / len(names)) for a in names}
     weights = {a: mean / sum(means.values()) for a, mean in means.items()}
-    largest = sum(sum(matrix[(a, b)] * weights[b] for b in STATS) / weights[a] for a in STATS) / len(STATS)
-    ratio = max(0.0, (largest - len(STATS)) / (len(STATS) - 1) / RANDOM_INDEX)
+    largest = sum(sum(matrix[(a, b)] * weights[b] for b in names) / weights[a] for a in names) / len(names)
+    return weights, max(0.0, (largest - len(names)) / (len(names) - 1) / RANDOM_INDEX)
+
+
+def ahp(pairs: list[Pair], name: str = "custom") -> Priorities:
+    """Turn pair comparisons of the 3 stats into the weights of the plan."""
+    weights, ratio = pair_weights(STATS, [(pair.a, pair.b, pair.value) for pair in pairs])
     return Priorities(name, Weights(**weights), round(ratio, 3), consistent=ratio < MAX_CONSISTENCY_RATIO)

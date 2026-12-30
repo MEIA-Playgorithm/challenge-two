@@ -13,13 +13,14 @@ from fastapi.responses import JSONResponse
 from ai.decision.absences import AbsenceService
 from ai.decision.closing_service import ClosingService
 from ai.decision.game_read_service import GameReadService
+from ai.decision.goals_service import GoalsService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
 from ai.decision.request_cache import RequestCache
 from ai.decision.rest_service import RestService
-from ai.decision.routes import closing, game_read, next_games, plan, priorities, substitutions, trade
+from ai.decision.routes import closing, game_read, goals, next_games, plan, priorities, substitutions, trade
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.trade_service import TradeService
 from ai.decisions_client import DecisionsClient
@@ -75,6 +76,7 @@ from preparation.routes import preparation
 from settings import Settings, load_settings
 
 if TYPE_CHECKING:
+    from ai.decision.planning import PlanScore
     from ai.decision.trade_service import TradeTeams
     from ai.prediction.prediction import ExpectedWins, PredictionErrors
 
@@ -101,6 +103,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     expected_wins_cache: RequestCache[ExpectedWins] = RequestCache()
     prediction_errors_cache: RequestCache[PredictionErrors] = RequestCache()
     trade_cache: RequestCache[TradeTeams] = RequestCache()
+    goals_cache: RequestCache[list[tuple[str, PlanScore]]] = RequestCache()
     # A plan of the next games holds up to 33 problems, and the coach changes the players who rest.
     rest_caches: tuple[RequestCache[float | None], RequestCache[tuple[float, ...]]] = (
         RequestCache(256),
@@ -111,7 +114,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         raw_data_repository,
         database,
         rotation_settings.weights,
-        caches=(expected_wins_cache, prediction_errors_cache, trade_cache, *rest_caches),
+        caches=(expected_wins_cache, prediction_errors_cache, trade_cache, goals_cache, *rest_caches),
     )
     app.state.table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
     app.state.injury_audit_service = InjuryAuditService(database)
@@ -188,6 +191,9 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         plan_service,
         game_players_service,
         decisions_client,
+    )
+    app.state.goals_service = GoalsService(
+        plan_score_service, game_players_service, win_chance_service, model_repository, goals_cache
     )
     app.state.closing_service = ClosingService(
         settings.evaluation_file.parent, season_service, win_chance_service, decisions_client
@@ -271,6 +277,7 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
     app.include_router(substitutions.router)
     app.include_router(game_read.router)
     app.include_router(closing.router)
+    app.include_router(goals.router)
     app.include_router(next_games.router)
     app.include_router(trade.router)
     app.include_router(priorities.router)

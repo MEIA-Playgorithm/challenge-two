@@ -7,6 +7,7 @@ from fastapi import Depends, Request
 from ai.decision.absences import AbsenceService
 from ai.decision.closing_service import ClosingService
 from ai.decision.game_read_service import GameReadService
+from ai.decision.goals_service import GoalsService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
@@ -212,3 +213,10 @@ def get_closing_service(request: Request) -> ClosingService:
 
 
 ClosingServiceDep = Annotated[ClosingService, Depends(get_closing_service)]
+
+
+def get_goals_service(request: Request) -> GoalsService:
+    return request.app.state.goals_service
+
+
+GoalsServiceDep = Annotated[GoalsService, Depends(get_goals_service)]

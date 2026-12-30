@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getGamePlayers, getGameRead, postPlanWinChance, type GamePlayers, type GameRead, type Lock, type PlanRequest } from "../api";
 import { Priorities } from "../components/PlanControls";
-import { Await, Empty, Src, TabPanel, Tabs } from "../components/ui";
+import { Await, Empty, Segmented, Src, TabPanel, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { day, lastName, pct } from "../lib/format";
 import { draftOf, useReplay, type GamePlanState, type PlanDraft, type TriedPlan } from "../state/replay";
 import { PlanClosing } from "./PlanClosing";
+import { PlanGoals } from "./PlanGoals";
 import { PlanHorizon } from "./PlanHorizon";
 import { NEED_LABEL, PlanMatchup, Reasons } from "./PlanMatchup";
 import { PlanRotation } from "./PlanRotation";
@@ -114,6 +115,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
   useEffect(() => {
     if (!state) setGamePlan(() => initialState(gameId, read, roster));
   }, [state, gameId, read, roster, setGamePlan]);
+  const [strategy, setStrategy] = useState<"goals" | "stats">("goals");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!state) return null;
@@ -217,36 +219,58 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
               <PlanRotation gameId={gameId} shown={shown} draft={draft} setDraft={setDraft} setLock={setLock} dirty={dirty} read={read} roster={roster} />
             )}
             {tab === "strategy" && (
-              <div className="hub-strategy">
-                <Priorities
-                  key={`${current}-${tried.length}`}
-                  profile={draft.profile}
-                  initialPairs={draft.pairs}
-                  setProfile={(profile, pairs) => setDraft((d) => ({ ...d, profile, pairs }))}
-                >
-                  <div className="replan" role="status">
-                    {dirty ? (
-                      <>
-                        <p className="note-stale">
-                          The minutes and the win chance are still the ones of {shown.label}. Plan again to use your changes.
-                        </p>
-                        <button className="btn small primary" onClick={refresh} disabled={busy}>
-                          {busy ? "Planning" : "Plan again"}
-                        </button>
-                      </>
-                    ) : (
-                      <p className="faint">
-                        {shown.label} uses these weights. They choose who plays. The win chance always counts the standard production, so favouring 1 stat does not raise it by itself.
-                      </p>
-                    )}
+              <div className="strategy-tab">
+                <Segmented
+                  label="Strategy view"
+                  value={strategy}
+                  onChange={setStrategy}
+                  options={[
+                    { value: "goals", label: "Goals" },
+                    { value: "stats", label: "Stats" },
+                  ]}
+                />
+                {strategy === "goals" ? (
+                  <PlanGoals
+                    gameId={gameId}
+                    request={shown.score.request}
+                    onUse={(name, score) => {
+                      update((s) => ({ ...s, draft: draftOf(score, s.draft.pairs), tried: [...s.tried, { label: name, summary: "chosen by your goals", score, pairs: s.draft.pairs, own: true }], current: s.tried.length }));
+                      setTab("rotation");
+                    }}
+                  />
+                ) : (
+                  <div className="hub-strategy">
+                    <Priorities
+                      key={`${current}-${tried.length}`}
+                      profile={draft.profile}
+                      initialPairs={draft.pairs}
+                      setProfile={(profile, pairs) => setDraft((d) => ({ ...d, profile, pairs }))}
+                    >
+                      <div className="replan" role="status">
+                        {dirty ? (
+                          <>
+                            <p className="note-stale">
+                              The minutes and the win chance are still the ones of {shown.label}. Plan again to use your changes.
+                            </p>
+                            <button className="btn small primary" onClick={refresh} disabled={busy}>
+                              {busy ? "Planning" : "Plan again"}
+                            </button>
+                          </>
+                        ) : (
+                          <p className="faint">
+                            {shown.label} uses these weights. They choose who plays. The win chance always counts the standard production, so favouring 1 stat does not raise it by itself.
+                          </p>
+                        )}
+                      </div>
+                    </Priorities>
+                    <section className="board">
+                      <header>
+                        <h2>Why the model plan uses these weights</h2>
+                      </header>
+                      <Reasons read={read} />
+                    </section>
                   </div>
-                </Priorities>
-                <section className="board">
-                  <header>
-                    <h2>Why the model plan uses these weights</h2>
-                  </header>
-                  <Reasons read={read} />
-                </section>
+                )}
               </div>
             )}
             {tab === "subs" && <PlanSubs gameId={gameId} request={shown.score.request} result={shown.score.result} roster={roster} />}
