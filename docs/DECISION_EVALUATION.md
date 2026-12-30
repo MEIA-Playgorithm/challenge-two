@@ -131,6 +131,25 @@ The saved models learned from 2024-25, so `src/study_plans.py` fits its own mode
 | Games with all 5 starters at 36 minutes or more | 0% | 0% |
 | Games where a substitute plays more than a starter | 85% | 65% |
 
+## The substitution order against real coaches
+
+`scripts/study_substitutions.py` rebuilds who was on court in the middle of each block, from the play-by-play of 6 seasons. It gives each rule the real minutes of a game and asks: how many players does the rule put in the block that they really played? The usual pattern and the settings come from 2019-20 to 2023-24. The season 2024-25 checks them. The results are in [reports/substitution_order](../reports/substitution_order/metrics.json).
+
+| Order, 143 team games of 2024-25 | Players in their real block | Players who come on in a block | All 5 change at once |
+|---|---|---|---|
+| Real coach | 100% | 2.1 | 3% |
+| The players with the most blocks left | 61.4% | 2.7 | 12% |
+| MDP with the first settings: cost 0.15, no bonus | 56.4% | 3.3 | 24% |
+| Usual order of the app | 73.0% | 1.9 | 6% |
+| MDP of the app: cost 0.5, bonus 0.05 | 72.8% | 1.8 | 6% |
+
+- **The usual order gains 11.6 points** (11.2 to 11.9) over the rule with the most blocks left, in 2,316 team games of 2024-25.
+- **The first settings made strange orders.** 1 block in a row cost a player 8% of his value, about 0.35, and a substitution cost only 0.15. So the MDP changed the whole five again and again.
+- **The new settings come from the earlier seasons.** We tested 7 pairs of the cost and the bonus on 144 games of 2019-20 to 2023-24. The pairs with a bonus of 0.2, or with a cost of 0.5 and any bonus, give nearly the same result (75.4% to 75.6%). We chose the smallest bonus, so the MDP can still react to the game context.
+- **The pattern is not perfect.** All the starters follow the same pattern, so the app rests more of them at the same time than a coach does. We also tested an order that spreads the rest of the starters. It put 5 points fewer players in their real blocks, so we do not use it.
+
+This test says that the order looks like the one of a coach. It does not say that the order wins more games.
+
 ## The 4 policies of the substitution order
 
 A policy says which lineup plays in each state of the game. We compare 4 policies on the plans of the same 60 games. Each policy has the same states, lineups, chances and rewards. The plans use the injury report of the day before.

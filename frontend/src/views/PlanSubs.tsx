@@ -84,7 +84,7 @@ export function PlanSubs({ gameId, request, result, roster }: { gameId: string; 
                 />
               </div>
               <p className="faint" style={{ fontSize: 13, marginTop: 6, lineHeight: 1.3 }}>
-                <Src k="mdp">4-minute blocks</Src>, › marks where a player enters. Expected value{" "}
+                <Src k="mdp">4-minute blocks</Src> in the usual order of real coaches, › marks where a player enters. Expected value{" "}
                 <Src k="mdp" extra="Sum over the 4 quarters, each from a balanced start.">
                   {answer.expected_value.toFixed(1)}
                 </Src>

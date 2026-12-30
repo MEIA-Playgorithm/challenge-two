@@ -104,13 +104,14 @@ def plan_variants(base: PlannerSettings) -> list[Variant]:
 
 
 def order_variants(base: PlannerSettings) -> list[Variant]:
-    """Return the settings of the substitution order. No data of the project gives their true values."""
+    """Return the settings of the substitution order."""
     used = base.substitution
     changed = {
         # 1/3 is no memory: each context is as likely as the others in the next block.
         "persistence": (1 / 3, 0.9),
         "substitution_cost": (used.substitution_cost * HALF, used.substitution_cost * DOUBLE),
         "fatigue": (0.0, used.fatigue * DOUBLE),
+        "order_bonus": (0.0, used.order_bonus * DOUBLE),
     }
     return [
         Variant(name, getattr(used, name), value, replace(base, substitution=replace(used, **{name: value})))

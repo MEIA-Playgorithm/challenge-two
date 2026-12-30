@@ -15,6 +15,8 @@ class RotationSettings:
     block_minutes: int
     max_consecutive_blocks: int
     weights: dict[str, float]
+    # The mean number of starters on court in each part of a real game.
+    starter_pattern: tuple[float, ...]
 
 
 @dataclass(frozen=True)
@@ -22,6 +24,8 @@ class SubstitutionSettings:
     persistence: float
     substitution_cost: float
     fatigue: float
+    # The value of a player who keeps the block that he has in the usual order.
+    order_bonus: float
 
 
 @dataclass(frozen=True)

@@ -66,11 +66,23 @@ New priorities do not change the plan by themselves. The Strategy tab says that 
 
 ## The substitution order
 
-The minutes of the plan never change here. A timeline spreads them over the 4 quarters. Then 1 MDP for each quarter picks the 5 players of each 4-minute block.
+The minutes of the plan never change here. The order has 2 steps.
+
+**1. The usual order.** A timeline spreads the minutes over the 12 blocks of 4 minutes, as real coaches do. `starter_pattern` in `config.yaml` holds the mean number of starters on court in each block of the close games of 2019-20 to 2023-24:
+
+| Block | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Starters on court | 5.0 | 4.2 | 1.5 | 1.7 | 3.3 | 3.9 | 4.9 | 4.0 | 1.7 | 1.9 | 3.4 | 4.0 |
+
+- The starters play the first block. The 5 players with the most minutes play the last one.
+- Each block between takes the players who need it most: the share of their blocks left that belongs to this block in the pattern.
+- After 3 blocks in a row a player rests, unless he must play to spend his minutes. Half-time rests everybody.
+
+**2. The reaction to the game.** 1 MDP for each quarter picks the 5 players of each block. It moves away from the usual order when the game context makes it worth it.
 
 - **State:** the block, the blocks left for each player in the quarter, the blocks in a row that each player comes with, and the game context (balanced, need passing, need rebounds).
 - **Action:** a lineup that still lets every player spend his blocks. The first lineup of the game is the starting five.
-- **Reward:** the value of the 5 players, minus `substitution_cost` (0.15) for each player who comes on:
+- **Reward:** the value of the 5 players, minus `substitution_cost` (0.5) for each player who comes on, plus `order_bonus` (0.05) for each player who keeps the block that he has in the usual order:
 
   ```
   value of a player = (value per minute + bonus) x 4 minutes x max(0, 1 - fatigue x blocks in a row before)
@@ -79,7 +91,7 @@ The minutes of the plan never change here. A timeline spreads them over the 4 qu
   The bonus is 0 in the balanced context, 0.4 x his predicted assists per minute when the team needs passing, and 0.4 x his predicted rebounds per minute when it needs rebounds. `fatigue` is 0.08. A block on the bench rests a player, and so does the break between quarters. After a break, a change costs nothing.
 - **Next state:** the context stays the same with chance 0.6, or changes to one of the other 2.
 
-The backend builds the states and sends them to `POST /mdp`. The settings are in `substitutions` of `config.yaml`. They are assumptions: no data of the project gives their true values.
+The backend builds the states and sends them to `POST /mdp`. The settings are in `substitutions` of `config.yaml`. We chose the cost and the bonus on real lineups ([DECISION_EVALUATION.md](DECISION_EVALUATION.md)). The fatigue, the context bonus and the chances of the context are assumptions.
 
 **What the order does not promise.** Each quarter is a problem of its own. So a player can end a quarter with 1 run and start the next one with another: in 20 real games, every order had a player with 4 or 5 blocks in a row across a break. The position rule (2 guards, 2 forwards, 1 center) holds only for the starting five. In the same games, 28% of the blocks kept it.
 

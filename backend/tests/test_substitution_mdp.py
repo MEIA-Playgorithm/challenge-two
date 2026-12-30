@@ -27,20 +27,53 @@ IDS = [f"p{i}" for i in range(len(MINUTES))]
 
 
 def test_the_timeline_follows_the_rules() -> None:
-    timeline = build_timeline(MINUTES, [i < 5 for i in range(8)], 12, 4, 5, 3)
+    timeline = build_timeline(MINUTES, [i < 5 for i in range(8)], 4, 5, 3, ROTATION.starter_pattern)
 
     assert timeline is not None
     assert timeline[0] == (0, 1, 2, 3, 4)
     for i, minutes in enumerate(MINUTES):
         assert sum(i in lineup for lineup in timeline) == minutes // 4
-    assert build_timeline(MINUTES, [i < 4 for i in range(8)], 12, 4, 5, 3) is None
+    assert build_timeline(MINUTES, [i < 4 for i in range(8)], 4, 5, 3, ROTATION.starter_pattern) is None
+
+
+def test_the_starters_open_the_second_half_and_the_players_with_most_minutes_close_the_game() -> None:
+    # Player 4 starts and player 5 comes from the bench with more minutes.
+    minutes = [36, 36, 32, 28, 20, 32, 20, 20, 16]
+
+    timeline = build_timeline(minutes, [i < 5 for i in range(9)], 4, 5, 3, ROTATION.starter_pattern)
+
+    assert timeline is not None
+    assert timeline[0] == (0, 1, 2, 3, 4)
+    assert timeline[6] == (0, 1, 2, 3, 4)
+    assert timeline[-1] == (0, 1, 2, 3, 5)
+    assert [sum(i in lineup for lineup in timeline) for i in range(9)] == [value // 4 for value in minutes]
+
+
+def test_half_blocks_read_the_same_pattern() -> None:
+    timeline = build_timeline(MINUTES, [i < 5 for i in range(8)], 2, 5, 6, ROTATION.starter_pattern)
+
+    assert timeline is not None
+    assert len(timeline) == 24
+    assert timeline[0] == (0, 1, 2, 3, 4)
+
+
+def test_a_player_who_keeps_his_usual_block_adds_the_order_bonus() -> None:
+    budget = (1, 1, 1, 1)
+    values = [[1.0, 1.0, 1.0, 1.0]] * 3
+
+    states = quarter_states(budget, 2, (), ((0, 1), (2, 3)), values, 0.6, 0.0, 0.0, 0.2)
+
+    first = states[state_name(0, budget, (), 0)]
+    assert first["0 1"]["reward"] == pytest.approx(2.4)
+    assert first["0 2"]["reward"] == pytest.approx(2.2)
+    assert first["2 3"]["reward"] == pytest.approx(2.0)
 
 
 def test_the_states_of_a_quarter_open_with_the_starters_and_charge_each_player_who_enters() -> None:
     budget = (2, 1, 1)
     values = [[1.0, 2.0, 3.0]] * 3
 
-    states = quarter_states(budget, 2, (0, 1), values, 0.6, 0.5, 0.0)
+    states = quarter_states(budget, 2, (0, 1), ((), ()), values, 0.6, 0.5, 0.0, 0.2)
 
     first = states[state_name(0, budget, (), 0)]
     # The first block of the quarter is the starting five and costs no substitution.
@@ -57,7 +90,7 @@ def test_a_player_loses_value_for_each_block_in_a_row_and_a_block_on_the_bench_r
     budget = (3, 2, 1)
     values = [[1.0, 10.0, 100.0]] * 3
 
-    states = quarter_states(budget, 3, (0, 1), values, 1.0, 0.0, 0.1)
+    states = quarter_states(budget, 3, (0, 1), ((), (), ()), values, 1.0, 0.0, 0.1, 0.2)
 
     # Players 0 and 1 come with 1 block in a row. Player 2 is fresh.
     second = states[state_name(1, (2, 1, 1), (1, 1, 0), 0)]

@@ -25,6 +25,7 @@ const SETTING_NAME: Record<string, string> = {
   persistence: "Chance that the game context stays",
   substitution_cost: "Cost of a substitution",
   fatigue: "Fatigue of each block in a row",
+  order_bonus: "Bonus of the usual order",
 };
 
 // The scores of the decisions on real games. Page: Models (Decisions).

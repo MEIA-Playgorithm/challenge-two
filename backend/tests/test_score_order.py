@@ -12,7 +12,7 @@ BUDGET = (3, 3, 3, 2, 2, 2)
 
 def quarter(values: list[float]) -> QuarterProblem:
     by_context = [values, values, values]
-    return QuarterProblem(BUDGET, TIMELINE, quarter_states(BUDGET, 3, (), by_context, 0.6, 0.15, 0.08))
+    return QuarterProblem(BUDGET, TIMELINE, quarter_states(BUDGET, 3, (), TIMELINE, by_context, 0.6, 0.15, 0.08, 0.0))
 
 
 def test_the_margin_chances_add_up_to_1_and_the_lead_mostly_stays() -> None:
@@ -40,8 +40,11 @@ def test_without_a_weight_the_order_changes_nothing_and_a_tie_is_even() -> None:
 
 
 def test_2_half_blocks_keep_the_context_as_often_as_a_block() -> None:
-    half = half_block_settings(SubstitutionSettings(persistence=0.6, substitution_cost=0.15, fatigue=0.08))
+    half = half_block_settings(
+        SubstitutionSettings(persistence=0.6, substitution_cost=0.15, fatigue=0.08, order_bonus=0.2)
+    )
 
     stay, move = half.persistence, (1 - half.persistence) / 2
     assert stay * stay + 2 * move * move == pytest.approx(0.6)
     assert half.fatigue == pytest.approx(0.04)
+    assert half.order_bonus == pytest.approx(0.1)

@@ -66,10 +66,20 @@ def orders(games: list[Game]) -> list[tuple[OrderFreedom | None, OrderFreedom | 
 
 def quarters(games: list[Game]) -> list[ScoreOrder | None]:
     state = app.state
+    config = settings.config_file
+    # The bonus of the usual order is no production, so it must not move the margin.
+    order = replace(load_substitution_settings(config), order_bonus=0.0)
+    service = SubstitutionMdpService(
+        load_rotation_settings(config),
+        order,
+        state.plan_service,
+        state.game_players_service,
+        DecisionsClient(settings.decisions_url),
+    )
     model = state.model_repository.active_model("game_result")
     return [
         last_quarter(
-            state.substitution_mdp_service,
+            service,
             state.game_players_service.players(team_id, game_id),
             state.plan_service,
             model,

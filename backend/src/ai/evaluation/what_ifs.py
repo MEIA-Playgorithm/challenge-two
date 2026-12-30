@@ -36,11 +36,13 @@ def half_block_settings(settings: SubstitutionSettings) -> SubstitutionSettings:
     """Return the settings for blocks of half the length, so that 2 short blocks move like a long one.
 
     The context keeps the part (n x persistence - 1) / (n - 1) of its memory in a block. 2 short blocks keep the square
-    of their part. The fatigue of a long block is split between the 2 short ones.
+    of their part. The fatigue and the order bonus of a long block are split between the 2 short ones.
     """
     memory = (CONTEXT_COUNT * settings.persistence - 1) / (CONTEXT_COUNT - 1)
     persistence = (1 + (CONTEXT_COUNT - 1) * memory**0.5) / CONTEXT_COUNT
-    return replace(settings, persistence=persistence, fatigue=settings.fatigue / 2)
+    return replace(
+        settings, persistence=persistence, fatigue=settings.fatigue / 2, order_bonus=settings.order_bonus / 2
+    )
 
 
 def order_freedom(

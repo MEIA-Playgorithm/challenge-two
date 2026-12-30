@@ -200,10 +200,10 @@ Known limits:
 
 `SubstitutionMdpService` (`src/ai/decision/substitution_mdp_service.py`) orders the substitutions of the plan. The minutes of the plan never change.
 
-- **Blocks.** A timeline (`substitution_timeline.py`) spreads the minutes over 12 blocks of 4 minutes and gives the blocks of each player in each quarter.
+- **Blocks.** A timeline (`substitution_timeline.py`) spreads the minutes over 12 blocks of 4 minutes as real coaches do (`rotation.starter_pattern`), and gives the blocks of each player in each quarter. The starters play the first block, and the 5 players with the most minutes play the last one.
 - **MDP.** `substitution_states.py` writes 1 MDP for each quarter. The decisions service solves it (`POST /mdp`).
 - **State.** The block, the blocks left of each player in the quarter, the blocks in a row that each player played in the quarter, and the context (balanced, playmaking or rebounding).
-- **Reward.** The value of the 5 players in the context, minus `substitutions.substitution_cost` for each player who comes on. The first block of a quarter costs nothing.
+- **Reward.** The value of the 5 players in the context, minus `substitutions.substitution_cost` for each player who comes on, plus `substitutions.order_bonus` for each player who keeps his block of the timeline. The first block of a quarter costs nothing.
 - **Value of a player in a block.** (Value per minute under the coach priorities + context bonus) x 4 x (1 - `substitutions.fatigue` x blocks in a row before this one). The bonus is 0.4 times his assists per minute (playmaking) or rebounds per minute (rebounding).
 - **Context.** It stays the same with the chance `substitutions.persistence` (0.6).
 

@@ -101,10 +101,10 @@ class SubstitutionMdpService:
         timeline = build_timeline(
             [item.minutes for item in plan.minutes],
             [item.player_id in starting for item in plan.minutes],
-            self._blocks(),
             self._rotation.block_minutes,
             LINEUP_SIZE,
             self._rotation.max_consecutive_blocks,
+            self._rotation.starter_pattern,
         )
         if timeline is None:
             return None
@@ -119,10 +119,12 @@ class SubstitutionMdpService:
                 size,
                 # The starting five plays the first block of the game.
                 lineups[0] if quarter == 0 else (),
+                lineups,
                 values,
                 self._substitution.persistence,
                 self._substitution.substitution_cost,
                 self._substitution.fatigue,
+                self._substitution.order_bonus,
             )
             problems.append(QuarterProblem(budget, lineups, states))
         return problems

@@ -43,14 +43,17 @@ def quarter_states(
     budget: Lineup,
     quarter_blocks: int,
     starting: Lineup,
+    usual: tuple[Lineup, ...],
     values: list[list[float]],
     persistence: float,
     substitution_cost: float,
     fatigue: float,
+    order_bonus: float,
 ) -> dict[str, dict]:
     """Return the states of a quarter for the decisions service.
 
     budget: the blocks of each player. starting: the lineup of the first block, or empty for a free choice.
+    usual: the lineup of each block in the timeline. Each player who keeps his usual block adds order_bonus.
     values: the value of each player in a block, for each context. A player loses the share fatigue of it for each block
     in a row before. The break before a quarter rests everybody, so the first block costs no substitution and no fatigue.
     """
@@ -76,7 +79,8 @@ def quarter_states(
                         chances[state_name(block + 1, after, after_runs, new)] = chance
                         following[(after, after_runs, new)] = None
                 value = sum(values[context][i] * max(0.0, 1 - fatigue * (runs[i] if runs else 0)) for i in lineup)
-                reward = value - substitution_cost * entering
+                kept = sum(i in usual[block] for i in lineup)
+                reward = value - substitution_cost * entering + order_bonus * kept
                 actions[lineup_name(lineup)] = {"reward": reward, "next": chances}
             states[state_name(block, left, runs, context)] = actions
         frontier = list(following)

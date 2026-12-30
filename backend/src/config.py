@@ -127,9 +127,11 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
 
 
 def load_rotation_settings(config_file: Path) -> RotationSettings:
-    """Read the rotation settings (block length, maximum consecutive blocks and weights) that the plan and the substitution MDP use."""
+    """Read the rotation settings (blocks, weights and starter pattern) that the plan and the substitutions use."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
-    return RotationSettings(**config["rotation"])
+    rotation = config["rotation"]
+    pattern = tuple(rotation.pop("starter_pattern"))
+    return RotationSettings(**rotation, starter_pattern=pattern)
 
 
 def load_substitution_settings(config_file: Path) -> SubstitutionSettings:

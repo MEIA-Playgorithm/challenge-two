@@ -480,8 +480,11 @@ data_view:
 # Settings of the rotation. A game has 48 minutes, split into blocks of block_minutes.
 rotation:
   block_minutes: 4
-  # A player rests after this many blocks in a row.
+  # A player rests after this many blocks in a row. Half-time rests everybody.
   max_consecutive_blocks: 3
+  # The mean number of starters on court in each 4 minutes of a real game that ends within 5 points, in the seasons
+  # 2019-20 to 2023-24 (scripts/study_substitutions.py). The order of the substitutions follows it.
+  starter_pattern: [4.99, 4.21, 1.47, 1.67, 3.34, 3.9, 4.86, 4.02, 1.75, 1.93, 3.44, 3.96]
   # The value of one predicted point, rebound and assist.
   weights:
     points: 1.0
@@ -492,10 +495,12 @@ rotation:
 substitutions:
   # The chance that the game context stays the same in the next block. The other 2 contexts share the rest.
   persistence: 0.6
-  # The cost of each player that enters the court.
-  substitution_cost: 0.15
+  # The cost of each player that enters the court. We chose it and order_bonus on real lineups (scripts/study_substitutions.py).
+  substitution_cost: 0.5
   # The share of his value that a player loses for each block in a row that he played before, inside the quarter.
   fatigue: 0.08
+  # The value of each player who keeps the block that he has in the usual order of real coaches (starter_pattern).
+  order_bonus: 0.05
 
 # Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their predicted margins.
 expected_wins:
