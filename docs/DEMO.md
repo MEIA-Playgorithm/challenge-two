@@ -14,6 +14,8 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 4. Open **Season**, then **Prediction errors**. The first time takes about 6 seconds, and later it is instant.
 5. Close the browser tab and open a new one. This clears the plans that you tried.
 
+Some answers need a few seconds, so talk while the app works. On our computer, the search of a trade takes 4 to 7 seconds, and the plans without 1 player take 4. The goals and the rest nights take 3 to 4 seconds the first time, and later less than 1.
+
 ## The order
 
 | Minutes | Screen | What to do | What to say |
