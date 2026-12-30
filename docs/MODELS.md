@@ -101,6 +101,15 @@ Then we scored the choice once on later games:
 
 No choice was ever made on the games of 2026-27. The sample is small, so its shares can still move by several points.
 
+**Is the gain luck?** We compared the 2 saved versions on the same games, with 2,000 random draws of game days:
+
+| Games | Change of the margin error (95% interval) | Change of the right winners (95% interval) |
+|---|---|---|
+| Test season 2025-26 | -0.120 (-0.201 to -0.035) | +1.0 points (-0.3 to +2.4) |
+| 2026-27 so far | -0.366 (-0.740 to -0.027) | +5.0 points (-0.7 to +11.1) |
+
+The lower margin error is clear in both seasons. The gain in right winners is not: both intervals hold 0.
+
 ## Player roles
 
 A role is a label from fixed rules, not a model. It reads the predicted points, rebounds and assists of a player for 36 minutes. The first rule that fits wins:
