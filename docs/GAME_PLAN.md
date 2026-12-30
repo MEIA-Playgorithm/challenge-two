@@ -35,14 +35,24 @@ A plan moves the predicted margin:
 
 ```
 margin with the plan = margin + coefficient of diff_plan x (team production of the plan - team production of the usual rotation)
-                              + coefficient of diff_missing x (production of the players out in the plan - production of the players out on the report)
+                              + coefficient of diff_missing x (production of the players that the coach takes out - production of the reported players that he brings back)
 ```
 
 In the active model, 1 unit of production is worth 0.025 points in the plan, and 1 unit of a missing player costs 0.043 points. So a lock **Out** has the full price of the player, and a change of minutes moves the win chance only a little.
 
-**A plan can start below the model.** The app also leaves out a player who missed the last 2 games with no report. The model does not know this, but the plan counts him as missing. For Boston against Miami, the model gives 63% and the plan 62%, because Chris Boucher and Amari Williams are out in the plan. In 60 real games, the plan is 1.8 points below the model on average ([the test](DECISION_EVALUATION.md#how-much-a-decision-can-change)).
+**Only a choice of the coach has a price.** The app also leaves out a player who missed the last 2 games with no report. The model counts him as available, for both teams. The plan charges nothing for him either, so the plan and the prediction start from the same number.
 
-**Known limit: the 2 plan pages of a game do not add up to 100%.** Each page counts the absences without a report of its own team only, so it is a little careful for that team. We took 29 random Boston games of 2025-26, after the first 20 games. The win chances of the 2 plans add up to 93% to 100%. The model alone always adds up to 100%.
+We tested a price for these players on the 4,914 games of 2021-22 to 2024-25. Each season uses a model that learned only from earlier seasons:
+
+| Price of an absence without a report | Error saved, in points | 95% interval |
+|---|---|---|
+| The price of a reported absence | -0.004 | -0.027 to 0.017 |
+| 1 input for all the absences | -0.011 | -0.028 to 0.006 |
+| Its own input | 0.001 | -0.009 to 0.012 |
+
+No option predicts better. Many of these players come back for the next game, and the results of a team already show a long absence.
+
+**The 2 plan pages of a game now agree.** We took 29 random Boston games of 2025-26, after the first 20 games. The win chances of the 2 plans add up to 99.6% to 100.8%, because each page adds what its own plan gains. Before this rule they added up to 93% to 100%.
 
 The win chance is the chance that a normal margin, with the spread of the validation errors, is above 0. It always uses the standard production, so the priorities of the coach cannot raise it by themselves.
 
@@ -75,6 +85,7 @@ New priorities do not change the plan by themselves. The Strategy tab says that 
 
 - A player listed `Out` or `Doubtful` does not play. A player who is not on the report and missed the last 2 games or more does not play either ([the proof](DECISION_EVALUATION.md#the-players-who-are-absent-without-a-report)). Every other player plays.
 - A lock of the coach wins over this rule: `in` means that the player can play.
+- **A player who just joined.** The list holds the players whose last game was for the team, so it misses a player in his first game after a trade. A lock `in` or `starter` on a player of another team adds him. He needs 1 game this season. The Rotation tab has the button **Add a player who just joined**. The win model does not know him, so his production is a gain of the plan. He has the field `joined`.
 - A lock of the coach wins: `starter` puts the player in the starting five, `out` leaves him out.
 - A player plays at most 36 minutes, or 32 when he played the day before.
 - `caps` gives the most minutes of a player. The plan of the next games uses it.

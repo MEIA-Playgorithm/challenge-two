@@ -67,7 +67,7 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 | GA below the exact best plan, 116 plans | the same plan in all of them |
 | Substitution MDP over a fixed order | +0.04% (0.03 to 0.05) |
 | Substitution MDP over the best lineup of each block | +0.74% (0.69 to 0.78) |
-| Chance of 3 wins in 5 games, 20 plans | MDP 52.1%, both fixed plans 52.0% |
+| Chance of 3 wins in 5 games, 20 plans | MDP 54.54%, both fixed plans 54.46% |
 
 - **The chance of 3 wins was 55.0% with the old win model.** The new model also counts the players of your own team who are absent without a report as missing. Read [the known limit](GAME_PLAN.md#the-win-chance).
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
@@ -262,18 +262,13 @@ The substitution MDP is never behind the simple orders, whatever the value. With
 
 | Change | Mean | Lowest | Highest |
 |---|---|---|---|
-| Our plan instead of the usual rotation | -1.8 | -9.2 | +0.8 |
+| Our plan instead of the usual rotation | +0.1 | -1.6 | +0.8 |
 | Our plan instead of equal minutes for the same players | +0.5 | +0.1 | +1.1 |
-| The best player is out, and we plan again | -5.0 | -8.1 | -0.5 |
+| The best player is out, and we plan again | -5.1 | -8.0 | -0.5 |
 
-The usual rotation follows the injury report only. So it can hold a player whom the plan leaves out because he missed 2 games. The plan then counts him as missing, with the full price. In the game with the lowest value, that player is Luka Doncic. This explains most of the -1.8:
+So the plan keeps the win chance of the usual rotation, and does not raise it.
 
-| Games | Number | Plan minus usual rotation, mean |
-|---|---|---|
-| With an absent player who has no report and usually plays 12 minutes or more | 33 | -3.1 |
-| With no such player | 27 | -0.2 |
-
-So the plan does not raise the win chance of the usual rotation in this test. With the old win model, the 3 means were +0.3, +1.2 and -2.1. The plans are the same. Only their value changed: minutes count less, and a missing player counts more.
+**An earlier version of this test gave -1.8.** The plan then paid the full price of a missing player when the app itself left him out after 2 missed games. In 33 of the 60 games there was such a player. Now only a choice of the coach has a price ([why](GAME_PLAN.md)). With the old win model, the 3 means were +0.3, +1.2 and -2.1. The model now gives less weight to the minutes and more to a missing player.
 
 So a plan matters less than who can play. The model learned the value of a rotation from the differences between teams. It cannot prove that a change of minutes causes a win.
 
@@ -302,11 +297,11 @@ These orders have no bonus for the usual order. Against the usual order, the sco
 
 | Case | Windows | MDP | Same effort | Nearest game first | Most effort first |
 |---|---|---|---|---|---|
-| Rules of the app | 60 | 45.99% | 45.98% | 45.91% | 45.90% |
-| Only the windows with a back-to-back | 42 | 44.11% | 44.10% | 44.03% | 44.02% |
-| Best player out | 58 | 44.46% | 44.44% | 44.38% | 44.36% |
-| 1 more effort of 24 minutes | 60 | 45.99% | 45.98% | 45.84% | 45.83% |
-| Tighter budget: 30 for each game, 60 in a back-to-back | 54 | 46.39% | 46.24% | 46.35% | 46.33% |
+| Rules of the app | 60 | 49.42% | 49.40% | 49.33% | 49.32% |
+| Only the windows with a back-to-back | 42 | 47.40% | 47.39% | 47.31% | 47.31% |
+| Best player out | 58 | 47.45% | 47.43% | 47.37% | 47.34% |
+| 1 more effort of 24 minutes | 60 | 49.42% | 49.40% | 49.27% | 49.25% |
+| Tighter budget: 30 for each game, 60 in a back-to-back | 54 | 49.13% | 48.97% | 49.08% | 49.07% |
 
 Some windows are not in the table: with few players, no effort has a plan in every game. This leaves out 6 windows with the tighter budget and 2 with the best player out.
 
@@ -320,7 +315,7 @@ To measure the tired players, the moves of the margin and the minutes of the sta
 
 `python src/study_rest.py` (from `backend/`) runs this test and saves `backend/evidence/rest_nights.json`. It chooses no setting of the app. The first 2 parts use the 60 games of 2025-26 of the other tests. Each interval holds 95%, from random draws of game days.
 
-**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.31 points more chance of the goal than the back-to-back, 0.39 more than random nights and 0.64 more than the worst nights. A night of the top player costs 4.60 points of win chance (4.29 to 4.90). [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
+**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.33 points more chance of the goal than the back-to-back, 0.40 more than random nights and 0.65 more than the worst nights. A night of the top player costs 4.62 points of win chance (4.32 to 4.93). [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
 
 **Plan B against a simple repair.** In each game we take out each of the 3 players with the most planned minutes, 180 absences in all. One answer is a new plan. The other keeps the plan and shares his minutes in proportion, inside the limits. Both use only players who really played, and we value them with the real production per minute. The new plan gives 1.02 less production a game (-1.68 to -0.39), and it is better in 31% of the absences. The repair may use fractions of a minute and does not check the positions, which helps it a little.
 

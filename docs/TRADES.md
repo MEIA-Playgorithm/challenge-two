@@ -78,10 +78,10 @@ The coefficient 0.025 comes from a model that learned from the same seasons. It 
 Run it from the repository root:
 
 ```
-.venv/bin/python scripts/study_trades.py reports/trades_new --weight 0.0247
+.venv/bin/python scripts/study_trades.py reports/trades_new
 ```
 
-The option `--weight` holds the coefficient of `diff_plan` in the active model. Without it, the script uses the old one.
+The option `--weight` holds the coefficient of `diff_plan` in the active model. Without it, the script uses the one of the active model, 0.0247.
 
 The results are in [reports/trades_missing_players](../reports/trades_missing_players/metrics.json). The ones of the old model are in [reports/trades](../reports/trades/metrics.json).
 

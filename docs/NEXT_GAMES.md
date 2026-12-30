@@ -25,11 +25,11 @@ The priorities and the size of the rotation of the coach apply to every game. Th
 
 | The best nights against | Windows | Chance of the goal | Wins |
 |---|---|---|---|
-| Both on the second game of a back-to-back | 44 | +0.31 points (0.20 to 0.43) | +0.008 |
-| Random nights | 60 | +0.39 points (0.32 to 0.48) | +0.012 |
-| The worst nights | 60 | +0.64 points (0.54 to 0.75) | +0.019 |
+| Both on the second game of a back-to-back | 44 | +0.33 points (0.21 to 0.46) | +0.009 |
+| Random nights | 60 | +0.40 points (0.32 to 0.48) | +0.012 |
+| The worst nights | 60 | +0.65 points (0.54 to 0.77) | +0.019 |
 
-So the choice of the night is close to a tie. A night of the top player costs 4.60 points of win chance (4.29 to 4.90), and the cost moves by only 1.24 points between his 5 games. The 2 nights of rest together cost 0.07 wins in 5 games. **Who rests matters, and when hardly matters.** The advice for the coach is to rest the players when their bodies need it: the back-to-back costs little more. The tab says so when the gap is under 1 point.
+So the choice of the night is close to a tie. A night of the top player costs 4.62 points of win chance (4.32 to 4.93), and the cost moves by only 1.22 points between his 5 games. The 2 nights of rest together cost 0.07 wins in 5 games. **Who rests matters, and when hardly matters.** The advice for the coach is to rest the players when their bodies need it: the back-to-back costs little more. The tab says so when the gap is under 1 point.
 
 **The costs can still be too low.** The model now has an input for [the missing players](MODELS.md#the-missing-players), and the cost of a night is about 3 times the old one (1.46 points). But teams lose more than the model predicts without their best player. Read [the price of an absence](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
 

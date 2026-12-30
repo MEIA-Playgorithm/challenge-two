@@ -32,8 +32,8 @@ WINDOW, FEWEST_GAMES = 20, 10
 # Moves of a team less than 14 days apart are 1 event.
 SAME_EVENT_DAYS = 14
 DRAWS = 5000
-# The coefficient of diff_plan in the active game_result model (version 3): points of margin for 1 unit of production.
-PRODUCTION_WEIGHT = 0.0567
+# The coefficient of diff_plan in the active game_result model (version 4): points of margin for 1 unit of production.
+PRODUCTION_WEIGHT = 0.0247
 
 
 def adjusted_margins(games):
