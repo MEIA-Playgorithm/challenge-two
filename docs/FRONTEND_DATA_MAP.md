@@ -105,8 +105,9 @@ Input: the Ridge predictions, the locks and the weights. Output: the starters an
 | Best plan score so far, by generation | Plan (Why this plan, Search) | same route | `GamePlan.history: (number \| null)[]`, null before the first valid plan |
 | Plan against 3 simple rules | Plan (Why this plan, Rules) | same route | `PlanResult.rule_plans { name, objective }[]` |
 | Spread over 10 runs | Plan (Why this plan, Seeds) | `POST /season/{team_id}/games/{game_id}/plan/checks` | `PlanChecks.runs { mean, spread, feasible_share }` |
-| Plan if a player is out | Plan (Why this plan, If out) | same route | `PlanChecks.contingencies { player_id, value_change }[]` |
-| Plan before and after a trade | Trades | `POST /season/{team_id}/games/{game_id}/trade` | `TradeResult { before: PlanResult, after: PlanResult, value_change }` |
+| Plan B: the plan without each key player | Plan (Rotation, If he is out) | `POST /season/{team_id}/games/{game_id}/plan/absences` | `AbsencePlans { win_chance, plans: { player_id, minutes, win_chance, cost, gains, new_starters }[] }` |
+| Trade judged for both teams | Trades | `POST /season/{team_id}/games/{game_id}/trade` | `TradeResult { verdict, min_gain, ours: TradeSide, theirs: TradeSide }` |
+| Trades that both teams can accept | Trades | `POST /season/{team_id}/games/{game_id}/trade/search` | `TradeSearch { trades: FoundTrade[], swaps, promising, checked, min_gain, seconds }` |
 
 Request of `/plan`, `/plan/win-chance`, `/plan/checks` and `/substitutions`: `PlanRequest { locks, profile, max_rotation, caps }`.
 
@@ -117,7 +118,8 @@ Substitution order: the input is the GA minutes, and the output is the 5 players
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
 | Lineup grid per context | Plan (Substitutions) | `POST /season/{team_id}/games/{game_id}/substitutions` | `SubstitutionsResult { block_minutes, blocks, contexts, paths: { context, lineups: string[][] }[], expected_value, states, seconds, error, lock_error }` |
-| Effort of each of the next games | Plan (Next games) | `POST /season/{team_id}/games/{game_id}/horizon` | `HorizonPlan { games: HorizonGame[], players, budget, back_to_back_budget, target, strategies: HorizonStrategy[], caps, states }`; `HorizonStrategy { name, games: { game_id, effort, win_probability, minutes, resting }[], expected_wins, target_probability, policy: { game_id, wins, effort }[] }` |
+| Cost of each rest night and the best nights (no MDP: every choice is compared) | Plan (Next games, Rest nights) | `POST /season/{team_id}/games/{game_id}/rest` | `RestPlan { games, players: { player_id, name, predicted_minutes, costs, cheapest }[], target, most_on_a_night, nobody: RestChoice, choices: RestChoice[], compared }` |
+| Effort of each of the next games | Plan (Next games, Effort) | `POST /season/{team_id}/games/{game_id}/horizon` | `HorizonPlan { games: HorizonGame[], players, budget, back_to_back_budget, target, strategies: HorizonStrategy[], caps, states }`; `HorizonStrategy { name, games: { game_id, effort, win_probability, minutes, resting }[], expected_wins, target_probability, policy: { game_id, wins, effort }[] }` |
 
 Request: `PlanRequest` (see the genetic algorithm).
 
@@ -129,6 +131,7 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 |---|---|---|---|
 | Fixed profiles | Plan (Strategy) | `GET /priorities/profiles` | `Priorities { name, weights: { points, rebounds, assists }, cr, consistent }[]` |
 | Custom weights from pair comparisons | Plan (Strategy) | `POST /priorities/ahp` | request `{ pairs: { a, b, value }[] }`, answer `Priorities` |
+| Plans in the order of the goals of the coach | Plan (Strategy, Goals) | `POST .../goals` | request `GoalsRequest { pairs, locks, profile }`, answer `GoalsResult { weights, cr, consistent, key_players, young_players, worst, best, plans }` |
 | Needs of the game and their weights | Plan (Matchup) | `GET .../game-read` | `GameReason { need, title, detail, judgment }` and `Priorities`, inside `GameRead { win, availability, team_line, reasons, pairs, priorities, options, smallest_rotation, production_weight }` (see [Routes that mix algorithms](#routes-that-mix-algorithms)) |
 
 ## Pages and their routes
@@ -138,8 +141,8 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 | Home (`/`) | `/health`, `/season/{team_id}/games` |
 | Season (`/season`) | `/season/{team_id}/games`, `/roster`, `/players/{player_id}`, `/prediction-errors`, `/expected-wins` |
 | Predictions (`/predict`) | `/win-chance/{game_id}`, `/games/{game_id}/players` |
-| Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/plan/checks`, `/substitutions`, `/horizon`, `/priorities/profiles`, `/priorities/ahp` |
-| Trades (`/trades`) | `/games/{game_id}/players`, `/games/{game_id}/trade` |
+| Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/plan/checks`, `/plan/absences`, `/substitutions`, `/closing`, `/rest`, `/horizon`, `/goals`, `/priorities/profiles`, `/priorities/ahp` |
+| Trades (`/trades`) | `/games/{game_id}/trade/players/{roster_team_id}`, `/games/{game_id}/trade`, `/games/{game_id}/trade/search` |
 | Models (`/models`) | `/training/models`, `/training/models/{name}/versions` (with the train and activate routes), `/games/{game_id}/roles`, `/evaluation` |
 | Data (`/data`) | `/data/catalogue`, `/data/injury-audit`, `/data/{kind}` and its summary and rows |
 

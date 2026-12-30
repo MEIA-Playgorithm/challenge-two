@@ -4,7 +4,7 @@ This guide gives an order for the demo, with the numbers that each screen shows.
 
 ## The story
 
-Boston has played 51 games. The next game is at home against Miami, on 6 February 2026. The coach must choose who plays, how long and in what order. The app knows only what the coach knew on that day.
+Boston has played 51 games. The next game is at home against Miami, on 6 February 2026. The coach must choose who plays, how long, in what order and when the best players rest. The app knows only what the coach knew on that day.
 
 ## Before the demo
 
@@ -22,11 +22,12 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | 2 to 5 | Predictions | Show the win chance and its reasons. Open the players of both teams. | Linear regression gives Boston 63%. The Elo rating and the last season are the largest push, with +2.7 points. Ridge regression predicts each player, with an 80% range. Tatum is out on the injury report. Norman Powell of Miami is not on it, but he missed 3 games, so the app counts him as absent. |
 | 5 to 8 | Game plan, Matchup | Read "What this game needs". | Miami passes better, with 30.6 assists against 25.9, and has more centres. The AHP turns these needs into the weights of the plan. |
 | 8 to 13 | Rotation | Lock **Jaylen Brown** to **Out** and refresh. Then set him to **Free** and refresh again. | The genetic algorithm plans 240 minutes under every limit. Without Brown, the win chance falls from 63% to 60%. |
-| 13 to 15 | Strategy | Change the priorities. Press **Plan again** on the same tab. | The priorities belong to the coach. The algorithm does not choose them. |
-| 15 to 18 | Substitutions | Press **Play**. Change the context to **Need passing**. Open **Why this plan**. | The starters open, rest around the end of a quarter and come back. Most of the players with the most minutes finish the game, as with real coaches. The Markov decision process then changes this order when the game context pays for it. |
-| 18 to 20 | Next games | Show the 3 ways to spend the minutes. | The ways are a tie here: 71.2% against 71.1%. The app says so and does not invent an advantage. |
-| 20 to 22 | Trades | Send Sam Hauser and receive Bam Adebayo. | The plan runs before and after. The plan score goes from 226.3 to 238.9. |
-| 22 to 28 | Models | Open **Who wins**. Open **Game result**, then **Checks**. Open **Decisions**, then **Policies**. | Read the next section. |
+| 13 to 15 | Strategy, Goals | Move the first slider to the right end, to **32 minutes of rest**. Press **Make them agree**. | The coach compares what this game can give: 1.6 points of win chance, 32 minutes of rest for the key players or 16 minutes for the young ones. The best plan changes with his answer. In our test, other goals chose another plan for all 30 teams. |
+| 15 to 17 | Substitutions | Press **Play**. Change the context to **Need passing**. Open **Why this plan**. | The starters open, rest around the end of a quarter and come back. Most of the players with the most minutes finish the game, as with real coaches. The Markov decision process then changes this order when the game context pays for it. |
+| 17 to 20 | Last quarter | Leave the point at 6 minutes and +20. Then choose the Houston game in **Show a game**. | The Markov decision process says when the starters can rest. Before this game, Boston spent 250 starter minutes after the rule said rest, and no result turned. In all the games of 2025-26, the careful rule said rest 1,252 times, and 1 result turned. |
+| 20 to 22 | Next games | Tick **Brown** and **White**. | The best night for both is the easy game against Chicago. The chance to win 3 of 5 is 69.7%, against 70.9% when nobody rests. The worst nights give 69.6%, so the app says that the nights are close to a tie. Who rests matters more than when. |
+| 22 to 24 | Trades | Send Sam Hauser and receive Bam Adebayo. Then choose the LA Clippers and find a trade. | The app says no: Boston gains 0.79 points and Miami loses 0.75, so they would refuse. With the Clippers, 1 swap helps both teams. Say that real trades did not prove the estimate. |
+| 24 to 28 | Models | Open **Who wins**. Open **Game result**, then **Checks**. Open **Decisions**, then **Policies**. | Read the next section. |
 | 28 to 30 | Season | Click the bar of the Miami game, the first one after the replay point. | Powell came back and played 35 minutes: the rule wrongly leaves out a rotation player about once every 4 games, and for your own team the lock **Can play** corrects it. Boston won 98 to 96. The plan and the coach share 4 of the 5 starters: Brown, White, Queta and Hauser. |
 
 ## The evidence
@@ -53,7 +54,11 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | What does the substitution MDP add? | A realistic order that reacts to the game, and not more production. Its value is only 0.04% above a fixed order. The plan already fixes the minutes, so only 7% of the states have a choice. The reward also pays for the usual order: without this bonus the gain is 0.21%. |
 | Is the substitution order realistic? | We rebuilt the real lineups from the play-by-play. With the real minutes of 143 games of 2024-25, 73% of the players are in their real block. With our first settings it was 56%. All 5 players change at once in 1% of the blocks, and in 3% for the real coaches. |
 | Why do you fix the minutes before the order? | The minutes decide almost all the value. Both together are too large to solve exactly: 1 quarter with 10 players and blocks of 2 minutes has more than 6 million states. |
-| Is the AHP a decision algorithm? | No. It turns the opinion of the coach into 3 weights, and it checks that the answers agree with each other. The genetic algorithm and the Markov decision process decide. |
+| Is the AHP a decision algorithm? | It is a method to choose between plans with more than 1 goal. The genetic algorithm makes 8 plans, and the AHP ranks them with the answers of the coach. It also checks that the answers agree with each other. |
+| How do you know that resting is safe, if the starters stayed in those real games? | The count alone does not prove it. So the model adds the cost: 1 more starter than the opponent is worth 0.28 points in 2 minutes. With this cost, the careful rule saves 4.9 starter minutes a game for 0.02 points of win chance. With 2 times the cost, it saves 3.8. |
+| Why not a fixed lead of 20 points? | The rule is better on both sides: 27.5 starter minutes against 28.5, and a win chance of 50.16% against 50.15%. A fixed lead waits too long at the end of the game. |
+| Why do you measure the starters in the first quarter? | In the last quarter, coaches rest their starters because the game is already won. The comparison then says that starters are worth nothing, which is wrong. |
+| Do real trades prove the trade page? | No. In 188 cases, the sign is right 49% of the time. The real changes are about 4.4 points, mostly luck, and our predicted ones are 0.3. The page says so. |
 | How do you know that the settings are right? | Some have no true value in the data. The Settings view shows what changes with other values. |
 
 Read [DECISION_EVALUATION.md](DECISION_EVALUATION.md) and [MODELS.md](MODELS.md) for the details.

@@ -65,14 +65,20 @@ The endpoints read the prepared tables of the database and the raw data in `DATA
 | `GET /data/processed/{name}/rows` | Rows of one prepared table. Query: `limit` and `offset`. | the database |
 | `GET /season/{team_id}/games/{game_id}/players` | The players of one game, for either team of the game, with their form before the game, a prediction and whether each player plays (`availability`). See [Describe the players of a game](#describe-the-players-of-a-game). Status 404 when the game is not a game of the team, 422 for invalid data. | prepared games and player games tables, raw players table, the active `player_performance` model |
 | `GET /season/{team_id}/games/{game_id}/roles` | The players of both teams with 8 or more predicted minutes, each with a role and a place on a chart. See [docs/MODELS.md](../docs/MODELS.md). | the players of both teams |
-| `POST /season/{team_id}/games/{game_id}/trade` | The plan of the game before and after a trade with the opponent. Body: `send`, `receive` and `profile`. See [docs/GAME_PLAN.md](../docs/GAME_PLAN.md). Status 422 for a player who is not in the right team and for a trade with nobody. | the players of both teams and the decisions service |
+| `GET /season/{team_id}/games/{game_id}/trade/players/{roster_team_id}` | The players of any team on the day of the game, for a trade. | the features and the active `player_performance` model |
+| `POST /season/{team_id}/games/{game_id}/trade` | A trade with any team, judged for both teams. Body: `partner_id`, `send` and `receive`. See [docs/TRADES.md](../docs/TRADES.md). Status 422 for a player who is not in the right team and for a trade with nobody. | the active models and the decisions service |
+| `POST /season/{team_id}/games/{game_id}/trade/search` | The trades that both teams can accept, the best first. Body: `partner_id`, `untouchable` and `wanted`. | the active models and the decisions service |
 | `POST /season/{team_id}/games/{game_id}/plan` | The starting five and the minutes, chosen by the genetic algorithm (GA) of the decisions service. See [Plan the game](#plan-the-game). Body: `PlanRequest`. Status 404 when the game is not a game of the team and 422 for invalid data. | the players of the game and the decisions service |
 | `POST /season/{team_id}/games/{game_id}/plan/win-chance` | The plan with its win chance (`PlanScore`). | the plan and the active `game_result` model |
-| `POST /season/{team_id}/games/{game_id}/plan/checks` | 10 new runs of the GA and the plan without each `Questionable` player. | the plan |
+| `POST /season/{team_id}/games/{game_id}/plan/checks` | 10 new runs of the GA. | the plan |
 | `GET /season/{team_id}/games/{game_id}/game-read` | The needs of the game, their weights and a plan for each priority. | the players of both teams and the plan |
 | `GET /priorities/profiles` | The fixed coach priorities. | none |
 | `POST /priorities/ahp` | Weights from pair comparisons of the coach. Body: `pairs`. | none |
+| `POST /season/{team_id}/games/{game_id}/goals` | The plans of a game in the order that the goals of the coach give. Body: `pairs`, `locks` and `profile`. See [docs/GOALS.md](../docs/GOALS.md). | the same as `/plan/win-chance` |
+| `GET /season/{team_id}/games/{game_id}/closing` | When the starters can rest in the last quarter. Query: `risk` (`careful`, `normal` or `bold`). See [docs/CLOSING.md](../docs/CLOSING.md). | the win chance, the decisions service and `evidence/closing_model.json` |
 | `POST /season/{team_id}/games/{game_id}/substitutions` | The substitution order of the plan, 1 MDP (Markov decision process) for each quarter. See [Plan the substitutions](#plan-the-substitutions). Body: `PlanRequest`. The answer holds `lock_error`, `error`, `block_minutes`, `blocks`, `contexts`, `paths`, `expected_value`, `states` and `seconds`. Status 404 when the game is not a game of the team and 422 for invalid data. | the plan and the decisions service |
+| `POST /season/{team_id}/games/{game_id}/rest` | What each rest night of the key players costs, and the best nights together. See [docs/NEXT_GAMES.md](../docs/NEXT_GAMES.md). Body: the one of `/horizon` and `resting`. Same statuses. | the same as `/horizon` |
+| `POST /season/{team_id}/games/{game_id}/plan/absences` | Plan B: the plan without each key player. See [docs/GAME_PLAN.md](../docs/GAME_PLAN.md). Body: `PlanRequest`. | the same as `/plan/win-chance` |
 | `POST /season/{team_id}/games/{game_id}/horizon` | How hard to play the next games, to win at least a number of them. See [Plan the next games](#plan-the-next-games). Body: `games` (1 to 5), `target`, `locks`, `profile` and `max_rotation`. Status 404 when the game is not a played game of the team and 422 for invalid data. | the players of the game, the win chances of the games, the decisions service |
 | `GET /season/{team_id}/prediction-errors` | The running error of the predictions: one row for each game of the team in 2025-26, in date order, with the win chance scores (`win_chance`, `won`, `correct`, `log_loss`, `brier`), the mean absolute error of the player stats (`stats`: `points`, `rebounds`, `assists` and `players`) and the availability counts (`availability`). The top level holds `game_result_algorithm` and `player_algorithm`. See [Score the predictions](#score-the-predictions). The service keeps the result of a team for the 2 active models. The first call takes about 12 s. Status 404 when the team is not found or a model has no active version and 422 for invalid data. | the win chance and the players of every game, and the real box scores (see `PredictionErrorService`) |
 | `GET /evaluation` | The scores of the decisions on real games, from the last run of `src/evaluate.py`. Status 404 when no run is saved. | `evidence/decisions.json` |
@@ -184,7 +190,11 @@ The answer holds `game_id`, `team_id`, `date`, `algorithm`, `model_versions` (mo
 | `plan_service.py` | `PlanService`: reads the players, sends the problem and reads the choices. |
 | `rule_plans.py` | Scores the 3 simple rules. |
 | `plan_score_service.py` | `PlanScoreService`: the win chance of a plan. |
-| `plan_checks_service.py` | `PlanChecksService`: 10 runs with the players in another order, and the contingencies. |
+| `plan_checks_service.py` | `PlanChecksService`: 10 runs with the players in another order. |
+| `absences.py` | `AbsenceService`: plan B, the plan without each key player. |
+| `goals.py`, `goals_service.py` | `GoalsService`: 8 plans, ranked with the goals of the coach. |
+| `closing.py`, `closing_service.py` | `ClosingService`: the rest of the starters in the last quarter. |
+| `rest_nights.py`, `rest_service.py` | `RestService`: the cost of each rest night and the best nights together. |
 | `game_read.py`, `game_reasons.py`, `game_read_service.py` | The game read. |
 
 - **Body.** Every plan route and the substitutions route take `PlanRequest`: `locks`, `profile`, `max_rotation` (5 to 12, default 10) and `caps`. Every field has a default.
@@ -338,6 +348,7 @@ src/
   evaluate.py       python src/evaluate.py: scores the decisions on real games
   study_plans.py    python src/study_plans.py: tests the plan settings on the validation season
   study_decisions.py  python src/study_decisions.py: measures how much a decision can change
+  study_rest.py       python src/study_rest.py: tests the rest nights and the plan without a player
   run_all.py        python src/run_all.py: prepares the data, trains the models and scores the decisions
   preparation/      clean_data.py, raw_data_repository.py, raw_data_service.py, preparation_service.py, routes/
   features/         game_features.py, player_features.py, usual_rotation.py

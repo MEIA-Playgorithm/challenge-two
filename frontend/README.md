@@ -39,7 +39,7 @@ To preview a screen state, add `?state=loading`, `slow` (every call takes 7 seco
 | `/season/player/:playerId` | One player: his games, his earlier seasons and his injury reports |
 | `/plan` | The game day hub, with the tabs Matchup, Rotation, Strategy, Substitutions and Next games |
 | `/predict` | The predictions for the next game |
-| `/trades` | A trade with the next opponent, with before and after plans |
+| `/trades` | A trade with any team, judged for both teams, and a search for trades that both can accept |
 | `/models` | Model scores, evidence and versions, the chance to play rule and the player roles |
 | `/data` | The file catalogue, the injury report audit and the tables |
 | `/decide` | Redirects to `/plan?tab=subs` |
@@ -52,7 +52,7 @@ Any other address shows a Not found page.
 2. **Season.** Open **Expected wins** and move the win target. Open **Prediction errors** to show how good the earlier predictions were.
 3. **Game plan.** Read **Matchup**. In **Rotation**, lock a player Out. In **Strategy**, pick Rebounding. Click **Refresh win %**.
 4. **Substitutions and next games.** Switch the context to **Need passing**. Open **Next games** and click **Use tonight's effort as caps**.
-5. **Front office.** In **Trades**, pick players and click **Evaluate trade**. In **Models**, read the evidence, then click **Train new version** and **Activate**. Open **Data**.
+5. **Front office.** In **Trades**, choose a team and click **Find a trade both accept**, or tick players and click **Judge my picks**. In **Models**, read the evidence, then click **Train new version** and **Activate**. Open **Data**.
 
 To repeat the demo, pick **Boston Celtics** and click **Back to game 51** on Home.
 

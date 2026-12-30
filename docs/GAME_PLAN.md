@@ -18,7 +18,7 @@ This guide says how the app plans a game: which metric each step uses, which met
 - **Value per minute** = predicted production / predicted minutes. A player with too few games this season for the model uses the averages of his last 10 games.
 - **Coach priorities** change the production that the plan looks for. Each of the 3 weights (they add up to 1) multiplies its stat by 3 x weight, so equal weights give the standard production. The priorities are choices of the coach, not an algorithm.
 - **Plan score** = for each player, value per minute x minutes x position fit, minus `minutes_change_cost` x (minutes - predicted minutes)^2. The cost keeps the plan near the usual role of each player. A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none. The position fit is 1 in the position of the player and 0.8 in another starting slot. Each starter adds `starter_bonus` (0.05) x his predicted production, so the best players start. We tested it on 60 real games of 2025-26, with the injury report of the day before: the best available player starts in all the plans, and in 67% without the bonus. The plan and the real coach share 3.6 of 5 starters, and 3.1 without it.
-- **Starting-five coefficient** = the points of margin that a player adds to a starting five, from a model of the ML part. Each starter adds `lineup_weight` (1) x his coefficient to the plan score. A player whom the model does not know counts 0, and the Rotation tab marks him. `LineupService` in `ai/prediction/` reads the coefficients from the `starting_fives` model, and uses only versions fitted on seasons before the game. After a trade, a received player keeps the coefficient that he has in his own team. The win chance does not use the coefficient.
+- **Starting-five coefficient** = the points of margin that a player adds to a starting five, from a model of the ML part. Each starter adds `lineup_weight` (1) x his coefficient to the plan score. A player whom the model does not know counts 0, and the Rotation tab marks him. `LineupService` in `ai/prediction/` reads the coefficients from the `starting_fives` model, and uses only versions fitted on seasons before the game. The trades do not use it. The win chance does not use the coefficient.
 - **Team production** = the standard production of a team in 240 minutes. For a plan, it is the sum of value per minute x minutes.
 - **Usual rotation** = the 10 available players with the most recent minutes, with their minutes scaled to add up to 240.
 
@@ -55,6 +55,8 @@ The coach picks a fixed profile or compares the 3 stats in pairs. The analytic h
 2. The weights are the geometric means of the rows, divided by their sum.
 3. The consistency ratio measures how much the answers contradict each other. The app rejects a ratio of 0.1 or more and keeps the last accepted weights.
 
+These weights change the plan only a little. The view **Goals** of the Strategy tab compares whole plans instead. Read [GOALS.md](GOALS.md).
+
 New priorities do not change the plan by themselves. The Strategy tab says that the minutes and the win chance are out of date, and **Plan again** makes a new plan.
 
 ## Who plays
@@ -64,6 +66,14 @@ New priorities do not change the plan by themselves. The Strategy tab says that 
 - A lock of the coach wins: `starter` puts the player in the starting five, `out` leaves him out.
 - A player plays at most 36 minutes, or 32 when he played the day before.
 - `caps` gives the most minutes of a player. The plan of the next games uses it.
+
+## Plan B
+
+What if a player cannot play tonight? The Rotation tab has the answer ready, under **If he is out**. For each of the 8 players with the most minutes, the app locks him out and plans the game again. It shows the new win chance, the points lost, who takes his minutes and who starts now. The list starts with the player whom the team misses most. The button **Out** puts the lock in the plan of the coach.
+
+The cost is the win chance of the plan minus the one of plan B. It can be below 0 for a player with a low value per minute, and then the app says "no loss".
+
+A new plan does not beat a simple repair, which shares his minutes among the other players in proportion. With the real production of 180 absences, the new plan gives 1.02 less production a game (0.39 to 1.68), about 0.5%. The use of plan B is the ready answer: a plan inside every limit, the new starter and the points lost. Read [the test](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
 
 ## The substitution order
 
@@ -108,6 +118,7 @@ The JSON types are in `frontend/src/api/`. All the paths start with `/season/{te
 | `POST /plan` | `PlanRequest` | `PlanResult` |
 | `POST /plan/win-chance` | `PlanRequest` | `PlanScore` |
 | `POST /plan/checks` | `PlanRequest` | `PlanChecks` |
+| `POST /plan/absences` | `PlanRequest` | `AbsencePlans` |
 | `POST /substitutions` | `PlanRequest` | `SubstitutionsResult` |
 
 `GET /priorities/profiles` gives the fixed priorities. `POST /priorities/ahp` turns pair comparisons of the coach into weights.
@@ -118,7 +129,8 @@ PlanResult    { lock_error, model_versions, players: PlanPlayer[], plan: GamePla
 PlanPlayer    { player_id, name, position, production, availability, predicted_minutes, value_per_minute, tired, can_start, lineup_coefficient: number | null }
 GamePlan      { starters: {player_id, slot}[], minutes: {player_id, minutes}[], objective, feasible, seconds, history }
 PlanScore     { request, result: PlanResult, production_change, margin_change, win_probability: number | null }
-PlanChecks    { runs: {mean, spread, feasible_share}, contingencies: {player_id, value_change}[] }
+PlanChecks    { runs: {mean, spread, feasible_share} }
+AbsencePlans  { win_chance: number | null, plans: {player_id, minutes, win_chance, cost, gains: {player_id, minutes}[], new_starters: player_id[]}[] }
 GameRead      { game_id, win, availability, team_line, reasons, pairs, priorities, options: {name, score: PlanScore}[], smallest_rotation, production_weight }
 SubstitutionsResult { lock_error, error, block_minutes, blocks, contexts, paths, expected_value, states, seconds }
 ```
@@ -129,16 +141,9 @@ SubstitutionsResult { lock_error, error, block_minutes, blocks, contexts, paths,
 - `production_weight` is the coefficient of `diff_plan`: the points of margin for 1 unit of production.
 - `rule_plans` scores 3 simple rules with the same starters and players: `Best 5 play most`, `Equal minutes` and `Predicted minutes`.
 - `runs` repeats the genetic algorithm 10 times. The players come in a different order each time, so the search takes a different path.
-- `contingencies` plans the game again without each `Questionable` player of the plan.
+- `gains` holds the 3 players who gain the most minutes in plan B, and `new_starters` who starts now. `cost` and the `win_chance` of a plan B are null when the other players have no plan.
 - `reasons` are simple rules that compare the 2 teams: what we lose to injuries, their rebounds and passing against ours, their best player out, and a low win chance. Each one gives a need and a judgment from 2 to 5. The judgments become the pairs and the weights of the plan named `matchup`.
 
 ## Trades
 
-`POST /season/{team_id}/games/{game_id}/trade` plans the game twice: with the players of the team, then with the players after a trade with the opponent.
-
-```
-TradeRequest { send: player_id[], receive: player_id[], profile }
-TradeResult  { before: PlanResult, after: PlanResult, value_change: number | null }
-```
-
-`value_change` is the plan score after the trade minus the one before. It is null when one of the 2 plans does not exist. A received player keeps his own predictions, his injury status and his days of rest. A player who is not in the right team gives status 422, and so does a trade with nobody.
+The trades use the same planner for 2 teams. Read [Judge and find a trade](TRADES.md).

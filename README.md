@@ -43,6 +43,7 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 | [Architecture](docs/ARCHITECTURE.md) | The services and how they work together |
 | [Plan one game](docs/GAME_PLAN.md) | Each metric, the method behind it, and how a plan is made |
 | [Plan the next games](docs/NEXT_GAMES.md) | How the app chooses the effort of each game |
+| [Judge and find a trade](docs/TRADES.md) | How the app judges a trade for both teams, and the check on real trades |
 | [Models](docs/MODELS.md) | The training, the versions and the proof that a model works |
 | [Show the app](docs/DEMO.md) | An order for the demo, with the numbers on each screen |
 | [Evaluate the decisions](docs/DECISION_EVALUATION.md) | How the plans compare with real games, simple rules and exact solutions |
