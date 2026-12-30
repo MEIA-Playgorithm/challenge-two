@@ -38,7 +38,7 @@ Do not run a study or the evaluation during the demo. They use most of the proce
 ## The evidence
 
 - **No leakage.** 3 of 3 leakage tests pass.
-- **No overfitting.** The learning curves meet: an error of 10.63 on the train rows and 10.82 on the validation season.
+- **No overfitting.** The learning curves meet: an error of 10.60 on the train rows and 10.80 on the validation season.
 - **The search works.** The genetic algorithm finds the exact best plan in all of the 116 plans. On 299 other plans, the solver CP-SAT finds a better plan in 5, by 0.46% at most.
 - **The settings are stable.** We changed each setting that we chose by hand. On average, no change moves more than 8 of the 240 minutes.
 

@@ -184,6 +184,20 @@ The table `game_features` has a new column, `diff_missing`. It is the recent pro
 
 A new, empty database already has the column, from `database/init/schema.sql`. Then you only need step 2.
 
+## The column diff_impact
+
+The table `game_features` has a new column after `diff_missing`: `diff_impact`. It is the plus-minus of the usual squad for each game, this season and last season, home team minus away team. The win model reads it. Read [the impact of the squad](MODELS.md#the-impact-of-the-squad) for the rule and the proof.
+
+**Every member must do these steps once**, after you pull the change:
+
+1. Add the column to your database:
+
+   ```bash
+   docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER TABLE game_features ADD COLUMN diff_impact DOUBLE PRECISION;"'
+   ```
+
+2. Fill the tables, train the models and score the decisions. Run this command from `backend/`: `uv run python src/run_all.py`
+
 ## Pending schema change: pregame Elo
 
 Proposed pull request title: Schema: Append pregame Elo features.

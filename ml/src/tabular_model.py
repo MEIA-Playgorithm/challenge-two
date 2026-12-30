@@ -9,12 +9,23 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassif
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from errors import BadRequestError
 from linear_model import check_rows
 
-Algorithm = Literal["logistic_regression", "random_forest", "gradient_boosting"]
+Algorithm = Literal["logistic_regression", "elastic_net", "decision_tree", "random_forest", "gradient_boosting"]
 Task = Literal["classification", "regression"]
+# The settings that a request can choose. The first value of each one is the default.
+GRID: dict[str, dict[str, tuple[float, ...]]] = {
+    "logistic_regression": {"C": (0.1, 1, 10)},
+    "elastic_net": {"C": (0.1, 0.03)},
+    "decision_tree": {"max_depth": (3, 4)},
+    "random_forest": {},
+    "gradient_boosting": {"l2_regularization": (1, 10)},
+}
+# Elastic net is the logistic regression with this share of L1 penalty. The rest is L2.
+L1_RATIO = 0.5
 
 
 @dataclass(frozen=True)
@@ -64,11 +75,27 @@ def check_training(
         raise BadRequestError("binary classification needs one target with both 0 and 1")
     if task == "regression" and algorithm != "random_forest":
         raise BadRequestError("only random_forest supports regression here")
-    allowed = {"logistic_regression": {"C"}, "gradient_boosting": {"l2_regularization"}, "random_forest": set()}
-    if set(parameters) - allowed[algorithm]:
+    if set(parameters) - set(GRID[algorithm]):
         raise BadRequestError("unknown algorithm parameter")
-    if parameters.get("C", 0.1) not in (0.1, 1, 10) or parameters.get("l2_regularization", 1) not in (1, 10):
+    if any(value not in GRID[algorithm][name] for name, value in parameters.items()):
         raise BadRequestError("parameters must use the documented candidate grid")
+
+
+def export_tree(tree: DecisionTreeClassifier | DecisionTreeRegressor, task: Task) -> list[Node]:
+    """Return the nodes of a fitted tree. A leaf holds P(target = 1), or the mean of each regression target."""
+    nodes = []
+    for i in range(tree.tree_.node_count):
+        values = tree.tree_.value[i]
+        nodes.append(
+            Node(
+                int(tree.tree_.feature[i]),
+                float(tree.tree_.threshold[i]),
+                int(tree.tree_.children_left[i]),
+                int(tree.tree_.children_right[i]),
+                [float(values[0, 1] / values.sum())] if task == "classification" else values[:, 0].tolist(),
+            )
+        )
+    return nodes
 
 
 def train(
@@ -89,13 +116,16 @@ def train(
     )
     x, y = imputer.fit_transform(np.array(inputs, dtype=float)), np.array(outputs)
     coefficients, intercept, trees = [], 0.0, []
-    settings = dict(parameters)
-    if algorithm == "logistic_regression":
-        settings["C"] = parameters.get("C", 0.1)
+    settings = {name: parameters.get(name, values[0]) for name, values in GRID[algorithm].items()}
+    if algorithm in ("logistic_regression", "elastic_net"):
         scaler = StandardScaler()
-        estimator = LogisticRegression(C=settings["C"], max_iter=2000, random_state=42).fit(
-            scaler.fit_transform(x), y.ravel()
-        )
+        if algorithm == "logistic_regression":
+            estimator = LogisticRegression(C=settings["C"], max_iter=2000, random_state=42)
+        else:
+            estimator = LogisticRegression(
+                C=settings["C"], l1_ratio=L1_RATIO, solver="saga", max_iter=5000, random_state=42
+            )
+        estimator.fit(scaler.fit_transform(x), y.ravel())
         beta = estimator.coef_[0] / scaler.scale_
         coefficients, intercept = beta.tolist(), float(estimator.intercept_[0] - beta @ scaler.mean_)
     elif algorithm == "random_forest":
@@ -107,23 +137,11 @@ def train(
             estimator = RandomForestRegressor(
                 n_estimators=80, max_depth=12, min_samples_leaf=30, max_features=0.8, random_state=42, n_jobs=2
             ).fit(x, y.ravel() if len(targets) == 1 else y)
-        for tree in estimator.estimators_:
-            nodes = []
-            for i in range(tree.tree_.node_count):
-                values = tree.tree_.value[i]
-                value = [float(values[0, 1] / values.sum())] if task == "classification" else values[:, 0].tolist()
-                nodes.append(
-                    Node(
-                        int(tree.tree_.feature[i]),
-                        float(tree.tree_.threshold[i]),
-                        int(tree.tree_.children_left[i]),
-                        int(tree.tree_.children_right[i]),
-                        value,
-                    )
-                )
-            trees.append(nodes)
+        trees = [export_tree(tree, task) for tree in estimator.estimators_]
+    elif algorithm == "decision_tree":
+        tree = DecisionTreeClassifier(max_depth=int(settings["max_depth"]), min_samples_leaf=50, random_state=42)
+        trees = [export_tree(tree.fit(x, y.ravel()), task)]
     else:
-        settings["l2_regularization"] = parameters.get("l2_regularization", 1)
         estimator = HistGradientBoostingClassifier(
             max_iter=200,
             learning_rate=0.05,
@@ -194,17 +212,17 @@ def predict(model: TabularModel, inputs: list[list[float | None]]) -> list[list[
     rows = np.array(inputs, dtype=float)
     missing = np.isnan(rows)
     x = np.concatenate([np.where(missing, model.fills, rows), missing[:, model.indicators]], axis=1)
-    if model.algorithm == "logistic_regression":
+    if model.algorithm in ("logistic_regression", "elastic_net"):
         if len(model.coefficients) != x.shape[1]:
             raise BadRequestError("invalid coefficient width")
         raw = x @ np.array(model.coefficients) + model.intercept
         return (1 / (1 + np.exp(-np.clip(raw, -700, 700))))[:, None].tolist()
     if not model.trees:
         raise BadRequestError("an ensemble needs trees")
-    if model.algorithm == "random_forest":
+    if model.algorithm in ("decision_tree", "random_forest"):
         x = x.astype(np.float32)
     values = np.stack([tree_values(nodes, x, len(model.targets)) for nodes in model.trees])
-    if model.algorithm == "random_forest":
+    if model.algorithm in ("decision_tree", "random_forest"):
         return values.mean(axis=0).tolist()
     raw = model.intercept + values.sum(axis=0)
     return (1 / (1 + np.exp(-np.clip(raw, -700, 700)))).tolist()

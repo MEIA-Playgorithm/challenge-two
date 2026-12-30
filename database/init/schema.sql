@@ -126,6 +126,7 @@ CREATE TABLE game_features (
     diff_opponent_adjusted_margin DOUBLE PRECISION,
     diff_plan DOUBLE PRECISION,
     diff_missing DOUBLE PRECISION,
+    diff_impact DOUBLE PRECISION,
     diff_elo DOUBLE PRECISION,
     elo_probability DOUBLE PRECISION,
     PRIMARY KEY (game_id)

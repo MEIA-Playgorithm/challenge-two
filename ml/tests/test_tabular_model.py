@@ -8,6 +8,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 
 
 def data() -> tuple[list, list, list]:
@@ -23,6 +24,8 @@ def data() -> tuple[list, list, list]:
 @pytest.mark.parametrize(
     ("algorithm", "parameters"),
     [("logistic_regression", {"C": c}) for c in [0.1, 1.0, 10.0]]
+    + [("elastic_net", {"C": c}) for c in [0.03, 0.1]]
+    + [("decision_tree", {"max_depth": depth}) for depth in [3, 4]]
     + [("random_forest", {})]
     + [("gradient_boosting", {"l2_regularization": l2}) for l2 in [1.0, 10.0]],
 )
@@ -32,6 +35,16 @@ def test_numeric_json_matches_reference_pipeline(client: TestClient, algorithm: 
     if algorithm == "logistic_regression":
         pipeline = make_pipeline(
             imputer, StandardScaler(), LogisticRegression(C=parameters["C"], max_iter=2000, random_state=42)
+        )
+    elif algorithm == "elastic_net":
+        pipeline = make_pipeline(
+            imputer,
+            StandardScaler(),
+            LogisticRegression(C=parameters["C"], l1_ratio=0.5, solver="saga", max_iter=5000, random_state=42),
+        )
+    elif algorithm == "decision_tree":
+        pipeline = make_pipeline(
+            imputer, DecisionTreeClassifier(max_depth=parameters["max_depth"], min_samples_leaf=50, random_state=42)
         )
     elif algorithm == "random_forest":
         pipeline = make_pipeline(
@@ -74,6 +87,23 @@ def test_numeric_json_matches_reference_pipeline(client: TestClient, algorithm: 
         atol=1e-12,
     )
     assert model["fills"] == pytest.approx(pipeline.steps[0][1].statistics_.tolist())
+
+
+def test_elastic_net_sets_a_useless_input_to_0(client: TestClient) -> None:
+    random = np.random.default_rng(7)
+    inputs = random.normal(size=(400, 2))
+    outputs = (inputs[:, 0] + random.normal(size=400) > 0).astype(int)
+    body = {
+        "features": ["signal", "noise"],
+        "targets": ["label"],
+        "inputs": inputs.tolist(),
+        "outputs": outputs[:, None].tolist(),
+        "parameters": {"C": 0.03},
+        "algorithm": "elastic_net",
+    }
+    signal, noise = client.post("/train", json=body).json()["coefficients"]
+    assert signal > 0
+    assert noise == 0
 
 
 def test_multioutput_regression_matches_reference(client: TestClient) -> None:

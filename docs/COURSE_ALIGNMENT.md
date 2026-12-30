@@ -4,7 +4,7 @@ This guide checks the project methods against the course material of PLNTDIA (pl
 
 ## Summary
 
-- **AAUTIA:** The course is strong on data. It teaches preprocessing, the pipeline, the season split, leakage rules, refit and regression metrics directly. It is weak on evaluation practice: no cross-validation, no hyperparameter search and no diagnostics.
+- **AAUTIA:** The course is strong on data. It teaches preprocessing, the pipeline, the season split, leakage rules, refit and the metrics of regression and classification. Lectures 04 to 08 add classifiers, trees and ensembles, unsupervised learning, association rules and reinforcement learning. We read them on 30 December 2026.
 - **PLNTDIA:** The slides cover GA (genetic algorithm) and TOPSIS (Technique for Order of Preference by Similarity to Ideal Solution) well. They do not cover CP-SAT, the MDP (Markov decision process) or the horizon maths. Decision making is 45% of the syllabus.
 - **The app today:** The team agreed on 4 methods: linear regression, ridge regression, a GA and an MDP. AHP (Analytic Hierarchy Process) sets the priorities of the coach. TOPSIS, linear programming, tabu search and CP-SAT are not in the app. CP-SAT stays in the reference scripts (`scripts/`).
 - **Both subjects:** Both ask for one combined challenge: "Combine machine learning, planning and decision-making" (AAUTIA 00 p.8; PLNTDIA FUC p.11).
@@ -26,30 +26,47 @@ The PLNTDIA article rubric gives 35% to PLNTDIA-specific content: state of the a
 
 ## AAUTIA: machine learning
 
-| Our method | Status | Course source |
-|---|---|---|
-| Linear regression on the home margin (app) | Covered | Lecture 03 (regression). The win chance is the normal probability of a margin above 0, which is not in the slides. |
-| Logistic regression (game result, reference scripts only) | Covered | Lecture 03 p.28-32 |
-| Imputer, StandardScaler, Pipeline: the mean in the app, the median with a missing indicator in `scripts/` | Covered | Lecture 01 p.37-43; Guide 2 p.2 |
-| Season split, leakage prevention, refit on train + validation | Covered | Lecture 01 p.54-57; Lecture 02 p.33-39 |
-| MAE, RMSE, R2, log loss | Covered | Lecture 03 p.24-32 |
-| Ridge (player model of the app, player and lineup models of the scripts) | Partial | Guide 5 p.2. Multi-output Ridge and ±1 coding are not taught. |
-| Rolling-window and Elo features | Partial | Principle only: use earlier data (Lecture 01 p.45) |
-| Running error of the predictions (accuracy, log loss, Brier, MAE, availability accuracy) | Partial | Accuracy, MAE and log loss are covered (Lecture 03 p.24-32). Brier is not in the material (next row). |
-| K-means, scaling, choice of K, silhouette, stability and PCA for the player roles; hierarchical clustering, Gaussian mixtures and DBSCAN in the study | Covered | Lecture 06; Guide 4. Read [MODELS.md](MODELS.md#player-roles). |
-| ROC-AUC, Brier | Not in the material | The classification metrics lecture is not in the folder (Lecture 03 p.28 defers it) |
+The status says how well the project uses what the course teaches. "Study" means that we tested the method and the app does not use it.
+
+| Topic | Evidence in the project | Status | Course source |
+|---|---|---|---|
+| Linear regression | The home margin, with 16 inputs. The win chance is the normal probability of a margin above 0, which is not in the slides. | In the app | Lecture 03 p.4-11 |
+| Ridge, Lasso and elastic net | Ridge predicts the players. For the margin, none of the 3 beats the linear model. The best winner method is an elastic net. | In the app and study | Guide 5 p.2; Lecture 02 p.30 |
+| Polynomial features | Squares and products of the inputs make the margin worse by 0.12 points. | Study | Lecture 03 p.18-19 |
+| Logistic regression | A candidate of the winner methods | Comparison | Lecture 03 p.28-32 |
+| k nearest neighbours, support vectors | Both tested for the margin. Support vectors tie with the linear model, and the neighbours are worse. | Study | Lecture 04 p.3-8, p.17-25 |
+| Naive Bayes | Not used. The inputs repeat each other, which breaks its assumption: a quick test gave a log loss of 2.75. | Left out | Lecture 04 p.9-16 |
+| Decision tree | A candidate of the winner methods and of the margin. It is worse than the Elo rating alone. | Comparison and study | Lecture 05 p.3-22; Guide 6 p.1 |
+| Bagging, random forest and boosting | Candidates of the winner and player methods, and of the margin | Comparison and study | Lecture 05 p.23-49; Guide 6 p.2 |
+| Stacking | Trained on out-of-season predictions. It is worse than the linear model by 0.03 points. | Study | Lecture 05 p.50-54 |
+| Neural network | 1 small network for the margin, worse by 0.11 points | Study | Lecture 05, last part |
+| Imputer, scaler and pipeline: the mean in the app, the median with a missing indicator for the classifiers | Each fit learns them from its train rows only. | In the app | Lecture 01 p.37-43; Lecture 02 p.36; Guide 2 p.2 |
+| Season split, leakage checks and refit | 3 checks in each training. The test season is scored once for each choice. | In the app | Lecture 01 p.54-57; Lecture 02 p.33-39 |
+| Cross-validation in time order | 4 rolling seasons choose the winner method and the inputs of the margin model. | In the app | Lecture 02 p.34-35, p.40 |
+| Hyperparameter search | A grid for each family. For the margin, each scored season has its own search inside its train rows. | Study | Lecture 02 p.38; Guides 5 and 6 p.1 |
+| Bias, variance and learning curves | Learning curves on the Trust page, and the train error against the error on new seasons for each family | In the app and study | Lecture 02 p.25-31 |
+| Multicollinearity | Variance inflation factors. The app adds up the inputs that repeat each other before it shows a reason. | In the app and study | Lecture 03 p.11 |
+| MAE, RMSE, R2 and log loss | In each version of a model | In the app | Lecture 03 p.24-32 |
+| Confusion, precision, recall, F1 and ROC AUC | On the Trust page for the winner methods, and for the margin model in the study | In the app | Lecture 04 p.26-34 |
+| Precision and recall curve | Its area, 0.743. The classes are nearly balanced (55% home wins), so the curve adds little. | Study | Lecture 04 p.34 |
+| Calibration, Brier score | The calibration is on the Trust page. We compared 5 ways to turn a margin into a chance. | In the app and study | Not in the slides as a method. Lecture 04 p.5 and p.12 warn that scores may not be calibrated. |
+| Rolling averages, Elo and the impact of the squad | From earlier games only | In the app | Principle only: use earlier data (Lecture 01 p.45) |
+| Association rules | Not used by the game models | Not used | Lecture 07 |
+| Markov decision process | The substitution order and the next games. The decisions service solves it exactly, because the model is known. | In the app | Lecture 08 p.11, p.21 |
+| Q-learning | Not used by the game models | Not used | Lecture 08; Guide 7 |
+| K-means, scaling, choice of K, silhouette, stability and PCA | 3 groups give the player roles. Hierarchical clustering, Gaussian mixtures and DBSCAN are in the study. Read [MODELS.md](MODELS.md#player-roles). | In the app and study | Lecture 06; Guide 4 |
+
+Read [why a linear model](MODELS.md#why-a-linear-model) for the numbers of the margin.
 
 ### Gaps
 
-1. **No random k-fold.** The course asks for k-fold (Lecture 02 p.35; Guide 3 p.4). A random split leaks the future, so we use rolling seasons: 2 in each training, and 5 in the test of the ridge penalty. Read [MODELS.md](MODELS.md).
-2. **Hyperparameter search.** The course teaches it (Guides 4-7 p.1; Lecture 02 p.38). A grid of 7 ridge penalties over 5 rolling seasons shows that the penalty changes nothing up to 1,000, so we keep 1.
+1. **No random k-fold.** The course asks for k-fold (Lecture 02 p.35; Guide 3 p.4). A random split leaks the future, so we use rolling seasons: 4 for the winner methods and the margin model, 5 in the test of the ridge penalty, and 2 in the evidence of each training. Read [MODELS.md](MODELS.md).
+2. **Hyperparameter search.** The course teaches it (Guides 4-7 p.1; Lecture 02 p.38). A grid of 7 ridge penalties over 5 rolling seasons shows that the penalty changes nothing up to 1,000 for the players, so we keep 1. For the margin, 43 settings of 12 families do not beat the linear model.
 3. **Diagnostics.** The Models page shows residuals, calibration, the ROC curve, an ablation, learning curves (Lecture 02 p.29) and leakage tests. The outlier analysis (Guide 1 p.1) is in [MODELS.md](MODELS.md): the models keep the outliers. Overlapping windows may be correlated (Lecture 03 p.11).
 4. **No stratification.** Guide 3 p.4 says to always stratify, but a time split cannot. Document this with Lecture 01 p.57 ("respect groups and time").
 
 ### Taught methods that fit
 
-- Decision tree or random forest baseline (Guide 6).
-- Lasso or ElasticNet for the 46 features (Lecture 01 p.46; Guide 5 p.2).
 - Grouped split for unseen players (Lecture 01 p.54-55).
 
 ## PLNTDIA: planning and decision
@@ -112,6 +129,11 @@ AAUTIA files:
 | 01 | Introduction Data Preprocessing |
 | 02 | Supervised Learning |
 | 03 | Regression |
+| 04 | Classification and Evaluation |
+| 05 | Decision Trees and Ensembles |
+| 06 | Unsupervised Learning |
+| 07 | Association Rules |
+| 08 | Reinforcement Learning |
 | Guide N | PL Guide N |
 | footbal.pdf | AI Football Manager proposal (a student proposal, not a course rule) |
 

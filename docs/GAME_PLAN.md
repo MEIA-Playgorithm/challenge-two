@@ -28,6 +28,7 @@ The model reads 2 inputs about the players, both as home team minus away team:
 
 - `diff_plan`: the team production of the usual rotation.
 - `diff_missing`: the recent production of the players who are `Out` or `Doubtful`. Read [why the model needs it](MODELS.md#the-missing-players).
+- `diff_impact`: the plus-minus of the squad, this season and last season. The plan never moves it. Read [why](MODELS.md#the-impact-of-the-squad).
 
 Both use only what is known before the game: the players whose last game was for the team, and the injury report. The model trains on the seasons from 2019, the first with injury reports.
 

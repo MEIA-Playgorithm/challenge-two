@@ -26,7 +26,7 @@ class TrainRequest(BaseModel):
 
 @router.post("/train")
 def post_train(request: TrainRequest) -> LinearModel | TabularModel:
-    if request.algorithm in ("logistic_regression", "random_forest", "gradient_boosting"):
+    if request.algorithm not in ("linear_regression", "ridge"):
         return tabular_model.train(
             request.algorithm,
             request.task or "classification",

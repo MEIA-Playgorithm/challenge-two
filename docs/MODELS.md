@@ -4,11 +4,11 @@ The app has 6 models: 2 give the predictions, 1 helps to choose the starters, 1 
 
 | Model | Algorithm | Predicts | Used for |
 |---|---|---|---|
-| `game_result` | Linear regression, 15 inputs | The margin of the home team, in points | The win chance |
+| `game_result` | Linear regression, 16 inputs | The margin of the home team, in points | The win chance |
 | `player_performance` | Ridge, 19 inputs | Points, rebounds, assists and minutes of a player | The production and the plan |
 | `starting_fives` | Ridge | The margin, from the 10 starters | The choice of the starters |
 | `player_roles` | K-means, 8 inputs | Nothing: it groups the players who play alike | The [player roles](#player-roles) |
-| `game_win` | Chosen from 6 candidates | The winner | Comparison only |
+| `game_win` | Chosen from 10 candidates | The winner | Comparison only |
 | `player_production` | Chosen from ridge, forest and a simple rule | Points, rebounds and assists of a player | Comparison only |
 
 ## Versions
@@ -50,7 +50,7 @@ Evidence {
 
 Every error is the MAE (mean absolute error) of the target.
 
-**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.50 on these rows and 14.12 on the validation season. The 2 errors come close as the rows grow, to 10.63 and 10.82. For the points of a player they are 4.54 and 4.68. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
+**What the learning curves show.** With few rows the model learns them by heart: with 50 rows, the margin error is 8.28 on these rows and 14.34 on the validation season. The 2 errors come close as the rows grow, to 10.60 and 10.80. For the points of a player they are 4.54 and 4.68. The curves are flat after about 5,000 rows. So the models do not overfit, and more rows of the same features would not help. Better features could.
 
 **Outliers.** An outlier here is a value more than 1.5 times the interquartile range outside the middle half of the train rows. We tested 2 common treatments with rolling seasons: 4 seasons for the margin and 5 for the players. We did this test before the margin model had the Elo rating. The table shows the mean absolute error on the season after the train seasons, with all its rows:
 
@@ -84,7 +84,7 @@ The penalty changes nothing up to 1,000, because the train rows are many (more t
 
 ## The Elo rating in the margin model
 
-The margin model reads 15 inputs. One of them is `diff_elo`, the Elo rating of the home team minus the one of the away team ([DATA_GUIDE.md](DATA_GUIDE.md) defines it). We made this test before the model had `diff_missing`, so the tables compare 13 and 14 inputs. We chose it with 4 rolling seasons, all before the test season: each season is scored by a model that trains on the earlier seasons from 2019-20.
+The margin model reads 16 inputs. One of them is `diff_elo`, the Elo rating of the home team minus the one of the away team ([DATA_GUIDE.md](DATA_GUIDE.md) defines it). We made this test before the model had `diff_missing` and `diff_impact`, so the tables compare 13 and 14 inputs. We chose it with 4 rolling seasons, all before the test season: each season is scored by a model that trains on the earlier seasons from 2019-20.
 
 | Scored season | Margin error, 13 inputs | With Elo | Log loss of the winner, 13 inputs | With Elo |
 |---|---|---|---|---|
@@ -171,7 +171,103 @@ No change lowers the error clearly, so the model stays the same. The last row sh
 
 **To update your copy.** The input is a new column, so read [the steps in the data guide](DATA_GUIDE.md#the-column-diff_missing).
 
-Run the study with `python src/study_missing_players.py` from `backend/`. It takes about 10 seconds, saves `backend/evidence/missing_players.json` and changes no table.
+Run the study with `python src/study_missing_players.py` from `backend/`. It takes about 10 seconds, saves `backend/evidence/missing_players.json` and changes no table. We made it before the model had `diff_impact`, so the study reads that input too when you run it now.
+
+## The impact of the squad
+
+**The problem.** The model forgot the players between seasons. `diff_plan` and `diff_missing` need 5 games of the season, and the Elo rating follows the team and not its players.
+
+**The input.** `diff_impact` says how the score moves with the squad on court, in points for each game, home minus away:
+
+1. Take the plus-minus (points scored minus points allowed with him on court) of each player, this season and last season. Last season counts half.
+2. Add 500 minutes of a weak bench player, who loses 1.5 points in 48 minutes. So a few lucky games do not make a star.
+3. Take the 10 players with the most recent minutes, and weight each one by his minutes.
+
+It uses earlier games only. It counts the reported players too, on purpose. `diff_impact` says how good the squad is, and `diff_missing` says who is out tonight. So the choices of the coach never move it, and the rules of the plan stay the same.
+
+Each season below uses models that saw only earlier seasons. A log loss is better when it is lower.
+
+| Season | Error without it | Error with it | Saved | Log loss saved |
+|---|---|---|---|---|
+| 2021-22 | 11.156 | 11.091 | 0.065 | 0.0048 |
+| 2022-23 | 10.106 | 10.016 | 0.090 | 0.0054 |
+| 2023-24 | 10.858 | 10.849 | 0.009 | 0.0030 |
+| 2024-25 | 10.822 | 10.799 | 0.023 | 0.0044 |
+| These 4 seasons (95% interval) | 10.735 | 10.689 | 0.047 (0.005 to 0.089) | 0.0044 (0.0021 to 0.0068) |
+
+The right winners go from 65.5% to 66.0%.
+
+**Is the gain luck?** We tried 43 inputs or groups of inputs on these seasons, so the best ones could win by chance. We compared each gain with the largest gain that chance gives over all of them. The gain in log loss stays clear (p = 0.004). The gain in points alone does not (p = 0.16). So the input gives better win chances, and the evidence for a smaller error in points is weak. The list is in `reports/game_models/input_candidates.csv`. That search was a quick test and its script is not in the repository.
+
+**The later seasons.** We scored the choice once on the test season:
+
+| Games | Error without it | Error with it | Saved (95% interval) | Right winners | Log loss |
+|---|---|---|---|---|---|
+| Test season 2025-26, 1,230 games | 11.256 | 11.204 | 0.052 (-0.025 to 0.132) | 68.5% to 68.9% | 0.5945 to 0.5918 |
+| 2026-27 so far, 160 games | 11.825 | 11.908 | -0.083 (-0.416 to 0.324) | 68.8% to 68.8% | 0.5990 to 0.6025 |
+
+The test season points the same way, but its interval holds 0. The 160 games of 2026-27 point the other way, and they are too few to say.
+
+**What it changes in the app.**
+
+- 1 point of squad impact is worth 1.17 points of margin.
+- The weight of `diff_plan` falls from 0.025 to 0.016, so a change of minutes or a trade moves the win chance about a third less.
+- The price of a missing player stays: `diff_missing` keeps -0.043. For Boston against Miami, the win chance without Jaylen Brown falls by 6.0 points. It fell by 6.6 before.
+- The app shows 1 reason, "Strength this season and last". It adds the impact, the Elo rating and the results of last season, because they repeat each other.
+
+**A stronger input that we did not use.** The same idea without the reported players, plus a box score rating of each player, saves 0.110 points (0.050 to 0.171) and stays clear after the correction (p = 0.005). It turns the weight of `diff_plan` negative, so the app would punish a coach for a more productive plan. To use it, the plan, the trades and the rest nights need a new price for each player.
+
+**To update your copy.** The input is a new column, so read [the steps in the data guide](DATA_GUIDE.md#the-column-diff_impact).
+
+## Why a linear model
+
+We compared 12 families for the home margin and 2 blends. Each season from 2021-22 to 2024-25 is scored by models of the earlier seasons. Each family chooses its settings again for each scored season, on rolling seasons inside its train rows. So the scored season never helps to choose them. In total we tried 43 settings.
+
+| Method | Error on the train rows | Error on the 4 seasons | Against the linear model (95% interval) | Seasons better |
+|---|---|---|---|---|
+| **Linear regression (used)** | 10.61 | **10.689** | - | - |
+| Huber, a loss that outliers move less | 10.60 | 10.692 | -0.004 (-0.018 to 0.010) | 1 of 4 |
+| Ridge | 10.61 | 10.693 | -0.004 (-0.020 to 0.011) | 3 of 4 |
+| Support vectors | 10.55 | 10.698 | -0.009 (-0.041 to 0.022) | 1 of 4 |
+| Elastic net | 10.62 | 10.702 | -0.013 (-0.033 to 0.007) | 2 of 4 |
+| Lasso | 10.62 | 10.704 | -0.016 (-0.034 to 0.002) | 1 of 4 |
+| Stacking of linear, forest and boosting | | 10.723 | -0.035 (-0.058 to -0.013) | 0 of 4 |
+| Mean of linear, forest and boosting | | 10.746 | -0.057 (-0.095 to -0.023) | 0 of 4 |
+| Neural network, 16 units | 10.65 | 10.795 | -0.107 (-0.157 to -0.057) | 0 of 4 |
+| Squares and products of the inputs | 10.60 | 10.805 | -0.116 (-0.165 to -0.065) | 0 of 4 |
+| Gradient boosting | 10.50 | 10.820 | -0.131 (-0.189 to -0.076) | 0 of 4 |
+| Random forest (bagging) | 10.20 | 10.838 | -0.149 (-0.208 to -0.095) | 0 of 4 |
+| k nearest neighbours | 10.68 | 10.873 | -0.184 (-0.251 to -0.119) | 0 of 4 |
+| Decision tree | 10.70 | 10.976 | -0.287 (-0.370 to -0.206) | 0 of 4 |
+
+- **Bias and variance.** The random forest fits the train rows best (10.20) and loses 0.64 points on new games. That is variance. The single tree is bad on both, so it is too simple: that is bias. The linear model loses only 0.08 points.
+- **The limit is the game, not the method.** The 6 best families are within 0.02 points. The error between seasons goes from 10.0 to 11.1, a spread of 0.47.
+- **The coach can read it.** A linear model gives each reason in points. The other families give no gain that would pay for losing this.
+
+**Inputs that repeat each other.** The variance inflation factor says how well the other inputs predict an input. Above 10 is high. It is 309 for the games played of the 2 teams, 16 for the results of last season, 13.5 for `diff_impact`, 9 for Elo and 1.4 for `diff_plan`. The predictions stay stable, because ridge changes nothing. But you cannot read 1 of these weights alone. So the app adds them up in groups.
+
+**From the margin to the chance.** The app uses a normal curve with the spread of the errors of the last season. We compared 5 ways on the same 4 seasons:
+
+| Way | Log loss | Brier score | ECE |
+|---|---|---|---|
+| Normal, errors of the last season (used) | 0.6155 | 0.2137 | 0.021 |
+| Normal, errors of every earlier season | 0.6159 | 0.2139 | 0.023 |
+| Student t, with fatter tails | 0.6151 | 0.2135 | 0.016 |
+| Platt | 0.6163 | 0.2141 | 0.018 |
+| Isotonic | 0.6200 | 0.2153 | 0.025 |
+
+The Brier score is the mean squared error of the chances. The ECE (expected calibration error) is the mean gap between the said chance and what happened. Student t saves 0.0005 of log loss (0.0001 to 0.0009). That is clear but too small to matter to a coach, so we keep the normal curve.
+
+**Precision and recall.** At a chance of 50%, a said home win comes true in 67.2% of the games (precision). The model finds 75.2% of the home wins (recall), and the F1 score is 0.710. For the away wins, precision is 64.0% and recall is 54.6%. So the model says the home team too often. The area under the ROC curve is 0.712 and the one under the precision and recall curve is 0.743.
+
+**Run it again.** Export the table from the repository root, then run the study in the root `.venv`. It takes about 2 minutes:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "COPY game_features TO STDOUT CSV HEADER"' > game_features.csv
+python scripts/study_game_models.py game_features.csv reports/game_models_new
+```
+
+The results of this page are in `reports/game_models/metrics.json`.
 
 ## Player roles
 
@@ -257,21 +353,33 @@ For the learned roles, `x` and `y` are the 2 axes of the map. `x` grows with the
 
 | Model | Tab | Candidates | The choice uses |
 |---|---|---|---|
-| `game_win` | Winner methods | Logistic regression (C of 0.1, 1 and 10), random forest, gradient boosting (L2 of 1 and 10), all with 46 inputs | Log loss on the validation season |
+| `game_win` | Winner methods | Logistic regression (C of 0.1, 1 and 10), elastic net (C of 0.03 and 0.1), decision tree (3 and 4 levels), random forest, gradient boosting (L2 of 1 and 10), all with 46 inputs | Mean log loss of 4 rolling seasons, 2021-22 to 2024-25 |
 | `player_production` | Player methods | Ridge (penalty 1 and 100), random forest and the mean of the last 10 games, with 17 inputs | Mean error on the validation season |
 | `starting_fives` | Starting fives | Ridge on the players, or on the players and the whole fives (penalty 10, 100 and 1,000), and the mean home margin | Error (RMSE) of the margin on the validation season |
 
 The choice never sees the test season. The winner then learns again from the train and the validation seasons.
 
-These are the scores on the data of the app, from the training of 30 December 2026. They equal the results of the scripts in `reports/performance/metrics.json`:
+These are the scores on the data of the app, from the training of 30 December 2026. The last 2 equal the results of the scripts in `reports/performance/metrics.json`:
 
 | Model | Chosen | Test season | Best simple rule |
 |---|---|---|---|
-| `game_win` | Logistic regression, C = 0.1 | Log loss 0.6031, right winner 67.2%, ROC AUC 0.729 | Elo: log loss 0.6080, right winner 67.8% |
+| `game_win` | Elastic net, C = 0.1 | Log loss 0.6017, right winner 68.1%, ROC AUC 0.732 | Elo: log loss 0.6080, right winner 67.8% |
 | `player_production` | Ridge, penalty 1 | Error: points 4.643, rebounds 1.931, assists 1.371 | Last 10 games: 4.671, 1.936, 1.376 |
 | `starting_fives` | Players only, penalty 100 | RMSE 15.50 points | Mean home margin: 16.41 points |
 
-- **Random forest is ahead on the test season**, with a log loss of 0.5987 and 68.8% of the winners. It was not the best one on the validation season (0.6134 against 0.6029). We do not switch after we see the test.
+- **The 4 seasons that choose the winner method.** Each one is scored by models of the earlier seasons:
+
+  | Best candidate of each family | Mean log loss | Spread of the seasons | Test: precision | Recall | F1 |
+  |---|---|---|---|---|---|
+  | Elastic net, C = 0.1 (chosen) | 0.6252 | 0.021 | 70.0% | 74.5% | 0.722 |
+  | Logistic regression, C = 0.1 | 0.6260 | 0.021 | 69.2% | 73.6% | 0.714 |
+  | Random forest | 0.6332 | 0.018 | 69.8% | 77.0% | 0.732 |
+  | Gradient boosting, L2 = 10 | 0.6349 | 0.019 | 69.2% | 74.0% | 0.715 |
+  | Decision tree, 3 levels | 0.6377 | 0.013 | 72.7% | 69.9% | 0.713 |
+  | Elo alone | 0.6304 | | 67.7% | 80.4% | 0.735 |
+
+  The first 2 differ by 0.0008, far less than the seasons differ. So the choice between them is nearly a tie. A tree alone does not beat Elo.
+- **Random forest is ahead on the test season**, with a log loss of 0.5988 and 68.8% of the winners. It was behind in the 4 earlier seasons. We do not switch after we see the test. We had already seen the test scores of 6 of the 10 candidates, but the rule that chooses never reads them.
 - **Starters are missing for most of 2021-22.** Only 1 game of that season has 5 different starters on each side. The model leaves the other 1,229 out.
 
 ### The starting fives in the plan

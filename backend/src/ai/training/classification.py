@@ -1,4 +1,7 @@
-"""The report's binary candidate grid, selected by validation log loss before refitting."""
+"""The binary candidate grid, selected by the mean log loss of rolling seasons before refitting.
+
+Each season of the selection is scored by a model that saw only earlier seasons. The test season takes no part.
+"""
 
 import numpy as np
 import pandas as pd
@@ -7,6 +10,21 @@ from ai.ml_client import MlClient
 from ai.training.model_repository import ModelRepository
 from ai.training.training import ModelVersion, SplitSeasons, TrainingSpec
 from errors import InvalidDataError
+
+# The seasons that choose the candidate: the validation season and the 3 seasons before it.
+SELECTION_SEASONS = 4
+CANDIDATES: tuple[tuple[str, str, dict[str, float]], ...] = (
+    ("logistic_C0.1", "logistic_regression", {"C": 0.1}),
+    ("logistic_C1", "logistic_regression", {"C": 1.0}),
+    ("logistic_C10", "logistic_regression", {"C": 10.0}),
+    ("elastic_net_C0.03", "elastic_net", {"C": 0.03}),
+    ("elastic_net_C0.1", "elastic_net", {"C": 0.1}),
+    ("decision_tree_depth_3", "decision_tree", {"max_depth": 3.0}),
+    ("decision_tree_depth_4", "decision_tree", {"max_depth": 4.0}),
+    ("random_forest", "random_forest", {}),
+    ("gradient_boosting_l2_1", "gradient_boosting", {"l2_regularization": 1.0}),
+    ("gradient_boosting_l2_10", "gradient_boosting", {"l2_regularization": 10.0}),
+)
 
 
 def roc(actual: np.ndarray, probability: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -21,11 +39,19 @@ def roc(actual: np.ndarray, probability: np.ndarray) -> tuple[np.ndarray, np.nda
 
 
 def metrics(actual: np.ndarray, probability: np.ndarray) -> dict[str, float]:
-    """Score binary probabilities at threshold 0.5."""
+    """Score binary probabilities at threshold 0.5. The positive class is a home win.
+
+    Precision is 0 when no win is said, and F1 is 0 when no win is said right.
+    """
     p = np.clip(np.asarray(probability, dtype=float), 1e-15, 1 - 1e-15)
     x, y = roc(actual, p)
+    said = p >= 0.5
+    hits = float(np.sum(said & (actual == 1)))
     return {
-        "accuracy": float(np.mean((p >= 0.5) == actual)),
+        "accuracy": float(np.mean(said == actual)),
+        "precision": hits / max(float(said.sum()), 1.0),
+        "recall": hits / float(np.sum(actual == 1)),
+        "f1": 2 * hits / float(said.sum() + np.sum(actual == 1)),
         "log_loss": float(-np.mean(actual * np.log(p) + (1 - actual) * np.log1p(-p))),
         "brier_score": float(np.mean((actual - p) ** 2)),
         "roc_auc": float(np.trapezoid(y, x)),
@@ -52,6 +78,19 @@ def outcome(actual: np.ndarray, p: np.ndarray) -> dict:
     }
 
 
+def mean_metrics(folds: list[dict[str, float]]) -> dict[str, float]:
+    return {name: float(np.mean([fold[name] for fold in folds])) for name in folds[0]}
+
+
+def rule_metrics(scored: pd.DataFrame, history: pd.DataFrame) -> dict[str, dict[str, float]]:
+    """Score the 2 simple rules: the share of home wins so far, and the Elo rating alone."""
+    actual = scored.home_win.to_numpy()
+    return {
+        "home_frequency": metrics(actual, np.full(len(scored), history.home_win.mean())),
+        "elo": metrics(actual, scored.elo_probability.to_numpy()),
+    }
+
+
 def train_classifiers(
     ml: MlClient,
     repository: ModelRepository,
@@ -60,36 +99,50 @@ def train_classifiers(
     rows: pd.DataFrame,
     seasons: SplitSeasons,
 ) -> ModelVersion:
-    """Fit six candidates, choose on validation, measure importance there, then refit and score test."""
+    """Choose the candidate on rolling seasons, measure the importance on the last one, then refit and score the test."""
     train = rows[rows.season_start < seasons.validation_season]
     validation = rows[rows.season_start == seasons.validation_season]
     test = rows[rows.season_start == seasons.test_season]
     if train.empty or validation.empty or test.empty:
         raise InvalidDataError("classifiers require all three temporal splits")
     final = pd.concat([train, validation])
-    candidates = [(f"logistic_C{c:g}", "logistic_regression", {"C": c}) for c in (0.1, 1.0, 10.0)]
-    candidates += [("random_forest", "random_forest", {})]
-    candidates += [
-        (f"gradient_boosting_l2_{l2:g}", "gradient_boosting", {"l2_regularization": l2}) for l2 in (1.0, 10.0)
-    ]
-    comparisons, trials = [], {}
-    actual = validation.home_win.to_numpy()
-    for name, algorithm, parameters in candidates:
-        model = ml.train(
+
+    def fitted(algorithm: str, parameters: dict[str, float], history: pd.DataFrame) -> dict:
+        return ml.train(
             algorithm,
             features,
             spec.targets,
-            train[features].to_numpy().tolist(),
-            train[spec.targets].to_numpy().tolist(),
+            history[features].to_numpy().tolist(),
+            history[spec.targets].to_numpy().tolist(),
             parameters=parameters,
             task="classification",
         )
-        p = np.asarray(ml.predict(model, validation[features].to_numpy().tolist()))[:, 0]
+
+    # Each fold trains on every season before the scored one. The last fold is the validation season.
+    known = sorted(final.season_start.unique())
+    scored_seasons = known[1:][-SELECTION_SEASONS:]
+    comparisons, trials = [], {}
+    for name, algorithm, parameters in CANDIDATES:
+        folds = []
+        for season in scored_seasons:
+            scored = final[final.season_start == season]
+            trials[name] = fitted(algorithm, parameters, final[final.season_start < season])
+            p = np.asarray(ml.predict(trials[name], scored[features].to_numpy().tolist()))[:, 0]
+            folds.append({"season": int(season), **metrics(scored.home_win.to_numpy(), p)})
+        losses = [fold["log_loss"] for fold in folds]
         comparisons.append(
-            {"name": name, "algorithm": algorithm, "parameters": parameters, "validation": metrics(actual, p)}
+            {
+                "name": name,
+                "algorithm": algorithm,
+                "parameters": parameters,
+                "folds": folds,
+                "validation": mean_metrics([{k: v for k, v in fold.items() if k != "season"} for fold in folds]),
+                "log_loss_std": float(np.std(losses, ddof=1)) if len(losses) > 1 else 0.0,
+            }
         )
-        trials[name] = model
     selected = min(comparisons, key=lambda entry: entry["validation"]["log_loss"])
+    actual = validation.home_win.to_numpy()
+    last_loss = selected["folds"][-1]["log_loss"]
     random, importance = np.random.default_rng(42), []
     for feature in features:
         gaps = []
@@ -97,7 +150,7 @@ def train_classifiers(
             permuted = validation.copy()
             permuted[feature] = random.permutation(validation[feature].to_numpy())
             p = np.asarray(ml.predict(trials[selected["name"]], permuted[features].to_numpy().tolist()))[:, 0]
-            gaps.append(metrics(actual, p)["log_loss"] - selected["validation"]["log_loss"])
+            gaps.append(metrics(actual, p)["log_loss"] - last_loss)
         importance.append(
             {
                 "feature": feature,
@@ -108,30 +161,25 @@ def train_classifiers(
         )
     saved, selected_probability = None, None
     for entry in comparisons:
-        model = ml.train(
-            entry["algorithm"],
-            features,
-            spec.targets,
-            final[features].to_numpy().tolist(),
-            final[spec.targets].to_numpy().tolist(),
-            parameters=entry["parameters"],
-            task="classification",
-        )
+        model = fitted(entry["algorithm"], entry["parameters"], final)
         p = np.asarray(ml.predict(model, test[features].to_numpy().tolist()))[:, 0]
         entry["test"] = metrics(test.home_win.to_numpy(), p)
         if entry["name"] == selected["name"]:
             saved, selected_probability = model, p
     if saved is None or selected_probability is None:
         raise InvalidDataError("classifier winner was not refitted")
-    baselines = {}
-    for name, scored, history in [("validation", validation, train), ("test", test, final)]:
-        baselines[name] = {
-            "home_frequency": metrics(scored.home_win.to_numpy(), np.full(len(scored), history.home_win.mean())),
-            "elo": metrics(scored.home_win.to_numpy(), scored.elo_probability.to_numpy()),
-        }
+    rule_folds = [
+        rule_metrics(final[final.season_start == season], final[final.season_start < season])
+        for season in scored_seasons
+    ]
+    baselines = {
+        "validation": {name: mean_metrics([fold[name] for fold in rule_folds]) for name in rule_folds[0]},
+        "test": rule_metrics(test, final),
+    }
     evidence = {
         "selected": selected["name"],
-        "selection_metric": "validation_log_loss",
+        "selection_metric": "mean_log_loss",
+        "selection_seasons": [int(season) for season in scored_seasons],
         "candidates": comparisons,
         "baselines": baselines,
         "validation_importance": importance,

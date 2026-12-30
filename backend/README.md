@@ -99,7 +99,7 @@ The endpoints read the prepared tables of the database and the raw data in `DATA
 
 ### Prepare, train and score in 1 command
 
-If your database is older than 30 December 2026, first add the new column of the win model: `ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;`. The [data guide](../docs/DATA_GUIDE.md#the-column-diff_missing) has the full command.
+If your database is older than 30 December 2026, first add the new column of the win model: `ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;`. The [data guide](../docs/DATA_GUIDE.md#the-column-diff_missing) has the full command. Add `diff_impact` in the same way.
 
 `uv run python src/run_all.py` runs `prepare.py`, `train.py` and `evaluate.py` in this order. Use it for a new database, or after new data. The database, the ML service and the decisions service must run. The evaluation alone takes more than 10 minutes. Each run saves and activates new model versions.
 
@@ -113,7 +113,7 @@ The specs in `config.yaml` are:
 
 | Name | Data | Targets | Algorithm | Features | Seasons |
 |---|---|---|---|---|---|
-| `game_result` | `game_features` | `home_margin` | linear regression | 15: the margins, the strength, the context, `diff_plan`, `diff_missing` and `diff_elo` | from 2019 |
+| `game_result` | `game_features` | `home_margin` | linear regression | 16: the margins, the strength, the context, `diff_plan`, `diff_missing`, `diff_impact` and `diff_elo` | from 2019 |
 | `player_performance` | `player_features` | `points`, `rebounds_total`, `assists`, `minutes` | ridge regression | all 19 | from 2014 |
 
 The choices of features come from [the feature study](../notebooks/03_feature_study.ipynb). A spec holds `name`, `data` (`game_features` or `player_features`), `algorithm` (`linear_regression` or `ridge`), `targets`, `first_season` and, optionally, `features`. Without `features`, the model uses every model column of the table. A feature that is not a model column gives status 422.
@@ -154,6 +154,7 @@ The base set has 45 columns. The table `game_features` also holds 5 more columns
 | `diff_opponent_adjusted_margin` | The margin per game of the team this season, plus the mean current margin per game of its earlier opponents. These are plain averages, not a rating system. |
 | `diff_plan` | The production of the usual rotation of the home team minus the one of the away team (`features/usual_rotation.py`). The rotation comes from what is known before the game: see [docs/GAME_PLAN.md](../docs/GAME_PLAN.md). A player needs 5 games in the season, and a team needs 5 such players. |
 | `diff_missing` | The recent production of the players of the home team who are `Out` or `Doubtful`, minus the one of the away team (`features/usual_rotation.py`). It follows the rules of `diff_plan`. See [docs/MODELS.md](../docs/MODELS.md#the-missing-players). |
+| `diff_impact` | The plus-minus of the usual squad for each game, this season and last season, home minus away (`features/usual_rotation.py`). It counts the reported players too. See [docs/MODELS.md](../docs/MODELS.md#the-impact-of-the-squad). |
 
 The previous season values are blank for 2019-20, and the ML service fills them with the mean of the train rows (the mean imputer). The previous season of 2020-21 is the shortened 2019-20 bubble season.
 

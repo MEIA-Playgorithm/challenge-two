@@ -20,3 +20,9 @@ def test_the_margin_model_reads_the_elo_rating() -> None:
     assert spec.features is not None
     assert "diff_elo" in spec.features
     assert spec.ablation["team rating"] == ["diff_elo"]
+
+
+def test_the_inputs_that_repeat_the_strength_of_a_team_are_1_reason() -> None:
+    # They move together, so the model gives some of them opposite signs. Alone, 1 could name the wrong team.
+    group = next(group for group in DRIVER_GROUPS if "diff_impact" in group.features)
+    assert {"diff_elo", "diff_previous_margin", "diff_previous_win"} <= set(group.features)

@@ -62,27 +62,40 @@ function WinAnswer({ model }: { model: WinModelVersion | null }) {
         of the games, {versus(chosen.test.accuracy, elo.accuracy)} ({pct(elo.accuracy, 1)}).
       </h1>
       <p className="sub">
-        A comparison only: the win chance of the app comes from Game result. Chosen: {candidateName(e.selected)}, with {model.features.length} inputs. {splitText(model)} We chose the lowest{" "}
+        A comparison only: the win chance of the app comes from Game result. Chosen: {candidateName(e.selected)}, with {model.features.length} inputs. {e.selection_seasons ? `Chosen on ${chosenOn(e.selection_seasons, model.validation_season)}, and tested once on ${season(model.test_season)}.` : splitText(model)} We chose the lowest{" "}
         <Term k="logLoss">log loss</Term> before we saw the test season.
       </p>
     </>
   );
 }
 
-function ScoreRow({ name, validation, test, selected = false }: { name: string; validation: WinMetrics; test: WinMetrics; selected?: boolean }) {
+const share = (value?: number) => (value === undefined ? "-" : pct(value, 1));
+
+function ScoreRow({ name, validation, test, spread, selected = false }: { name: string; validation: WinMetrics; test: WinMetrics; spread?: number; selected?: boolean }) {
   return (
     <tr>
       <td>
         {candidateName(name)} {selected && <span className="mint">chosen</span>}
       </td>
-      <td className="r num" data-label="Validation log loss">{validation.log_loss.toFixed(4)}</td>
+      <td className="r num" data-label="Log loss, earlier seasons">
+        {validation.log_loss.toFixed(4)}
+        {spread !== undefined && <span className="faint"> ± {spread.toFixed(3)}</span>}
+      </td>
       <td className="r num" data-label="Test log loss">{test.log_loss.toFixed(4)}</td>
       <td className="r num" data-label="Right winner">{pct(test.accuracy, 1)}</td>
-      <td className="r num" data-label="Brier score">{test.brier_score.toFixed(4)}</td>
+      <td className="r num" data-label="Precision">{share(test.precision)}</td>
+      <td className="r num" data-label="Recall">{share(test.recall)}</td>
+      <td className="r num" data-label="F1">{share(test.f1)}</td>
       <td className="r num" data-label="ROC AUC">{test.roc_auc.toFixed(3)}</td>
     </tr>
   );
 }
+
+// Each earlier season is scored by a model that saw only the seasons before it.
+const chosenOn = (seasons: number[] | undefined, validation: number) => {
+  const first = seasons?.[0];
+  return seasons && first !== undefined && seasons.length > 1 ? `the mean of ${seasons.length} seasons, ${season(first)} to ${season(validation)} (± their spread)` : season(validation);
+};
 
 function WinBoards({ model }: { model: WinModelVersion }) {
   const [view, setView] = useState("comparison");
@@ -109,16 +122,18 @@ function WinBoards({ model }: { model: WinModelVersion }) {
             <thead>
               <tr>
                 <th>Model or rule</th>
-                <th className="r">Validation log loss</th>
+                <th className="r">Log loss, earlier seasons</th>
                 <th className="r">Test log loss</th>
                 <th className="r">Right winner</th>
-                <th className="r">Brier score</th>
+                <th className="r">Precision</th>
+                <th className="r">Recall</th>
+                <th className="r">F1</th>
                 <th className="r">ROC AUC</th>
               </tr>
             </thead>
             <tbody>
               {e.candidates.map((c) => (
-                <ScoreRow key={c.name} name={c.name} validation={c.validation} test={c.test} selected={c.name === e.selected} />
+                <ScoreRow key={c.name} name={c.name} validation={c.validation} test={c.test} spread={c.log_loss_std} selected={c.name === e.selected} />
               ))}
               {Object.entries(e.baselines.test).map(([name, test]) => {
                 const validation = e.baselines.validation[name];
@@ -127,7 +142,7 @@ function WinBoards({ model }: { model: WinModelVersion }) {
             </tbody>
           </table>
           <p className="faint board-note">
-            Validation: {season(model.validation_season)}, used to choose. Test: {season(model.test_season)}. Log loss and Brier score: lower is better, and they punish a wrong chance that was said with confidence. ROC AUC: 0.5 is a guess and 1 is perfect.
+            The first column is {chosenOn(e.selection_seasons, model.validation_season)}. The other columns are the test season, {season(model.test_season)}. Log loss: lower is better, and it punishes a wrong chance that was said with confidence. Precision: how often a home win that it said came true. Recall: how many of the home wins it found. F1 joins the 2. ROC AUC: 0.5 is a guess and 1 is perfect.
             {bestTest.name !== e.selected && ` ${candidateName(bestTest.name)} has the lowest loss on the test season. We chose before we saw it, so we do not switch.`}
           </p>
         </section>

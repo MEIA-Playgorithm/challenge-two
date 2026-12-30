@@ -25,6 +25,7 @@ export function reasonSentence({ feature, label, points }: Driver, { us, them, h
   const better = points >= 0 ? us : them;
   const value = numberOf(label);
   switch (feature) {
+    case "diff_impact":
     case "diff_elo":
     case "diff_previous_margin":
     case "diff_previous_win":

@@ -31,7 +31,10 @@ class DriverGroup:
 
 
 DRIVER_GROUPS = (
-    DriverGroup("Elo rating and last season", ("diff_elo", "diff_previous_margin", "diff_previous_win")),
+    DriverGroup(
+        "Strength this season and last",
+        ("diff_impact", "diff_elo", "diff_previous_margin", "diff_previous_win"),
+    ),
     DriverGroup(
         "Margin per game this season",
         ("diff_season_margin", "diff_opponent_adjusted_margin", "diff_last5_margin", "diff_last10_margin"),
