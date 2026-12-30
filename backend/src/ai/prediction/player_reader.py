@@ -14,6 +14,9 @@ from features.usual_rotation import ROSTER_TEAM_GAMES
 from preparation.raw_data_service import RawDataService
 from settings import DatabaseSettings
 
+# An injury report counts for a team on a day when it is from the 10 days before. The All-Star break is shorter.
+REPORT_DAYS = 10
+
 
 @dataclass(frozen=True)
 class PlayerFacts:
@@ -92,31 +95,51 @@ class PlayerReader:
     def roster(self, team_id: str, game_id: str) -> GameRoster:
         with connect(self._database) as conn:
             game = self._find_game(conn, team_id, game_id)
-            day = game["game_date"]
             injuries = read_frame(conn, queries.GAME_TEAM_INJURIES, (game_id, team_id), self._injury_dtypes)
-            # A player who is out stays in the list with his status.
-            listed = read_frame(
-                conn,
-                queries.TEAM_RECENT_PLAYER_IDS,
-                (team_id, team_id, day, ROSTER_TEAM_GAMES, day, team_id),
-                self._player_games_dtypes,
+            return self._read_roster(conn, team_id, game, injuries, home=game["home_team_id"] == team_id)
+
+    def roster_on_day_of(self, team_id: str, our_team_id: str, game_id: str) -> GameRoster:
+        """Return the players of any team on the day of a game of our team, for a trade.
+
+        The injury report is the latest one of the team known on that day. The home court does not count: every team is
+        read as an away team, so 2 teams compare in the same way.
+        """
+        with connect(self._database) as conn:
+            game = self._find_game(conn, our_team_id, game_id)
+            day = game["game_date"]
+            injuries = read_frame(
+                conn, queries.TEAM_LATEST_INJURIES, (team_id, team_id, day, day, REPORT_DAYS), self._injury_dtypes
             )
-            player_ids = sorted({*listed["player_id"], *injuries["person_id"]})
-            games = read_frame(conn, queries.PLAYERS_EARLIER_GAMES, (player_ids, day), self._player_games_dtypes)
-            team_days = read_frame(
-                conn,
-                queries.TEAM_RECENT_DAYS,
-                (team_id, team_id, game["season_start"], day, ROSTER_TEAM_GAMES),
-                {"game_date": self._player_games_dtypes["game_date"]},
-            )
+            return self._read_roster(conn, team_id, game, injuries, home=False)
+
+    def _read_roster(
+        self, conn: psycopg.Connection, team_id: str, game: pd.Series, injuries: pd.DataFrame, *, home: bool
+    ) -> GameRoster:
+        """Read the listed players of a team on the day of the game. The injuries are the lines of its report."""
+        day = game["game_date"]
+        # A player who is out stays in the list with his status.
+        listed = read_frame(
+            conn,
+            queries.TEAM_RECENT_PLAYER_IDS,
+            (team_id, team_id, day, ROSTER_TEAM_GAMES, day, team_id),
+            self._player_games_dtypes,
+        )
+        player_ids = sorted({*listed["player_id"], *injuries["person_id"]})
+        games = read_frame(conn, queries.PLAYERS_EARLIER_GAMES, (player_ids, day), self._player_games_dtypes)
+        team_days = read_frame(
+            conn,
+            queries.TEAM_RECENT_DAYS,
+            (team_id, team_id, game["season_start"], day, ROSTER_TEAM_GAMES),
+            {"game_date": self._player_games_dtypes["game_date"]},
+        )
         played = games[games["minutes"] > 0].copy()
         played["starting_position"] = played["starting_position"].fillna("")
         return GameRoster(
-            game_id=game_id,
+            game_id=game["game_id"],
             team_id=team_id,
             day=day,
             season_start=game["season_start"],
-            home=game["home_team_id"] == team_id,
+            home=home,
             player_ids=player_ids,
             played=dict(iter(played.groupby("player_id"))),
             injuries={row["person_id"]: row for row in injuries.to_dict("records")},

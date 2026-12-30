@@ -63,12 +63,13 @@ class PlanService:
         game_players: GamePlayers,
         request: PlanRequest,
         shuffle: Random | None = None,
-        other_team_id: str | None = None,
+        *,
+        average_game: bool = False,
     ) -> PlanResult:
         """Return the plan of the players that the caller has read. A problem gives a lock error and no plan.
 
-        shuffle changes the order of the items, so the genetic algorithm searches in a different way. other_team_id is
-        the team that some of the players come from, as in a trade.
+        shuffle changes the order of the items, so the genetic algorithm searches in a different way. average_game
+        plans for no game in particular, as in a trade: the starting-five coefficients do not count.
         """
         # A player who does not play (availability 0) or who rests (a cap of 0) is out. A lock of the coach on him wins.
         out: dict[str, Lock] = {
@@ -78,10 +79,7 @@ class PlanService:
         }
         locks = {**out, **request.locks}
         weights = priority_weights(self._rotation.weights, request.profile)
-        team_ids = [game_players.team_id, *([other_team_id] if other_team_id else [])]
-        coefficients: dict[str, float] = {}
-        for team_id in team_ids:
-            coefficients |= self._lineups.coefficients(team_id, game_players.game_id)
+        coefficients = {} if average_game else self._lineups.coefficients(game_players.team_id, game_players.game_id)
         built = (
             build_player(player, locks.get(player.player_id), weights, coefficients.get(player.player_id))
             for player in game_players.players

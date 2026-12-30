@@ -1,3 +1,5 @@
+from datetime import date
+
 import pandas as pd
 import psycopg
 
@@ -85,3 +87,24 @@ class HorizonChanceService:
         home_margins = pd.Series([prediction[0] for prediction in predictions], index=features.index)
         home = fixtures.set_index("game_id")["home_team_id"] == team_id
         return tuple(float(home_margins.loc[game_id] * (1 if home.loc[game_id] else -1)) for game_id in game_ids)
+
+    def margins_to_the_end(
+        self, model: ModelVersion, team_ids: tuple[str, ...], day: date
+    ) -> dict[str, tuple[float, ...]]:
+        """Return the predicted margins of each team in its games from the day to the end of the season.
+
+        1 of the teams must play on the day. Then the features of every game stop on the day before.
+        """
+        ids = list(team_ids)
+        season_start = self._settings.last_season
+        with connect(self._database) as conn:
+            fixtures = read_frame(conn, queries.TEAMS_GAMES_FROM_DAY, (season_start, day, ids, ids), self._schema.games)
+            features = fixture_rows(conn, fixtures, season_start, self._schema, self._weights)
+        predictions = self._ml.predict(model.model, features[model.features].to_numpy().tolist())
+        home_margins = dict(zip(features.index, (prediction[0] for prediction in predictions), strict=True))
+        margins: dict[str, list[float]] = {team_id: [] for team_id in team_ids}
+        for game in fixtures.to_dict("records"):
+            for team_id, side in ((game["home_team_id"], 1), (game["away_team_id"], -1)):
+                if team_id in margins:
+                    margins[team_id].append(float(side * home_margins[game["game_id"]]))
+        return {team_id: tuple(values) for team_id, values in margins.items()}

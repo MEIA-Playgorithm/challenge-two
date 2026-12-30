@@ -126,8 +126,8 @@ def test_a_preparation_clears_the_kept_answers(tmp_path: Path, monkeypatch: pyte
 
     assert client.post("/preparation").status_code == 200
 
-    # The expected wins and the prediction errors each keep their answers.
-    assert len(cleared) == 2
+    # The expected wins, the prediction errors and the trades each keep their answers.
+    assert len(cleared) == 3
     assert all(not cache._results for cache in cleared)
     assert client.get(path).status_code == 200
 

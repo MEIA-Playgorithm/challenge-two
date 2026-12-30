@@ -82,8 +82,8 @@ export const SOURCES = {
     text: "The app planned real games from what was known the day before. The value is the real production per minute of each player times his minutes, with 10 more minutes at his predicted rate so a few real minutes do not decide. Interval: bootstrap over game days.",
   },
   trade: {
-    title: "Plan score before and after",
-    text: "The game plan solved with the roster before and after the trade, same priorities and limits. The difference is the trade value for that game.",
+    title: "2 plans + game result model",
+    text: "The genetic algorithm plans the minutes of each team before and after the trade, with everybody rested. The game result model turns the change of production into points, and each game left into a win chance. No trade counts as 0.",
   },
 } as const;
 

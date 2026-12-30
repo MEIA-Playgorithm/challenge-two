@@ -60,6 +60,18 @@ GAME_TEAM_INJURIES = """
     WHERE game_id = %s AND team_id = %s
 """
 
+# The latest injury report of the team known on a day, one row for each player. An old report says nothing about today, so
+# it must be from the days before. Parameters: team, team, day, day, days.
+TEAM_LATEST_INJURIES = """
+    SELECT * FROM injury_reports
+    WHERE team_id = %s AND game_id = (
+        SELECT game_id FROM injury_reports
+        WHERE team_id = %s AND game_date <= %s AND game_date >= %s::timestamp - make_interval(days => %s)
+        ORDER BY game_date DESC, game_id DESC
+        LIMIT 1
+    )
+"""
+
 # The players whose most recent game before the day was for the team, and that game is one of the last games of the
 # team before the day. After the first game of a season, only the games of that season count, so the players who left in
 # the summer are not in the list. A player has a row for each game of his box score, with any minutes.
@@ -101,6 +113,13 @@ TEAM_GAME_FEATURES = """
 TEAM_FIXTURES = """
     SELECT * FROM games
     WHERE season_start = %s AND game_id = ANY(%s) AND (home_team_id = %s OR away_team_id = %s)
+    ORDER BY game_date, game_id
+"""
+
+# The games of 2 teams from a day to the end of a season. Parameters: season, day, team ids, team ids.
+TEAMS_GAMES_FROM_DAY = """
+    SELECT * FROM games
+    WHERE season_start = %s AND game_date >= %s AND (home_team_id = ANY(%s) OR away_team_id = ANY(%s))
     ORDER BY game_date, game_id
 """
 

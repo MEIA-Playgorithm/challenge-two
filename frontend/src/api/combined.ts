@@ -68,3 +68,8 @@ export const getPredictionErrors = (teamId: string) => getJson<PredictionErrors>
 // Linear regression + ridge + AHP (and the GA plan inside the options). Page: Plan (Matchup).
 // GET /season/{team_id}/games/{game_id}/game-read
 export const getGameRead = (teamId: string, gameId: string) => getJson<GameRead>(`/season/${teamId}/games/${gameId}/game-read`);
+
+// The players of any team on the day of our game, for a trade. Page: Trades.
+// GET /season/{team_id}/games/{game_id}/trade/players/{roster_team_id}
+export const getTradePlayers = (teamId: string, gameId: string, rosterTeamId: string) =>
+  getJson<GamePlayers>(`/season/${teamId}/games/${gameId}/trade/players/${rosterTeamId}`);

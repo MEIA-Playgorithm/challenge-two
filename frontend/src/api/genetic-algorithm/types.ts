@@ -65,7 +65,30 @@ export type PlanChecks = {
 };
 
 // GA. Page: Trades.
-export type TradeRequest = { send: string[]; receive: string[]; profile: Profile };
+export type TradeRequest = { partner_id: string; send: string[]; receive: string[] };
 
-// GA: the plan before and after a trade. Page: Trades.
-export type TradeResult = { before: PlanResult; after: PlanResult; value_change: number | null }; // null: a plan does not exist
+// GA + linear regression: what a trade changes for 1 team, against the best it can do alone. Page: Trades.
+export type TradeSide = {
+  team_id: string;
+  margin_change: number | null; // points in an average game; null: a plan does not exist
+  games_left: number;
+  wins_left: number; // expected wins in the games left, with no trade
+  wins_change: number | null;
+  bench_instead: boolean; // with no trade, it is better to bench the players it sends
+  before: PlanResult;
+  after: PlanResult;
+  value_change: number | null; // plan score
+};
+
+// GA + linear regression: a trade judged for both teams. Page: Trades.
+export type TradeResult = {
+  verdict: "both_gain" | "only_you" | "no_gain" | "you_lose" | "no_plan";
+  min_gain: number;
+  ours: TradeSide;
+  theirs: TradeSide;
+};
+
+// The trades that both teams can accept, the best first (Nash bargaining). Page: Trades.
+export type TradeSearchRequest = { partner_id: string; untouchable: string[]; wanted: string[] };
+export type FoundTrade = { send: string[]; receive: string[]; result: TradeResult };
+export type TradeSearch = { trades: FoundTrade[]; swaps: number; promising: number; checked: number; min_gain: number; seconds: number };

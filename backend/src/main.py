@@ -72,6 +72,7 @@ from preparation.routes import preparation
 from settings import Settings, load_settings
 
 if TYPE_CHECKING:
+    from ai.decision.trade_service import TradeTeams
     from ai.prediction.prediction import ExpectedWins, PredictionErrors
 
 
@@ -94,18 +95,17 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     data_view_settings = load_data_view_settings(settings.config_file)
     database = settings.database
     model_repository = ModelRepository(database)
-    training_specs = load_training_specs(settings.config_file)
     expected_wins_cache: RequestCache[ExpectedWins] = RequestCache()
     prediction_errors_cache: RequestCache[PredictionErrors] = RequestCache()
+    trade_cache: RequestCache[TradeTeams] = RequestCache()
     app.state.preparation_service = PreparationService(
         game_data_schema,
         raw_data_repository,
         database,
         rotation_settings.weights,
-        caches=(expected_wins_cache, prediction_errors_cache),
+        caches=(expected_wins_cache, prediction_errors_cache, trade_cache),
     )
     app.state.table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
-    split_seasons = load_split_seasons(settings.config_file)
     app.state.injury_audit_service = InjuryAuditService(database)
     season_service = SeasonService(game_data_schema, data_view_settings, database, raw_data_service)
     win_chance_service = WinChanceService(game_data_schema, data_view_settings, database, ml_client, model_repository)
@@ -115,7 +115,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     )
     box_score_service = BoxScoreService(player_reader)
     app.state.roles_service = RolesService(game_players_service, model_repository)
-    prediction_error_service = PredictionErrorService(
+    app.state.prediction_error_service = PredictionErrorService(
         season_service,
         win_chance_service,
         game_players_service,
@@ -135,12 +135,14 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     )
     plan_score_service = PlanScoreService(plan_service, game_players_service, win_chance_service, model_repository)
     app.state.plan_checks_service = PlanChecksService(plan_service, game_players_service)
-    app.state.trade_service = TradeService(plan_service, game_players_service, model_repository)
     app.state.game_read_service = GameReadService(
         plan_score_service, game_players_service, win_chance_service, model_repository, minutes_settings
     )
     horizon_chance_service = HorizonChanceService(
         game_data_schema, data_view_settings, database, ml_client, model_repository, rotation_settings.weights
+    )
+    app.state.trade_service = TradeService(
+        plan_service, game_players_service, horizon_chance_service, model_repository, trade_cache
     )
     app.state.expected_wins_service = ExpectedWinsService(
         load_expected_wins_settings(settings.config_file),
@@ -169,6 +171,27 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         decisions_client,
     )
 
+    app.state.season_service = season_service
+    app.state.win_chance_service = win_chance_service
+    app.state.game_players_service = game_players_service
+    app.state.plan_service = plan_service
+    app.state.plan_score_service = plan_score_service
+    app.state.box_score_service = box_score_service
+    app.state.model_repository = model_repository
+    app.state.lineup_service = lineup_service
+    app.state.horizon_chance_service = horizon_chance_service
+    app.state.lineup_ranking_service = LineupRankingService(model_repository, player_reader)
+
+
+def add_model_services(
+    app: FastAPI,
+    settings: Settings,
+    ml_client: MlClient,
+    decisions_client: DecisionsClient,
+    model_repository: ModelRepository,
+) -> None:
+    """Build the services that train, check and score the models."""
+    training_specs = load_training_specs(settings.config_file)
     app.state.health_service = HealthService(
         settings.version,
         ml_client,
@@ -181,24 +204,12 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         ml_client,
         model_repository,
         training_specs,
-        game_data_schema,
-        split_seasons,
-        database,
-        rotation_settings.weights,
+        load_game_data_schema(settings.config_file),
+        load_split_seasons(settings.config_file),
+        settings.database,
+        load_rotation_settings(settings.config_file).weights,
     )
-
     app.state.evaluation_service = EvaluationService(settings.evaluation_file)
-    app.state.season_service = season_service
-    app.state.win_chance_service = win_chance_service
-    app.state.game_players_service = game_players_service
-    app.state.prediction_error_service = prediction_error_service
-    app.state.plan_service = plan_service
-    app.state.plan_score_service = plan_score_service
-    app.state.box_score_service = box_score_service
-    app.state.model_repository = model_repository
-    app.state.lineup_service = lineup_service
-    app.state.horizon_chance_service = horizon_chance_service
-    app.state.lineup_ranking_service = LineupRankingService(model_repository, player_reader)
 
 
 def create_app(settings: Settings, ml_client: MlClient, decisions_client: DecisionsClient) -> FastAPI:
@@ -224,6 +235,7 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
         app.add_exception_handler(error_class, error_handler(status_code))
 
     add_services(app, settings, ml_client, decisions_client)
+    add_model_services(app, settings, ml_client, decisions_client, app.state.model_repository)
     app.include_router(health.router)
     app.include_router(preparation.router)
     app.include_router(season.router)
