@@ -385,7 +385,9 @@ What each folder does:
 
 Caches in memory (each process has its own):
 
-- `RequestCache` (`ai/decision/request_cache.py`) keeps the last 16 requests. `ExpectedWinsService` and `PredictionErrorService` use it. `POST /preparation` clears both.
+- `RequestCache` (`ai/decision/request_cache.py`) keeps the last answers of the slow services, such as the expected wins, the goals and the trades. `POST /preparation` clears them. Equal requests at the same time share 1 computation, and an error is not kept.
+- `GamePlayersService` and `LineupService` keep the players and the starting-five coefficients of a game for each model version. Every page of a game reads them.
+- `DecisionsClient` keeps the answers of the decisions service. Its searches start from a fixed seed, so the same problem always has the same answer. Restart the backend after a change in the algorithms.
 - `GamePlayersService` keeps nothing. It reads the database on each call.
 - `RawDataService` keeps its tables. `TableService` keeps the catalogue and the table summaries.
 

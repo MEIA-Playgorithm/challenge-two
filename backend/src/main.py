@@ -81,7 +81,7 @@ if TYPE_CHECKING:
     from ai.decision.planning import PlanScore
     from ai.decision.trade import TradeSearch
     from ai.decision.trade_service import TradeTeams
-    from ai.prediction.prediction import ExpectedWins, PredictionErrors
+    from ai.prediction.prediction import ExpectedWins, GamePlayers, PredictionErrors
 
 
 def error_handler(status_code: int) -> Callable[[Request, Exception], JSONResponse]:
@@ -105,15 +105,19 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     model_repository = ModelRepository(database)
     expected_wins_cache: RequestCache[ExpectedWins] = RequestCache()
     prediction_errors_cache: RequestCache[PredictionErrors] = RequestCache()
-    trade_cache: RequestCache[TradeTeams] = RequestCache()
-    # "Search every team" asks for 29 teams, so the cache holds the searches of several game days.
-    trade_search_cache: RequestCache[TradeSearch] = RequestCache(256)
+    # "Search every team" asks for 29 teams, so the second cache holds the searches of several game days.
+    trade_caches: tuple[RequestCache[TradeTeams], RequestCache[TradeSearch]] = (RequestCache(), RequestCache(256))
     absence_cache: RequestCache[AbsencePlans] = RequestCache()
     goals_cache: RequestCache[list[tuple[str, PlanScore]]] = RequestCache()
     # A plan of the next games holds up to 33 problems, and the coach changes the players who rest.
     rest_caches: tuple[RequestCache[PlanChange | None], RequestCache[tuple[float, ...]]] = (
         RequestCache(256),
         RequestCache(),
+    )
+    # The players and their starting coefficients of several games: every page of a game day reads them.
+    player_caches: tuple[RequestCache[GamePlayers], RequestCache[dict[str, float]]] = (
+        RequestCache(256),
+        RequestCache(256),
     )
     app.state.preparation_service = PreparationService(
         game_data_schema,
@@ -123,11 +127,11 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         caches=(
             expected_wins_cache,
             prediction_errors_cache,
-            trade_cache,
-            trade_search_cache,
+            *trade_caches,
             absence_cache,
             goals_cache,
             *rest_caches,
+            *player_caches,
         ),
     )
     app.state.table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
@@ -136,7 +140,11 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     win_chance_service = WinChanceService(game_data_schema, data_view_settings, database, ml_client, model_repository)
     player_reader = PlayerReader(game_data_schema, data_view_settings, database, raw_data_service)
     game_players_service = GamePlayersService(
-        player_reader, PlayerPredictor(game_data_schema, ml_client), model_repository, rotation_settings.weights
+        player_reader,
+        PlayerPredictor(game_data_schema, ml_client),
+        model_repository,
+        rotation_settings.weights,
+        player_caches[0],
     )
     box_score_service = BoxScoreService(player_reader)
     app.state.roles_service = RolesService(game_players_service, model_repository)
@@ -149,7 +157,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         prediction_errors_cache,
     )
     minutes_settings = load_minutes_settings(settings.config_file)
-    lineup_service = LineupService(model_repository, database)
+    lineup_service = LineupService(model_repository, database, player_caches[1])
     plan_service = PlanService(
         rotation_settings,
         load_decision_settings(settings.config_file),
@@ -170,7 +178,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         game_data_schema, data_view_settings, database, ml_client, model_repository, rotation_settings.weights
     )
     app.state.trade_service = TradeService(
-        plan_service, game_players_service, horizon_chance_service, model_repository, trade_cache, trade_search_cache
+        plan_service, game_players_service, horizon_chance_service, model_repository, *trade_caches
     )
     app.state.expected_wins_service = ExpectedWinsService(
         load_expected_wins_settings(settings.config_file),

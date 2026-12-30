@@ -2,6 +2,7 @@
 
 import pandas as pd
 
+from ai.decision.request_cache import RequestCache
 from ai.training.model_repository import ModelRepository
 from db import connect
 from errors import InvalidDataError
@@ -11,12 +12,28 @@ from settings import DatabaseSettings
 class LineupService:
     """Use a saved version trained strictly before the requested game's season and date."""
 
-    def __init__(self, model_repository: ModelRepository, database: DatabaseSettings) -> None:
+    # Without a cache, each call reads the database.
+    _cache: RequestCache[dict[str, float]] | None = None
+
+    def __init__(
+        self,
+        model_repository: ModelRepository,
+        database: DatabaseSettings,
+        cache: RequestCache[dict[str, float]] | None = None,
+    ) -> None:
         self._models = model_repository
         self._database = database
+        self._cache = cache
 
     def coefficients(self, team_id: str, game_id: str) -> dict[str, float]:
         """Return string player IDs to margin-points beta; omit players outside the fitted vocabulary."""
+        if self._cache is None:
+            return self._read(team_id, game_id)
+        # A new version can change the answer, active or not.
+        versions = self._models.version_numbers("starting_fives")
+        return self._cache.get((team_id, game_id, versions), lambda: self._read(team_id, game_id))
+
+    def _read(self, team_id: str, game_id: str) -> dict[str, float]:
         day, season_start = self._game(team_id, game_id)
         eligible = []
         for model in self._models.versions("starting_fives"):

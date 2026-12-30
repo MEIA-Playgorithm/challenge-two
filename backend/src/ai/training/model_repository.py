@@ -56,6 +56,12 @@ class ModelRepository:
             query = "SELECT * FROM model_versions WHERE name = %s ORDER BY version DESC"
             return cursor.execute(query, (name,)).fetchall()
 
+    def version_numbers(self, name: str) -> tuple[int, ...]:
+        """Return the number of every version of a model, without the models."""
+        with connect(self._database) as conn:
+            query = "SELECT version FROM model_versions WHERE name = %s ORDER BY version"
+            return tuple(version for (version,) in conn.execute(query, (name,)).fetchall())
+
     def activate(self, name: str, version: int) -> ModelVersion:
         """Make this version the active one of the model. An error rolls the whole change back."""
         with connect(self._database) as conn, conn.cursor(row_factory=class_row(ModelVersion)) as cursor:

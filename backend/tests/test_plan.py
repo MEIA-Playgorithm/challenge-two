@@ -417,3 +417,15 @@ def test_the_game_read_route(season_client: TestClient) -> None:
     assert body["team_line"]["them"]["points"] > 0
     assert body["priorities"]["name"] == "matchup"
     assert body["production_weight"] == 0.5
+
+
+def test_a_new_active_version_of_the_players_model_is_used_at_once(tmp_path: Path) -> None:
+    # The players of a game are kept for each model version, so a new active version must give a new answer.
+    client = make_client(tmp_path)
+    url = f"/season/{TEAM}/games/{LAST_GAME}/players"
+    first = client.get(url).json()["model_versions"]["player_performance"]
+    new = client.post("/training/models/player_performance").json()["version"]
+    assert client.post(f"/training/models/player_performance/versions/{new}/activate").status_code == 200
+
+    assert new != first
+    assert client.get(url).json()["model_versions"]["player_performance"] == new

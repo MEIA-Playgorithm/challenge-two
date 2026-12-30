@@ -1,4 +1,7 @@
+from concurrent.futures import ThreadPoolExecutor
 from threading import Event, Thread
+
+import pytest
 
 from ai.decision.request_cache import RequestCache
 
@@ -42,3 +45,35 @@ def test_a_result_that_started_before_a_clear_is_not_kept() -> None:
 
     assert cache.get(("a",), compute) == "old"
     assert cache.get(("a",), lambda: "new") == "new"
+
+
+def test_identical_requests_at_the_same_time_share_one_computation() -> None:
+    cache: RequestCache[int] = RequestCache()
+    started = Event()
+    release = Event()
+    computed = []
+
+    def slow() -> int:
+        computed.append(1)
+        started.set()
+        release.wait(timeout=10)
+        return 7
+
+    with ThreadPoolExecutor(3) as pool:
+        first = pool.submit(cache.get, ("a",), slow)
+        assert started.wait(timeout=10)
+        others = [pool.submit(cache.get, ("a",), slow) for _ in range(2)]
+        release.set()
+        assert [call.result(timeout=10) for call in (first, *others)] == [7, 7, 7]
+    assert len(computed) == 1
+
+
+def test_an_error_is_not_kept() -> None:
+    cache: RequestCache[int] = RequestCache()
+
+    def fail() -> int:
+        raise ValueError("no answer")
+
+    with pytest.raises(ValueError, match="no answer"):
+        cache.get(("a",), fail)
+    assert cache.get(("a",), lambda: 3) == 3

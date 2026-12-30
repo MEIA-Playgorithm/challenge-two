@@ -63,3 +63,28 @@ def test_a_service_that_does_not_answer_is_a_service_down_error() -> None:
 
     with pytest.raises(ServiceDownError, match="decisions service"):
         make_client(httpx.MockTransport(refuse)).genetic_algorithm([], [])
+
+
+def test_the_same_problem_goes_to_the_service_once() -> None:
+    sent = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        sent.append(request.url.path)
+        return httpx.Response(200, json={"value": len(sent)})
+
+    client = make_client(httpx.MockTransport(handle))
+
+    assert client.genetic_algorithm([{"name": "a"}], []) == {"value": 1}
+    assert client.genetic_algorithm([{"name": "a"}], []) == {"value": 1}
+    assert client.genetic_algorithm([{"name": "b"}], []) == {"value": 2}
+    assert client.mdp("a", {}) == {"value": 3}
+    assert client.mdp("a", {}) == {"value": 3}
+
+
+def test_a_failed_call_goes_to_the_service_again() -> None:
+    answers = [httpx.Response(500), httpx.Response(200, json={"value": 1})]
+    client = make_client(httpx.MockTransport(lambda _request: answers.pop(0)))
+
+    with pytest.raises(httpx.HTTPStatusError):
+        client.genetic_algorithm([], [])
+    assert client.genetic_algorithm([], []) == {"value": 1}
