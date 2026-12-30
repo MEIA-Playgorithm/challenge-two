@@ -148,7 +148,7 @@ function Picks({ r, what, legend, picked, onToggle }: { r: Resource<GamePlayers>
                   <input type="checkbox" checked={picked.includes(p.player_id)} onChange={() => onToggle(p.player_id)} />
                   <PlayerAvatar id={p.player_id} size={30} />
                   {p.name} <span className="dim">{p.position}</span>
-                  {p.status === "Out" && <span className="badge bad">Out</span>}
+                  {p.availability === 0 && <span className="badge bad">Out</span>}
                 </label>
               ))}
           </fieldset>

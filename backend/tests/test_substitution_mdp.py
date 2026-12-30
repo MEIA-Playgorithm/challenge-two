@@ -116,6 +116,7 @@ def game_player(player_id: str) -> GamePlayer:
         status=None,
         status_reason=None,
         cutoff=date(2024, 1, 1),
+        missed_games=0,
         availability=1.0,
         prediction=PlayerPrediction(10.0, 5.0, 3.0, "average"),
         spread=None,

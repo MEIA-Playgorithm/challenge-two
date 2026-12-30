@@ -6,6 +6,7 @@ const RULE = [
   { status: "Probable", plays: true },
   { status: "Available", plays: true },
   { status: "Not on the report", plays: true },
+  { status: "Not on the report, and missed the last 2 games or more", plays: false },
 ];
 
 export function AvailabilityRule() {
@@ -13,14 +14,14 @@ export function AvailabilityRule() {
     <>
       <section className="answer">
         <div>
-          <h1>A player listed Out or Doubtful does not play. Every other listed player plays.</h1>
-          <p className="sub">This is a rule, not a model. It reads the official injury report published before game day.</p>
+          <h1>A player listed Out or Doubtful does not play, and neither does one who missed the last 2 games.</h1>
+          <p className="sub">This is a rule, not a model. It reads the official injury report published before game day. A player on the report as Questionable, Probable or Available plays, even after missed games.</p>
         </div>
       </section>
       <section className="board">
         <header>
           <h2>Injury status</h2>
-          <span className="note">A coach lock wins over the rule: Starter puts the player in the starting five, Out keeps him off the plan.</span>
+          <span className="note">A coach lock wins over the rule: Can play and Starter bring a player back, Out keeps him off the plan.</span>
         </header>
         <table className="table">
           <thead>

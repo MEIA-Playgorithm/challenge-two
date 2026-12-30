@@ -7,6 +7,10 @@ import { useResource } from "../hooks/useResource";
 import { pct } from "../lib/format";
 import { Segmented, Src, Term } from "./ui";
 
+// Why the rule leaves a player out: his status on the injury report, or the games he missed.
+const outReason = (p: GamePlayers["players"][number] | undefined) =>
+  !p || p.availability ? "" : p.status ? `, ${p.status} on the report` : `, missed the last ${p.missed_games} games`;
+
 export function MinutesTable({ result, locks, setLock, roster }: { result: PlanResult; locks: Locks; setLock: (id: string, l: Lock | "free") => void; roster: GamePlayers }) {
   const minutes = new Map(result.plan?.minutes.map((m) => [m.player_id, m.minutes]) ?? []);
   const starters = new Set(result.plan?.starters.map((s) => s.player_id) ?? []);
@@ -38,7 +42,7 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
           {rows.map((p) => {
             const m = minutes.get(p.player_id);
             const lock = locks[p.player_id] ?? "free";
-            const reportOut = p.availability === 0; // the backend leaves him out with no lock; only Starter overrides it
+            const reportOut = p.availability === 0; // the backend leaves him out with no lock; Can play and Starter override it
             return (
               <tr key={p.player_id} className={m === undefined ? "muted" : undefined}>
                 <td>
@@ -57,9 +61,9 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
                             <Term k="tired">tired</Term>
                           </>
                         )}
-                        {lock !== "out" && p.availability < 0.5 && (
+                        {lock === "free" && p.availability < 0.5 && (
                           <>
-                            , <Src k="availability">{pct(p.availability)}</Src> to play{p.can_start ? "" : ", starts only if locked"}
+                            , <Src k="availability">{pct(p.availability)}</Src> to play{outReason(roster.players.find((x) => x.player_id === p.player_id))}
                           </>
                         )}
                       </div>
@@ -73,7 +77,8 @@ export function MinutesTable({ result, locks, setLock, roster }: { result: PlanR
                     value={lock}
                     onChange={(v) => setLock(p.player_id, v)}
                     options={[
-                      { value: "free", label: reportOut ? "Out (report)" : "Free" },
+                      { value: "free", label: reportOut ? "Out (rule)" : "Free" },
+                      ...(reportOut ? [{ value: "in" as const, label: "Can play" }] : []),
                       { value: "starter", label: "Starter" },
                       ...(reportOut ? [] : [{ value: "out" as const, label: "Out" }]),
                     ]}

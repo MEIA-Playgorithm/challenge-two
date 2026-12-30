@@ -16,6 +16,9 @@ POSITIONS = ["G", "F", "C"]
 FORM_GAMES = 3
 FATIGUE_GAMES = 3
 FATIGUE_DAYS = 7
+# A player who is not on the injury report and missed this many games in a row does not play. From 2020-21 to 2023-24,
+# such a rotation player came back in 45% of the games after 2 missed games, and in 65% after 1.
+ABSENT_GAMES = 2
 
 
 def round_or_none(value: float, digits: int = 1) -> float | None:
@@ -41,6 +44,12 @@ def position(player_id: str, roster: GameRoster) -> str:
         if not starts.empty:
             return starts.mode().sort_values().iloc[0]
     return roster.facts.flag_positions.get(player_id, "F")
+
+
+def availability(status: str | None, missed_games: int) -> float:
+    """Return 1 for a player who can play and 0 for the others: the injury report first, then his last games."""
+    absent = status is None and missed_games >= ABSENT_GAMES
+    return 0.0 if status in NOT_PLAYING or absent else 1.0
 
 
 def describe_player(
@@ -81,6 +90,7 @@ def describe_player(
     # A player who is not in the raw players table keeps the name of the injury report.
     report_name = first_last_name(injury["player_name"]) if injury and pd.notna(injury["player_name"]) else None
     status = injury["status"] if injury else None
+    missed_games = roster.missed_games(player_id)
     player = GamePlayer(
         player_id=player_id,
         name=roster.facts.names.get(player_id) or report_name or player_id,
@@ -97,7 +107,8 @@ def describe_player(
         status=status,
         status_reason=injury["reason"] if injury and pd.notna(injury["reason"]) else None,
         cutoff=roster.day.date() - timedelta(days=1),
-        availability=0.0 if status in NOT_PLAYING else 1.0,
+        missed_games=missed_games,
+        availability=availability(status, missed_games),
         prediction=prediction,
         spread=spread,
         minutes_prediction=minutes_prediction,

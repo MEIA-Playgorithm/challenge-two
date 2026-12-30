@@ -29,7 +29,7 @@ class GameRoster:
     """The listed players of a team for a game.
 
     played holds the games of each player on days before the game, oldest first. injuries holds the line of each
-    player of the last injury report.
+    player of the last injury report. team_days holds the days of the last games of the team in the season.
     """
 
     game_id: str
@@ -42,6 +42,14 @@ class GameRoster:
     injuries: dict[str, dict]
     report_time: datetime | None
     facts: PlayerFacts
+    team_days: list[pd.Timestamp]
+
+    def missed_games(self, player_id: str) -> int:
+        """Return the number of games in a row that the team played without him, up to the last 10."""
+        if player_id not in self.played:
+            return 0
+        last = self.played[player_id]["game_date"].iloc[-1]
+        return sum(day > last for day in self.team_days)
 
 
 def flag_position(row: pd.Series) -> str:
@@ -95,6 +103,12 @@ class PlayerReader:
             )
             player_ids = sorted({*listed["player_id"], *injuries["person_id"]})
             games = read_frame(conn, queries.PLAYERS_EARLIER_GAMES, (player_ids, day), self._player_games_dtypes)
+            team_days = read_frame(
+                conn,
+                queries.TEAM_RECENT_DAYS,
+                (team_id, team_id, game["season_start"], day, ROSTER_TEAM_GAMES),
+                {"game_date": self._player_games_dtypes["game_date"]},
+            )
         played = games[games["minutes"] > 0].copy()
         played["starting_position"] = played["starting_position"].fillna("")
         return GameRoster(
@@ -108,6 +122,7 @@ class PlayerReader:
             injuries={row["person_id"]: row for row in injuries.to_dict("records")},
             report_time=None if injuries.empty else injuries["report_time"].max().to_pydatetime(),
             facts=self.facts(player_ids),
+            team_days=team_days["game_date"].tolist(),
         )
 
     def opponent_id(self, team_id: str, game_id: str) -> str:

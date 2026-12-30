@@ -3,7 +3,7 @@
 export const SEASON = 2025; // the start year of the replay season
 
 export type Algorithm = "linear_regression" | "ridge";
-export type Lock = "out" | "starter";
+export type Lock = "out" | "starter" | "in"; // in: he can play, although the report or his missed games say no
 export type Locks = Record<string, Lock>;
 export type ProfileName = "scoring" | "rebounding" | "balanced" | "playmaking";
 export type Weights = { points: number; rebounds: number; assists: number };

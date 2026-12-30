@@ -43,6 +43,7 @@ def player(player_id: str, availability: float, prediction: PlayerPrediction | N
         status=None,
         status_reason=None,
         cutoff=date(2023, 12, 31),
+        missed_games=0,
         availability=availability,
         prediction=prediction,
         spread=None,

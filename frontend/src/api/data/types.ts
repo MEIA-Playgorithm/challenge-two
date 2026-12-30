@@ -60,7 +60,7 @@ export type PlayerFacts = {
 
 // Backend rule: a player listed Out or Doubtful does not play (0), every other listed player plays (1).
 // A lock of the coach wins. The availability part of GamePlayer. Pages: Predict, Plan, Player.
-export type PlayerAvailability = { availability: number };
+export type PlayerAvailability = { availability: number; missed_games: number };
 
 // The rule scored on one game. Page: Season (Prediction errors).
 export type AvailabilityErrors = { hits: number; total: number; played: number };

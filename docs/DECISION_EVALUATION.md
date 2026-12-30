@@ -131,6 +131,35 @@ The saved models learned from 2024-25, so `src/study_plans.py` fits its own mode
 | Games with all 5 starters at 36 minutes or more | 0% | 0% |
 | Games where a substitute plays more than a starter | 85% | 65% |
 
+## The players who are absent without a report
+
+The largest loss of a plan is a player who does not play. The injury report of the day before does not name them all. `src/study_absences.py` looks at the players who are not on the report, with 12 minutes or more in their last games. How often do they play after they missed some games in a row?
+
+| Missed games in a row | Players, 2020-21 to 2023-24 | Played | Players, 2024-25 | Played |
+|---|---|---|---|---|
+| 0 | 54,674 | 95% | 13,792 | 96% |
+| 1 | 2,370 | 65% | 682 | 68% |
+| 2 | 849 | 45% | 202 | 52% |
+| 3 | 526 | 43% | 119 | 44% |
+| 4 | 357 | 37% | 73 | 34% |
+| 5 | 265 | 31% | 61 | 39% |
+
+So the app counts a player as absent after 2 missed games with no report: from there, he is more likely to miss the game than to play it. The next table plans 180 games of 2023-24 and 179 games of 2024-25 with models of earlier seasons. It holds the change in production for each game against no rule, with the 95% interval. The last 2 columns are for 2024-25.
+
+| Missed games that count as absent | Change, 2023-24 | Change, 2024-25 | Minutes that go to absent players | Rotation players wrongly left out, for each game |
+|---|---|---|---|---|
+| No rule | - | - | 12.6% | 0.00 |
+| 5 or more | +1.7 (1.0 to 2.4) | +1.8 (1.0 to 2.6) | 11.8% | 0.06 |
+| 4 or more | +2.1 (1.1 to 3.1) | +2.2 (1.3 to 3.2) | 11.5% | 0.08 |
+| 3 or more | +2.5 (1.4 to 3.8) | +2.7 (1.6 to 4.0) | 11.2% | 0.12 |
+| 2 or more (used) | +3.0 (1.8 to 4.4) | +3.3 (1.9 to 4.8) | 10.8% | 0.25 |
+| 1 or more | +2.6 (0.3 to 4.8) | +4.9 (3.0 to 6.8) | 9.8% | 0.62 |
+
+- **We chose 2 on the seasons before 2024-25.** The season 2024-25 confirms the gain. There, 1 missed game gives even more. But 2 of 3 of those players come back, and on 2023-24 it gives less.
+- **The rule makes mistakes.** It leaves out a player who comes back about once in 4 games. The coach knows better: the lock **Can play** brings him back.
+- **It is still not the coach.** With the report and this rule, a plan of 2024-25 is 19 below the coach, who knows who plays. Without the rule it is 22 below.
+- **The win model did not change.** Its input for the usual rotation follows the injury report only. With the new rule, its margin error on 4 seasons changes by less than 0.03 points, so we did not train it again.
+
 ## The substitution order against real coaches
 
 `scripts/study_substitutions.py` rebuilds who was on court in the middle of each block, from the play-by-play of 6 seasons. It gives each rule the real minutes of a game and asks: how many players does the rule put in the block that they really played? The usual pattern and the settings come from 2019-20 to 2023-24. The season 2024-25 checks them. The results are in [reports/substitution_order](../reports/substitution_order/metrics.json).

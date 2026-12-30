@@ -50,6 +50,7 @@ def game_player(**changes) -> GamePlayer:
         status=None,
         status_reason=None,
         cutoff=date(2023, 12, 31),
+        missed_games=0,
         availability=1.0,
         prediction=PlayerPrediction(points=20.0, rebounds=5.0, assists=5.0, source="model"),
         spread=None,

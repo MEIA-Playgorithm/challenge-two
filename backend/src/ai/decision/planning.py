@@ -7,7 +7,8 @@ from pydantic import Field
 
 from ai.decision.priorities import ProfileName, Weights
 
-Lock = Literal["out", "starter"]
+# "in" says that a player can play, although the injury report or his missed games say no.
+Lock = Literal["out", "starter", "in"]
 
 
 @dataclass(frozen=True)

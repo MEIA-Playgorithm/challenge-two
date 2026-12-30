@@ -83,6 +83,14 @@ TEAM_RECENT_PLAYER_IDS = """
     WHERE team_id = %s AND game_id IN (SELECT game_id FROM team_games)
 """
 
+# The days of the last games of a team in a season before a day, latest first. Parameters: team, team, season, day, games.
+TEAM_RECENT_DAYS = """
+    SELECT game_date FROM games
+    WHERE (home_team_id = %s OR away_team_id = %s) AND season_start = %s AND game_date < %s
+    ORDER BY game_date DESC, game_id DESC
+    LIMIT %s
+"""
+
 # Parameters: season, game, team, team.
 TEAM_GAME_FEATURES = """
     SELECT * FROM game_features

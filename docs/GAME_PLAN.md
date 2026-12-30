@@ -59,7 +59,8 @@ New priorities do not change the plan by themselves. The Strategy tab says that 
 
 ## Who plays
 
-- A player listed `Out` or `Doubtful` does not play. Every other player plays.
+- A player listed `Out` or `Doubtful` does not play. A player who is not on the report and missed the last 2 games or more does not play either ([the proof](DECISION_EVALUATION.md#the-players-who-are-absent-without-a-report)). Every other player plays.
+- A lock of the coach wins over this rule: `in` means that the player can play.
 - A lock of the coach wins: `starter` puts the player in the starting five, `out` leaves him out.
 - A player plays at most 36 minutes, or 32 when he played the day before.
 - `caps` gives the most minutes of a player. The plan of the next games uses it.
@@ -93,7 +94,7 @@ The minutes of the plan never change here. The order has 2 steps.
 
 The backend builds the states and sends them to `POST /mdp`. The settings are in `substitutions` of `config.yaml`. We chose the cost and the bonus on real lineups ([DECISION_EVALUATION.md](DECISION_EVALUATION.md)). The fatigue, the context bonus and the chances of the context are assumptions.
 
-**What the order does not promise.** Each quarter is a problem of its own. So a player can end a quarter with 1 run and start the next one with another: in 20 real games, every order had a player with 4 or 5 blocks in a row across a break. The position rule (2 guards, 2 forwards, 1 center) holds only for the starting five. In the same games, 28% of the blocks kept it.
+**What the order does not promise.** Each quarter is a problem of its own. So a player can end a quarter with 1 run and start the next one with another: in 20 real games, every order had a player with 4 to 6 blocks in a row across a break. The position rule (2 guards, 2 forwards, 1 center) holds only for the starting five. In the same games, 50% of the blocks kept it.
 
 ## Routes
 
@@ -111,7 +112,7 @@ The JSON types are in `frontend/src/api/`. All the paths start with `/season/{te
 `GET /priorities/profiles` gives the fixed priorities. `POST /priorities/ahp` turns pair comparisons of the coach into weights.
 
 ```
-PlanRequest   { locks: {player_id: "starter" | "out"}, profile: name | {points, rebounds, assists}, max_rotation: number, caps: {player_id: minutes} }
+PlanRequest   { locks: {player_id: "starter" | "out" | "in"}, profile: name | {points, rebounds, assists}, max_rotation: number, caps: {player_id: minutes} }
 PlanResult    { lock_error, model_versions, players: PlanPlayer[], plan: GamePlan | null, limits: PlanLimits, rule_plans: {name, objective}[] }
 PlanPlayer    { player_id, name, position, production, availability, predicted_minutes, value_per_minute, tired, can_start, lineup_coefficient: number | null }
 GamePlan      { starters: {player_id, slot}[], minutes: {player_id, minutes}[], objective, feasible, seconds, history }

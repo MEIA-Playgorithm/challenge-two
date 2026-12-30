@@ -44,7 +44,7 @@ Each folder holds `types.ts` and, when it has its own routes, `routes.ts`. `inde
 
 ## 1. Real data and backend rules (no algorithm)
 
-The backend reads these items from its tables. The chance to play is a rule, not a model: a player listed Out or Doubtful does not play (0), and every other listed player plays (1). A lock of the coach wins.
+The backend reads these items from its tables. The chance to play is a rule, not a model: a player listed Out or Doubtful does not play (0). A player who is not on the report and missed the last 2 games or more does not play either. Every other listed player plays (1). A lock of the coach wins.
 
 | Data | Page (tab) | Route | Structure |
 |---|---|---|---|

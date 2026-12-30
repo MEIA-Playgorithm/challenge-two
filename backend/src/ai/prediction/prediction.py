@@ -83,6 +83,8 @@ class GamePlayer:
     status: str | None
     status_reason: str | None
     cutoff: date
+    # The games in a row that the team played without him.
+    missed_games: int
     availability: float
     prediction: PlayerPrediction | None
     spread: StatLine | None

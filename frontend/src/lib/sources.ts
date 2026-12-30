@@ -15,7 +15,7 @@ export const SOURCES = {
   },
   availability: {
     title: "Chance to play rule",
-    text: "A rule, not a model: a player listed Out or Doubtful on the official injury report does not play (0%). Every other listed player plays (100%). A coach lock wins.",
+    text: "A rule, not a model: a player listed Out or Doubtful on the official injury report does not play (0%). A player who is not on the report and missed the last 2 games or more does not play either. Every other listed player plays (100%). A coach lock wins.",
   },
   minutes: {
     title: "Player performance model",

@@ -152,7 +152,7 @@ The table also holds the target `home_margin` (the home score minus the away sco
 
 ### Chance to play
 
-No model predicts the chance to play. A player with the status `Out` or `Doubtful` on the injury report does not play (`availability` 0). Every other listed player plays (`availability` 1).
+No model predicts the chance to play. A player with the status `Out` or `Doubtful` on the injury report does not play (`availability` 0). A player who is not on the report and missed the last 2 games or more of the team (`missed_games`) does not play either. Every other listed player plays (`availability` 1). `python src/study_absences.py` tests this rule and saves `evidence/absences.json`.
 
 ### Describe the players of a game
 

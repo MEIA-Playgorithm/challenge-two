@@ -180,7 +180,7 @@ function PlayerTable({ players, tone }: { players: GamePlayer[]; tone: "mint" | 
                       {p.name} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
                     </div>
                     <div className="sub" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
-                      <StatusBadge status={p.status} availability={p.availability} />
+                      <StatusBadge status={p.status} availability={p.availability} missed={p.missed_games} />
                       {p.status_reason && <span title={p.status_reason}>{shortReason(p.status_reason)}</span>}
                       {p.prediction?.source === "average" && (
                         <span className="badge warn">

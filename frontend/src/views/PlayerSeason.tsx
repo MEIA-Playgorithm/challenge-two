@@ -159,7 +159,7 @@ export function NextGame({ playerId, gameId }: { playerId: string; gameId: strin
                         <StatusBadge status={p.status} availability={p.availability} /> {p.status_reason}
                       </>
                     ) : (
-                      "Not on the injury report"
+                      `Not on the injury report${p.missed_games ? `, missed the last ${p.missed_games === 1 ? "game" : `${p.missed_games} games`}` : ""}`
                     )}
                   </small>
                 </div>
