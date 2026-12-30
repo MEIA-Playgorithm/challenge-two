@@ -1,5 +1,5 @@
 // The plain words of the Game plan page: what a change does, what a plan changes and why the model favours a team.
-import type { GamePlayers, GameRead, Lock, PlanRequest, PlanScore, Stat } from "../api";
+import type { GamePlayers, Lock, PlanRequest, PlanScore, Stat } from "../api";
 import { lastName } from "../lib/format";
 import type { PlanDraft, TriedPlan } from "../state/replay";
 
@@ -39,15 +39,6 @@ export function minuteChanges(next: PlanScore, before: PlanScore): MinuteChange[
 
 // The gap between 2 win chances in points, from the rounded numbers on the screen, so the arithmetic adds up.
 export const pointsBetween = (next: number, before: number) => Math.round((next - before) * 1000) / 10;
-
-// Who the plan leaves out although the injury report does not: the win chance before the plan counts him as playing.
-export function unreportedOut(score: PlanScore, roster: GamePlayers): string[] {
-  const out = new Set(score.result.players.filter((p) => !p.can_start).map((p) => p.player_id));
-  return roster.players.filter((p) => out.has(p.player_id) && p.status !== "Out" && p.status !== "Doubtful" && p.prediction?.source === "model").map((p) => lastName(p.name));
-}
-
-// The part of the change of a plan that comes from the players it leaves out, in points of margin.
-export const missingPush = (score: PlanScore, read: GameRead) => score.margin_change - read.production_weight * score.production_change;
 
 export function verdict(p: number): "favourite" | "close" | "underdog" {
   return p >= 0.55 ? "favourite" : p <= 0.45 ? "underdog" : "close";

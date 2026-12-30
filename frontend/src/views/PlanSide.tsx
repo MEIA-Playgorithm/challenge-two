@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import type { GamePlayers, GameRead } from "../api";
 import { WinBar } from "../components/charts";
 import { Src } from "../components/ui";
-import { nameList, pct, signed } from "../lib/format";
+import { pct, signed } from "../lib/format";
 import { useReplay, type TriedPlan } from "../state/replay";
-import { minuteChanges, missingPush, planName, playerName, pointsBetween, unreportedOut, type MinuteChange } from "./planText";
+import { minuteChanges, planName, playerName, pointsBetween, type MinuteChange } from "./planText";
 
 type Props = {
   tried: TriedPlan[];
@@ -92,7 +92,7 @@ export function PlanSide({ tried, current, fresh, base, pending, busy, error, re
         ) : current !== base ? (
           <Changed tried={tried} current={current} base={base} name={name} load={load} float={fresh && seen !== current} close={() => setSeen(current)} />
         ) : (
-          <Start read={read} plan={shown} roster={roster} />
+          <Start read={read} plan={shown} />
         )}
       </div>
 
@@ -185,13 +185,10 @@ function Changed({ tried, current, base, name, load, float, close }: ChangedProp
 }
 
 // Before any change: what the coach can do, and why this number is not the one of the Predictions page.
-function Start({ read, plan, roster }: { read: GameRead; plan: TriedPlan; roster: GamePlayers }) {
+function Start({ read, plan }: { read: GameRead; plan: TriedPlan }) {
   const win = plan.score.win_probability;
   const before = read.win.win_probability;
   const differs = win !== null && Math.abs(win - before) >= 0.005;
-  const absent = unreportedOut(plan.score, roster);
-  const because = missingPush(plan.score, read) <= -0.05 && absent.length > 0;
-  const one = absent.length === 1;
   if (win === null)
     return (
       <div className="plan-card pending">
@@ -208,10 +205,7 @@ function Start({ read, plan, roster }: { read: GameRead; plan: TriedPlan; roster
       {differs && (
         <>
           {" "}
-          Predictions shows <Src k="win">{pct(before, 1)}</Src>
-          {because
-            ? `, because ${nameList(absent)} ${one ? "is" : "are"} not on the injury report. This plan counts ${one ? "him" : "them"} out: ${one ? "he" : "they"} missed the last games.`
-            : ": it expects the usual minutes of the last games."}
+          Predictions shows <Src k="win">{pct(before, 1)}</Src>: it expects the usual minutes of the last games.
         </>
       )}
     </p>

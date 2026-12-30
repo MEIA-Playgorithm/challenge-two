@@ -17,7 +17,7 @@ class PlanChange:
     """What a plan changes against the players that the model expects.
 
     production is the one of the plan minus the one of the usual rotation. missing is the recent production of the
-    players who are out in the plan, minus the one of the players who are out on the injury report.
+    players that the coach takes out, minus the one of the reported players that he brings back.
     """
 
     production: float
@@ -46,7 +46,8 @@ def plan_change(game_players: GamePlayers, result: PlanResult) -> PlanChange | N
     """Return what the plan changes against the model, or None without a plan or a usual rotation.
 
     Both parts use the value per minute of the player model and the standard weights, so priorities cannot raise them.
-    The usual rotation follows the rule of diff_plan, so a player who is absent without a report lowers the win chance.
+    The usual rotation follows the rule of diff_plan. A player who is absent without a report has no price in missing:
+    the model counts him as available for both teams, and a price does not predict games better (docs/GAME_PLAN.md).
     """
     values = {p.player_id: p.value_per_minute for p in game_players.players if p.value_per_minute is not None}
     recent = {
@@ -61,11 +62,12 @@ def plan_change(game_players: GamePlayers, result: PlanResult) -> PlanChange | N
     # The rule of diff_missing: a player counts with enough games this season, when the player model predicts him.
     known = {p.player_id for p in game_players.players if p.prediction is not None and p.prediction.source == "model"}
     out = {player.player_id for player in result.players if not player.can_start}
+    absent = reported | {player.player_id for player in game_players.players if not player.availability}
     missing = {player_id: production for player_id, (_, production) in recent.items() if player_id in known}
     return PlanChange(
         production=sum(values[item.player_id] * item.minutes for item in result.plan.minutes) - usual,
-        missing=sum(missing.get(player_id, 0.0) for player_id in out)
-        - sum(missing.get(player_id, 0.0) for player_id in reported),
+        missing=sum(missing.get(player_id, 0.0) for player_id in out - absent)
+        - sum(missing.get(player_id, 0.0) for player_id in reported - out),
     )
 
 

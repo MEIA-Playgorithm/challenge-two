@@ -330,6 +330,36 @@ def test_a_player_who_the_coach_takes_out_costs_his_recent_production(season_cli
     assert after.missing - before.missing == pytest.approx(out.value_per_minute * out.minutes)
 
 
+def test_only_a_choice_of_the_coach_changes_the_missing_production(season_client: TestClient) -> None:
+    state = cast("FastAPI", season_client.app).state
+    players = state.game_players_service.players(TEAM, LAST_GAME)
+    result = state.plan_service.plan_with(players, PlanRequest())
+    planned = {item.player_id for item in result.plan.minutes}
+    player = next(p for p in players.players if p.player_id in planned and p.prediction.source == "model")
+    production = player.value_per_minute * player.minutes
+
+    def missing(status: str | None, availability: float, *, plays: bool) -> float:
+        described = [
+            replace(p, status=status, availability=availability) if p.player_id == player.player_id else p
+            for p in players.players
+        ]
+        # 1 more player, so 5 are left when the report takes 1 out.
+        described.append(replace(player, player_id="another player"))
+        in_plan = tuple(replace(p, can_start=plays) if p.player_id == player.player_id else p for p in result.players)
+        change = plan_change(replace(players, players=described), replace(result, players=in_plan))
+        assert change is not None
+        return change.missing
+
+    # The model already counts a reported player as missing, and an absence without a report has no price of its own.
+    assert missing("Out", 0.0, plays=False) == 0
+    assert missing(None, 0.0, plays=False) == 0
+    # The coach brings back a player: only the reported one was missing for the model.
+    assert missing("Out", 0.0, plays=True) == pytest.approx(-production)
+    assert missing(None, 0.0, plays=True) == 0
+    # The coach takes out a player who can play.
+    assert missing(None, 1.0, plays=False) == pytest.approx(production)
+
+
 def test_the_checks_run_the_search_10_times(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
     body = season_client.post(f"{plan_path()}/checks", json={}).json()
 
