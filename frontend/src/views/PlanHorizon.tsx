@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { postHorizon, type Effort, type HorizonPlan, type PlanRequest } from "../api";
 import { Await, Segmented, Src, Term } from "../components/ui";
@@ -6,6 +6,7 @@ import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
 import { day, lastName, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
+import { PlanRest } from "./PlanRest";
 
 const GAMES = 3;
 const STRATEGY_LABEL = { mdp: "Best plan for the goal", closest_game: "Push the closest game", game_by_game: "Game by game" } as const;
@@ -17,9 +18,29 @@ const STRATEGY_NOTE = {
 const EFFORT_LABEL: Record<Effort, string> = { light: "Light", normal: "Normal", push: "Push" };
 const TIE = 0.01; // under 1 point of goal chance, the plans are a tie
 
+type HorizonProps = { gameId: string; request: PlanRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void; onRestTonight: (ids: string[]) => void };
+
+// The Next games tab. Who rests and when comes first, because a missing player moves the win chance more than the
+// effort. The efforts load only when the coach opens them.
+export function PlanHorizon(props: HorizonProps) {
+  const [topic, setTopic] = useState<"rest" | "effort">("rest");
+  const choice = (
+    <Segmented
+      label="Question"
+      value={topic}
+      onChange={setTopic}
+      options={[
+        { value: "rest", label: "Rest nights" },
+        { value: "effort", label: "Effort" },
+      ]}
+    />
+  );
+  return topic === "rest" ? <PlanRest {...props} choice={choice} /> : <PlanEffort {...props} choice={choice} />;
+}
+
 // The next games planned together: an effort for each game inside one minute budget, and a win goal.
 // Game 1 uses the choices of the plan shown in the hub. Its effort can become minute caps for tonight's plan.
-export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId: string; request: PlanRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
+function PlanEffort({ gameId, request, planLabel, onUseCaps, choice }: HorizonProps & { choice: ReactNode }) {
   const { team, games, played } = useReplay();
   const left = Math.max(1, Math.min(GAMES, games.length - played));
   // The goal lives in the address, so it survives a move to the Rotation tab and back.
@@ -37,7 +58,7 @@ export function PlanHorizon({ gameId, request, planLabel, onUseCaps }: { gameId:
   const plan = useResource(() => postHorizon(team.id, gameId, req), [team.id, gameId, JSON.stringify(req)]);
   return (
     <Await r={plan} what={`the next ${left} games`} slowNote="The planner plans every game at 3 efforts.">
-      {(h) => <Horizon h={h} target={req.target} setTarget={setTarget} planLabel={planLabel} onUseCaps={onUseCaps} />}
+      {(h) => <Horizon h={h} target={req.target} setTarget={setTarget} planLabel={planLabel} onUseCaps={onUseCaps} choice={choice} />}
     </Await>
   );
 }
@@ -56,7 +77,7 @@ function policyText(h: HorizonPlan): string {
     .join(" ");
 }
 
-function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPlan; target: number; setTarget: (t: number) => void; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
+function Horizon({ h, target, setTarget, planLabel, onUseCaps, choice }: { choice: ReactNode; h: HorizonPlan; target: number; setTarget: (t: number) => void; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
   const { opponent } = useReplay();
   const [shown, setShown] = useState(0);
   const [view, setView] = useState<"games" | "ways" | "minutes">("games");
@@ -91,6 +112,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
           )}
         </header>
         <div className="hz-bar">
+          {choice}
           <Segmented
             label="View"
             value={view}

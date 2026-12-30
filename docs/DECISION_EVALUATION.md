@@ -308,6 +308,27 @@ The MDP is never worse, but it adds only 0.03 points over the same effort. With 
 
 To measure the tired players, the moves of the margin and the minutes of the starters again, run `python scripts/study_game_data.py reports/game_data_new` from the repository root. The results are in [reports/game_data](../reports/game_data/metrics.json).
 
+## The rest nights and plan B
+
+`python src/study_rest.py` (from `backend/`) runs this test and saves `backend/evidence/rest_nights.json`. It chooses no setting of the app. The first 2 parts use the 60 games of 2025-26 of the other tests. Each interval holds 95%, from random draws of game days.
+
+**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.20 points more chance of the goal than the back-to-back, 0.17 more than random nights and 0.32 more than the worst nights. [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
+
+**Plan B against a simple repair.** In each game we take out each of the 3 players with the most planned minutes, 180 absences in all. One answer is a new plan. The other keeps the plan and shares his minutes in proportion, inside the limits. Both use only players who really played, and we value them with the real production per minute. The new plan gives 1.02 less production a game (-1.68 to -0.39), and it is better in 31% of the absences. The repair may use fractions of a minute and does not check the positions, which helps it a little.
+
+**The price of an absence.** We take the first game that the best player of a team misses, with his name on the injury report. The model of each season saw only earlier seasons. It predicts the margin with him and without him, and we compare the drop with the real one.
+
+| Seasons | Games | Predicted drop | Real drop |
+|---|---|---|---|
+| 2021-22 to 2024-25 | 256 | 0.90 points | 3.55 points (1.94 to 5.22) |
+| 2025-26 | 98 | 0.90 points | 4.71 points (1.87 to 7.59) |
+| 2021-22 to 2024-25, no other regular out | 152 | 0.84 points | 2.64 points (0.59 to 4.76) |
+| 2025-26, no other regular out | 59 | 0.90 points | 4.64 points (0.64 to 8.80) |
+
+The real drop is the prediction with him minus the real margin. A regular played 20 minutes or more in the game before. **So the app counts too little for a missing star**, and the costs of the rest nights and of plan B are low. When no other regular is out, the intervals are wide and the gap to the prediction can still be 0.
+
+A factor of 3.94 on the drop fits the first seasons. On 2025-26 it lowers the error of the margin from 11.95 to 11.76 points, but the interval of the change holds 0 (-0.81 to 0.42). The app does not use the factor.
+
 ## The ranges
 
 The 80% range of the player model holds 81.3% to 81.8% of the real results of 2025-26, for each of the 4 targets. On the first games of 2026-27 it holds 80.9% to 85.0%.
@@ -344,6 +365,7 @@ All the files are in `backend/src/`:
 | `ai/evaluation/sensitivity.py` | The plans and the orders with other settings |
 | `study_plans.py` | The script that tests the settings on the validation season |
 | `study_decisions.py` | The script that measures how much a decision can change |
+| `study_rest.py`, `ai/evaluation/rest_study.py` | The rest nights, plan B against a simple repair, and the price of an absence |
 | `ai/evaluation/score_order.py` | The order of the last quarter with the score in the state |
 | `ai/evaluation/what_ifs.py` | The order with more freedom, the next games under other rules and the effect of a plan on the win chance |
 | `ai/evaluation/range_coverage.py` | The coverage of the 80% ranges |

@@ -1,6 +1,53 @@
 # Plan the next games
 
-This guide says how the app plans several games in a row. It uses the player forecasts, the plan and the win chance of [one game](GAME_PLAN.md). A Markov decision process (MDP) then chooses how hard to play each game, to reach the goal of the coach: win at least X of the next N games.
+This guide says how the app plans several games in a row. It uses the player forecasts, the plan and the win chance of [one game](GAME_PLAN.md). The Next games tab answers 2 questions, for the goal of the coach: win at least X of the next N games.
+
+1. **Rest nights:** which game should each key player miss?
+2. **Effort:** how hard should the team play each game? A Markov decision process (MDP) chooses. The rest of this guide, after the rest nights, is about it.
+
+The rest nights come first, because a missing player moves the win chance more than an effort does.
+
+## Rest nights
+
+The coach ticks the players who need 1 night each. The app finds the nights.
+
+1. **Key players:** the 6 available players with the most predicted minutes. A player who is locked out tonight is not in the table.
+2. **The cost of a night:** the genetic algorithm plans the game with everybody, and again without the player. The cost is the first win chance minus the second one.
+3. **The best nights:** the app scores every way to give each ticked player 1 of the next 5 games. It keeps the one with the best chance of the goal.
+
+At most 2 players rest on the same night, and at most 4 players get a night. The app plans the game without each pair too, because 2 stars on the same night can cost more than the sum of their costs.
+
+**Why not the MDP?** With 4 players and 5 games there are at most 540 choices, so the app compares all of them. The answer is exact and easy to check. The coach also tells the players their nights before the games, so the choice does not wait for the results.
+
+The priorities and the size of the rotation of the coach apply to every game. The locks apply to the first game only, and a player locked as a starter cannot rest in it. The age rule of the effort (below) does not apply: here the coach chooses who rests. Games with the same tired players are the same problem, so the app plans them once and keeps the answer in memory.
+
+**What it is worth.** We rested the 2 players with the most predicted minutes in 60 windows of 5 games of 2025-26, with the goal of 3 wins. The numbers come from the win model, so they say how much the choice can change and not what happened. Each interval holds 95%.
+
+| The best nights against | Windows | Chance of the goal | Wins |
+|---|---|---|---|
+| Both on the second game of a back-to-back | 44 | +0.20 points (0.14 to 0.26) | +0.006 |
+| Random nights | 60 | +0.17 points (0.13 to 0.21) | +0.005 |
+| The worst nights | 60 | +0.32 points (0.28 to 0.38) | +0.010 |
+
+So the choice of the night is close to a tie. A night of the top player costs 1.46 points of win chance (1.22 to 1.70), and the cost moves by only 0.49 points between his 5 games. **Who rests matters, and when hardly matters.** The advice for the coach is to rest the players when their bodies need it: the back-to-back costs almost nothing more. The tab says so when the gap is under 1 point.
+
+**The costs are too low.** The model counts too little for a missing best player. Read [the price of an absence](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
+
+### Route
+
+`POST /season/{team_id}/games/{game_id}/rest`
+
+```
+RestRequest { games: 1 to 5, target: number, resting: player_id[], locks, profile, max_rotation }
+RestPlan    { games: RestGame[], players: RestPlayer[], target, most_on_a_night, nobody: RestChoice, choices: RestChoice[], compared }
+RestGame    { game_id, date, opponent_id, home, back_to_back, win_chance }
+RestPlayer  { player_id, name, predicted_minutes, costs: (number | null)[], cheapest: number | null }
+RestChoice  { name, nights: {player_id: game_id}, win_chances: number[], expected_wins, target_probability }
+```
+
+- `costs` has 1 value for each game, as a part of 1. It is null when the player cannot rest in the game. A cost below 0 means that the plan without him has a better win chance.
+- `choices` holds `best`, `back_to_back` (everybody rests in the second game of the first back-to-back, when the window has one) and `worst`. It is empty when nobody is ticked.
+- `compared` is the number of choices that the app scored.
 
 ## Effort
 

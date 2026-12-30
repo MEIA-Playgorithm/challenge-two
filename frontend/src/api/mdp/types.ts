@@ -1,4 +1,5 @@
 // Markov decision process (MDP): the substitution order and the plan of the next games.
+// The rest nights use no MDP: the app compares every allowed choice of nights.
 import type { Locks, Profile } from "../common";
 
 // MDP: the lineup grid of each context. Page: Plan (Substitutions).
@@ -91,4 +92,28 @@ export type ClosingPlan = {
   season: string;
   calibration_error: number; // mean error of the win chance, from 0 to 1
   states: number; // states of the MDP
+};
+
+// Rest nights: the choices of the coach. Page: Plan (Next games, Rest nights).
+export type RestRequest = HorizonRequest & { resting: string[] }; // the players who need 1 night each
+
+// Rest nights: one way to choose the nights. Page: Plan (Next games, Rest nights).
+export type RestChoice = {
+  name: "nobody" | "best" | "back_to_back" | "worst";
+  nights: Record<string, string>; // the game that each player misses
+  win_chances: number[];
+  expected_wins: number;
+  target_probability: number;
+};
+
+// Rest nights: what each night costs without each key player. The minutes come from the GA and the win chances
+// from linear regression. Page: Plan (Next games, Rest nights).
+export type RestPlan = {
+  games: { game_id: string; date: string; opponent_id: string; home: boolean; back_to_back: boolean; win_chance: number }[];
+  players: { player_id: string; name: string; predicted_minutes: number; costs: (number | null)[]; cheapest: number | null }[]; // null: he cannot rest
+  target: number;
+  most_on_a_night: number;
+  nobody: RestChoice;
+  choices: RestChoice[]; // the best nights first; empty when nobody rests
+  compared: number;
 };

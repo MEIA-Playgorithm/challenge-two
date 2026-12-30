@@ -214,7 +214,7 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
           <TabPanel id="hub" value={tab}>
             {tab === "matchup" && <PlanMatchup read={read} oppId={oppId} oppCity={oppCity} home={home} />}
             {tab === "rotation" && (
-              <PlanRotation shown={shown} draft={draft} setDraft={setDraft} setLock={setLock} dirty={dirty} read={read} roster={roster} />
+              <PlanRotation gameId={gameId} shown={shown} draft={draft} setDraft={setDraft} setLock={setLock} dirty={dirty} read={read} roster={roster} />
             )}
             {tab === "strategy" && (
               <div className="hub-strategy">
@@ -258,6 +258,10 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
                 planLabel={shown.label}
                 onUseCaps={(caps) => {
                   setDraft((d) => ({ ...d, caps }));
+                  setTab("rotation");
+                }}
+                onRestTonight={(ids) => {
+                  ids.forEach((id) => setLock(id, "out"));
                   setTab("rotation");
                 }}
               />

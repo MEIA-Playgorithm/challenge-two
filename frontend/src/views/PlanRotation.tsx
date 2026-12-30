@@ -1,10 +1,13 @@
+import { useState } from "react";
 import type { GamePlayers, GameRead, Lock, PlanScore } from "../api";
 import { Court } from "../components/Court";
 import { MinutesTable } from "../components/PlanControls";
-import { Empty, Src, Term } from "../components/ui";
+import { Empty, Segmented, Src, Term } from "../components/ui";
 import type { PlanDraft } from "../state/replay";
+import { PlanB } from "./PlanB";
 
 type Props = {
+  gameId: string;
   shown: { label: string; score: PlanScore };
   draft: PlanDraft;
   setDraft: (f: (d: PlanDraft) => PlanDraft) => void;
@@ -15,22 +18,39 @@ type Props = {
 };
 
 // The Rotation tab of the hub: the starting five on the court and the minutes of each player, with his lock.
-export function PlanRotation({ shown, draft, setDraft, setLock, dirty, read, roster }: Props) {
+export function PlanRotation({ gameId, shown, draft, setDraft, setLock, dirty, read, roster }: Props) {
+  const [left, setLeft] = useState<"five" | "planb">("five");
   return (
       <div className="hub-rotation">
         <section className="board" aria-labelledby="five-h">
           <header>
-            <h2 id="five-h">
-              <Term k="startingFive">Starting five</Term>
-            </h2>
+            <h2 id="five-h">{left === "five" ? <Term k="startingFive">Starting five</Term> : <Term k="planB">Plan B</Term>}</h2>
             <span className="note">
               <Src k="plan">{shown.label}</Src>
             </span>
           </header>
-          <div className={dirty ? "plot stale" : "plot"}>
-            <StartingFive score={shown.score} roster={roster} />
+          <div className="hz-bar">
+            <Segmented
+              small
+              label="Show"
+              value={left}
+              onChange={setLeft}
+              options={[
+                { value: "five", label: "Starting five" },
+                { value: "planb", label: "If he is out" },
+              ]}
+            />
           </div>
-          {dirty && <p className="note-stale">Out of date: refresh to see the new starting five.</p>}
+          {left === "five" ? (
+            <>
+              <div className={dirty ? "plot stale" : "plot"}>
+                <StartingFive score={shown.score} roster={roster} />
+              </div>
+              {dirty && <p className="note-stale">Out of date: refresh to see the new starting five.</p>}
+            </>
+          ) : (
+            <PlanB gameId={gameId} request={shown.score.request} locks={draft.locks} setLock={setLock} roster={roster} />
+          )}
         </section>
         <section className="board" aria-labelledby="rot-h">
           <header>

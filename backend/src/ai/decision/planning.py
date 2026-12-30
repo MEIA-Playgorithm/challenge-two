@@ -151,15 +151,8 @@ class PlanRuns:
 
 
 @dataclass(frozen=True)
-class Contingency:
-    player_id: str
-    value_change: float
-
-
-@dataclass(frozen=True)
 class PlanChecks:
     runs: PlanRuns
-    contingencies: tuple[Contingency, ...]
 
 
 @dataclass(frozen=True)

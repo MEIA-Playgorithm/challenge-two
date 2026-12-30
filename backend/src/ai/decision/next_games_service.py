@@ -65,6 +65,21 @@ def load_managed_players(players: list[GamePlayer], age: int, fewest: int) -> li
     return [player.player_id for player in veterans if not player.availability or player.player_id in resting]
 
 
+def following_games(
+    season: list[SeasonGame], team_id: str, game_id: str, count: int, last_season: int
+) -> tuple[list[SeasonGame], list[bool]]:
+    """Return the games from game_id on, and for each one if the team played the day before."""
+    first = next((i for i, game in enumerate(season) if game.game_id == game_id), None)
+    if first is None:
+        raise GameNotFoundError(team_id, game_id, last_season)
+    games = season[first : first + count]
+    back_to_back = [
+        index > 0 and (season[index].date - season[index - 1].date).days == 1
+        for index in range(first, first + len(games))
+    ]
+    return games, back_to_back
+
+
 class NextGamesService:
     def __init__(
         self,
@@ -91,7 +106,9 @@ class NextGamesService:
 
     def horizon(self, team_id: str, game_id: str, request: HorizonRequest) -> HorizonPlan:
         """Return the plan of the games from game_id on. Only what is known before the first game counts."""
-        games, back_to_back = self._next_games(team_id, game_id, request.games)
+        games, back_to_back = following_games(
+            self._season.team_season(team_id).games, team_id, game_id, request.games, self._view.last_season
+        )
         if request.target > len(games):
             raise InvalidDataError(f"The goal is {request.target} wins, but the plan holds {len(games)} games.")
         model = self._models.active_model("game_result")
@@ -167,19 +184,6 @@ class NextGamesService:
             },
             states=len(states),
         )
-
-    def _next_games(self, team_id: str, game_id: str, count: int) -> tuple[list[SeasonGame], list[bool]]:
-        """Return the games from game_id on, and for each one if the team played the day before."""
-        season = self._season.team_season(team_id).games
-        first = next((i for i, game in enumerate(season) if game.game_id == game_id), None)
-        if first is None:
-            raise GameNotFoundError(team_id, game_id, self._view.last_season)
-        games = season[first : first + count]
-        back_to_back = [
-            index > 0 and (season[index].date - season[index - 1].date).days == 1
-            for index in range(first, first + len(games))
-        ]
-        return games, back_to_back
 
     def _strategy(
         self,

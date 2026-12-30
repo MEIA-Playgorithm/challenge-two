@@ -73,6 +73,14 @@ export const SOURCES = {
     title: "Next games MDP (PLNTDIA)",
     text: "A Markov decision process picks 1 effort for each game, the most minutes of a player: light 28, normal 32, push 36. Budget: 32 minutes per game, 64 over a back-to-back. The genetic algorithm plans each game at each effort. The reward is reaching the goal.",
   },
+  rest: {
+    title: "Game result model + a new plan without him",
+    text: "The genetic algorithm plans each game with everybody and again without the player, with the same priorities. The cost is the difference between the 2 win chances. On real games, teams lose more margin than this model says when their best player is out, so read a cost as the least that he costs.",
+  },
+  restBest: {
+    title: "Every allowed choice compared",
+    text: "The app scores every way to give each chosen player 1 night, with at most 2 players on the same night, and keeps the one with the best chance of the goal. The games count as independent.",
+  },
   goal: {
     title: "Chance of the goal",
     text: "Chance of at least k wins over the games, with the efforts of the strategy. The games count as independent.",

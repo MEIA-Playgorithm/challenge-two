@@ -3,13 +3,13 @@ import { postPlanChecks, type PlanRequest, type PlanResult, type SubstitutionsRe
 import { CompareBars, LineChart } from "../components/charts";
 import { Await, Src, TabPanel, Tabs, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { pct, signed } from "../lib/format";
+import { pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
-// Why the plan is what it is: simple rules, the GA search, 10 runs, contingencies, and both formulations.
-type Why = "rules" | "search" | "seeds" | "sits" | "ga" | "mdp";
+// Why the plan is what it is: simple rules, the GA search, 10 runs, and both formulations.
+type Why = "rules" | "search" | "seeds" | "ga" | "mdp";
 
-export function PlanWhy({ gameId, request, result, names, solve }: { gameId: string; request: PlanRequest; result: PlanResult; names: Map<string, { name: string }>; solve: SubstitutionsResult | null }) {
+export function PlanWhy({ gameId, request, result, solve }: { gameId: string; request: PlanRequest; result: PlanResult; names?: Map<string, { name: string }>; solve: SubstitutionsResult | null }) {
   const { team } = useReplay();
   const [tab, setTab] = useState<Why>("rules");
   const [wanted, setWanted] = useState(false); // the checks take 10 runs, so they load only when asked for
@@ -22,15 +22,11 @@ export function PlanWhy({ gameId, request, result, names, solve }: { gameId: str
         id="why"
         label="Evidence for the plan"
         value={tab}
-        onChange={(t) => {
-          setTab(t);
-          if (t === "sits") setWanted(true);
-        }}
+        onChange={setTab}
         tabs={[
           ["rules", "Rules"],
           ["search", "Search"],
           ["seeds", "Seeds"],
-          ["sits", "If out"],
           ["ga", "Plan method"],
           ["mdp", "Order method"],
         ]}
@@ -98,28 +94,6 @@ export function PlanWhy({ gameId, request, result, names, solve }: { gameId: str
               </Await>
             )}
           </div>
-        ) : tab === "sits" ? (
-          <Await r={checks} what="the contingency plans">
-            {(c) =>
-              c &&
-              (c.contingencies.length ? (
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
-                  {c.contingencies.map((x) => (
-                    <li key={x.player_id}>
-                      Without {names.get(x.player_id)?.name}: plan score{" "}
-                      <Src k="plan" extra="The change when the game is planned again without this player.">
-                        {signed(x.value_change)}
-                      </Src>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="dim">
-                  No player in the plan is Questionable, so there is no <Term k="contingency">contingency plan</Term> for this game.
-                </p>
-              ))
-            }
-          </Await>
         ) : tab === "ga" ? (
           <PlanMethod />
         ) : (

@@ -4,12 +4,14 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from ai.decision.absences import AbsenceService
 from ai.decision.closing_service import ClosingService
 from ai.decision.game_read_service import GameReadService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
+from ai.decision.rest_service import RestService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.trade_service import TradeService
 from ai.evaluation.evaluation_service import EvaluationService
@@ -161,6 +163,20 @@ def get_next_games_service(request: Request) -> NextGamesService:
 
 
 NextGamesServiceDep = Annotated[NextGamesService, Depends(get_next_games_service)]
+
+
+def get_rest_service(request: Request) -> RestService:
+    return request.app.state.rest_service
+
+
+RestServiceDep = Annotated[RestService, Depends(get_rest_service)]
+
+
+def get_absence_service(request: Request) -> AbsenceService:
+    return request.app.state.absence_service
+
+
+AbsenceServiceDep = Annotated[AbsenceService, Depends(get_absence_service)]
 
 
 def get_roles_service(request: Request) -> RolesService:

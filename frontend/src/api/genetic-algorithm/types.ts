@@ -57,11 +57,23 @@ export type PlanResult = {
   rule_plans: { name: string; objective: number }[];
 };
 
-// GA: the checks of a plan: 10 runs, and the plan without each Questionable player.
+// GA: the checks of a plan: 10 runs.
 // Page: Plan (Why this plan).
 export type PlanChecks = {
   runs: { mean: number; spread: number; feasible_share: number };
-  contingencies: { player_id: string; value_change: number }[];
+};
+
+// GA: plan B, the plan without each key player, from the largest loss to the smallest. Page: Plan (Rotation, Plan B).
+export type AbsencePlans = {
+  win_chance: number | null; // with the plan shown
+  plans: {
+    player_id: string;
+    minutes: number;
+    win_chance: number | null; // null: the other players have no plan
+    cost: number | null;
+    gains: { player_id: string; minutes: number }[];
+    new_starters: string[];
+  }[];
 };
 
 // GA. Page: Trades.

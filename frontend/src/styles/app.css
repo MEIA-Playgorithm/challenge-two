@@ -322,6 +322,15 @@ svg text { font-family: var(--font-body); }
 .hz-when { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .hz-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; }
 .hz-reading { display: grid; gap: 6px; margin-top: 12px; }
+.rest-table .player-cell { cursor: pointer; }
+.rest-table.table td { padding-top: 2px; padding-bottom: 2px; }
+.rest-table td .sub { line-height: 1.1; }
+.rest-table th .sub { font-weight: 400; }
+.rest-table .rest-night { background: var(--floor-sunk); box-shadow: inset 0 0 0 1px var(--mint); }
+.planb { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.planb li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px; background: var(--floor-sunk); border: 1px solid var(--line); border-radius: var(--r-m); padding: 4px 10px; }
+.planb .sub { grid-column: 1 / -1; font-size: 12px; color: var(--dim); }
+.planb button[aria-pressed="true"] { border-color: var(--mint); }
 .tried { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 4px; max-height: 320px; overflow: auto; }
 .tried button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; line-height: 1.25; text-align: left; background: var(--floor-sunk); border: 1px solid var(--line); border-radius: 10px; padding: 3px 10px; color: var(--chalk); cursor: pointer; font: inherit; }
 .tried button:hover { border-color: var(--line-strong); }

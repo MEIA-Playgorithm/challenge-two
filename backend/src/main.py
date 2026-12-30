@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from ai.decision.absences import AbsenceService
 from ai.decision.closing_service import ClosingService
 from ai.decision.game_read_service import GameReadService
 from ai.decision.next_games_service import NextGamesService
@@ -17,6 +18,7 @@ from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
 from ai.decision.request_cache import RequestCache
+from ai.decision.rest_service import RestService
 from ai.decision.routes import closing, game_read, next_games, plan, priorities, substitutions, trade
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.trade_service import TradeService
@@ -99,12 +101,17 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     expected_wins_cache: RequestCache[ExpectedWins] = RequestCache()
     prediction_errors_cache: RequestCache[PredictionErrors] = RequestCache()
     trade_cache: RequestCache[TradeTeams] = RequestCache()
+    # A plan of the next games holds up to 33 problems, and the coach changes the players who rest.
+    rest_caches: tuple[RequestCache[float | None], RequestCache[tuple[float, ...]]] = (
+        RequestCache(256),
+        RequestCache(),
+    )
     app.state.preparation_service = PreparationService(
         game_data_schema,
         raw_data_repository,
         database,
         rotation_settings.weights,
-        caches=(expected_wins_cache, prediction_errors_cache, trade_cache),
+        caches=(expected_wins_cache, prediction_errors_cache, trade_cache, *rest_caches),
     )
     app.state.table_service = TableService(game_data_schema, raw_data_repository, raw_data_service, database)
     app.state.injury_audit_service = InjuryAuditService(database)
@@ -136,6 +143,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     )
     plan_score_service = PlanScoreService(plan_service, game_players_service, win_chance_service, model_repository)
     app.state.plan_checks_service = PlanChecksService(plan_service, game_players_service)
+    app.state.absence_service = AbsenceService(plan_service, game_players_service, win_chance_service, model_repository)
     app.state.game_read_service = GameReadService(
         plan_score_service, game_players_service, win_chance_service, model_repository, minutes_settings
     )
@@ -163,6 +171,16 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         plan_service,
         model_repository,
         decisions_client,
+    )
+    app.state.rest_service = RestService(
+        data_view_settings,
+        season_service,
+        horizon_chance_service,
+        game_players_service,
+        plan_service,
+        lineup_service,
+        model_repository,
+        *rest_caches,
     )
     app.state.substitution_mdp_service = SubstitutionMdpService(
         rotation_settings,
