@@ -23,7 +23,7 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | 5 to 8 | Game plan, Matchup | Read "What this game needs". | Miami passes better: 29.8 assists against 24.8. The AHP turns this need into the weights of the plan. |
 | 8 to 13 | Rotation | Lock **Jaylen Brown** to **Out** and refresh. Then set him to **Free**. | The genetic algorithm plans 240 minutes under every limit. Without Brown, the win chance falls from 63% to 60%. |
 | 13 to 15 | Strategy | Change the priorities. Press **Plan again** on the same tab. | The priorities belong to the coach. The algorithm does not choose them. |
-| 15 to 18 | Substitutions | Press **Play**. Change the context to **Need passing**. Open **Why this plan**. | The Markov decision process chooses who is on court in each block of 4 minutes. |
+| 15 to 18 | Substitutions | Press **Play**. Change the context to **Need passing**. Open **Why this plan**. | The starters open, rest around the end of a quarter and come back. Most of the players with the most minutes finish the game, as with real coaches. The Markov decision process then changes this order when the game context pays for it. |
 | 18 to 20 | Next games | Show the 3 ways to spend the minutes. | The ways are a tie here: 71.2% against 71.1%. The app says so and does not invent an advantage. |
 | 20 to 22 | Trades | Send Sam Hauser and receive Bam Adebayo. | The plan runs before and after. The plan score goes from 214.0 to 226.6. |
 | 22 to 28 | Models | Open **Who wins**. Open **Game result**, then **Checks**. Open **Decisions**, then **Policies**. | Read the next section. |
@@ -47,6 +47,9 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 | Is the win model the best one that you have? | For the winner alone, the methods are level. The app is right in 68.0% of the games, Elo in 67.8%, our logistic regression in 67.2% and the random forest in 68.8%. We chose before we saw the test season. The plan needs a margin, and only the linear model gives one. |
 | Does the plan raise the win chance? | Only a little. The plan keeps each player near his usual minutes. The win chance moves more with who can play. |
 | Why a genetic algorithm and not CP-SAT? | CP-SAT is exact and faster: 0.02 seconds against 0.80. The plans are the same in practice. The genetic algorithm needs no solver library, accepts any score and shows its search in the app. |
+| What does the substitution MDP add? | A realistic order that reacts to the game, and not more production. Its value is only 0.02% above a fixed order. The plan already fixes the minutes, so only 5% of the states have a choice. The reward also pays for the usual order: without this bonus the gain is 0.22%. |
+| Is the substitution order realistic? | We rebuilt the real lineups from the play-by-play. With the real minutes of 143 games of 2024-25, 73% of the players are in their real block. With our first settings it was 56%. |
+| Why do you fix the minutes before the order? | The minutes decide almost all the value. Both together are too large to solve exactly: 1 quarter with 10 players and blocks of 2 minutes has more than 6 million states. |
 | How do you know that the settings are right? | Some have no true value in the data. The Settings view shows what changes with other values. |
 
 Read [DECISION_EVALUATION.md](DECISION_EVALUATION.md) and [MODELS.md](MODELS.md) for the details.

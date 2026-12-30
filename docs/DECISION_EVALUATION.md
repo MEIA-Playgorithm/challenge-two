@@ -65,13 +65,13 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 | Test | Result |
 |---|---|
 | GA below the exact best plan, 116 plans | the same plan in 115, 0.14% below in the other |
-| Substitution MDP over a fixed order | +0.27% (0.24 to 0.29) |
-| Substitution MDP over the best lineup of each block | +1.23% (1.19 to 1.27) |
+| Substitution MDP over a fixed order | +0.02% (0.01 to 0.03) |
+| Substitution MDP over the best lineup of each block | +0.80% (0.76 to 0.85) |
 | Chance of 3 wins in 5 games, 20 plans | MDP 55.2%, both fixed plans 55.0% |
 
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
-- **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain is small because only 5% of the states have 2 or more lineups.
+- **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain over a fixed order is close to 0, for 2 reasons. Only 5% of the states have 2 or more lineups. And the settings that match real coaches make the MDP leave the usual order only when the game context pays for it. Part of this is by design: the reward pays for the usual order. Without the bonus the gain is +0.22%. With the first settings (cost 0.15, no bonus) it was +0.27%, but the orders were not realistic. So this step gives the coach a realistic order, and not more production.
 
 ## Genetic algorithm or CP-SAT
 
@@ -161,13 +161,14 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 
 | Policy | Expected value | Below the MDP | Worst game | Lost in 500 simulated paths |
 |---|---|---|---|---|
-| MDP | 212.38 | 0.00% | 0.00% | - |
-| Genetic algorithm | 211.97 | 0.19% | 0.28% | 0.42 (0.41 to 0.42) |
-| Fixed order | 211.81 | 0.27% | 0.46% | 0.55 (0.54 to 0.57) |
-| Best lineup of each block | 209.79 | 1.22% | 1.56% | 2.60 (2.58 to 2.63) |
+| MDP | 206.69 | 0.00% | 0.00% | - |
+| Fixed order | 206.64 | 0.02% | 0.09% | 0.05 (0.04 to 0.05) |
+| Genetic algorithm | 206.31 | 0.19% | 0.35% | 0.38 (0.38 to 0.39) |
+| Best lineup of each block | 205.04 | 0.80% | 1.21% | 1.65 (1.62 to 1.67) |
 
 - **The simulation agrees with the exact values.** Each path is a random series of game contexts, with the seed 10042. All the policies get the same paths. The 95% interval holds only the error of the simulation. It says nothing about real games.
-- **The differences are small.** A game has about 40,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes.
+- **The differences are small.** A game has about 28,000 states. Only 5% of them have 2 or more lineups, because the plan already fixes the minutes. In 18 of the 60 games, a fixed order is as good as the MDP.
+- **The values hold the order bonus.** So do not compare them with the values of another bonus or cost.
 - **The MDP is the best one by design.** It solves the model exactly, so no policy can pass it. This test shows how much the other policies lose.
 
 **The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.25% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
@@ -176,17 +177,17 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 
 | Chance that the context stays | Fatigue | Genetic algorithm | Fixed order | Best lineup of each block |
 |---|---|---|---|---|
-| 0.3 | 0 | 0.06% | 1.22% | 0.51% |
-| 0.3 | 0.08 | 0.21% | 0.33% | 1.30% |
-| 0.3 | 0.16 | 0.69% | 0.68% | 3.10% |
-| 0.6 | 0 | 0.04% | 1.11% | 0.39% |
-| 0.6 (used) | 0.08 (used) | 0.19% | 0.27% | 1.22% |
-| 0.6 | 0.16 | 0.64% | 0.69% | 3.08% |
-| 0.8 | 0 | 0.03% | 1.04% | 0.25% |
-| 0.8 | 0.08 | 0.18% | 0.25% | 1.14% |
-| 0.8 | 0.16 | 0.60% | 0.69% | 3.01% |
+| 0.3 | 0 | 0.30% | 0.08% | 0.85% |
+| 0.3 | 0.08 | 0.19% | 0.07% | 0.84% |
+| 0.3 | 0.16 | 0.18% | 0.75% | 1.41% |
+| 0.6 | 0 | 0.29% | 0.05% | 0.82% |
+| 0.6 (used) | 0.08 (used) | 0.19% | 0.02% | 0.80% |
+| 0.6 | 0.16 | 0.15% | 0.61% | 1.29% |
+| 0.8 | 0 | 0.25% | 0.03% | 0.75% |
+| 0.8 | 0.08 | 0.18% | 0.01% | 0.74% |
+| 0.8 | 0.16 | 0.11% | 0.53% | 1.17% |
 
-Fatigue changes the order of the 2 simple policies. Without fatigue, the best lineup of each block beats the fixed order. With fatigue, it loses more, because it does not see that a player gets tired later.
+With the fatigue that we use, or less, the fixed order loses less than 0.1%. With twice the fatigue it loses 0.5% to 0.8%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
 
 ## The settings that people chose by hand
 
@@ -209,16 +210,18 @@ Some settings have no true value in the data, such as the cost of a substitution
 - **The starter bonus does little.** Without it, 0.5 of the 5 starters change on average. The starting-five coefficients now do most of the work of choosing the starters.
 - **The settings are not tuned to this test.** A lower cost of changing the minutes and a higher weight of a rebound give a little more production here. The test does not see tired players, and a search on the test games would adjust the settings to these games. So we keep the values.
 
-The substitution MDP is ahead of both simple orders with every value:
+The substitution MDP is never behind the simple orders, whatever the value. With a larger bonus it is the same as a fixed order:
 
 | Setting | Used | Tried | Over a fixed order | Over the best lineup of each block |
 |---|---|---|---|---|
-| Chance that the game context stays | 0.6 | 0.333 | +0.36% | +1.27% |
-| Chance that the game context stays | 0.6 | 0.9 | +0.29% | +1.03% |
-| Cost of a substitution | 0.15 | 0.075 | +0.39% | +1.63% |
-| Cost of a substitution | 0.15 | 0.3 | +0.50% | +0.59% |
-| Fatigue of each block in a row | 0.08 | 0 | +1.04% | +0.42% |
-| Fatigue of each block in a row | 0.08 | 0.16 | +0.81% | +3.02% |
+| Chance that the game context stays | 0.6 | 0.333 | +0.07% | +0.87% |
+| Chance that the game context stays | 0.6 | 0.9 | +0.01% | +0.71% |
+| Cost of a substitution | 0.5 | 0.25 | +0.16% | +0.82% |
+| Cost of a substitution | 0.5 | 1 | +0.11% | +0.92% |
+| Fatigue of each block in a row | 0.08 | 0 | +0.08% | +0.83% |
+| Fatigue of each block in a row | 0.08 | 0.16 | +0.53% | +1.28% |
+| Bonus of the usual order | 0.05 | 0 | +0.22% | +0.58% |
+| Bonus of the usual order | 0.05 | 0.1 | +0.00% | +1.18% |
 
 ## How much a decision can change
 
@@ -238,22 +241,22 @@ So a plan matters less than who can play. The model learned the value of a rotat
 
 | Blocks | States of a game | States with a choice | MDP over a fixed order | MDP over the best lineup of each block |
 |---|---|---|---|---|
-| 4 minutes | 920 | 15% | +0.32% | +0.46% |
-| 2 minutes | 827,432 | 37% | +0.48% | +1.33% |
+| 4 minutes | 624 | 19% | +0.07% | +0.53% |
+| 2 minutes | 145,556 | 43% | +0.95% | +0.69% |
 
-More freedom raises the gain, and it stays below 1.5%. The states grow by 900 times. With 10 players and blocks of 2 minutes, 1 quarter has more than 600,000 states. **This is why the plan fixes the minutes before the order.** The minutes carry most of the value, and 1 problem for both would be too large.
+More freedom raises the gain: with blocks of 2 minutes, the MDP is 0.95% above a fixed order on average and 1.3% at most. The states grow by 230 times. With 10 players and blocks of 2 minutes, the largest quarter has more than 6 million states, in each of 10 plans that we counted. **This is why the plan fixes the minutes before the order.** The minutes carry most of the value, and 1 problem for both would be too large.
 
 **The score.** The order of the app does not see the score. We added it to the last quarter of the 60 games. The new MDP maximizes the win chance, and its state holds the margin. The margin moves by chance with a spread of 5.0 points in each 4 minutes and keeps 97% of its value, as in 7,053 games from 2019-20 to 2024-25.
 
-| Margin after 3 quarters | Best order for the score | Order of the app | Worst order |
-|---|---|---|---|
-| -10 | 14.16% | 14.14% | 14.02% |
-| -5 | 29.74% | 29.72% | 29.54% |
-| 0 | 50.37% | 50.36% | 50.13% |
-| +5 | 70.91% | 70.91% | 70.69% |
-| +10 | 86.27% | 86.26% | 86.11% |
+| Margin after 3 quarters | Best order for the score | Best order for the production | Usual order | Worst order |
+|---|---|---|---|---|
+| -10 | 14.24% | 14.23% | 14.23% | 14.12% |
+| -5 | 29.87% | 29.84% | 29.85% | 29.70% |
+| 0 | 50.54% | 50.50% | 50.52% | 50.33% |
+| +5 | 71.07% | 71.01% | 71.05% | 70.87% |
+| +10 | 86.37% | 86.33% | 86.36% | 86.24% |
 
-The score adds at most 0.07 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
+These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.08 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
 
 **The next games.** The goal is 3 wins in the next 5 games. "Same effort" gives each game the same share of the budget.
 
