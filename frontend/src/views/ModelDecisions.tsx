@@ -119,7 +119,7 @@ function Plans({ e: { plans, prior_checks } }: { e: Evaluation }) {
             <th>Plan minus</th>
             <th className="r">Same players</th>
             <th className="r">Plan ahead</th>
-            <th className="r">Injury report only</th>
+            <th className="r">Day before only</th>
           </tr>
         </thead>
         <tbody>
@@ -134,14 +134,14 @@ function Plans({ e: { plans, prior_checks } }: { e: Evaluation }) {
                   </Src>
                 </td>
                 <td className="r num" data-label="Plan ahead">{pct(c.ahead)}</td>
-                <td className="r num" data-label="Injury report only">{other ? interval(other.difference) : "n/a"}</td>
+                <td className="r num" data-label="Day before only">{other ? interval(other.difference) : "n/a"}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
       <p className="faint board-note">
-        Mean production for each game (a plan: {fair.value.toFixed(0)}), with the 95% interval. &quot;Best 5 play most&quot; gives its starters up to 36 minutes. It ignores tired players, and so does this test. Injury report only: the plan knows the report of the day before,{" "}
+        Mean production for each game (a plan: {fair.value.toFixed(0)}), with the 95% interval. &quot;Best 5 play most&quot; gives its starters up to 36 minutes. It ignores tired players, and so does this test. Day before only: the plan knows the injury report and the missed games of the day before,{" "}
         {pct(blind.absent_share)} of its minutes go to players who did not play, and those minutes count 0. The rates hold 10 minutes of forecast. Against the coach,{" "}
         {prior_checks.map((c) => `${c.prior_minutes} give ${interval(c.difference)}`).join(" and ")}.
       </p>
@@ -234,7 +234,7 @@ function OrderSettings({ s }: { s: Evaluation["sensitivity"] }) {
 
 function Solvers({ e: { search, orders, goals } }: { e: Evaluation }) {
   return (
-    <section className="board">
+    <section className="board" tabIndex={0} aria-label="The algorithms against simple ways">
       <header>
         <h2>The algorithms against simple ways</h2>
         <span className="note">Genetic algorithm and MDP</span>
@@ -288,7 +288,7 @@ function Ranges({ ranges }: { ranges: Evaluation["ranges"] }) {
   const seasons = [...new Set(ranges.map((r) => r.season))];
   const targets = [...new Set(ranges.map((r) => r.target))];
   return (
-    <section className="board">
+    <section className="board" tabIndex={0} aria-label="Real results inside the 80% range">
       <header>
         <h2>Real results inside the 80% range</h2>
         <span className="note">Ridge regression</span>

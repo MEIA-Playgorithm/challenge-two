@@ -23,7 +23,7 @@ rate = (real production + 10 x predicted rate) / (real minutes + 10)
 
 The 10 extra minutes stop a few real minutes from deciding the rate. A player who did not play gives 0. The production uses the standard weights: points + 1.2 x rebounds + 1.5 x assists. We scale the real minutes of the coach to 240, because of overtime.
 
-| Plan minus | Same players | Plan ahead | Injury report only |
+| Plan minus | Same players | Plan ahead | Day before only |
 |---|---|---|---|
 | Equal minutes | +8.5 (6.9 to 10.1) | 93% | +10.1 (7.4 to 12.6) |
 | Best 5 play most | -0.4 (-2.4 to 1.2) | 52% | -1.0 (-3.9 to 1.8) |
@@ -33,7 +33,7 @@ The 10 extra minutes stop a few real minutes from deciding the rate. A player wh
 The intervals hold 95% of 1,000 random draws of game days.
 
 - **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats 2 of the 3 simple rules. It shows no clear difference from the third rule or from the coach.
-- **Injury report only:** the plan knows the report of the day before and the games that each player missed. It gives 11% of its minutes to players who did not play. Before the rule for [absent players](#the-players-who-are-absent-without-a-report), it was 13%, and the plan was 23.3 below the coach. So lock the late absences and plan again before the game.
+- **Day before only:** the plan knows the report of the day before and the games that each player missed. It gives 11% of its minutes to players who did not play. Before the rule for [absent players](#the-players-who-are-absent-without-a-report), it was 13%, and the plan was 23.3 below the coach. So lock the late absences and plan again before the game.
 
 The 3 simple rules share the minutes between the players of the plan, with the same starters.
 

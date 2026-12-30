@@ -55,32 +55,34 @@ export function ModelsView() {
   return (
     <div className="page">
       <Tabs id="models" label="Models" value={tab} onChange={(id) => setParams({ model: id })} tabs={TABS.map((t) => [t.id, t.label] as const)} />
-      {tab === "game_win" ? (
-        <ModelWin />
-      ) : tab === "player_production" || tab === "starting_fives" ? (
-        <ModelReport key={tab} family={tab} />
-      ) : tab === "roles" ? (
-        <SeasonGate>
-          <ModelRoles />
-        </SeasonGate>
-      ) : tab === "decisions" ? (
-        <ModelDecisions />
-      ) : tab === "availability" ? (
-        <AvailabilityRule />
-      ) : (
-        <>
-          <Await r={models} what="the models">
-            {(ms) => {
-              const m = ms.find((x) => x.name === name);
-              return m ? <ModelPage key={tab} m={m} main={MAIN_METRIC[tab]!} view={view} setView={setView} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;
-            }}
-          </Await>
-          {/* With no active version, the versions are the only way to get one. */}
-          {(view === "versions" || (models.data && !models.data.some((x) => x.name === name))) && (
-            <ModelVersions key={tab} name={name} metric={MAIN_METRIC[tab]!} onActivated={models.retry} />
-          )}
-        </>
-      )}
+      <div role="tabpanel" id="models-panel" aria-labelledby={`models-tab-${tab}`} style={{ display: "contents" }}>
+        {tab === "game_win" ? (
+          <ModelWin />
+        ) : tab === "player_production" || tab === "starting_fives" ? (
+          <ModelReport key={tab} family={tab} />
+        ) : tab === "roles" ? (
+          <SeasonGate>
+            <ModelRoles />
+          </SeasonGate>
+        ) : tab === "decisions" ? (
+          <ModelDecisions />
+        ) : tab === "availability" ? (
+          <AvailabilityRule />
+        ) : (
+          <>
+            <Await r={models} what="the models">
+              {(ms) => {
+                const m = ms.find((x) => x.name === name);
+                return m ? <ModelPage key={tab} m={m} main={MAIN_METRIC[tab]!} view={view} setView={setView} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;
+              }}
+            </Await>
+            {/* With no active version, the versions are the only way to get one. */}
+            {(view === "versions" || (models.data && !models.data.some((x) => x.name === name))) && (
+              <ModelVersions key={tab} name={name} metric={MAIN_METRIC[tab]!} onActivated={models.retry} />
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
