@@ -349,6 +349,7 @@ src/
   study_plans.py    python src/study_plans.py: tests the plan settings on the validation season
   study_decisions.py  python src/study_decisions.py: measures how much a decision can change
   study_rest.py       python src/study_rest.py: tests the rest nights and the plan without a player
+  study_missing_players.py  python src/study_missing_players.py: tests an input of the win model for the missing players
   run_all.py        python src/run_all.py: prepares the data, trains the models and scores the decisions
   preparation/      clean_data.py, raw_data_repository.py, raw_data_service.py, preparation_service.py, routes/
   features/         game_features.py, player_features.py, usual_rotation.py

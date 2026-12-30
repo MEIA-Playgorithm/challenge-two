@@ -327,7 +327,7 @@ To measure the tired players, the moves of the margin and the minutes of the sta
 
 The real drop is the prediction with him minus the real margin. A regular played 20 minutes or more in the game before. **So the app counts too little for a missing star**, and the costs of the rest nights and of plan B are low. When no other regular is out, the intervals are wide and the gap to the prediction can still be 0.
 
-A factor of 3.94 on the drop fits the first seasons. On 2025-26 it lowers the error of the margin from 11.95 to 11.76 points, but the interval of the change holds 0 (-0.81 to 0.42). The app does not use the factor.
+A factor of 3.94 on the drop fits the first seasons. On 2025-26 it lowers the error of the margin from 11.95 to 11.76 points, but the interval of the change holds 0 (-0.81 to 0.42). The app does not use the factor. A new input of the win model repairs a part of the problem. Read [the missing players](MODELS.md#the-missing-players-a-tested-input-that-is-not-in-the-model-yet).
 
 ## The ranges
 

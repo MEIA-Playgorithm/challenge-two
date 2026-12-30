@@ -110,6 +110,35 @@ No choice was ever made on the games of 2026-27. The sample is small, so its sha
 
 The lower margin error is clear in both seasons. The gain in right winners is not: both intervals hold 0.
 
+## The missing players: a tested input that is not in the model yet
+
+**The problem.** The model counts too little for a missing star ([the test](DECISION_EVALUATION.md#the-rest-nights-and-plan-b)). It has 1 input for the players, `diff_plan`, the production of the usual rotation. This input says 2 things at the same time: how good the team is, and who is missing tonight. The margins and the Elo rating already know the first one, so the model gives `diff_plan` a small weight. The second one then gets the same small weight.
+
+**The new input.** `diff_missing` is the recent production of the players who are `Out` or `Doubtful`, home minus away. It follows the rules of `diff_plan`: earlier games only, and 5 games in the season or more.
+
+Each season below uses models that saw only earlier seasons. The error is the mean absolute error of the margin, in points.
+
+| Season | Error now | Error with the input | Saved (95% interval) | Winners now | Winners with the input |
+|---|---|---|---|---|---|
+| 2021-22 | 11.20 | 11.16 | 0.04 (-0.01 to 0.10) | 64.0% | 64.7% |
+| 2022-23 | 10.18 | 10.11 | 0.08 (0.02 to 0.14) | 63.2% | 63.9% |
+| 2023-24 | 10.96 | 10.86 | 0.10 (0.03 to 0.17) | 65.6% | 65.8% |
+| 2024-25 | 10.93 | 10.82 | 0.11 (0.04 to 0.18) | 67.0% | 67.7% |
+| These 4 seasons | 10.82 | 10.74 | 0.08 (0.05 to 0.12) | 64.9% | 65.5% |
+| 2025-26, the test season | 11.34 | 11.26 | 0.08 (0.01 to 0.16) | 68.0% | 68.5% |
+
+In the first 4 seasons, the model puts a team without its star 2.5 points too high on average. With the input, this falls to 1.2 points. We chose the input on these 4 seasons and scored the test season once.
+
+**Why the app does not use it yet.** It adds a column to `game_features`, so every member must prepare the data and train again. It also changes the numbers of the plans, the trades, the guides and the report. This is a decision of the team. To add it:
+
+1. Fill `diff_missing` in `features/usual_rotation.py`, next to `diff_plan`, and add the column to `game_features` in `config.yaml`.
+2. Add it to the features of `game_result` and to its driver group in `win_chance_service.py`.
+3. In `plan_score_service.py`, add its coefficient for each player whom the coach takes out. A lock **Out** then has the full price.
+4. Check the smallest gain of a trade, because the weight of `diff_plan` falls from 0.057 to 0.025.
+5. Run `python src/run_all.py` and the studies again, and update the numbers.
+
+Run the study with `python src/study_missing_players.py` from `backend/`. It takes about 10 seconds, saves `backend/evidence/missing_players.json` and changes no table.
+
 ## Player roles
 
 A role is a label from fixed rules, not a model. It reads the predicted points, rebounds and assists of a player for 36 minutes. The first rule that fits wins:
