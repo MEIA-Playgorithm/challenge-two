@@ -2,7 +2,7 @@ from dataclasses import replace
 
 from ai.decision.request_cache import RequestCache
 from ai.prediction.learned_roles import LearnedRoles, RolePlace
-from ai.prediction.player_description import describe_player
+from ai.prediction.player_description import describe_player, fill_short_squad
 from ai.prediction.player_predictor import PlayerPredictor
 from ai.prediction.player_reader import GameRoster, PlayerReader
 from ai.prediction.prediction import GamePlayers
@@ -65,10 +65,12 @@ class GamePlayersService:
 
     def _describe(self, model: ModelVersion, roster: GameRoster) -> GamePlayers:
         forecasts = self._predictor.predict(model, roster)
-        players = [
-            describe_player(player_id, roster, forecasts.get(player_id), model, self._weights)
-            for player_id in roster.player_ids
-        ]
+        players = fill_short_squad(
+            [
+                describe_player(player_id, roster, forecasts.get(player_id), model, self._weights)
+                for player_id in roster.player_ids
+            ]
+        )
         places = self._learned_roles.places(roster) if self._learned_roles else None
         if places is not None:
             players = [

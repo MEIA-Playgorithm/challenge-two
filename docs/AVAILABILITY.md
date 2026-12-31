@@ -74,6 +74,22 @@ A better score does not prove a better plan. So we planned 254 games of 2022-23 
 - **The model finds about a quarter of what is possible.** The last row is the most that perfect knowledge could give.
 - **It makes 1 mistake more often.** It leaves out more regulars who then play. The gain above already counts these mistakes.
 
+## When few players are left
+
+The classifier looks at 1 player at a time. It does not see that his teammates are out. In 10 of the 2,460 team games of 2025-26, fewer than 7 players had a chance of 60%, so there was no plan. 4 of them were the last game of a season.
+
+**With fewer than 8 players left, the app also counts on the next most likely ones, until it has 8.** A player listed `Out` never counts. We measured it on the seasons before the test season:
+
+| Smallest squad | Players added, 2020-21 to 2024-25 | The model said | They played |
+|---|---|---|---|
+| 7 | 86 | 52% | 78% |
+| **8 (used)** | **315** | **52%** | **72%** |
+| 9 | 1,578 | 52% | 64% |
+
+We chose 8. A plan then exists in all of these games, and the added players still play far more often than the model says. In 2025-26, the app adds 42 players in 29 team games, and 71% of them played. When they play, they get about 24 minutes.
+
+The rule changes the plan and the lists of players. It does not change the inputs of the win model, so in these few games the 2 can count on different players. We scored the decisions again with this rule (`evaluate.py`), and 1 of the 60 plans changed. The other studies ran before it.
+
 ## What it gives to the win chance
 
 Almost nothing. On 4,914 games, the error of the margin goes from 10.619 with the report alone to 10.593. It saves 0.026 points, and the interval holds 0 (-0.021 to 0.076). On the test season the error is 11.176, against 11.137 with the report alone. That is 0.039 points worse (0.121 worse to 0.039 better).
@@ -93,5 +109,6 @@ We use the model there too, for 1 reason: the plan and the win chance must count
 |---|---|
 | `python src/train.py` | Trains and scores `player_availability` with the other models |
 | `python src/study_availability.py` | Tests each limit, in about 7 minutes, and saves `backend/evidence/availability.json` |
+| `python src/study_short_squad.py` | Tests the smallest squad, in some seconds, and saves `backend/evidence/short_squad.json` |
 
 The code is in `src/features/availability_features.py` (the inputs) and `src/ai/training/play_classifier.py` (the model).

@@ -25,15 +25,15 @@ The 10 extra minutes stop a few real minutes from deciding the rate. A player wh
 
 | Plan minus | Same players | Plan ahead | Day before only |
 |---|---|---|---|
-| Equal minutes | +9.8 (8.1 to 11.3) | 95% | +9.8 (7.0 to 12.2) |
-| Best 5 play most | +3.3 (1.8 to 4.8) | 75% | +3.2 (1.1 to 5.0) |
-| Predicted minutes | +5.4 (4.4 to 6.5) | 91% | +4.3 (2.4 to 6.0) |
-| Real minutes of the coach | +5.2 (3.6 to 7.2) | 80% | -12.5 (-19.1 to -6.7) |
+| Equal minutes | +9.8 (8.1 to 11.3) | 95% | +9.9 (7.1 to 12.4) |
+| Best 5 play most | +3.3 (1.8 to 4.8) | 75% | +3.1 (1.0 to 5.0) |
+| Predicted minutes | +5.4 (4.4 to 6.5) | 91% | +4.4 (2.6 to 6.1) |
+| Real minutes of the coach | +5.2 (3.6 to 7.2) | 80% | -12.6 (-19.3 to -6.9) |
 
 The intervals hold 95% of 1,000 random draws of game days.
 
 - **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats the coach and the 3 simple rules, but 1 of these rules only with [its weaker starters](#the-starters-of-the-rule). Also read [the close games](#only-the-close-games) before you use this number.
-- **Day before only:** the plan knows the report of the day before and [the chance that each player plays](AVAILABILITY.md). It still gives 8.5% of its minutes to players who did not play, and the coach knows who plays. So lock the late absences and plan again before the game.
+- **Day before only:** the plan knows the report of the day before and [the chance that each player plays](AVAILABILITY.md). It still gives 8.6% of its minutes to players who did not play, and the coach knows who plays. So lock the late absences and plan again before the game.
 
 The 3 simple rules share the minutes between the players of the plan, with the same starters.
 
@@ -229,10 +229,10 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 
 | Policy | Expected value | Below the MDP | Worst game | Lost in 500 simulated paths |
 |---|---|---|---|---|
-| MDP | 207.29 | 0.00% | 0.00% | - |
-| Fixed order | 207.16 | 0.06% | 0.37% | 0.13 (0.13 to 0.14) |
-| Genetic algorithm | 207.16 | 0.07% | 0.28% | 0.14 (0.13 to 0.14) |
-| Best lineup of each block | 205.90 | 0.67% | 1.09% | 1.39 (1.38 to 1.41) |
+| MDP | 207.26 | 0.00% | 0.00% | - |
+| Fixed order | 207.13 | 0.06% | 0.37% | 0.13 (0.13 to 0.14) |
+| Genetic algorithm | 207.12 | 0.07% | 0.28% | 0.14 (0.14 to 0.14) |
+| Best lineup of each block | 205.86 | 0.68% | 1.09% | 1.40 (1.38 to 1.42) |
 
 - **The simulation agrees with the exact values.** Each path is a random series of game contexts, with the seed 10042. All the policies get the same paths. The 95% interval holds only the error of the simulation. It says nothing about real games.
 - **The differences are small.** A game has about 6,300 states. Only 9% of them have 2 or more lineups, because the plan already fixes the minutes. In 2 of the 60 games, a fixed order is as good as the MDP.
@@ -247,13 +247,13 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 |---|---|---|---|---|
 | 0.3 | 0 | 0.10% | 0.17% | 0.71% |
 | 0.3 | 0.08 | 0.08% | 0.09% | 0.71% |
-| 0.3 | 0.16 | 0.08% | 0.46% | 1.07% |
+| 0.3 | 0.16 | 0.08% | 0.46% | 1.08% |
 | 0.6 | 0 | 0.09% | 0.14% | 0.68% |
-| 0.6 (used) | 0.08 (used) | 0.07% | 0.06% | 0.67% |
+| 0.6 (used) | 0.08 (used) | 0.07% | 0.06% | 0.68% |
 | 0.6 | 0.16 | 0.06% | 0.38% | 1.00% |
 | 0.8 | 0 | 0.09% | 0.13% | 0.62% |
-| 0.8 | 0.08 | 0.06% | 0.05% | 0.62% |
-| 0.8 | 0.16 | 0.05% | 0.34% | 0.92% |
+| 0.8 | 0.08 | 0.07% | 0.05% | 0.62% |
+| 0.8 | 0.16 | 0.05% | 0.34% | 0.93% |
 
 With the fatigue that we use, or less, the fixed order loses 0.17% or less. With twice the fatigue it loses 0.3% to 0.5%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
 

@@ -11,7 +11,7 @@ export function AvailabilityRule() {
       <section className="answer">
         <div>
           <h1>Out, or a chance to play under 60%: the app leaves him out.</h1>
-          <p className="sub">The chance comes from the injury report of the day before, the games that he missed and his minutes. It can be wrong: when you know better, choose Can play or Starter in the plan.</p>
+          <p className="sub">The chance comes from the injury report of the day before, the games that he missed and his minutes. With fewer than 8 players left, the app also counts on the next most likely ones. It can be wrong: when you know better, choose Can play or Starter in the plan.</p>
         </div>
       </section>
       <section className="board">

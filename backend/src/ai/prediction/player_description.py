@@ -18,6 +18,9 @@ POSITIONS = ["G", "F", "C"]
 FORM_GAMES = 3
 FATIGUE_GAMES = 3
 FATIGUE_DAYS = 7
+# With fewer players than this, the app also counts on the next most likely ones. From 2020-21 to 2024-25, 315 such
+# players had a chance of 52% on average, and 72% of them played: the classifier does not see that the squad is short.
+SHORT_SQUAD = 8
 
 
 def round_or_none(value: float, digits: int = 1) -> float | None:
@@ -48,6 +51,22 @@ def position(player_id: str, roster: GameRoster) -> str:
 def availability(status: str | None, missed_games: int, chance: float | None) -> float:
     """Return 1 for a player that the app counts on and 0 for the others."""
     return 0.0 if is_absent(status, missed_games, chance) else 1.0
+
+
+def fill_short_squad(players: list[GamePlayer]) -> list[GamePlayer]:
+    """Count on the players with the best chance to play until the squad has 8. A player who is Out stays out."""
+    missing = SHORT_SQUAD - sum(player.availability > 0 for player in players)
+    spare = [
+        player
+        for player in players
+        if not player.availability
+        and player.status != "Out"
+        and player.play_chance is not None
+        and player.value_per_minute is not None
+    ]
+    spare.sort(key=lambda player: (-(player.play_chance or 0.0), player.player_id))
+    called = {player.player_id for player in spare[: max(missing, 0)]}
+    return [replace(player, availability=1.0) if player.player_id in called else player for player in players]
 
 
 def describe_player(
