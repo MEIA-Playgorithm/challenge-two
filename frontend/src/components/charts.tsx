@@ -27,7 +27,7 @@ export function SeasonRibbon({
   const n = Math.max(games.length, 1);
   const step = W / n;
   const mid = height / 2;
-  const scale = (mid - 18) / 25;
+  const scale = (mid - 4) / 25;
   const months: { x: number; label: string }[] = [];
   games.forEach((g, i) => {
     const m = g.date.slice(0, 7);
@@ -46,7 +46,7 @@ export function SeasonRibbon({
             <g key={g.game_id} onClick={() => onPick?.(i + 1)} style={{ cursor: onPick ? "pointer" : undefined }}>
               <title>{`${day(g.date)} ${g.home ? "vs" : "at"} ${abbr(g.opponent_id)}: not played yet`}</title>
               {column}
-              <rect x={x} y={mid - 5} width={w} height={10} rx={2} fill="none" stroke="var(--line-strong)" />
+              <rect x={x} y={mid - 2} width={w} height={4} fill="var(--line)" />
             </g>
           );
         }
@@ -57,18 +57,21 @@ export function SeasonRibbon({
           <g key={g.game_id} onClick={() => onPick?.(i + 1)} style={{ cursor: onPick ? "pointer" : undefined }}>
             <title>{`${day(g.date)} ${g.home ? "vs" : "at"} ${abbr(g.opponent_id)}: ${won ? "won" : "lost"} ${g.team_score}-${g.opponent_score}${g.overtime ? " in overtime" : ""}`}</title>
             {column}
-            <rect x={x} y={won ? mid - h : mid} width={w} height={h} rx={2} fill={won ? "var(--mint)" : "var(--ball)"} opacity={i === played - 1 ? 1 : 0.82} />
+            <rect x={x} y={won ? mid - h : mid} width={w} height={h} rx={Math.min(3, w / 3)} fill={won ? "var(--us)" : "var(--loss)"} />
+            {/* A cut near the end: the real margin is larger than the bar can show. */}
+            {Math.abs(margin) > 25 && <rect x={x - 1} y={won ? mid - h + 4 : mid + h - 6} width={w + 2} height={2} fill="var(--floor)" />}
           </g>
         );
       })}
-      <g transform={`translate(${played * step}, 0)`}>
-        <line y1="2" y2={height} stroke="var(--amber)" strokeWidth="2" strokeDasharray="4 3" />
-        <text x={played > n * 0.85 ? -6 : 6} y="12" fontSize="12" fill="var(--amber)" fontWeight="600" textAnchor={played > n * 0.85 ? "end" : "start"}>
+      {played < games.length && <g transform={`translate(${played * step}, 0)`}>
+        <line y1="2" y2={height} stroke="var(--chalk)" strokeWidth="2" />
+        <text x={played > n * 0.85 ? -6 : 6} y="12" fontSize="13" fill="var(--chalk)" fontWeight="700" textAnchor={played > n * 0.85 ? "end" : "start"}>
           Today
         </text>
-      </g>
-      {months.map((m) => (
-        <text key={m.label + m.x} x={m.x + 2} y={height + 14} fontSize="11" fill="var(--dim)">
+      </g>}
+      {/* On a phone, October is too short for its own label: a label needs 28 pixels. */}
+      {months.filter((m, i) => i === months.length - 1 || months[i + 1]!.x - m.x >= 28).map((m) => (
+        <text key={m.label + m.x} x={m.x + 2} y={height + 14} fontSize="12" fill="var(--dim)">
           {m.label}
         </text>
       ))}
@@ -83,25 +86,29 @@ export function WinBar({ p, us, them, src = "win", extra, usId, themId }: { p: n
   const shown = Number((p * 100).toFixed(0)); // the second number is 100 minus this one, so both add up
   return (
     <div role="img" aria-label={`${us} ${shown}%, ${them} ${100 - shown}%`}>
-      <div style={{ display: "flex", height: 18, borderRadius: 999, overflow: "hidden", gap: 3 }}>
-        <div style={{ width: `${p * 100}%`, background: "var(--mint)" }} />
-        <div style={{ flex: 1, background: "repeating-linear-gradient(135deg, var(--ball) 0 6px, #c96a30 6px 9px)" }} />
+      <div className="win-numbers">
+        <span className="win-side">
+          <Src k={src} extra={extra}>
+            <b className="us num">{pct(p)}</b>
+          </Src>
+          <span className="with-media">
+            {usId && <TeamLogo id={usId} size={18} />}
+            {us}
+          </span>
+        </span>
+        <span className="win-side">
+          <Src k={src} extra={extra}>
+            <b className="them num">{100 - shown}%</b>
+          </Src>
+          <span className="with-media">
+            {them}
+            {themId && <TeamLogo id={themId} size={18} />}
+          </span>
+        </span>
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 14 }}>
-        <span className="with-media">
-          <Src k={src} extra={extra}>
-            <b className="mint num">{pct(p)}</b>
-          </Src>
-          {usId && <TeamLogo id={usId} size={18} />}
-          {us}
-        </span>
-        <span className="with-media">
-          {them}
-          {themId && <TeamLogo id={themId} size={18} />}
-          <Src k={src} extra={extra}>
-            <b className="ball num">{100 - shown}%</b>
-          </Src>
-        </span>
+      <div className="win-bar">
+        <span style={{ width: `${p * 100}%` }} />
+        <span />
       </div>
     </div>
   );
@@ -121,22 +128,21 @@ export function DriverBars({ drivers }: { drivers: { label: string; points: numb
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14 }}>
               <span>{d.label}</span>
               <Src k="win" extra="This bar is one input's push on the predicted margin, in points.">
-                <span className={`num ${up ? "mint" : "ball"}`} style={{ whiteSpace: "nowrap", fontWeight: 600 }}>
+                <span className={`num ${up ? "us" : "them"}`} style={{ whiteSpace: "nowrap", fontWeight: 600 }}>
                   {up ? "▲" : "▼"} {signed(d.points, 1)}
                 </span>
               </Src>
             </div>
-            <div style={{ position: "relative", height: 8, background: "var(--floor-sunk)", borderRadius: 4 }} aria-hidden="true">
+            <div style={{ position: "relative", height: 8, background: "var(--floor-sunk)", }} aria-hidden="true">
               <div style={{ position: "absolute", left: "50%", top: -3, bottom: -3, width: 1, background: "var(--line-strong)" }} />
               <div
                 style={{
                   position: "absolute",
                   top: 0,
                   bottom: 0,
-                  borderRadius: 4,
                   left: up ? "50%" : `${50 - w}%`,
                   width: `${w}%`,
-                  background: up ? "var(--mint)" : "var(--ball)",
+                  background: up ? "var(--us)" : "var(--them)",
                 }}
               />
             </div>
@@ -152,15 +158,15 @@ export function Histogram({
   marks = [],
   highlightFrom,
   label,
-  height = 180,
 }: {
   bars: { x: number; y: number }[];
   marks?: { x: number; label: string }[];
   highlightFrom?: number | null;
   label: string;
-  height?: number;
 }) {
-  const W = 640;
+  // Drawn at the size of its box, so its text keeps its size on a phone.
+  const box = useRef<HTMLDivElement>(null);
+  const { width: W, height } = useSize(box, 640, 400);
   const pad = { l: 8, r: 8, t: 22, b: 24 };
   if (!bars.length) return null;
   const xs = bars.map((b) => b.x);
@@ -171,17 +177,18 @@ export function Histogram({
   const X = (x: number) => pad.l + (x - lo) * bw;
   const Y = (y: number) => pad.t + (1 - y / maxY) * (height - pad.t - pad.b);
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} width="100%" role="img" aria-label={label}>
+    <div ref={box} className="histogram">
+    <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={label}>
       {bars.map((b) => {
         const hit = highlightFrom !== null && highlightFrom !== undefined && b.x >= highlightFrom;
         return (
-          <rect key={b.x} x={X(b.x) + 1} y={Y(b.y)} width={bw - 2} height={height - pad.b - Y(b.y)} rx={2} fill={hit ? "var(--mint)" : "var(--line-strong)"}>
+          <rect key={b.x} x={X(b.x) + (bw - Math.min(bw - 2, 60)) / 2} y={Y(b.y)} width={Math.min(bw - 2, 60)} height={height - pad.b - Y(b.y)} fill={hit ? "var(--us)" : "var(--line-strong)"}>
             <title>{`${b.x} wins: ${pct(b.y, 1)}`}</title>
           </rect>
         );
       })}
       {bars
-        .filter((b) => (b.x - lo) % 5 === 0)
+        .filter((b) => bars.length <= 12 || b.x % 5 === 0)
         .map((b) => (
           <text key={b.x} x={X(b.x) + bw / 2} y={height - 6} textAnchor="middle" fontSize="12" fill="var(--dim)">
             {b.x}
@@ -189,13 +196,14 @@ export function Histogram({
         ))}
       {marks.map((m) => (
         <g key={m.label} transform={`translate(${X(m.x) + bw / 2},0)`}>
-          <line y1={pad.t - 4} y2={height - pad.b} stroke="var(--amber)" strokeDasharray="3 3" />
-          <text y={pad.t - 8} textAnchor="middle" fontSize="12" fill="var(--amber)" fontWeight="600">
+          <line y1={pad.t - 4} y2={height - pad.b} stroke="var(--chalk)" strokeDasharray="3 3" />
+          <text y={pad.t - 8} textAnchor="middle" fontSize="13" fill="var(--chalk)" fontWeight="700">
             {m.label}
           </text>
         </g>
       ))}
     </svg>
+    </div>
   );
 }
 
@@ -225,12 +233,12 @@ export function LineChart({
       {[lo, hi].map((v) => (
         <g key={v}>
           <line x1={pad.l} x2={W - pad.r} y1={Y(v)} y2={Y(v)} stroke="var(--line)" />
-          <text x={pad.l - 6} y={Y(v) + 4} textAnchor="end" fontSize="11" fill="var(--dim)">
+          <text x={pad.l - 6} y={Y(v) + 4} textAnchor="end" fontSize="12" fill="var(--dim)">
             {yLabel ? yLabel(v) : v.toFixed(1)}
           </text>
         </g>
       ))}
-      <text x={W - pad.r} y={height - 4} textAnchor="end" fontSize="11" fill="var(--dim)">
+      <text x={W - pad.r} y={height - 4} textAnchor="end" fontSize="12" fill="var(--dim)">
         generation {n}
       </text>
       {series.map((s) => (
@@ -262,7 +270,7 @@ export function DiagonalPlot({
   dots?: boolean;
 }) {
   const S = 240;
-  const p = 30;
+  const p = 36;
   const X = (v: number) => p + v * (S - p - 8);
   const Y = (v: number) => S - p - v * (S - p - 8);
   const maxN = Math.max(1, ...points.map((pt) => pt.n ?? 1));
@@ -280,10 +288,36 @@ export function DiagonalPlot({
       ) : (
         <polyline fill="none" stroke="var(--mint)" strokeWidth="2.5" points={points.map((pt) => `${X(pt.x)},${Y(pt.y)}`).join(" ")} />
       )}
-      <text x={S / 2 + 10} y={S - 6} textAnchor="middle" fontSize="11" fill="var(--dim)">
+      {[0, 0.5, 1].map((v) => (
+        <g key={v} fontSize="11" fill="var(--dim)">
+          <text x={X(v)} y={Y(0) + 13} textAnchor={v === 1 ? "end" : "middle"}>
+            {v * 100}%
+          </text>
+          <text x={X(0) - 4} y={Y(v) + (v === 1 ? 9 : 4)} textAnchor="end">
+            {v * 100}
+          </text>
+        </g>
+      ))}
+      {dots &&
+        points
+          .filter((pt) => pt.n !== undefined && pt.n < 30)
+          .map((pt, i, few) => (
+            // A dot close to the one before it has its label 1 line higher, and a dot at the right edge has it on the left.
+            <text
+              key={pt.x}
+              x={X(pt.x) + (pt.x > 0.8 ? -7 : 7)}
+              y={Y(pt.y) - 7 - (i > 0 && Math.abs(pt.x - few[i - 1]!.x) < 0.2 && Math.abs(pt.y - few[i - 1]!.y) < 0.08 ? 12 : 0)}
+              textAnchor={pt.x > 0.8 ? "end" : "start"}
+              fontSize="10.5"
+              fill="var(--dim)"
+            >
+              {pt.n} {pt.n === 1 ? "game" : "games"}
+            </text>
+          ))}
+      <text x={S / 2 + 10} y={S - 2} textAnchor="middle" fontSize="12" fill="var(--dim)">
         {xLabel}
       </text>
-      <text transform={`translate(10 ${S / 2 - 10}) rotate(-90)`} textAnchor="middle" fontSize="11" fill="var(--dim)">
+      <text transform={`translate(10 ${S / 2 - 10}) rotate(-90)`} textAnchor="middle" fontSize="12" fill="var(--dim)">
         {yLabel}
       </text>
     </svg>
@@ -322,7 +356,7 @@ export function LearningCurve({ points, format }: { points: { rows: number; trai
           {[high, (high + low) / 2, low].map((v) => (
             <g key={v}>
               <line x1={left} x2={W - right} y1={Y(v)} y2={Y(v)} stroke="var(--line)" />
-              <text x={left - 6} y={Y(v) + 4} textAnchor="end" fontSize="11" fill="var(--dim)">
+              <text x={left - 6} y={Y(v) + 4} textAnchor="end" fontSize="12" fill="var(--dim)">
                 {format(v)}
               </text>
             </g>
@@ -338,11 +372,11 @@ export function LearningCurve({ points, format }: { points: { rows: number; trai
             </g>
           ))}
           {labelled.map((d, i) => (
-            <text key={d.rows} x={X(d.rows)} y={H - 20} textAnchor={i === 0 ? "start" : i === labelled.length - 1 ? "end" : "middle"} fontSize="11" fill="var(--dim)">
+            <text key={d.rows} x={X(d.rows)} y={H - 20} textAnchor={i === 0 ? "start" : i === labelled.length - 1 ? "end" : "middle"} fontSize="12" fill="var(--dim)">
               {short(d.rows)}
             </text>
           ))}
-          <text x={(W + left) / 2} y={H - 4} textAnchor="middle" fontSize="11" fill="var(--dim)">
+          <text x={(W + left) / 2} y={H - 4} textAnchor="middle" fontSize="12" fill="var(--dim)">
             rows it learned from
           </text>
         </svg>
@@ -449,8 +483,8 @@ export function CompareBars({
             <span>
               {r.name} {r.tag && <span className="dim">{r.tag}</span>}
             </span>
-            <span style={{ height: 10, background: "var(--floor-sunk)", borderRadius: 5 }} aria-hidden="true">
-              <span style={{ display: "block", height: "100%", width: `${w}%`, borderRadius: 5, background: isBest ? "var(--mint)" : "var(--line-strong)" }} />
+            <span style={{ height: 10, background: "var(--floor-sunk)"}} aria-hidden="true">
+              <span style={{ display: "block", height: "100%", width: `${w}%`, background: isBest ? "var(--mint)" : "var(--line-strong)" }} />
             </span>
             <span className="num" style={{ fontWeight: isBest ? 700 : 500, minWidth: 64, textAlign: "right" }}>
               {format(r.value)} {isBest && <span className="mint">{bestLabel}</span>}

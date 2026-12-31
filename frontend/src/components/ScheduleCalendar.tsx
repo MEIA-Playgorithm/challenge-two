@@ -5,6 +5,7 @@ import { day, gameCount } from "../lib/format";
 import { useReplay } from "../state/replay";
 import { DayChange, useDayChange } from "./DayChange";
 import { TeamLogo } from "./Media";
+import { WinLoss } from "./ui";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -54,7 +55,7 @@ export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep:
           {gameCount(inMonth.length)}
           {playedInMonth.length > 0 && (
             <>
-              {" "}· <b className="mint">{wins}</b> W <b className="red">{playedInMonth.length - wins}</b> L
+              {" "}· <b>{wins}</b> W <b>{playedInMonth.length - wins}</b> L
             </>
           )}
         </span>
@@ -106,7 +107,7 @@ export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep:
         })}
       </div>
       <DayChange asked={asked} cancel={cancel} onDone={onClose} />
-      <p className="cal-note">Click the next game to plan it. Click another game to go to that day of the season.</p>
+      <p className="cal-note">Press the next game to plan it. Press another game to go to that day of the season.</p>
     </div>
   );
 }
@@ -140,7 +141,7 @@ function GameCell({
       </span>
       {state === "done" ? (
         <span className={`cal-result ${won ? "win" : "loss"}`}>
-          {won ? "W" : "L"} {g.team_score}-{g.opponent_score}
+          <WinLoss won={won} small /> {g.team_score}-{g.opponent_score}
           {g.overtime ? " OT" : ""}
         </span>
       ) : (

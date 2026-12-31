@@ -60,9 +60,9 @@ export type PlayerFacts = {
   cutoff: string;
 };
 
-// 0: the app does not count on the player (Out, or a chance to play under 60% in a squad that is not short). 1: it does.
+// Backend rule: a player listed Out or Doubtful does not play (0), every other listed player plays (1).
 // A lock of the coach wins. The availability part of GamePlayer. Pages: Predict, Plan, Player.
-// play_chance: 0 to 1, from the classifier player_availability. Null for a player who just joined.
+// play_chance: 0 to 1, null for a player who just joined.
 export type PlayerAvailability = { availability: number; missed_games: number; play_chance?: number | null };
 
 // The rule scored on one game. Page: Season (Prediction errors).
@@ -195,5 +195,24 @@ export type PlayerHistory = {
 };
 
 // Real data: what each player of a team did in a played game. Page: Look back.
-export type BoxScoreLine = { player_id: string; name: string; played: boolean; minutes: number; points: number; rebounds: number; assists: number };
+export type BoxScoreLine = {
+  player_id: string;
+  name: string;
+  played: boolean;
+  minutes: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  // An older backend does not send the rest.
+  steals?: number;
+  blocks?: number;
+  turnovers?: number;
+  field_goals_made?: number;
+  field_goals_attempted?: number;
+  three_pointers_made?: number;
+  three_pointers_attempted?: number;
+  free_throws_made?: number;
+  free_throws_attempted?: number;
+  plus_minus?: number;
+};
 export type BoxScore = { game_id: string; team_id: string; players: BoxScoreLine[] };

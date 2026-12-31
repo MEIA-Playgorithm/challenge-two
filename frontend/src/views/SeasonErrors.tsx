@@ -44,7 +44,8 @@ export function SeasonErrors({ played }: { played: number }) {
                   {right} of {n}
                 </b>
               </Src>{" "}
-              {team.city} games. {Math.abs(right - simple) <= 2 ? "That is about the same as" : right > simple ? "That is better than" : "That is worse than"} always picking{" "}
+              {team.city} games. {n < 10 ? "It is too early to judge. For now that is" : "That is"}{" "}
+              {Math.abs(right - simple) <= Math.max(1, Math.round(n * 0.03)) ? "about the same as" : right > simple ? "better than" : "worse than"} always picking{" "}
               {team.city} to {wins >= n - wins ? "win" : "lose"} ({simple} of {n}).
             </p>
             <div className="office-cards">

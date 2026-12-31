@@ -41,11 +41,11 @@ export function MinutesTable({ result, before, applied, dirty, locks, setLock, r
             <th>Your choice</th>
             <th>
               <Src k="planMinutes">Minutes</Src>{" "}
-              <span className="faint">
+              <span className="faint help">
                 (white line: <Src k="minutes">expected</Src>)
               </span>
             </th>
-            <th className="r">
+            <th className="r help">
               <Src k="vpm">Impact</Src>
             </th>
           </tr>
@@ -71,7 +71,7 @@ export function MinutesTable({ result, before, applied, dirty, locks, setLock, r
                       </div>
                       <div className="sub">
                         {waiting ? (
-                          <b className="ball">Not counted yet</b>
+                          <b className="ball">Plan not updated</b>
                         ) : (
                           <>
                             {starters.has(p.player_id) ? "Starter" : m ? "Bench" : joined && !m ? "New, not in this plan" : lock === "out" ? "Out, your choice" : reason ? <Src k="availability">{reason}</Src> : "Does not play in this plan"}
@@ -97,14 +97,14 @@ export function MinutesTable({ result, before, applied, dirty, locks, setLock, r
                     options={
                       joined
                         ? [
-                            { value: "in", label: "Auto" },
-                            { value: "starter", label: "Starter" },
+                            { value: "in", label: "App decides" },
+                            { value: "starter", label: "Starts" },
                             { value: "free", label: "Remove" },
                           ]
                         : [
-                            { value: "free", label: reportOut ? "Out" : "Auto" },
+                            { value: "free", label: reportOut ? "Out" : "App decides" },
                             ...(reportOut ? [{ value: "in" as const, label: "Can play" }] : []),
-                            { value: "starter", label: "Starter" },
+                            { value: "starter", label: "Starts" },
                             ...(reportOut ? [] : [{ value: "out" as const, label: "Out" }]),
                           ]
                     }
@@ -125,7 +125,7 @@ export function MinutesTable({ result, before, applied, dirty, locks, setLock, r
                     )}
                   </span>
                 </td>
-                <td className="r num" data-label="Impact">{p.value_per_minute.toFixed(2)}</td>
+                <td className="r num help" data-label="Impact">{p.value_per_minute.toFixed(2)}</td>
               </tr>
             );
           })}
@@ -172,7 +172,8 @@ const PAIRS: [Stat, Stat][] = [
   ["rebounds", "assists"],
 ];
 
-export function Priorities({ profile, initialPairs, setProfile }: { profile: ProfileName | Weights; initialPairs: number[] | null; setProfile: (p: ProfileName | Weights, pairs: number[] | null) => void }) {
+// suggested: the mix of the recommended plan, drawn as a mark on each bar.
+export function Priorities({ profile, initialPairs, suggested, setProfile }: { suggested: Weights; profile: ProfileName | Weights; initialPairs: number[] | null; setProfile: (p: ProfileName | Weights, pairs: number[] | null) => void }) {
   const profiles = useResource(getProfiles, []);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<ProfileName | "custom">(typeof profile === "string" ? profile : "custom");
@@ -208,7 +209,7 @@ export function Priorities({ profile, initialPairs, setProfile }: { profile: Pro
   const weights: Weights | undefined = mode === "custom" ? (ahp?.consistent ? ahp.weights : accepted) : profiles.data?.find((p) => p.name === mode)?.weights;
 
   return (
-    <section className="board" aria-labelledby="prio-h">
+    <section className="board style-mix" aria-labelledby="prio-h">
       <header>
         <h2 id="prio-h">
           <Term k="priorities">What should count most?</Term>
@@ -270,10 +271,20 @@ export function Priorities({ profile, initialPairs, setProfile }: { profile: Pro
               <span>{STAT_NAME[k]}</span>
               <span className="track">
                 <span style={{ width: `${weights[k] * 100}%` }} />
+                <u style={{ left: `${suggested[k] * 100}%` }} />
               </span>
               <span className="num r">{mode === "custom" ? <Src k="ahp">{pct(weights[k])}</Src> : pct(weights[k])}</span>
             </div>
           ))}
+          <p className="tile-key">
+            <span>
+              <i /> Your mix
+            </span>
+            <span>
+              <u /> What the app suggests tonight
+            </span>
+          </p>
+          <p className="dim">The style changes who plays. It does not raise the win chance by itself.</p>
         </div>
       )}
     </section>

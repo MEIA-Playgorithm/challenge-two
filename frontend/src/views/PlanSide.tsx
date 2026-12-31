@@ -1,13 +1,15 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import type { GamePlayers, GameRead } from "../api";
-import { WinBar } from "../components/charts";
+import { TeamLogo } from "../components/Media";
 import { Src } from "../components/ui";
 import { pct, signed } from "../lib/format";
+import { shortOfPlayers } from "../lib/plans";
 import { useReplay, type TriedPlan } from "../state/replay";
 import { minuteChanges, planName, playerName, pointsBetween, type MinuteChange } from "./planText";
 
 type Props = {
+  tab: string;
+  moves: number; // goes up when the coach presses a tab
   tried: TriedPlan[];
   current: number;
   fresh: boolean; // the coach has just made the shown plan
@@ -26,12 +28,25 @@ type Props = {
 
 const SAME = 0.5; // plans closer than this in win chance, in points, count as about the same
 
-// The game plan card of the hub: the win chance of the plan, what to press after a change, what the change did,
-// and the way back to every plan.
-export function PlanSide({ tried, current, fresh, base, pending, busy, error, refresh, undo, load, read, roster, oppId, oppCity }: Props) {
+// The strip next to the title of the game plan, the same on every tab: the win chance and the name of the plan. The
+// name opens every plan. What to press after a change, and what a change did, floats at the bottom of the page.
+export function PlanSide({ tab, moves, tried, current, fresh, base, pending, busy, error, refresh, undo, load, read, roster, oppId, oppCity }: Props) {
   const { team } = useReplay();
-  const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState<number | null>(null); // the plan whose result the coach has closed on a small screen
+  const [seen, setSeen] = useState<number | null>(null); // the plan whose result the coach has closed
+  // The result floats over the page. On another tab it would hide what the coach wants to see, so it closes.
+  // A plan chosen in Strategy opens Rotation by itself: then the result stays.
+  const moved = useRef(moves);
+  useEffect(() => {
+    if (moved.current !== moves) setSeen(current);
+    moved.current = moves;
+  }, [moves, current]);
+  // The button that the coach pressed is gone after an update, so the focus goes to the name of the new plan.
+  const head = useRef<HTMLButtonElement>(null);
+  const count = useRef(tried.length);
+  useEffect(() => {
+    if (fresh && tried.length > count.current) head.current?.focus({ preventScroll: true });
+    count.current = tried.length;
+  }, [tried.length, fresh]);
   const shown = tried[current] ?? tried[0]!;
   const best = tried[0]!;
   const win = shown.score.win_probability;
@@ -55,7 +70,10 @@ export function PlanSide({ tried, current, fresh, base, pending, busy, error, re
     const p = tried[i]!.score.win_probability;
     return (
       <li key={i}>
-        <button aria-pressed={i === current} onClick={() => load(i)}>
+        <button aria-pressed={i === current} onClick={() => {
+            load(i);
+            setMenu(false);
+          }}>
           <span>{planName(tried, i)}</span>
           <b className="num">{p === null ? "No plan" : pct(p, 1)}</b>
           <span className="sub">{about(i)}</span>
@@ -63,54 +81,91 @@ export function PlanSide({ tried, current, fresh, base, pending, busy, error, re
       </li>
     );
   };
+  const [menu, setMenu] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const shut = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      if (e.type === "pointerdown" && box.current?.contains(e.target as Node)) return;
+      setMenu(false);
+      if (e.type === "keydown") head.current?.focus();
+    };
+    document.addEventListener("keydown", shut);
+    document.addEventListener("pointerdown", shut);
+    return () => {
+      document.removeEventListener("keydown", shut);
+      document.removeEventListener("pointerdown", shut);
+    };
+  }, [menu]);
+  const usual = read.win.win_probability;
   return (
-    <aside className="board hub-side" aria-labelledby="gp-h">
-      <header>
-        <h2 id="gp-h">{planName(tried, current)}</h2>
-      </header>
-      {win === null ? <p className="dim">No win chance yet.</p> : <WinBar p={win} us={team.city} them={oppCity} src="winPlan" usId={team.id} themId={oppId} />}
-
-      {error && (
-        <div className="notice" role="alert" style={{ marginTop: 10 }}>
-          <span>The plan was not updated. {error}</span>
+    <aside className={pending.length > 0 ? "hub-side plan-strip old" : "hub-side plan-strip"} aria-label="Your plan" ref={box}>
+      {win !== null && (
+        <div className="strip-win">
+          <TeamLogo id={team.id} size={30} />
+          <Src k="winPlan">
+            <b className="num" aria-label={`${team.city} ${pct(win)} to win`}>{pct(win)}</b>
+          </Src>
+          <span className="win-bar" aria-hidden="true">
+            <i style={{ width: `${win * 100}%` }} />
+            <i />
+          </span>
+          <span className="num strip-them" aria-label={`${oppCity} ${100 - parseInt(pct(win))}%`}>{100 - parseInt(pct(win))}%</span>
+          <TeamLogo id={oppId} size={30} />
+        </div>
+      )}
+      <button className="strip-plan" ref={head} disabled={tried.every((t) => t.score.win_probability === null)} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+        {planName(tried, current)}
+        {pending.length > 0 && <span className="sr-only">, before your changes</span>}
+        <i aria-hidden="true" />
+      </button>
+      {menu && (
+        <div className="strip-menu">
+          <h2>Your plans</h2>
+          <ul className="tried">
+            {own.map(item)}
+            {item(0)}
+          </ul>
+          {styles.length > 0 && (
+            <>
+              <h2>
+                Other styles{best.score.win_probability !== null && widest < SAME ? ": about the same win chance" : ""}
+              </h2>
+              <ul className="tried">{styles.map(item)}</ul>
+            </>
+          )}
+          {win !== null && pct(win) !== pct(usual) && (
+            <p className="dim">
+              <Src k="win">{pct(usual, 1)}</Src> with the usual minutes, {pct(win, 1)} with this plan.{shortOfPlayers(shown.score, usual) && " Short of players: nobody may play more than 36 minutes."}
+            </p>
+          )}
         </div>
       )}
       <div role="status" className="plan-status">
+        {error && (
+          <div className="plan-card pending float">
+            <h3>The plan was not updated</h3>
+            <p>{error}</p>
+          </div>
+        )}
         {pending.length > 0 ? (
           <div className="plan-card pending float">
-            <h3>Not counted yet</h3>
-            <p>{pending.join(", ")}</p>
+            <h3>Plan not updated</h3>
+            <p className="plan-pending">{pending.join(", ")}</p>
             <div className="plan-actions">
-              <button className="btn primary" onClick={refresh} disabled={busy}>
+              <button className="btn primary" onClick={() => !busy && refresh()} aria-disabled={busy}>
                 {busy ? "Updating the plan" : "Update the plan"}
               </button>
-              <button className="btn" onClick={undo} disabled={busy}>
+              <button className="btn" onClick={() => !busy && undo()} aria-disabled={busy}>
                 Undo
               </button>
             </div>
           </div>
-        ) : current !== base ? (
-          <Changed tried={tried} current={current} base={base} name={name} load={load} float={fresh && seen !== current} close={() => setSeen(current)} />
-        ) : (
-          <Start read={read} plan={shown} />
+        ) : win === null ? null : (
+          current !== base && fresh && seen !== current && !menu && <Changed minutes={tab !== "rotation"} tried={tried} current={current} base={base} name={name} load={load} close={() => setSeen(current)} />
         )}
       </div>
-
-      <h3 className="plan-h3">Your plans</h3>
-      <ul className="tried">
-        {own.map(item)}
-        {item(0)}
-        {styles.length > 0 && (
-          <li>
-            <details className="plan-styles" open={open || styles.includes(current)} onToggle={(e) => setOpen(e.currentTarget.open)}>
-              <summary>
-                {styles.length} other styles of play{best.score.win_probability !== null && widest < SAME ? ": about the same win chance" : ""}
-              </summary>
-              <ul className="tried">{styles.map(item)}</ul>
-            </details>
-          </li>
-        )}
-      </ul>
     </aside>
   );
 }
@@ -121,11 +176,12 @@ const short = (moved: MinuteChange[], name: (id: string) => string, most: number
     .map((m) => `${name(m.id)} ${signed(m.change, 0)}`)
     .join(", ")}${moved.length > most ? ` and ${moved.length - most} more` : ""} (minutes)`;
 
-// What the shown plan changed against the plan before it: the win chance and the minutes. On a small screen a new
-// result floats over the page until the coach closes it.
-type ChangedProps = { tried: TriedPlan[]; current: number; base: number; name: (id: string) => string; load: (i: number) => void; float: boolean; close: () => void };
+// What the shown plan changed against the plan before it: the win chance and the minutes. It
+// floats over the page until the coach closes it or opens another tab. Rotation shows the minutes on each player, so
+// there the note keeps only the win chance.
+type ChangedProps = { minutes: boolean; tried: TriedPlan[]; current: number; base: number; name: (id: string) => string; load: (i: number) => void; close: () => void };
 
-function Changed({ tried, current, base, name, load, float, close }: ChangedProps) {
+function Changed({ minutes, tried, current, base, name, load, close }: ChangedProps) {
   const now = tried[current]!;
   const before = tried[base]!;
   const a = before.score.win_probability;
@@ -135,19 +191,19 @@ function Changed({ tried, current, base, name, load, float, close }: ChangedProp
   const down = moved.filter((m) => m.change < 0);
   const back = (
     <div className="plan-back">
-      <button className="linklike" onClick={() => load(base)}>
-        Go back to {base === 0 ? "the recommended plan" : planName(tried, base)}
-      </button>
-      {float && (
-        <button className="btn small plan-close" onClick={close}>
-          Close
+      {(a !== null || b === null) && (
+        <button className="linklike" onClick={() => load(base)}>
+          Go back to {base === 0 ? "the recommended plan" : planName(tried, base)}
         </button>
       )}
+      <button className="btn small plan-close" onClick={close}>
+        Close
+      </button>
     </div>
   );
   if (b === null)
     return (
-      <div className={`plan-card pending${float ? " float" : ""}`}>
+      <div className="plan-card pending float">
         <h3>No plan is possible</h3>
         <p>{now.score.result.lock_error ?? "These choices leave no valid lineup."}</p>
         {back}
@@ -156,7 +212,7 @@ function Changed({ tried, current, base, name, load, float, close }: ChangedProp
   const points = a === null ? null : pointsBetween(b, a);
   const list = (items: MinuteChange[]) => items.map((m) => `${name(m.id)} ${signed(m.change, 0)}`).join(", ");
   return (
-    <div className={`plan-card${float ? " float" : ""}`}>
+    <div className="plan-card float">
       {a !== null && points !== null && (
         <>
           <p className="plan-delta num">
@@ -164,50 +220,22 @@ function Changed({ tried, current, base, name, load, float, close }: ChangedProp
             <span className="sr-only">to</span> <b>{pct(b, 1)}</b>
           </p>
           <h3 className={points > 0 ? "mint" : points < 0 ? "ball" : undefined}>
-            {points === 0 ? "The win chance is the same" : `${Math.abs(points) < SAME ? "About the same: " : ""}${Math.abs(points).toFixed(1)} points ${points > 0 ? "higher" : "lower"}`}
+            {points === 0 ? "The win chance is the same" : `${Math.abs(points) < SAME ? "About the same win chance" : points > 0 ? "A better win chance" : "A lower win chance"}`}
           </h3>
         </>
       )}
       {moved.length === 0 && <p>Nobody's minutes changed.</p>}
-      {up.length > 0 && (
+      {minutes && up.length > 0 && (
         <p>
           <b>More minutes:</b> {list(up)}
         </p>
       )}
-      {down.length > 0 && (
+      {minutes && down.length > 0 && (
         <p>
           <b>Fewer minutes:</b> {list(down)}
         </p>
       )}
       {back}
     </div>
-  );
-}
-
-// Before any change: what the coach can do, and why this number is not the one of the Predictions page.
-function Start({ read, plan }: { read: GameRead; plan: TriedPlan }) {
-  const win = plan.score.win_probability;
-  const before = read.win.win_probability;
-  const differs = win !== null && pct(win) !== pct(before);
-  if (win === null)
-    return (
-      <div className="plan-card pending">
-        <h3>The app cannot make a plan yet</h3>
-        <p>{plan.score.result.lock_error ?? "There is no valid lineup."}</p>
-        <Link className="btn small primary" to="/plan?tab=rotation">
-          Choose who plays
-        </Link>
-      </div>
-    );
-  return (
-    <p className="faint plan-small">
-      Change who plays in Rotation, or how you play in Strategy.
-      {differs && (
-        <>
-          {" "}
-          Predictions shows <Src k="win">{pct(before, 1)}</Src>: it expects the usual minutes of the last games.
-        </>
-      )}
-    </p>
   );
 }

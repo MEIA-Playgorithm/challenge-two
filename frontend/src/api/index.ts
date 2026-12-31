@@ -1,6 +1,6 @@
 // The only data access of the app: one function for each backend route, grouped by the algorithm that makes
 // the data (see docs/FRONTEND_DATA_MAP.md).
-export { RequestError } from "./client";
+export { RequestError, readyValue } from "./client";
 
 export * from "./common";
 export * from "./combined";
@@ -22,3 +22,4 @@ export * from "./report-models/types";
 export * from "./report-models/routes";
 export * from "./win/types";
 export * from "./win/routes";
+export * from "./availability/routes";

@@ -175,7 +175,7 @@ Code tree under `frontend/`:
 | `src/api/<algorithm>/` | One folder for each algorithm: `data/`, `linear-regression/`, `ridge/`, `genetic-algorithm/`, `mdp/`, `ahp/` and `evaluation/` (the scores of the decisions). Each holds `types.ts` and, when the algorithm has its own routes, `routes.ts` with one function for each route. |
 | `src/api/combined.ts` | The routes that mix algorithms: `getGamePlayers`, `getPredictionErrors` and `getGameRead`. |
 | `src/api/common.ts`, `src/api/client.ts` | The shared types and constants, and the helpers that call the backend. |
-| `src/state/` | The replay point and the game plan of the next game (`replay.tsx`). |
+| `src/state/` | The replay point and the game plan of the next game (`replay.tsx`), the Play button (`play.tsx`), and the change of team (`entrance.tsx`). |
 | `src/views/` | One file for each view. |
 | `src/components/` | The shell, the court, the charts and small UI parts. |
 | `src/hooks/` | The logic of the views, for example `useResource.ts`. |
@@ -183,21 +183,21 @@ Code tree under `frontend/`:
 | `src/assets/logos/` | The 30 team logos of 2025-26, 1 SVG (vector image) file for each team id. `TeamLogo` in `src/components/Media.tsx` loads them. Only the player photos come from the NBA CDN (content delivery network). |
 | `src/styles/app.css` | All the CSS. |
 
-Routes today: Home (`/`: the next game, the next steps, and the choice of the team and the day), Season (`/season`, a player at `/season/player/:playerId`, and Look back at `/season/game/:gameId`, the plan next to a played game), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions, Last quarter and Next games), Game sheet (`/sheet`, 1 printable page for the bench), Predictions (`/predict`), Trades (`/trades`), Trust (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The coach picks any of the 30 teams on Home. Views read it as `team` from `useReplay()`, so never write a team name or id in a view. Add `?state=loading`, `slow` or `error` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities. The coach picks a fixed profile or compares the stats in pairs with AHP (analytic hierarchy process). The priorities are choices of the coach, not a decision algorithm.
+Routes today: Home (`/`: the next game, what decides it, who is out, and the season with the Play button), Season (`/season`, a player at `/season/player/:playerId`, and Look back at `/season/game/:gameId`, the plan next to a played game), Game plan (`/plan`, with the tabs Matchup, Rotation, Strategy, Substitutions, Last quarter and Next games), Game sheet (`/sheet`, 1 printable page for the bench), Predictions (`/predict`), Trades (`/trades`), Trust (`/models`) and Data (`/data`). The route `/decide` redirects to `/plan?tab=subs`. A Not found page answers every other address. The coach picks any of the 30 teams, and the day, in the top bar of every page. Views read it as `team` from `useReplay()`, so never write a team name or id in a view. Add `?state=loading`, `slow` or `error` to an address to preview a screen state. The Strategy tab and Trades use the coach priorities. The coach picks a fixed profile or compares the stats in pairs with AHP (analytic hierarchy process). The priorities are choices of the coach, not a decision algorithm.
 
 Follow these rules:
 
 - **Write for a coach who knows no statistics.** Each page answers 1 question in its first line. Use no names of methods, no statistics words and no course names. Only the technical parts of the Trust page (`/models`) name the methods, after a plain sentence.
 - **Use plain CSS.** Write all the CSS in `src/styles/app.css`. Add no component library, no CSS framework and no chart library. Draw each chart as a small SVG component.
-- **Keep the brand colours.** Floor green `#061713`, mint `#2ef2b3` (the court lines and your team) and opponent ball orange `#ff8f4a`. Set the colours once, as CSS variables in `src/styles/app.css`. `src/components/Court.tsx` and `src/components/charts.tsx` still hold 3 hard-coded shades (`#0b2621`, `#0f2f29`, `#c96a30`). New code must use the CSS variables of `app.css`.
-- **Use the Barlow fonts.** Barlow for text and Barlow Condensed for numbers and headlines, from `@fontsource/barlow` and `@fontsource/barlow-condensed`.
+- **Use the colours of the 2 teams.** The app is dark glass with no green of its own. White marks an action. The colours of tonight's teams (`--us` and `--them`, set by the shell from `src/lib/teams.ts`) mark the data. Set every other colour once, as a CSS variable in `src/styles/app.css`. New code must use these variables.
+- **Use the Archivo font.** 1 family for text and numbers, from `@fontsource-variable/archivo`. Size and weight make the order of importance.
 - **Send every data call through `src/api`.** A view or component imports only from `src/api` (the index). It never reads an algorithm folder directly.
 - **Put each data item in the folder of its algorithm.** Add a one-line comment that names the algorithm and the page. A route that mixes algorithms goes in `src/api/combined.ts`, with a type built from the parts in the algorithm folders. Read the [frontend data map](docs/FRONTEND_DATA_MAP.md).
 - **Do not scroll the page.** On windows wider than 1100 pixels, each view fits the window. Split it with a switch or tabs. Only a long list of rows scrolls, inside its panel.
 - **Do not scroll a table sideways.** Only the raw, processed and features tables of the Data page do. On a phone, use the `fold` class and `data-label` on the cells.
 - **Separate drawing from logic.** Components draw. Hooks hold the logic.
 - **Keep TypeScript strict.** Use no `any`.
-- **Add a view in 2 steps.** Create `src/views/<Name>.tsx`. Add its `Route` in `src/main.tsx` and its link in `src/components/Shell.tsx`. A front-office page goes in `OFFICE`. A game-day step goes in `STORY`.
+- **Add a view in 2 steps.** Create `src/views/<Name>.tsx`. Add its `Route` in `src/main.tsx`, and its link and icon in `PAGES` and `ICON` of `src/components/Shell.tsx`.
 - **Call the backend in one way.** Each route function is one `getJson(...)` or `postJson(...)` call with a short comment. `src/config.ts` is the only file that reads `VITE_API_URL` (default `http://localhost:8000`). Never hard-code a backend URL elsewhere.
 - **Invent no number.** Every number on the screen comes from the backend or from plain arithmetic on its answers.
 

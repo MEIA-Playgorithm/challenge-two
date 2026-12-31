@@ -1,4 +1,3 @@
-import { lastName } from "../lib/format";
 import { PlayerAvatar } from "./Media";
 
 // The 48 minutes as 12 blocks of 4. A filled cell is on court. A cell with a bar on its left edge and an
@@ -56,7 +55,7 @@ export function Timeline({
                 <span className="with-media">
                   <PlayerAvatar id={p.id} size={18} />
                   <span>
-                    {lastName(p.name)} {starters.has(p.id) && <span className="dim" style={{ fontWeight: 400 }}>starter</span>}
+                    {p.name} {starters.has(p.id) && <span className="dim help" style={{ fontWeight: 400 }}>starter</span>}
                   </span>
                 </span>
                 <span className="narrow num">
@@ -64,7 +63,7 @@ export function Timeline({
                 </span>
               </th>
               {onCourt.map((on, b) => {
-                const enters = on && (b === 0 || !onCourt[b - 1]);
+                const enters = on && b > 0 && !onCourt[b - 1];
                 return (
                   <td key={b} className={`tl-c${b % 3 === 0 ? " q" : ""}${b === selected ? " sel" : ""}`}>
                     <span className={`tl-cell${on ? " on" : ""}${enters ? " in" : ""}`} aria-label={on ? (enters ? "comes in" : "on court") : "bench"} role="img">

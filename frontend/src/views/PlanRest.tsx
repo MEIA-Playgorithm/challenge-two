@@ -1,13 +1,15 @@
 import { useSearchParams } from "react-router-dom";
 import { postRest, type PlanRequest, type RestChoice, type RestPlan } from "../api";
+import { REST_GAMES, REST_GOAL, restRequest } from "../lib/requests";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
+import { Bones } from "../components/Bones";
 import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { day, lastName, nameList, pct } from "../lib/format";
+import { day, lastName, nameList, pct, shortNames } from "../lib/format";
 import { useReplay } from "../state/replay";
 
-const GAMES = 5;
-const GOAL = 3;
+const GAMES = REST_GAMES;
+const GOAL = REST_GOAL;
 const MOST_RESTING = 4; // the backend compares the nights of at most 4 players
 const TIE = 0.01; // under 1 point of win chance, the nights are about the same
 
@@ -32,16 +34,16 @@ export function PlanRest({ gameId, request, planLabel, onRestTonight }: Props) {
     );
   // A player who is locked out tonight is not in the table, so he cannot get a night.
   const asked = resting.filter((id) => request.locks[id] !== "out");
-  const req = { games: GAMES, target, resting: asked, locks: request.locks, profile: request.profile, max_rotation: request.max_rotation };
+  const req = restRequest(request, target, asked);
   const plan = useResource(() => postRest(team.id, gameId, req), [team.id, gameId, JSON.stringify(req)]);
   const toggle = (id: string) => set("rest", (asked.includes(id) ? asked.filter((x) => x !== id) : [...asked, id]).join(","));
   return (
-    <Await r={plan} what="the rest nights" slowNote="The app plans each game again without each key player.">
+    <Await r={plan} what="the rest nights" slowNote="The app plans each game again without each key player." frame={<Bones n={8} />}>
       {(r) => (
         <>
               {r.games.length > 1 && (
                 <span className="bench-goal">
-                  <span className="dim">Your goal: win at least</span>
+                  <span className="dim">Goal: win at least</span>
                   <Segmented
                     small
                     label="Games to win, at least"
@@ -54,7 +56,8 @@ export function PlanRest({ gameId, request, planLabel, onRestTonight }: Props) {
               )}
             <Answer r={r} asked={asked} busy={plan.status === "loading"} onRestTonight={onRestTonight} />
             <RestTable r={r} asked={asked} toggle={toggle} />
-            <p className="faint bench-note">
+            <p className="faint bench-note no-help">The real cost of a missing star can be higher.</p>
+            <p className="faint bench-note help">
               The app counts about 2 points of score for a missing best player. Teams really lost about 4 to 5, so the real cost can be higher. Every game uses the settings of {planLabel} and the players you have
               today.
             </p>
@@ -70,19 +73,20 @@ function costText(costs: (number | null)[]): string {
   if (!known.length) return "cannot rest";
   const low = Math.max(0, Math.min(...known));
   const high = Math.max(0, ...known);
-  if (high < 1) return "under 1 point";
+  if (high < 1) return Math.max(...known) < 0 ? "no cost" : "under 1 point";
   return low === high ? `about ${high} ${high === 1 ? "point" : "points"}` : `${low} to ${high} points`;
 }
 
 function RestTable({ r, asked, toggle }: { r: RestPlan; asked: string[]; toggle: (id: string) => void }) {
   const { opponent } = useReplay();
   const best = r.choices.find((c) => c.name === "best");
+  const short = shortNames(r.players);
   return (
     <div className="scroll" tabIndex={0} role="region" aria-label="Win chance of each game without each player">
       <table className="table fold rest-table">
         <thead>
           <tr>
-            <th>Who needs a night off?</th>
+            <th>Player</th>
             {r.games.map((g, i) => (
               <th key={g.game_id} className="r">
                 <span className="with-media">
@@ -121,7 +125,7 @@ function RestTable({ r, asked, toggle }: { r: RestPlan; asked: string[]; toggle:
                     <input type="checkbox" checked={on} disabled={!on && asked.length >= MOST_RESTING} onChange={() => toggle(p.player_id)} />
                     <PlayerAvatar id={p.player_id} size={26} />
                     <span>
-                      <span className="dim">Without</span> <span className="name">{lastName(p.name)}</span>
+                      <span className="dim">Without</span> <span className="name">{short.get(p.player_id)}</span>
                     </span>
                   </label>
                 </td>
@@ -172,7 +176,7 @@ function Answer({ r, asked, busy, onRestTonight }: { r: RestPlan; asked: string[
     });
     return (
       <div className="bench-answer" role="status">
-        <p className="bench-big">{asked.length ? "No night works for these players" : r.games.length > 1 && same ? "Every night costs about the same" : "Who needs a night off?"}</p>
+        <p className="bench-big">{asked.length ? "No night works for these players" : r.games.length > 1 && same ? "Rest a player on any night: the cost is about the same" : "Who needs a night off?"}</p>
         <p>
           {asked.length
             ? "Untick a player: the others cannot fill the game."
@@ -192,7 +196,7 @@ function Answer({ r, asked, busy, onRestTonight }: { r: RestPlan; asked: string[
     <div className="bench-answer" role="status">
       <p className="bench-big">Rest {nights.map(({ i, ids }) => `${nameList(ids.map(name))} ${when(i)}`).join("; ")}</p>
       <p>
-        Your chance to win {r.games.length === 1 ? "tonight" : r.target === r.games.length ? `all ${r.target} games` : `at least ${r.target} of the next ${r.games.length}`} is{" "}
+        Your chance to win {r.games.length === 1 ? "tonight" : r.target === r.games.length ? (r.target === 2 ? "both games" : `all ${r.target} games`) : `at least ${r.target} of the next ${r.games.length}`} is{" "}
         <Src k="restBest" extra={`${r.compared} choices compared.`}>
           <b>{pct(best.target_probability)}</b>
         </Src>

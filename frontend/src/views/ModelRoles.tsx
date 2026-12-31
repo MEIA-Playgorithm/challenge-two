@@ -1,5 +1,6 @@
 import { getPlayerRoles, type SeasonGame } from "../api";
 import { Scatter } from "../components/charts";
+import { HeadAndCards } from "../components/Frame";
 import { Await, Empty, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { day, lastName } from "../lib/format";
@@ -28,7 +29,7 @@ function Roles({ game }: { game: SeasonGame }) {
   const opp = opponent(game.opponent_id);
   const r = useResource(() => getPlayerRoles(team.id, game.game_id), [team.id]);
   return (
-    <Await r={r} what="player roles" isEmpty={(d) => d.players.length === 0}>
+    <Await r={r} what="player roles" frame={<HeadAndCards action={false} />} isEmpty={(d) => d.players.length === 0}>
       {(d) => (
         <>
           <section className="answer">

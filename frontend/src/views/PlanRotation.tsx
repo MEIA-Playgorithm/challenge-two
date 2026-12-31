@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { GamePlayers, GameRead, Lock, PlanScore } from "../api";
 import { AddPlayer } from "../components/AddPlayer";
-import { Court } from "../components/Court";
 import { MinutesTable } from "../components/PlanControls";
-import { Empty, Segmented, Term } from "../components/ui";
+import { PlayerTiles } from "../components/PlayerTiles";
+import { Segmented, Src, Term } from "../components/ui";
 import type { PlanDraft } from "../state/replay";
 import { PlanB } from "./PlanB";
-import { POSITION } from "../lib/format";
+import { EachPlayer } from "./PlanWhy";
 
 type Props = {
   gameId: string;
@@ -20,93 +20,95 @@ type Props = {
   roster: GamePlayers;
 };
 
-// The Rotation tab of the hub: the starting five on the court and the minutes of each player, with his lock.
+// The Rotation tab of the hub: the starting five on the court, the others next to it, and the choice for each player.
 export function PlanRotation({ gameId, shown, before, draft, setDraft, setLock, dirty, read, roster }: Props) {
-  const [left, setLeft] = useState<"five" | "planb">("five");
-  return (
-      <div className="hub-rotation">
-        <section className="board" aria-labelledby="five-h">
-          <header>
-            <h2 id="five-h">{left === "five" ? <Term k="startingFive">Starting five</Term> : <Term k="planB">If he cannot play</Term>}</h2>
-          </header>
-          <div className="hz-bar">
-            <Segmented
-              small
-              label="Show"
-              value={left}
-              onChange={setLeft}
-              options={[
-                { value: "five", label: "Starting five" },
-                { value: "planb", label: "Backup plans" },
-              ]}
-            />
-          </div>
-          {left === "five" ? (
-            <>
-              <div className={dirty ? "plot stale" : "plot"}>
-                <StartingFive score={shown.score} roster={roster} />
-              </div>
-              {dirty && <p className="note-stale">This is the five before your changes. Press Update the plan.</p>}
-            </>
-          ) : (
-            <PlanB gameId={gameId} request={shown.score.request} locks={draft.locks} setLock={setLock} roster={roster} />
-          )}
-        </section>
-        <section className="board" aria-labelledby="rot-h">
-          <header>
-            <h2 id="rot-h">Who plays, and how long</h2>
-          </header>
-          <p className="dim plan-small">
-            <Term k="lock">Your choice</Term>: <b>Auto</b>, the app decides. <b>Starter</b>, he starts. <b>Out</b>, he does not play.
-          </p>
-          <label className="slider-row plan-size">
-            <span>Use at most</span>
-            <input
-              type="range"
-              min={read.smallest_rotation ?? 5}
-              max={12}
-              value={draft.max_rotation}
-              aria-valuetext={`${draft.max_rotation} players`}
-              onChange={(e) => setDraft((d) => ({ ...d, max_rotation: Number(e.target.value) }))}
-            />
-            <b className="num">{draft.max_rotation} players</b>
-          </label>
-          {draft.max_rotation <= (read.smallest_rotation ?? 5) && <p className="faint plan-small">With fewer players, nobody could rest enough to fill the game.</p>}
-          {Object.keys(draft.caps).length > 0 && (
-            <p className="faint plan-small">
-              This plan has a minute limit for each player.{" "}
-              <button className="linklike" onClick={() => setDraft((d) => ({ ...d, caps: {} }))}>
-                Remove the limits
-              </button>
-            </p>
-          )}
-          <AddPlayer
-            gameId={gameId}
-            roster={roster}
-            added={roster.players.filter((p) => p.joined && draft.locks[p.player_id]).map((p) => p.player_id)}
-            waiting={dirty}
-            setLock={setLock}
-          />
-          <MinutesTable result={shown.score.result} before={before?.result ?? null} applied={shown.score.request.locks} dirty={dirty} locks={draft.locks} setLock={setLock} roster={roster} />
-        </section>
-      </div>
+  const [look, setLook] = useState<"court" | "list" | "why" | "planb">("court");
+  const smallest = read.smallest_rotation ?? 5;
+  const props = { result: shown.score.result, before: before?.result ?? null, applied: shown.score.request.locks, dirty, locks: draft.locks, setLock, roster };
+  const tools = (
+    <div className="rot-tools">
+      <label className="slider-row plan-size">
+        <span>Use at most</span>
+        <input
+          type="range"
+          min={smallest}
+          max={12}
+          value={draft.max_rotation}
+          aria-valuetext={`${draft.max_rotation} players`}
+          onChange={(e) => setDraft((d) => ({ ...d, max_rotation: Number(e.target.value) }))}
+        />
+        <b className="num">{draft.max_rotation} players</b>
+      </label>
+      {draft.max_rotation <= smallest && <p className="faint plan-small">With fewer players, nobody could rest enough to fill the game.</p>}
+      <AddPlayer
+        gameId={gameId}
+        roster={roster}
+        added={roster.players.filter((p) => p.joined && draft.locks[p.player_id]).map((p) => p.player_id)}
+        waiting={dirty}
+        setLock={setLock}
+      />
+    </div>
   );
-}
-
-function StartingFive({ score, roster }: { score: PlanScore; roster: GamePlayers }) {
-  const plan = score.result.plan;
-  if (!plan) return <Empty title="No plan">{score.result.lock_error}</Empty>;
-  const names = new Map(roster.players.map((p) => [p.player_id, p]));
   return (
-    <Court
-      label={`Starting five: ${plan.starters.map((s) => `${names.get(s.player_id)?.name ?? s.player_id} as ${POSITION[s.slot] ?? s.slot}`).join(", ")}`}
-      starters={plan.starters.map((s) => ({
-        id: s.player_id,
-        name: names.get(s.player_id)?.name ?? s.player_id,
-        slot: s.slot,
-        position: names.get(s.player_id)?.position ?? "",
-        minutes: plan.minutes.find((m) => m.player_id === s.player_id)?.minutes ?? 0,
-      }))}
-    />
+    <section className="board rotation" aria-labelledby="rot-h">
+      <header>
+        <h2 id="rot-h">{look === "court" && !shown.score.result.plan ? "Choose who can play" : look === "court" ? "Press a player to change him" : look === "list" ? "Minutes of each player" : look === "why" ? "Why these minutes" : <Term k="planB">If he cannot play</Term>}</h2>
+        {look === "court" && shown.score.result.plan && (
+          <p className="tile-key">
+            <span>
+              <i /> Minutes in the plan
+            </span>
+            <span>
+              <u /> <Src k="minutes">What he usually gets</Src>
+            </span>
+          </p>
+        )}
+        <div className="right">
+          <Segmented
+            small
+            label="Show"
+            value={look}
+            onChange={setLook}
+            options={[
+              { value: "court", label: "Court" },
+              { value: "list", label: "List" },
+              { value: "why", label: "Why" },
+              { value: "planb", label: "If he cannot play" },
+            ]}
+          />
+        </div>
+      </header>
+      {(look === "court" || look === "list") && (
+        <p className="dim plan-small">
+          <Term k="lock">Your choice</Term>: <b>App decides</b>, nothing fixed. <b>Starts</b>, he starts. <b>Out</b>, he does not play.
+        </p>
+      )}
+      {look === "planb" ? (
+        <PlanB gameId={gameId} request={shown.score.request} locks={draft.locks} setLock={setLock} roster={roster} />
+      ) : look === "why" ? (
+        <div className="scroll" tabIndex={0} role="region" aria-label="Why these minutes">
+          {shown.score.result.plan ? <EachPlayer result={shown.score.result} request={shown.score.request} /> : <p className="dim">There is no plan to explain yet.</p>}
+        </div>
+      ) : look === "list" ? (
+        <MinutesTable {...props} />
+      ) : shown.score.result.plan ? (
+        <PlayerTiles
+          {...props}
+          caps={draft.caps}
+          clearCaps={() => setDraft((d) => ({ ...d, caps: {} }))}
+          setCap={(id, most) =>
+            setDraft((d) => {
+              const caps = { ...d.caps };
+              if (most === null) delete caps[id];
+              else caps[id] = most;
+              return { ...d, caps };
+            })
+          }
+          tools={tools}
+        />
+      ) : (
+        <MinutesTable {...props} />
+      )}
+    </section>
   );
 }

@@ -133,13 +133,14 @@ export function ModelEvidence({ e, m, main, view }: { e: Evidence; m: ModelVersi
                 <td>
                   {ALGORITHM_NAME[a.algorithm]} {a.algorithm === m.algorithm && <span className="mint">used</span>}
                 </td>
-                <td className="r num">{a.fold_a.toFixed(4)}</td>
-                <td className="r num">{a.fold_b.toFixed(4)}</td>
-                <td className="r num">{a.mean.toFixed(4)}</td>
+                <td className="r num">{a.fold_a.toFixed(2)}</td>
+                <td className="r num">{a.fold_b.toFixed(2)}</td>
+                <td className="r num">{a.mean.toFixed(2)}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        {e.algorithms.length > 1 && new Set(e.algorithms.map((a) => a.mean.toFixed(2))).size === 1 && <p className="faint board-note">The methods are equal to 2 decimals, so the choice hardly matters.</p>}
       </section>
 
       <section className="board">

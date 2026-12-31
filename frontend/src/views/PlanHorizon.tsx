@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { postHorizon, type Effort, type HorizonPlan, type PlanRequest } from "../api";
-import { Await, Segmented, Src, Term } from "../components/ui";
+import { EFFORT_GAMES, EFFORT_GOAL, horizonRequest } from "../lib/requests";
+import { Bones } from "../components/Bones";
+import { Await, Empty, Segmented, Src, Term } from "../components/ui";
 import { PlayerAvatar, TeamLogo } from "../components/Media";
 import { useResource } from "../hooks/useResource";
 import { day, lastName, nameList, pct } from "../lib/format";
+import { planInWords } from "../lib/plans";
+import { gameColors } from "../lib/teams";
 import { useReplay } from "../state/replay";
 import { PlanRest } from "./PlanRest";
 
-const GAMES = 3;
+const GAMES = EFFORT_GAMES;
 const STRATEGY_LABEL = { mdp: "Adjust after each result", closest_game: "Push in the closest game", game_by_game: "Play each game to win" } as const;
 const STRATEGY_NOTE = {
   mdp: "the limit of the next game depends on the wins so far",
@@ -21,9 +25,6 @@ const EFFORT_MINUTES: Record<Effort, number> = { light: 28, normal: 32, push: 36
 const TIE = 0.01; // under 1 point of chance, the ways are about the same
 
 type HorizonProps = { gameId: string; request: PlanRequest; planLabel: string; onUseCaps: (caps: Record<string, number>) => void; onRestTonight: (ids: string[]) => void };
-
-// The name of the plan inside a sentence: "the recommended plan", "your plan 1", or the plan "Scoring".
-const planText = (name: string) => (name === "Recommended plan" ? "the recommended plan" : name.startsWith("Your ") ? `your ${name.slice(5)}` : `the plan "${name}"`);
 
 // The Next games tab. Who rests and when comes first, because a missing player moves the win chance more than the
 // effort. The efforts load only when the coach opens them.
@@ -40,7 +41,16 @@ export function PlanHorizon(props: HorizonProps) {
       ]}
     />
   );
-  const planLabel = planText(props.planLabel);
+  const { games, played } = useReplay();
+  const planLabel = planInWords(props.planLabel);
+  if (games.length - played <= 1)
+    return (
+      <div className="hub-horizon">
+        <section className="board" aria-label="Next games">
+          <Empty title="This is the last game of the season">There is no next game to save a player for.</Empty>
+        </section>
+      </div>
+    );
   // The choice stays in place when the question changes, so the keyboard keeps its focus and a slow answer does not hide it.
   return (
     <div className="hub-horizon">
@@ -59,7 +69,7 @@ function PlanEffort({ gameId, request, planLabel, onUseCaps }: HorizonProps) {
   const left = Math.max(1, Math.min(GAMES, games.length - played));
   // The goal lives in the address, so it survives a move to the Rotation tab and back.
   const [params, setParams] = useSearchParams();
-  const target = Math.max(1, Math.min(Number(params.get("goal")) || 2, left));
+  const target = Math.max(1, Math.min(Number(params.get("goal")) || EFFORT_GOAL, left));
   const setTarget = (t: number) =>
     setParams(
       (p) => {
@@ -68,10 +78,10 @@ function PlanEffort({ gameId, request, planLabel, onUseCaps }: HorizonProps) {
       },
       { replace: true },
     );
-  const req = { games: GAMES, target: Math.min(target, left), locks: request.locks, profile: request.profile, max_rotation: request.max_rotation };
+  const req = horizonRequest(request, target);
   const plan = useResource(() => postHorizon(team.id, gameId, req), [team.id, gameId, JSON.stringify(req)]);
   return (
-    <Await r={plan} what={`the next ${left} games`} slowNote="The app plans every game with 3 limits on the minutes.">
+    <Await r={plan} what={`the next ${left} games`} slowNote="The app plans every game with 3 limits on the minutes." frame={<Bones n={8} />}>
       {(h) => <Horizon h={h} target={req.target} setTarget={setTarget} planLabel={planLabel} onUseCaps={onUseCaps} />}
     </Await>
   );
@@ -93,7 +103,7 @@ function policyText(h: HorizonPlan): string {
 }
 
 function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPlan; target: number; setTarget: (t: number) => void; planLabel: string; onUseCaps: (caps: Record<string, number>) => void }) {
-  const { opponent } = useReplay();
+  const { team, opponent } = useReplay();
   const [shown, setShown] = useState(0);
   const [view, setView] = useState<"games" | "ways" | "minutes">("games");
   const s = h.strategies[shown] ?? h.strategies[0]!;
@@ -101,7 +111,8 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
   const runnerUp = h.strategies.slice(1).reduce((a, b) => (b.target_probability > a.target_probability ? b : a));
   const tie = best.target_probability - runnerUp.target_probability < TIE;
   const totals = new Map(h.players.map((p) => [p.player_id, s.games.reduce((a, g) => a + (g.minutes.find((m) => m.player_id === p.player_id)?.minutes ?? 0), 0)]));
-  const rows = [...h.players].sort((a, b) => (totals.get(b.player_id) ?? 0) - (totals.get(a.player_id) ?? 0));
+  // Who gets no minutes in any game, and no night off, is no news here.
+  const rows = h.players.filter((p) => (totals.get(p.player_id) ?? 0) > 0 || s.games.some((g) => g.resting.includes(p.player_id))).sort((a, b) => (totals.get(b.player_id) ?? 0) - (totals.get(a.player_id) ?? 0));
   // The limit does not move the win chance of any game.
   const flat = h.games.every((g) => {
     const known = Object.values(g.effort_chances).filter((c) => c !== null);
@@ -109,7 +120,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
   });
   const cap = Math.max(...Object.values(h.caps));
   const n = h.games.length;
-  const goal = n === 1 ? "win the last game" : target === n ? `win all ${n} games` : `win at least ${target} of the next ${n}`;
+  const goal = n === 1 ? "win the last game" : target === n ? (n === 2 ? "win both games" : `win all ${n} games`) : `win at least ${target} of the next ${n}`;
   // 36 minutes is the limit of every plan, so there is nothing to set unless a player rests.
   const extra = cap < EFFORT_MINUTES.push || Object.values(h.caps).includes(0);
   const use = extra && (
@@ -122,7 +133,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
     <>
           {n > 1 && (
             <span className="bench-goal">
-              <span className="dim">Your goal: win at least</span>
+              <span className="dim">Goal: win at least</span>
               <Segmented
                 small
                 label="Games to win, at least"
@@ -134,13 +145,13 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
             </span>
           )}
         <div className="bench-answer" role="status">
-          <p className="bench-big">{tie ? (flat ? "More minutes hardly raise your chance" : "Share the minutes as you like") : `Tonight, nobody plays more than ${cap} minutes`}</p>
+          <p className="bench-big">{tie ? (cap < EFFORT_MINUTES.push ? `Save legs tonight: at most ${cap} minutes each` : flat ? "More minutes hardly raise your chance" : "Share the minutes as you like") : `Tonight, nobody plays more than ${cap} minutes`}</p>
           <p>
             Your chance to {goal} is{" "}
             <Src k="goal">
               <b>{pct(best.target_probability)}</b>
             </Src>
-            {tie ? <>, about the same in the 3 ways to share the minutes.{flat && extra && " So you can save their legs."}</> : <>, against {pct(runnerUp.target_probability)} for the next best way.</>}
+            {tie ? <>, about the same in the 3 ways to share the minutes.</> : <>, against {pct(runnerUp.target_probability)} for the next best way.</>}
           </p>
           {!tie && <p>{policyText(h)}</p>}
         </div>
@@ -172,10 +183,9 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
               {h.games.map((g, i) => {
                 const opp = opponent(g.opponent_id);
                 const chances = (Object.keys(EFFORT_LABEL) as Effort[]).filter((e) => g.effort_chances[e] !== null).map((e) => ({ effort: e, chance: g.effort_chances[e]! }));
-                const spread = Math.max(...chances.map((c) => c.chance)) - Math.min(...chances.map((c) => c.chance));
                 const resting = best.games[i]!.resting.map((id) => lastName(h.players.find((p) => p.player_id === id)?.name ?? id));
                 return (
-                  <div key={g.game_id} className="hz-game">
+                  <div key={g.game_id} className="hz-game" style={gameColors(team.id, g.opponent_id)}>
                     <span className="hz-when">
                       <span className="dim">
                         {i === 0 ? "Tonight" : `Game ${i + 1}`}, {day(g.date)}
@@ -190,15 +200,21 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                       </Src>{" "}
                       to win
                     </span>
-                    <span>
-                      Play them at most <b className="num">{EFFORT_MINUTES[best.games[i]!.effort]} minutes</b>
+                    <span className="win-bar" aria-hidden="true">
+                      <span style={{ width: pct(best.games[i]!.win_probability) }} />
+                      <span />
                     </span>
-                    <span className="dim" style={{ fontSize: 13 }}>
-                      <Src k="horizon">
-                        {spread < TIE
-                          ? "More or fewer minutes: about the same win chance."
-                          : chances.map((c) => `${EFFORT_MINUTES[c.effort]} minutes: ${pct(c.chance)}`).join(", ")}
-                      </Src>
+                    <span className="dim">
+                      <Src k="horizon">If nobody plays more than</Src>
+                    </span>
+                    <span className="hz-limits">
+                      {chances.map((c) => (
+                        <span key={c.effort} className={c.effort === best.games[i]!.effort ? "on" : undefined}>
+                          <small>{EFFORT_MINUTES[c.effort]} min</small>
+                          <b className="num">{pct(c.chance)}</b>
+                          {c.effort === best.games[i]!.effort && <small>advised</small>}
+                        </span>
+                      ))}
                     </span>
                     {g.back_to_back && (
                       <span>
@@ -216,8 +232,9 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
             </div>
             <div className="hz-reading">
               {use && <p>{use}</p>}
-              <p className="faint" style={{ fontSize: 13 }}>
-                {use ? "The button opens Rotation with this limit. " : "No extra limit tonight: every plan already stops at this one. "}Every game uses the settings of {planLabel} and the players you have today. A player gets at most {h.budget} minutes over{" "}
+              {!use && <p className="faint" style={{ fontSize: 13 }}>No extra limit tonight: every plan already stops at this one.</p>}
+              <p className="faint help" style={{ fontSize: 13 }}>
+                {use && "The button opens Rotation with this limit. "}Every game uses the settings of {planLabel} and the players you have today. A player gets at most {h.budget} minutes over{" "}
                 {n === 1 ? "this game" : `these ${n} games`}
                 {h.games.some((g) => g.back_to_back) && `, and ${h.back_to_back_budget} over 2 nights in a row`}.
               </p>
@@ -258,7 +275,7 @@ function Horizon({ h, target, setTarget, planLabel, onUseCaps }: { h: HorizonPla
                     {x.games.map((g, k) => (
                       <td key={g.game_id} className="r num" data-label={opponent(h.games[k]!.opponent_id).abbr}>
                         {pct(g.win_probability)}
-                        <div className="sub">{EFFORT_LABEL[g.effort]}: {EFFORT_MINUTES[g.effort]} min</div>
+                        <div className="sub">{EFFORT_MINUTES[g.effort]} min</div>
                       </td>
                     ))}
                     <td className="r num" data-label="Wins on average">{x.expected_wins.toFixed(1)}</td>

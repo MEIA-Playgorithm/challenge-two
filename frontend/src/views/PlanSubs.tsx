@@ -2,15 +2,15 @@ import { useMemo, useState } from "react";
 import { postSubstitutions, type GamePlayers, type PlanRequest, type PlanResult } from "../api";
 import { GameClock } from "../components/GameClock";
 import { Timeline } from "../components/Timeline";
+import { Bones } from "../components/Bones";
 import { Await, Empty, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName, nameList } from "../lib/format";
+import { nameList, shortNames } from "../lib/format";
 import { benchChanges, clockText } from "../lib/subs";
 import { useReplay } from "../state/replay";
-import { PlanWhy } from "./PlanWhy";
 
 const NORMAL = "balanced";
-const SITUATION: Record<string, string> = { balanced: "Normal game", playmaking: "We need passing", rebounding: "We need rebounds" };
+const SITUATION: Record<string, string> = { balanced: "Normal game", playmaking: "We need passing" }; // the rebounding order takes the rebounders off at the end of the game, so it is not offered
 
 type Swap = { quarter: number; from: number; to: number; on: string[]; off: string[] };
 
@@ -30,11 +30,14 @@ export function PlanSubs({ gameId, request, result, roster }: { gameId: string; 
   const { team } = useReplay();
   const subs = useResource(() => postSubstitutions(team.id, gameId, request), [team.id, gameId, JSON.stringify(request)]);
   const names = useMemo(() => new Map(roster.players.map((x) => [x.player_id, x])), [roster]);
-  const [panel, setPanel] = useState<"changes" | "chart" | "why">("changes");
+  const [panel, setPanel] = useState<"changes" | "chart">(() => (window.matchMedia("(max-width: 700px)").matches ? "changes" : "chart"));
   const [situation, setSituation] = useState(NORMAL);
   const [minute, setMinute] = useState(0);
   const minutes = useMemo(() => new Map(result.plan?.minutes.map((m) => [m.player_id, m.minutes]) ?? []), [result]);
   const starters = useMemo(() => new Set(result.plan?.starters.map((s) => s.player_id) ?? []), [result]);
+
+  // The starters first, then the bench, each by minutes.
+  const byRole = useMemo(() => [...minutes.keys()].sort((a, b) => Number(starters.has(b)) - Number(starters.has(a)) || minutes.get(b)! - minutes.get(a)!), [minutes, starters]);
 
   const answer = subs.data;
   const failed = answer?.error ?? answer?.lock_error;
@@ -42,21 +45,24 @@ export function PlanSubs({ gameId, request, result, roster }: { gameId: string; 
   const lineups = order(situation);
   const normal = order(NORMAL);
   const block = lineups ? 48 / lineups.length : 4;
-  const list = (ids: string[]) => nameList(ids.map((id) => lastName(names.get(id)?.name ?? id)));
+  const short = useMemo(() => shortNames(roster.players), [roster]);
+  const list = (ids: string[]) => nameList(ids.map((id) => short.get(id) ?? id));
   const changes = lineups ? benchChanges(lineups, block) : [];
   const different = lineups && normal ? swaps(normal, lineups, block) : [];
   const first = changes[0];
+  const next = changes.find((c) => c.minute > minute);
+  const last = lineups?.[lineups.length - 1];
 
   return (
     <div className="hub-subs">
       {/* Loading and errors show here only, once. */}
       <section className="board" aria-label="Court at the chosen minute">
-        <Await r={subs} what="the substitutions" slowNote="The app works out who plays in each part of the game.">
+        <Await r={subs} what="the substitutions" slowNote="The app works out who plays in each part of the game." frame={<Bones kind="court" n={1} />}>
           {() =>
             lineups ? (
               <GameClock
                 lineups={lineups}
-                players={new Map([...names].map(([id, p]) => [id, { name: p.name, position: p.position ?? "" }]))}
+                players={new Map([...names].map(([id, p]) => [id, { name: p.name, short: short.get(id) ?? p.name, position: p.position ?? "" }]))}
                 minute={minute}
                 onMinute={setMinute}
               />
@@ -69,7 +75,7 @@ export function PlanSubs({ gameId, request, result, roster }: { gameId: string; 
       <section className="board" aria-labelledby="order-h">
         <header className="subs-head">
           <h2 id="order-h">
-            {panel === "why" ? "Why these players and minutes" : first ? `First change: Q${first.quarter}, ${first.left === 12 ? "at the start" : clockText(first)}` : "Substitutions"}
+            {!lineups ? "Substitutions" : next ? `Next change: Q${next.quarter}, ${next.left === 12 ? "at the start" : clockText(next)}` : "No more changes"}
           </h2>
           <div className="right">
             <Segmented
@@ -78,21 +84,31 @@ export function PlanSubs({ gameId, request, result, roster }: { gameId: string; 
               value={panel}
               onChange={setPanel}
               options={[
+                { value: "chart", label: "Chart" },
                 { value: "changes", label: "In and out" },
-                { value: "chart", label: "Minutes chart" },
-                { value: "why", label: "Why this plan" },
               ]}
             />
           </div>
         </header>
-        {panel === "why" ? (
-          <PlanWhy gameId={gameId} request={request} result={result} solve={answer} />
-        ) : (
-          lineups && (
+        {lineups && (
             <>
+              <p className="next-swap">
+                {next ? (
+                  <>
+                    <b className="mint">In</b> {list(next.in)} <b className="ball">Out</b> {list(next.out)}
+                  </>
+                ) : (
+                  "This five finishes the game."
+                )}
+              </p>
               <div className="bench-if">
                 <span className="dim">What if?</span>
                 <Segmented small label="What if" value={situation} onChange={setSituation} options={Object.entries(SITUATION).map(([value, label]) => ({ value, label }))} />
+                {last && (
+                  <p className="closing-five">
+                    <span className="dim">Closing five:</span> <b>{list(last)}</b>
+                  </p>
+                )}
               </div>
               {situation !== NORMAL && (
                 <div className="bench-diff" role="status">
@@ -164,7 +180,7 @@ export function PlanSubs({ gameId, request, result, roster }: { gameId: string; 
                 <div className="scroll" tabIndex={0} role="region" aria-label="Minutes chart">
                   <Timeline
                     lineups={lineups}
-                    players={[...minutes.keys()].map((id) => ({ id, name: names.get(id)?.name ?? id }))}
+                    players={byRole.map((id) => ({ id, name: short.get(id) ?? id }))}
                     starters={starters}
                     minutes={minutes}
                     selected={Math.min(lineups.length - 1, Math.floor(minute / block))}
@@ -172,13 +188,13 @@ export function PlanSubs({ gameId, request, result, roster }: { gameId: string; 
                   />
                 </div>
               )}
-              <p className="faint bench-note">
-                {panel === "chart" ? "Green: on court. › marks where he comes in. The times are minutes left in the quarter. " : "Click a change to see it on the court. "}
-                The order <Src k="mdp">follows the habits of real coaches</Src> and avoids long spells. It does not know about fouls or injuries.
+              <p className="faint bench-note help">
+                {panel === "chart" ? "› marks where he comes in. " : "Press a change to see it on the court. "}
+                The order <Src k="mdp">follows the habits of real coaches</Src> and avoids long spells.
               </p>
+              <p className="faint caveat">It does not see fouls or injuries during the game.</p>
             </>
-          )
-        )}
+          )}
       </section>
     </div>
   );

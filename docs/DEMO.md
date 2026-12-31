@@ -14,7 +14,7 @@ The steps use the glass design. On 31 December 2026 it runs next to the main app
 2. Choose **Boston Celtics**. Open the button with the date, and go to the game of 6 February against the Heat.
 3. Open **Season**, then **Was the app right?**. The first time takes some seconds, and later it is instant.
 4. Open **Sheet** and wait until all its parts are there. The app then keeps the backup plans.
-5. Open **Trades**, choose **Search every team** and search. It takes about 2 minutes the first time. The app then keeps the answers.
+5. Open **Trades** and press **Search all 29 teams**. It takes about 2 minutes the first time. The app then keeps the answers.
 6. Close the browser tab and open a new one. This clears the plans that you tried.
 
 Do not run a study or the evaluation during the demo. They use most of the processor, and each answer then takes 3 to 6 times as long.
@@ -32,7 +32,7 @@ Do not run a study or the evaluation during the demo. They use most of the proce
 | 16 to 19 | Plan, Last quarter | Read the advice for 6 minutes left and a lead of 20. Then choose the Houston game in **Choose a game**. | A second Markov decision process says when the starters can rest. Against Houston they still played 26 minutes in total after the app said rest. In all the games of 2025-26, the careful rule said rest 1,252 times, and 1 result turned. |
 | 19 to 21 | Plan, Next games | Tick **Brown** and **White**. | The app rests Brown against Chicago, the easiest game, and White tonight. The chance to win 3 of 5 falls from 71% to 67%. The worst nights give 66%: who rests matters more than when. |
 | 21 to 22 | Sheet | Press **Print or save as PDF**. | The coach takes 1 page to the bench: the starters, the minutes, each substitution, when to rest the starters and what to do if a player drops out. |
-| 22 to 24 | Trades | Choose **Search every team** and search. | Only 1 of the 29 teams has a swap that helps both sides: Derrick White for Luguentz Dort and Aaron Wiggins of Oklahoma City. The gain is small. Say what the page says: real trades only follow the estimate a little. |
+| 22 to 24 | Trades | Press **Search all 29 teams**. | Only 1 of the 29 teams has a swap that helps both sides: Derrick White for Luguentz Dort and Aaron Wiggins of Oklahoma City. The gain is small. Say what the page says: real trades only follow the estimate a little. |
 | 24 to 28 | Trust | Read the 4 answers and **What the app does not know**. Open **Predictions**, then **Decisions**. | Read the next section. |
 | 28 to 30 | Home | Press **Play this game**, then **Look back**. | Boston won 98 to 96, and the app gave it 67% with the usual minutes. The plan and the coach agree on 200 of 240 minutes. The largest difference is Nikola Vucevic: it was his first game after a trade, so the plan did not have him. The coach can add him with **Add a player who just joined** in Rotation. He really played 28 minutes. This is 1 game and not a proof. |
 

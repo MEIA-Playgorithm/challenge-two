@@ -1,5 +1,7 @@
+import { Bones } from "../components/Bones";
 import { useState } from "react";
 import { getCatalogue, getInjuryAudit, getTableRows, getTableSummary, getTables } from "../api";
+import { Status } from "../components/Status";
 import { Await, Empty, Segmented, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { bytes, pct, season } from "../lib/format";
@@ -50,7 +52,7 @@ export function DataView() {
     <div className="page">
       <section className="answer">
         <div>
-          <h1>
+          <h1 className="long">
             {catalogue.data ? (
               <>
                 Every number starts from real NBA games: <b>{catalogue.data.length}</b> public sources, {bytes(total)}.
@@ -169,6 +171,7 @@ export function DataView() {
         </section>
         <TableBrowser />
       </div>
+      <Status />
     </div>
   );
 }
@@ -183,6 +186,7 @@ function TableBrowser() {
   const [picked, setPicked] = useState<string | null>(null);
   const name = picked && tables.data?.some((t) => t.name === picked) ? picked : (tables.data?.[0]?.name ?? null);
   const [offset, setOffset] = useState(0);
+  const [every, setEvery] = useState(false); // also the columns that only hold an id
   const summary = useResource(() => (name ? getTableSummary(kind, name) : Promise.resolve(null)), [kind, name]);
   const rows = useResource(() => (name ? getTableRows(kind, name, PAGE, offset) : Promise.resolve(null)), [kind, name, offset]);
   return (
@@ -228,7 +232,7 @@ function TableBrowser() {
                 ))}
               </select>
             </label>
-            <Await r={summary} what="the summary">
+            <Await r={summary} what="the summary" frame={<p style={{ fontSize: 14, marginBottom: 8 }}>&nbsp;</p>}>
               {(s) =>
                 s && (
                   <p className="dim" style={{ fontSize: 14, marginBottom: 8 }}>
@@ -240,17 +244,19 @@ function TableBrowser() {
             <Await
               r={rows}
               what="the rows"
+              frame={<Bones n={20} />}
               isEmpty={(p) => !p || p.rows.length === 0}
               empty={<Empty title="No rows" />}
             >
-              {(p) =>
-                p && (
+              {(p) => {
+                const isId = (c: string) => !every && /(^|_)id$/.test(c);
+                return p && (
                   <>
                     <div className="scroll wide-data" tabIndex={0} role="region" aria-label="Table rows">
                       <table className="table num" style={{ fontSize: 13 }}>
                         <thead>
                           <tr>
-                            {p.columns.map((c) => (
+                            {p.columns.filter((c) => !isId(c)).map((c) => (
                               <th key={c} title={kind === "features" ? featureName(c) : undefined}>{c}</th>
                             ))}
                           </tr>
@@ -258,7 +264,7 @@ function TableBrowser() {
                         <tbody>
                           {p.rows.map((r, i) => (
                             <tr key={i}>
-                              {r.map((v, j) => (
+                              {r.map((v, j) => isId(p.columns[j]!) ? null : (
                                 <td key={j}>{v === null ? <span className="faint">missing</span> : String(v)}</td>
                               ))}
                             </tr>
@@ -276,10 +282,15 @@ function TableBrowser() {
                       <button className="btn small" disabled={offset + PAGE >= p.total} onClick={() => setOffset(offset + PAGE)}>
                         Next
                       </button>
+                      {p.columns.some((c) => /(^|_)id$/.test(c)) && (
+                        <label className="every-column">
+                          <input type="checkbox" checked={every} onChange={(e) => setEvery(e.target.checked)} /> Show every column
+                        </label>
+                      )}
                     </div>
                   </>
-                )
-              }
+                );
+              }}
             </Await>
           </>
         )}

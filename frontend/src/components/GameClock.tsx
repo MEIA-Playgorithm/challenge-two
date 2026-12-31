@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { lastName, nameList } from "../lib/format";
+import { nameList } from "../lib/format";
 import { benchChanges, clockText } from "../lib/subs";
 import { Court, type CourtStarter } from "./Court";
 import { Segmented } from "./ui";
@@ -11,7 +11,7 @@ const TICK_MS = 300;
 const SPEEDS = ["1", "1.5", "2"] as const;
 type Speed = (typeof SPEEDS)[number];
 
-type ClockPlayer = { name: string; position: string };
+type ClockPlayer = { name: string; short: string; position: string };
 
 // Puts the 5 players of a lineup in the G, G, F, F and C spots of the court. A player goes to a spot of his own
 // position when one is free; the others fill the spots left, so he shows "off position" on the court.
@@ -61,7 +61,7 @@ export function GameClock({
   const quarter = Math.min(4, Math.floor(minute / 12) + 1);
   const clock = `${quarter * 12 - minute}:00`;
   const name = (id: string) => players.get(id)?.name ?? id;
-  const list = (ids: string[]) => nameList(ids.map((id) => lastName(name(id))));
+  const list = (ids: string[]) => nameList(ids.map((id) => players.get(id)?.short ?? id));
   const go = (to: number) => {
     setPlaying(false);
     onMinute(to);
@@ -83,10 +83,11 @@ export function GameClock({
     return {
       id,
       name: name(id),
+      short: players.get(id)?.short,
       slot,
       position: players.get(id)?.position ?? "",
       minutes: minute - since,
-      // The orange ring stays for the whole block of the change; "comes in" only on the minute of the change.
+      // The dark name plate stays for the whole block of the change; "comes in" only on the minute of the change.
       detail: minute === 0 ? "starts" : minute === since ? "comes in" : `on ${minute - since} min`,
       highlight: entering.includes(id),
     };
@@ -97,7 +98,7 @@ export function GameClock({
       <div className="game-clock-time">
         <span className="game-clock-q">Q{quarter}</span>
         <span className="num">{clock}</span>
-        <span className="faint">{minute >= GAME_MINUTES ? "game over" : "left in the quarter"}</span>
+        <span className="faint">{minute >= GAME_MINUTES ? "game over" : "left"}</span>
       </div>
       <Court starters={starters} label={`On court in quarter ${quarter} with ${clock} left: ${lineup.map(name).join(", ")}`} />
       <div className="game-clock-controls">
@@ -148,9 +149,9 @@ export function GameClock({
               setPlaying(!playing);
             }}
           >
-            {playing ? "Pause" : "Play the game"}
+            {playing ? "Pause" : "Watch the game"}
           </button>
-          <Segmented small label="Play speed" value={speed} onChange={setSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${v}x` }))} />
+          <Segmented small label="Speed" value={speed} onChange={setSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${v}x` }))} />
         </div>
       </div>
     </div>

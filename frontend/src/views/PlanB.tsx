@@ -42,6 +42,7 @@ export function PlanB({ gameId, request, locks, setLock, roster }: Props) {
                       </button>
                       <span className="sub">
                         {p.new_starters.length > 0 && `${p.new_starters.map(name).join(" and ")} start${p.new_starters.length === 1 ? "s" : ""}. `}
+                        {p.cost !== null && p.cost * 100 < 0.05 && "The app cannot see his defence. "}
                         {p.gains.length > 0 && `More minutes: ${p.gains.map((g) => `${name(g.player_id)} +${g.minutes}`).join(", ")}`}
                       </span>
                     </li>
@@ -58,4 +59,4 @@ export function PlanB({ gameId, request, locks, setLock, roster }: Props) {
 }
 
 // A loss of win chance in points. Under 0.05 points there is no loss to show.
-const points = (cost: number) => (cost * 100 < 0.05 ? "no loss" : `-${(cost * 100).toFixed(1)}`);
+const points = (cost: number) => (cost * 100 < 0.05 ? "no clear loss" : `-${(cost * 100).toFixed(1)}`);

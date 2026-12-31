@@ -1,6 +1,6 @@
 // The plain words of the Game plan page: what a change does, what a plan changes and why the model favours a team.
 import type { GamePlayers, Lock, PlanRequest, PlanScore, Stat } from "../api";
-import { lastName } from "../lib/format";
+import { shortNames } from "../lib/format";
 import type { PlanDraft, TriedPlan } from "../state/replay";
 
 export const RECOMMENDED = "Recommended plan";
@@ -8,7 +8,10 @@ export const RECOMMENDED = "Recommended plan";
 // The first plan is always the recommended one, also when the browser tab kept a plan with an older name.
 export const planName = (tried: TriedPlan[], i: number) => (i === 0 ? RECOMMENDED : (tried[i]?.label ?? RECOMMENDED));
 
-export const playerName = (roster: GamePlayers) => (id: string) => lastName(roster.players.find((p) => p.player_id === id)?.name ?? id);
+export const playerName = (roster: GamePlayers) => {
+  const names = shortNames(roster.players);
+  return (id: string) => names.get(id) ?? id;
+};
 
 const LOCK_TEXT: Record<Lock, string> = { out: "out", starter: "starts", in: "can play" };
 const STYLE_TEXT: Record<string, string> = { balanced: "balanced style", scoring: "more scoring", rebounding: "more rebounding", playmaking: "more passing" };
@@ -17,10 +20,14 @@ const STYLE_TEXT: Record<string, string> = { balanced: "balanced style", scoring
 export function changesOf(next: PlanDraft | PlanRequest, before: PlanRequest, name: (id: string) => string, joined: (id: string) => boolean): string[] {
   const parts: string[] = [];
   for (const [id, lock] of Object.entries(next.locks)) if (before.locks[id] !== lock) parts.push(`${name(id)} ${joined(id) && !before.locks[id] ? (lock === "in" ? "joins" : "joins and starts") : LOCK_TEXT[lock]}`);
-  for (const id of Object.keys(before.locks)) if (!next.locks[id]) parts.push(`${name(id)} ${joined(id) ? "leaves" : "back to auto"}`);
+  for (const id of Object.keys(before.locks)) if (!next.locks[id]) parts.push(`${name(id)} ${joined(id) ? "leaves" : "back to app decides"}`);
   if (JSON.stringify(next.profile) !== JSON.stringify(before.profile)) parts.push(typeof next.profile === "string" ? (STYLE_TEXT[next.profile] ?? next.profile) : "your own style mix");
   if (next.max_rotation !== before.max_rotation) parts.push(`at most ${next.max_rotation} players`);
-  if (JSON.stringify(next.caps) !== JSON.stringify(before.caps)) parts.push(Object.keys(next.caps).length ? "other minute limits" : "no minute limits");
+  const limits = Object.keys(next.caps).filter((id) => next.caps[id] !== before.caps[id]);
+  const freed = Object.keys(before.caps).filter((id) => next.caps[id] === undefined);
+  if (limits.length > 2) parts.push("other minute limits");
+  else for (const id of limits) parts.push(`${name(id)} at most ${next.caps[id]} min`);
+  if (freed.length) parts.push(Object.keys(next.caps).length ? `no limit for ${freed.map(name).join(", ")}` : "no minute limits");
   return parts;
 }
 

@@ -139,7 +139,7 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 
 | Page | Routes it reads |
 |---|---|
-| Home (`/`) | `/health`, `/season/{team_id}/games` |
+| Home (`/`) | `/health`, `/season/{team_id}/games`, `/win-chance/{game_id}`, `/games/{game_id}/players` (both teams), `/game-read` |
 | Season (`/season`) | `/season/{team_id}/games`, `/roster`, `/players/{player_id}`, `/prediction-errors`, `/expected-wins` |
 | Look back (`/season/game/:gameId`) | `/season/{team_id}/games/{game_id}/box-score`, `/game-read`, `/players` |
 | Predictions (`/predict`) | `/win-chance/{game_id}`, `/games/{game_id}/players` |

@@ -19,6 +19,17 @@ function restSentence(team: string, days: number) {
   return `${team} had ${plural(days - 1, "day")} off before this game`;
 }
 
+// The same reason in a few words, for a list that shows the logo of the team that it helps.
+export function shortReasonOf({ text }: Reason): string {
+  if (/better players available/.test(text)) return "Better players tonight";
+  if (/^Home court/.test(text)) return "Home court, and smaller things";
+  if (/stronger team/.test(text)) return "Stronger over this season and the last";
+  if (/better results this season/.test(text)) return "Better results this season";
+  if (/ played yesterday/.test(text)) return text.replace(/, .* did not$/, "");
+  if (/^Days off/.test(text)) return text.replace("Days off before the game: ", "Days off: ");
+  return text;
+}
+
 // One driver as 1 plain sentence. The points decide which team it helps: the number in the label is only the first of
 // the inputs behind the push, so it can point the other way. It is shown only when it agrees with the points.
 export function reasonSentence({ feature, label, points }: Driver, { us, them, home }: Sides): string {
@@ -118,7 +129,9 @@ export function reasonsOf(w: WinChance, us: string, them: string): Reason[] {
 // The reasons that matter, and the small ones as 1 last row, so the points still add up to the margin.
 export function withSmall(reasons: Reason[]): Reason[] {
   const large = reasons.filter((r) => Math.abs(r.points) >= SMALL_PUSH);
-  const rest = reasons.filter((r) => Math.abs(r.points) < SMALL_PUSH).reduce((sum, r) => sum + r.points, 0);
+  const small = reasons.filter((r) => Math.abs(r.points) < SMALL_PUSH);
+  const rest = small.reduce((sum, r) => sum + r.points, 0);
+  if (small.length === 1 && Math.abs(rest) >= 0.05) return [...large, small[0]!]; // 1 small reason keeps its own name
   return Math.abs(rest) < 0.05 ? large : [...large, { text: "Smaller reasons together", points: rest }];
 }
 

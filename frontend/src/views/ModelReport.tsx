@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { activateReportModel, getLineupRanking, getReportModel, trainReportModel, type RankedPlayer, type ReportEvidence, type ReportFamily, type ReportModel } from "../api";
+import { Cards, TabsAndCard } from "../components/Frame";
 import { Await, Empty, Src, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { season, signed } from "../lib/format";
 import { candidateName, compareErrors, splitText, TARGET_NAME } from "../lib/models";
 
-const BASELINE: Record<ReportFamily, string> = { player_production: "decayed_mean", starting_fives: "home_mean" };
+const BASELINE: Record<ReportFamily, string> = { player_production: "last10_mean", starting_fives: "home_mean" };
 
 // The comparisons of the player production and of the starting fives. Page: Models (Player comparison, Starting fives).
 export function ModelReport({ family }: { family: ReportFamily }) {
@@ -32,13 +33,16 @@ export function ModelReport({ family }: { family: ReportFamily }) {
           <ReportAnswer family={family} model={resource.data} />
         </div>
         <div className="aside">
-          <button className="btn" disabled={busy} onClick={train}>
-            {busy ? "Training" : "Train again and use it"}
-          </button>
+          <details className="upkeep" open={busy || undefined}>
+            <summary>Maintenance</summary>
+            <button className="btn small" disabled={busy} onClick={train}>
+              {busy ? "Training" : "Train again and use it"}
+            </button>
+          </details>
         </div>
       </section>
       {error && <p role="alert">{error}</p>}
-      <Await r={resource} what="the model comparison">
+      <Await r={resource} what="the model comparison" frame={family === "starting_fives" ? <TabsAndCard /> : <Cards />}>
         {(model) => <ReportBoards model={model} />}
       </Await>
     </>
@@ -70,10 +74,10 @@ function ReportAnswer({ family, model }: { family: ReportFamily; model: ReportMo
               ? "very little about the margin."
               : "something about the margin, but not much."
           : verdict === "same"
-            ? "about as good as an average of his recent games."
+            ? "about as good as the average of the last 10 games."
             : verdict === "better"
-              ? "closer than an average of his recent games."
-              : "worse than an average of his recent games."}
+              ? "closer than the average of the last 10 games."
+              : "worse than the average of the last 10 games."}
       </h1>
       <p className="sub">
         {lineups
@@ -165,7 +169,6 @@ function Targets({ evidence }: { evidence: ReportEvidence }) {
           <tr>
             <th>Statistic</th>
             <th className="r">Chosen model</th>
-            <th className="r">Recent form</th>
             <th className="r">Last 10 games</th>
           </tr>
         </thead>
@@ -174,13 +177,12 @@ function Targets({ evidence }: { evidence: ReportEvidence }) {
             <tr key={target}>
               <td>{TARGET_NAME[target]}</td>
               <td className="r num" data-label="Chosen model">{error(evidence.selected, target)}</td>
-              <td className="r num" data-label="Recent form">{error("decayed_mean", target)}</td>
               <td className="r num" data-label="Last 10 games">{error("last10_mean", target)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="faint board-note">Recent form is an average that counts recent games more. The earlier games already say most of what a box score can say about the next one.</p>
+      <p className="faint board-note">The last 10 games already say most of what a box score can say about the next one.</p>
     </section>
   );
 }
@@ -200,7 +202,7 @@ function Coverage({ evidence }: { evidence: ReportEvidence }) {
           {evidence.coverage?.map((c) => (
             <tr key={c.season_start}>
               <td>{season(c.season_start)}</td>
-              <td className="r num" data-label="Games used">{c.accepted.toLocaleString("en")}</td>
+              <td className="r num" data-label="Games used">{c.accepted < c.excluded / 100 ? "not used" : c.accepted.toLocaleString("en")}</td>
               <td className="r num" data-label="Games left out">{c.excluded.toLocaleString("en")}</td>
             </tr>
           ))}
@@ -214,7 +216,7 @@ function Coverage({ evidence }: { evidence: ReportEvidence }) {
 function Coefficients({ version }: { version: number }) {
   const ranking = useResource(getLineupRanking, [version]);
   return (
-    <Await r={ranking} what="the coefficients of the players">
+    <Await r={ranking} what="the coefficients of the players" frame={<Cards />}>
       {(r) => (
         <div className="settings-grid fill">
           <Ranking title="Teams do best with him as a starter" note={`Points of margin. ${r.players} players, seasons to ${season(r.last_season)}`} players={r.highest} />

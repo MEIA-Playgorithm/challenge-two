@@ -37,19 +37,27 @@ export function ClosingMap({ plan, step, lead, us, past, onPick }: { plan: Closi
     <div ref={box} className="closing-map">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`When the starters can rest. ${limitText}.`} onClick={pick} style={{ cursor: "pointer" }}>
         <rect x={PAD.left} y={PAD.top} width={W - PAD.left - PAD.right} height={H - PAD.top - PAD.bottom} fill="var(--floor-sunk)" />
+        {[30, 20, 10, 0, -10, -20, -30].map((points) => (
+          <g key={points}>
+            <line x1={PAD.left} x2={W - PAD.right} y1={y(points)} y2={y(points)} stroke={points ? "var(--line)" : "var(--line-strong)"} />
+            <text x={PAD.left - 6} y={y(points) + 4} fontSize="12" fill="var(--dim)" textAnchor="end">
+              {points > 0 ? `+${points}` : points}
+            </text>
+          </g>
+        ))}
         {plan.moments.map((m, i) => (
           <g key={m.minutes_left}>
-            {m.limits.ahead !== null && <rect x={x(i)} y={PAD.top} width={column} height={y(m.limits.ahead) + row / 2 - PAD.top} fill="var(--mint)" opacity={0.32} />}
+            {m.limits.ahead !== null && <rect x={x(i)} y={PAD.top} width={column} height={y(m.limits.ahead) + row / 2 - PAD.top} fill="var(--us)" opacity={0.42} />}
             {m.limits.behind !== null && (
-              <rect x={x(i)} y={y(-m.limits.behind) - row / 2} width={column} height={H - PAD.bottom - y(-m.limits.behind) + row / 2} fill="var(--ball)" opacity={0.32} />
+              <rect x={x(i)} y={y(-m.limits.behind) - row / 2} width={column} height={H - PAD.bottom - y(-m.limits.behind) + row / 2} fill="var(--them)" opacity={0.42} />
             )}
             {m.limits.ahead !== null && (
-              <text x={x(i) + column / 2} y={y(m.limits.ahead) + row / 2 + 17} fontSize="15" fontWeight="700" fill="var(--mint)" textAnchor="middle">
+              <text x={x(i) + column / 2} y={y(m.limits.ahead) + row / 2 + 17} fontSize="15" fontWeight="700" paintOrder="stroke" stroke="var(--floor-sunk)" strokeWidth="5" fill="var(--us-text)" textAnchor="middle">
                 +{m.limits.ahead}
               </text>
             )}
             {m.limits.behind !== null && (
-              <text x={x(i) + column / 2} y={y(-m.limits.behind) - row / 2 - 7} fontSize="15" fontWeight="700" fill="var(--ball)" textAnchor="middle">
+              <text x={x(i) + column / 2} y={y(-m.limits.behind) - row / 2 - 7} fontSize="15" fontWeight="700" paintOrder="stroke" stroke="var(--floor-sunk)" strokeWidth="5" fill="var(--them-text)" textAnchor="middle">
                 -{m.limits.behind}
               </text>
             )}
@@ -61,14 +69,6 @@ export function ClosingMap({ plan, step, lead, us, past, onPick }: { plan: Closi
             })}
             <text x={x(i) + column / 2} y={H - PAD.bottom + 15} fontSize="13" fontWeight={i === step && !past ? 700 : 400} fill={i === step && !past ? "var(--chalk)" : "var(--dim)"} textAnchor="middle">
               {m.minutes_left}
-            </text>
-          </g>
-        ))}
-        {[30, 20, 10, 0, -10, -20, -30].map((points) => (
-          <g key={points}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(points)} y2={y(points)} stroke={points ? "var(--line)" : "var(--line-strong)"} />
-            <text x={PAD.left - 6} y={y(points) + 4} fontSize="12" fill="var(--dim)" textAnchor="end">
-              {points > 0 ? `+${points}` : points}
             </text>
           </g>
         ))}
@@ -88,7 +88,7 @@ export function ClosingMap({ plan, step, lead, us, past, onPick }: { plan: Closi
           <>
             <polyline points={past.leads.map((l, i) => `${x(i)},${y(Math.max(-most, Math.min(most, l)))}`).join(" ")} fill="none" stroke="var(--chalk)" strokeWidth="2.5" strokeLinejoin="round" />
             {past.rest_step !== null && (
-              <circle cx={x(past.rest_step)} cy={y(Math.max(-most, Math.min(most, past.leads[past.rest_step]!)))} r="7" fill="var(--amber)" stroke="var(--floor)" strokeWidth="3" />
+              <circle cx={x(past.rest_step)} cy={y(Math.max(-most, Math.min(most, past.leads[past.rest_step]!)))} r="8" fill="var(--red)" stroke="var(--floor)" strokeWidth="3" />
             )}
           </>
         ) : (

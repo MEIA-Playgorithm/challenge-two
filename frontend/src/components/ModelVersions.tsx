@@ -30,9 +30,17 @@ export function ModelVersions({
               Training can take a few minutes.
             </span>
           )}
-          <button className="btn small primary" onClick={train} disabled={pending !== null}>
-            {pending === "train" ? "Training" : "Train a new version"}
-          </button>
+          <details className="upkeep" open={pending !== null || (versions.data !== null && !versions.data.some((v) => v.active)) || undefined}>
+            <summary>Maintenance</summary>
+            <button className="btn small" onClick={train} disabled={pending !== null}>
+              {pending === "train" ? "Training" : "Train a new version"}
+            </button>
+            {versions.data?.filter((v) => !v.active).map((v) => (
+              <button key={v.version} className="btn small" onClick={() => activate(v.version)} disabled={pending !== null}>
+                Go back to version {v.version}
+              </button>
+            ))}
+          </details>
         </div>
       </header>
       {error && (
@@ -49,10 +57,10 @@ export function ModelVersions({
                   <th>Version</th>
                   <th>Trained</th>
                   <th className="r">
-                    <Src k="metrics">Validation {metric.label} ({metric.unit})</Src>
+                    <Src k="metrics">Error when choosing ({metric.unit})</Src>
                   </th>
                   <th className="r">
-                    <Src k="metrics">Test {metric.label} ({metric.unit})</Src>
+                    <Src k="metrics">Error in the test ({metric.unit})</Src>
                   </th>
                   <th className="r">Active</th>
                 </tr>
@@ -62,15 +70,13 @@ export function ModelVersions({
                   <tr key={v.version}>
                     <td className="num">{v.version}</td>
                     <td className="num dim" data-label="Trained">{longDay(v.created_at.slice(0, 10))}</td>
-                    <td className="r num" data-label="Validation">{score(v.validation)}</td>
-                    <td className="r num" data-label="Test">{score(v.test)}</td>
+                    <td className="r num" data-label="When choosing">{score(v.validation)}</td>
+                    <td className="r num" data-label="In the test">{score(v.test)}</td>
                     <td className="r" data-label="Active">
                       {v.active ? (
                         <span className="badge ok">Active</span>
                       ) : (
-                        <button className="btn small" onClick={() => activate(v.version)} disabled={pending !== null} aria-label={`Activate version ${v.version}`}>
-                          {pending === v.version ? "Activating" : "Activate"}
-                        </button>
+                        <span className="dim">{pending === v.version ? "Activating" : "Kept"}</span>
                       )}
                     </td>
                   </tr>

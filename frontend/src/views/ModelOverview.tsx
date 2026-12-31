@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { getCloseGames, getEvaluation, getModels, getWinModel, type CloseGames, type Evaluation, type ModelVersion, type WinModelVersion } from "../api";
+import { TrustCards } from "../components/Frame";
 import { Await, Empty, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { pct, season } from "../lib/format";
@@ -15,20 +16,28 @@ export function ModelOverview() {
   const methods = useResource(getWinModel, []); // the score of the team rating alone. The page works without it
   const find = (name: string) => models.data?.find((m) => m.name === name);
   const result = find("game_result");
+  // The leakage tests of every active model that the app uses.
+  const checks = [result, find("player_performance")].flatMap((m) => m?.evidence.flatMap((e) => e.leakage) ?? []);
+  const passed = checks.filter((l) => l.passed).length;
   return (
     <>
       <section className="answer">
         <div>
-          <h1>Can I trust it? As a second opinion, yes. The last word is yours.</h1>
-          <p className="sub">
-            {result
-              ? `We tested the app on ${result.rows.test.toLocaleString("en")} real games of ${season(result.test_season)} that it had never seen. These are the answers, the good and the bad.`
-              : "We tested the app on real games that it had never seen. These are the answers, the good and the bad."}
-          </p>
+          <h1>As a second opinion, yes. The last word is yours.</h1>
+          {result && (
+            <p className="sub keep">
+              It learned from {season(result.first_season)} to {season(result.validation_season - 1)}. We tested it on {result.rows.test.toLocaleString("en")} games of {season(result.test_season)} that it had never seen.{" "}
+              {checks.length > 0 && (
+                <Link to="/models?model=game_result&view=checks">
+                  {passed === checks.length ? `All ${checks.length} checks against looking into the future pass` : `${passed} of ${checks.length} checks against looking into the future pass`}
+                </Link>
+              )}
+            </p>
+          )}
         </div>
       </section>
       <div className="trust-overview fill">
-        <Await r={models} what="the tests of the predictions">
+        <Await r={models} what="the tests of the predictions" frame={<TrustCards n={3} />}>
           {() => (
             <>
               <Winner m={result} methods={methods.data} />
@@ -37,7 +46,7 @@ export function ModelOverview() {
             </>
           )}
         </Await>
-        <Await r={evaluation} what="the tests of the plans">
+        <Await r={evaluation} what="the tests of the plans" frame={<TrustCards n={1} />}>
           {(e) => <Plan e={e} close={close} />}
         </Await>
         <Unknown late={evaluation.data?.plans.find((p) => !p.same_players)?.absent_share} />
@@ -109,15 +118,14 @@ function Winner({ m, methods }: { m: ModelVersion | undefined; methods: WinModel
       to="/models?model=game_result"
       link="See the test of the winners"
     >
-      {forward && forward.winner_right !== null && `In ${season(forward.season)}, after all our choices were made: ${pct(forward.winner_right)} of ${forward.rows} games. `}
-      An upset is normal, so no app gets them all.
+      {forward && forward.winner_right !== null && `In ${season(forward.season)}, so far: ${pct(forward.winner_right)} of ${forward.rows} games.`}
     </Card>
   );
 }
 
 // The games in which the app gave the home team 60% to 80%: did it win that often?
 function Chance({ m }: { m: ModelVersion | undefined }) {
-  const question = "Does a 70% chance win 70% of the time?";
+  const question = "Is a 70% chance really 70%?";
   const bins = outcomeOf(m)?.calibration.bins.filter((b) => b.predicted >= 0.6 && b.predicted < 0.8) ?? [];
   const games = bins.reduce((sum, b) => sum + b.n, 0);
   if (!games) return <Missing question={question} />;
@@ -138,7 +146,7 @@ function Chance({ m }: { m: ModelVersion | undefined }) {
       to="/models?model=game_result"
       link="See every level of chance"
     >
-      The {games} games where it gave the home team 60% to 80%. So the favourite still loses about {Math.round((1 - won) * 10)} games in 10.
+      From the {games} games where it gave the home team 60% to 80%.
     </Card>
   );
 }
@@ -154,19 +162,18 @@ function Points({ m, e }: { m: ModelVersion | undefined; e: Evaluation | null })
   return (
     <Card
       question={question}
-      answer={`About ${Math.round(error)} points, up or down`}
+      answer={verdict === "same" ? "Like a simple average" : verdict === "better" ? "Closer than a simple average" : "A simple average is closer"}
       value={<Src k="metrics">{error.toFixed(1)}</Src>}
       unit="points off on average"
       max={Math.max(error, simple.mae)}
       bars={[
         { name: "The app", value: error, text: error.toFixed(1), ours: true },
-        { name: simple.name === "Recent form" ? "His recent form" : simple.name === "Last 10 games" ? "His last 10 games" : "The past average", value: simple.mae, text: simple.mae.toFixed(1) },
+        { name: simple.name === "Last 10 games" ? "His last 10 games" : "The past average", value: simple.mae, text: simple.mae.toFixed(1) },
       ]}
       to="/models?model=player_performance"
       link="See the test of the players"
     >
-      {verdict === "same" ? "About the same as a simple average." : verdict === "better" ? "Closer than a simple average." : "A simple average is closer."}
-      {range && ` Look at the range next to it: the real points were inside it ${pct(range.coverage)} of the time.`}
+      {range && `So trust the range more than the number: the real points were inside it ${pct(range.coverage)} of the time.`}
     </Card>
   );
 }
@@ -185,7 +192,7 @@ function Plan({ e, close }: { e: Evaluation; close: CloseGames | null }) {
   return (
     <Card
       question={question}
-      answer={low > 0 ? "It did a little better in our test" : high < 0 ? "No, the coach did better" : "No clear difference"}
+      answer={low > 0 ? (early && early.difference.high < 0 ? "Only with all the news" : "It did a little better in our test") : high < 0 ? "No, the coach did better" : "No clear difference"}
       value={<Src k="evaluation">{pct(fair.ahead)}</Src>}
       unit={`ahead in ${games} real ${near ? "close " : ""}games`}
       max={1}
@@ -196,8 +203,8 @@ function Plan({ e, close }: { e: Evaluation; close: CloseGames | null }) {
       to="/models?model=decisions"
       link="See the test of the plans"
     >
-      Ahead: more points, rebounds and assists from the same players.{clear ? "" : " The gap could be luck."}
-      {early && early.difference.high < 0 && " With only the news of the day before, the plan is clearly worse."}
+      More points, rebounds and assists from the same players.{clear ? "" : " The gap could be luck."}
+      {early && early.difference.high < 0 && " With only the news of the day before, it lost clearly."}
     </Card>
   );
 }
@@ -205,7 +212,7 @@ function Plan({ e, close }: { e: Evaluation; close: CloseGames | null }) {
 // What the data does not hold, and what the coach can do about it.
 function Unknown({ late }: { late: number | undefined }) {
   const items = [
-    { name: "Defence", text: "It rates players on points, rebounds and assists, not on who can guard their star.", action: "Set your stopper as Starter in the plan." },
+    { name: "Defence", text: "It sees steals, blocks and the score while a player is on court, not who can guard their star.", action: "Set your stopper to Starts in the plan." },
     { name: "Chemistry", text: "It rates players one by one, not who plays well together.", action: "Keep the groups that work for you." },
     { name: "Fouls", text: "It plans the minutes as if nobody gets into foul trouble.", action: "Have a substitute ready for each starter." },
     {

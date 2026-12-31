@@ -1,9 +1,12 @@
 import { useSearchParams } from "react-router-dom";
 import { getCloseGames, getEvaluation, type CloseGames, type Difference, type Evaluation } from "../api";
 import { PolicyComparison } from "../components/PolicyComparison";
+import { HeadAndCards } from "../components/Frame";
 import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { longDay, pct, season, signed } from "../lib/format";
+import { SeasonGate } from "../state/replay";
+import { ModelTonight } from "./ModelTonight";
 import { MODEL_LABEL, TARGET_NAME } from "../lib/models";
 
 // The models that change a plan or its win chance. The others are comparisons.
@@ -15,6 +18,7 @@ const VIEWS = [
   { value: "ranges", label: "Ranges" },
   { value: "settings", label: "Other settings" },
   { value: "policies", label: "Substitutions" },
+  { value: "tonight", label: "Tonight's plan" },
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
 const SETTING_NAME: Record<string, string> = {
@@ -22,11 +26,11 @@ const SETTING_NAME: Record<string, string> = {
   "weight of assists": "Weight of an assist",
   off_position_fit: "Fit in another position",
   starter_bonus: "Bonus of a starter",
-  minutes_change_cost: "Cost of changing the usual minutes",
-  persistence: "Chance that the game context stays",
+  minutes_change_cost: "Cost of a change",
+  persistence: "Game context stays",
   substitution_cost: "Cost of a substitution",
-  fatigue: "Fatigue of each block in a row",
-  order_bonus: "Bonus of the usual order",
+  fatigue: "Fatigue",
+  order_bonus: "Usual order bonus",
 };
 
 // The scores of the decisions on real games. Page: Models (Decisions).
@@ -44,7 +48,7 @@ export function ModelDecisions() {
       { replace: true },
     );
   return (
-    <Await r={r} what="the evaluation of the decisions">
+    <Await r={r} what="the evaluation of the decisions" frame={<HeadAndCards tall={102} />}>
       {(e) => (
         <>
           <Answer e={e} close={close} view={view} setView={setView} />
@@ -61,10 +65,15 @@ export function ModelDecisions() {
             </div>
           )}
           {view === "settings" && (
-            <div className="settings-grid fill">
+            <div className="settings-grid dense fill">
               <PlanSettings s={e.sensitivity} />
               <OrderSettings s={e.sensitivity} />
             </div>
+          )}
+          {view === "tonight" && (
+            <SeasonGate>
+              <ModelTonight />
+            </SeasonGate>
           )}
           {view === "policies" && <PolicyComparison p={e.policies} />}
         </>
@@ -86,7 +95,9 @@ function Answer({ e, close, view, setView }: { e: Evaluation; close: CloseGames 
   return (
     <section className="answer">
       <div>
-        {near ? (
+        {view !== "results" ? (
+          <h1>{headline(e, view)}</h1>
+        ) : near ? (
           <h1>
             {verdict(near.gain)} in <Src k="evaluation">{near.games} close games</Src>, with the same players.
           </h1>
@@ -95,19 +106,29 @@ function Answer({ e, close, view, setView }: { e: Evaluation; close: CloseGames 
             {verdict(real.difference)} in <Src k="evaluation">{fair.games} real games</Src>, with the same players.
           </h1>
         )}
-        <p className="sub">
-          We planned real games of {season(e.season)} with the forecasts of the day before, then counted what each player really did in his minutes. So it is a what-if, not a proof. Run on {longDay(e.created)} with{" "}
-          {PLAN_MODELS.filter((name) => name in e.model_versions)
-            .map((name) => `${MODEL_LABEL[name]} version ${e.model_versions[name]}`)
-            .join(", ")}
-          .
-        </p>
+        {view === "results" && <p className="sub keep">
+          Production is points, rebounds and assists. We planned real games of {season(e.season)} with the forecasts of the day before, then counted what each player really did. It is a what-if, not a proof.
+        </p>}
       </div>
       <div className="actions">
         <Segmented label="Decisions view" value={view} onChange={setView} options={[...VIEWS]} />
       </div>
     </section>
   );
+}
+
+// The answer of each other view, from the same evaluation.
+function headline(e: Evaluation, view: Exclude<View, "results">): string {
+  if (view === "ranges") {
+    const held = e.ranges.map((r) => r.coverage);
+    return `The 80% ranges held ${pct(Math.min(...held))} to ${pct(Math.max(...held))} of the real results.`;
+  }
+  if (view === "settings") return `Another setting moves at most ${Math.max(...e.sensitivity.plans.map((p) => p.minutes_moved)).toFixed(1)} of the 240 minutes, on average.`;
+  if (view === "policies") {
+    const [exact, fixed] = ["mdp", "fixed"].map((name) => e.policies.policies.find((p) => p.name === name));
+    return exact && fixed ? `The substitution order changes little: a fixed order comes within ${(((exact.expected - fixed.expected) / exact.expected) * 100).toFixed(2)}%.` : "Does the substitution order matter?";
+  }
+  return "Is the plan of tonight better than a simple one?";
 }
 
 // An interval that holds 0 shows no clear difference, whatever the mean is.
@@ -120,7 +141,7 @@ function verdict({ mean, low, high }: Difference) {
 
 const interval = (d: Difference, digits = 1) => `${signed(d.mean, digits)} (${signed(d.low, digits)} to ${signed(d.high, digits)})`;
 
-function Plans({ e: { plans, prior_checks, sensitivity }, close }: { e: Evaluation; close: CloseGames | null }) {
+function Plans({ e: { plans, prior_checks, sensitivity, created, model_versions }, close }: { e: Evaluation; close: CloseGames | null }) {
   const [near, decided] = [groupOf(close, CLOSE), groupOf(close, DECIDED)];
   const [fair, blind] = [true, false].map((same) => plans.find((p) => p.same_players === same));
   if (!fair || !blind) return null;
@@ -131,7 +152,7 @@ function Plans({ e: { plans, prior_checks, sensitivity }, close }: { e: Evaluati
     <section className="board">
       <header>
         <h2>Who shares the minutes best?</h2>
-        <span className="note">The plan (genetic algorithm) minus each other way. Above 0, the plan is better.</span>
+        <span className="note caveat">The plan (genetic algorithm) minus each other way. Above 0, the plan is better.</span>
       </header>
       <table className="table fold">
         <thead>
@@ -154,7 +175,7 @@ function Plans({ e: { plans, prior_checks, sensitivity }, close }: { e: Evaluati
                   </Src>
                 </td>
                 <td className="r num" data-label="Games ahead">{pct(c.ahead)}</td>
-                <td className="r num" data-label="With the news of the day before">{other ? interval(other.difference) : "n/a"}</td>
+                <td className="r num" data-label="Day-before news">{other ? interval(other.difference) : "n/a"}</td>
               </tr>
             );
           })}
@@ -167,7 +188,7 @@ function Plans({ e: { plans, prior_checks, sensitivity }, close }: { e: Evaluati
                 </Src>
               </td>
               <td className="r num" data-label="Games ahead">{pct(near.ahead)}</td>
-              <td className="r num faint" data-label="With the news of the day before">not tested</td>
+              <td className="r num faint" data-label="Day-before news">not tested</td>
             </tr>
           )}
         </tbody>
@@ -177,16 +198,26 @@ function Plans({ e: { plans, prior_checks, sensitivity }, close }: { e: Evaluati
           <b>The close games, {near.name}, are the fair test.</b> In games decided by {decided.name} the gain is {interval(decided.gain)}, but there the coach also rests his best players.
         </p>
       )}
+      <p className="board-note">
+        {early && early.high < 0 ? "Late news matters. " : ""}With only the news of the day before, {pct(blind.absent_share)} of the minutes of the plan go to players who then did not play.
+      </p>
+      <details className="trust-how">
+        <summary>How we counted</summary>
       <p className="faint board-note">
         Production for each game{rebound && assist ? `: points + ${rebound} x rebounds + ${assist} x assists` : ""} (a plan: {fair.value.toFixed(0)}). In brackets, the 95% interval.
-      </p>
-      <p className="faint board-note">
-        {early && early.high < 0 ? "Late news matters. " : ""}With only the news of the day before, {pct(blind.absent_share)} of the minutes of the plan go to players who then did not play.
       </p>
       <p className="faint board-note">
         &quot;Best 5 play most&quot; gives the starters up to 36 minutes. The test cannot see that they get tired, so it helps this rule. The rule also uses the starters of our plan. With starters chosen by production alone, it is about as good as the plan. The rate of each player holds 10 minutes of his forecast. Against the coach,{" "}
         {prior_checks.map((c) => `${c.prior_minutes} minutes give ${interval(c.difference)}`).join(" and ")}.
       </p>
+      <p className="faint board-note">
+        Run on {longDay(created)} with{" "}
+        {PLAN_MODELS.filter((name) => name in model_versions)
+          .map((name) => `${MODEL_LABEL[name]} version ${model_versions[name]}`)
+          .join(", ")}
+        .
+      </p>
+      </details>
     </section>
   );
 }
@@ -205,8 +236,8 @@ function PlanSettings({ s }: { s: Evaluation["sensitivity"] }) {
           <tr>
             <th>Setting</th>
             <th className="r">Used → tried</th>
-            <th className="r">Mean minutes that move</th>
-            <th className="r">Mean starters that change</th>
+            <th className="r">Minutes moved</th>
+            <th className="r">Starters changed</th>
             <th className="r">Production</th>
           </tr>
         </thead>
@@ -232,7 +263,7 @@ function PlanSettings({ s }: { s: Evaluation["sensitivity"] }) {
         </tbody>
       </table>
       <p className="faint board-note">
-        People chose these settings by hand. Each row changes 1 of them and plans the same games again. Production is the new plan minus the plan of the app, with the real production of the players and the 95% interval.
+        People chose these settings by hand. Each row changes 1 of them and plans the same games again. Cost of a change: how much the plan pays to leave the usual minutes. Minutes and starters are means. Production is the new plan minus the plan of the app, with the real production of the players and the 95% interval.
       </p>
     </section>
   );
@@ -268,7 +299,7 @@ function OrderSettings({ s }: { s: Evaluation["sensitivity"] }) {
         </tbody>
       </table>
       <p className="faint board-note">
-        No data of the project gives the true chance that the context stays, or the true fatigue. The gain is a value that the model expects, not a real result. A chance of 0.333 means that the context has no memory.
+        No data of the project gives the true chance that the context stays, or the true fatigue. The gain is a value that the model expects, not a real result. A context chance of 0.333 means no memory. Fatigue counts for each block in a row.
       </p>
     </section>
   );

@@ -5,14 +5,15 @@ import { day, f1, gameCount, pct, season, signed } from "../lib/format";
 import { shortReason } from "../lib/reasons";
 import { useReplay } from "../state/replay";
 
-export function Seasons({ d, onSeason }: { d: PlayerHistory; onSeason: (s: number) => void }) {
+// "brief" leaves out the shooting, for the narrow card at the end of a season.
+export function Seasons({ d, onSeason, brief = false }: { d: PlayerHistory; onSeason: (s: number) => void; brief?: boolean }) {
   const { opponent } = useReplay();
   const rows = d.seasons.slice().reverse();
   return (
     <section className="board">
       <header>
         <h2>Earlier seasons</h2>
-        <span className="note">Average per game. On court: team points minus opponent points while he plays. Click a season to see its games.</span>
+        <span className="note">Average per game. On court: team points minus opponent points while he plays. Press a season to see its games.</span>
       </header>
       {rows.length === 0 ? (
         <Empty title="First NBA season">There is no earlier season for him in the data.</Empty>
@@ -28,8 +29,8 @@ export function Seasons({ d, onSeason }: { d: PlayerHistory; onSeason: (s: numbe
                 <th className="r">Pts</th>
                 <th className="r">Reb</th>
                 <th className="r">Ast</th>
-                <th className="r">Shooting</th>
-                <th className="r">3-point</th>
+                {!brief && <th className="r">Shooting</th>}
+                {!brief && <th className="r">3-point</th>}
                 <th className="r" title="Team points minus opponent points while he was on court, per game">On court</th>
               </tr>
             </thead>
@@ -51,8 +52,8 @@ export function Seasons({ d, onSeason }: { d: PlayerHistory; onSeason: (s: numbe
                   <td className="r num" data-label="Pts">{f1(s.points)}</td>
                   <td className="r num" data-label="Reb">{f1(s.rebounds)}</td>
                   <td className="r num" data-label="Ast">{f1(s.assists)}</td>
-                  <td className="r num dim" data-label="Shooting">{s.fg_pct === null ? "-" : pct(s.fg_pct, 1)}</td>
-                  <td className="r num dim" data-label="3-point">{s.three_pct === null ? "-" : pct(s.three_pct, 1)}</td>
+                  {!brief && <td className="r num dim" data-label="Shooting">{s.fg_pct === null ? "-" : pct(s.fg_pct, 1)}</td>}
+                  {!brief && <td className="r num dim" data-label="3-point">{s.three_pct === null ? "-" : pct(s.three_pct, 1)}</td>}
                   <td data-label="On court" className={`r num ${s.plus_minus > 0 ? "mint" : s.plus_minus < 0 ? "red" : "dim"}`}>{signed(s.plus_minus)}</td>
                 </tr>
               ))}

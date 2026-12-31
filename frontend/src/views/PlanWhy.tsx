@@ -6,24 +6,23 @@ import { useResource } from "../hooks/useResource";
 import { lastName, nameList, pct } from "../lib/format";
 import { useReplay } from "../state/replay";
 
-type Why = "players" | "rules" | "sure" | "how";
+type Why = "rules" | "sure" | "how";
 
 const RULE_NAME: Record<string, string> = {
   "Best 5 play most": "Starters play the most they can",
   "Equal minutes": "Equal minutes for everybody",
   "Predicted minutes": "Expected minutes for everybody",
 };
-const SAME_MINUTES = 3; // under this gap, his minutes are the expected ones
 const SAME_SCORE = 0.01; // 10 tries within 1% of the score are the same answer
 
 const CLOSE_RULE = 0.02; // a rule within 2% of the score is close behind
 
 const place = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
 
-// Why the plan is what it is: the reason for each player, the plan against simple rules, and if the answer is stable.
-export function PlanWhy({ gameId, request, result, solve }: { gameId: string; request: PlanRequest; result: PlanResult; solve: SubstitutionsResult | null }) {
+// The proof behind a plan: against simple rules, if the answer is stable, and the methods. Page: Trust (Decisions).
+export function PlanProof({ gameId, request, result, solve }: { gameId: string; request: PlanRequest; result: PlanResult; solve: SubstitutionsResult | null }) {
   const { team } = useReplay();
-  const [tab, setTab] = useState<Why>("players");
+  const [tab, setTab] = useState<Why>("rules");
   const [wanted, setWanted] = useState(false); // the check plans the game 10 times, so it loads only when asked for
   const checks = useResource(() => (wanted ? postPlanChecks(team.id, gameId, request) : Promise.resolve(null)), [wanted, team.id, gameId, JSON.stringify(request)]);
   const plan = result.plan;
@@ -32,11 +31,10 @@ export function PlanWhy({ gameId, request, result, solve }: { gameId: string; re
     <>
       <Tabs
         id="why"
-        label="Why this plan"
+        label="The proof of the plan"
         value={tab}
         onChange={setTab}
         tabs={[
-          ["players", "Each player"],
           ["rules", "Against simple rules"],
           ["sure", "How sure?"],
           ["how", "Technical detail"],
@@ -45,8 +43,6 @@ export function PlanWhy({ gameId, request, result, solve }: { gameId: string; re
       <TabPanel id="why" value={tab}>
         {!plan ? (
           <p className="dim">There is no plan to explain. Change the rotation first.</p>
-        ) : tab === "players" ? (
-          <EachPlayer result={result} request={request} />
         ) : tab === "rules" ? (
           <div className="bench-why">
             <p>
@@ -109,7 +105,7 @@ export function PlanWhy({ gameId, request, result, solve }: { gameId: string; re
 }
 
 // One line for each player of the plan: his minutes, the expected ones, and the reason in words.
-function EachPlayer({ result, request }: { result: PlanResult; request: PlanRequest }) {
+export function EachPlayer({ result, request }: { result: PlanResult; request: PlanRequest }) {
   const plan = result.plan!;
   const planned = new Map(plan.minutes.map((m) => [m.player_id, m.minutes]));
   const starts = new Set(plan.starters.map((s) => s.player_id));
@@ -117,25 +113,28 @@ function EachPlayer({ result, request }: { result: PlanResult; request: PlanRequ
   const rows = ranked.filter((p) => planned.has(p.player_id)).sort((a, b) => planned.get(b.player_id)! - planned.get(a.player_id)!);
   const left = ranked.filter((p) => !planned.has(p.player_id));
   const out = result.players.filter((p) => p.availability === 0 && !planned.has(p.player_id));
+  const teamTired = rows.filter((p) => p.tired).length >= 5; // then 1 line says it for all
   const reason = (p: PlanPlayer) => {
-    const more = planned.get(p.player_id)! - Math.round(p.predicted_minutes);
-    const parts = [`${place(ranked.indexOf(p) + 1)} of ${ranked.length} in value per minute`];
-    if (request.locks[p.player_id] === "starter") parts.unshift("you chose him to start");
-    if (p.tired) parts.push("played yesterday, so fewer minutes at most");
-    if (more >= SAME_MINUTES) parts.push(`${more} minutes more than expected`);
-    if (more <= -SAME_MINUTES) parts.push(`${-more} minutes fewer than expected`);
+    const parts: string[] = [];
+    if (request.locks[p.player_id] === "starter") parts.push("you chose him to start");
+    if (p.tired && !teamTired) parts.push("played yesterday, so fewer minutes at most");
     const text = parts.join(", ");
-    return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+    return text && `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
   };
   return (
     <>
+      <p className="tired-line">
+        More value per minute brings more minutes, but the plan stays near the minutes that each player usually gets.
+        {teamTired && " The team played yesterday, so nobody who played gets long minutes."}
+      </p>
       <table className="table fold bench-players">
         <thead>
           <tr>
             <th>Player</th>
             <th className="r">Minutes</th>
             <th className="r">Expected</th>
-            <th>Why</th>
+            <th className="r">Value per minute</th>
+            {rows.some(reason) && <th>Also</th>}
           </tr>
         </thead>
         <tbody>
@@ -152,7 +151,10 @@ function EachPlayer({ result, request }: { result: PlanResult; request: PlanRequ
                   {Math.round(p.predicted_minutes)}
                 </Src>
               </td>
-              <td>{reason(p)}</td>
+              <td className="r num" data-label="Value per minute">
+                {place(ranked.indexOf(p) + 1)} of {ranked.length}
+              </td>
+              {rows.some(reason) && <td>{reason(p)}</td>}
             </tr>
           ))}
         </tbody>
@@ -174,8 +176,7 @@ function SearchDetail({ result }: { result: PlanResult }) {
       <summary>How the search found this plan</summary>
       <div className="bench-why">
         <p className="dim">
-          The <Term k="ga">genetic algorithm</Term> breeds 200 plans per generation, in 3 separate runs of 34 generations. A local search then improves the best plan of each run, 2 players at a time. It took{" "}
-          {(plan.seconds * 1000).toFixed(0)} ms. The plan score went from {plan.history[firstValid]?.toFixed(1) ?? "n/a"} to <Src k="plan">{plan.objective.toFixed(1)}</Src>.
+          The <Term k="ga">genetic algorithm</Term> breeds 200 plans per generation, in 3 separate runs of 34 generations. A local search then improves the best plan of each run, 2 players at a time. The plan score went from {plan.history[firstValid]?.toFixed(1) ?? "n/a"} to <Src k="plan">{plan.objective.toFixed(1)}</Src>.
         </p>
         {firstValid >= 0 && (
           <LineChart series={[{ name: "best", values: plan.history.filter((score) => score !== null), color: "var(--mint)" }]} label="Best plan score of the genetic algorithm by generation" />
@@ -225,7 +226,7 @@ function OrderMethod({ solve }: { solve: SubstitutionsResult | null }) {
           <>
             <dt>Solve</dt>
             <dd>
-              {solve.states.toLocaleString("en")} states, {Math.round(solve.seconds * 1000)} ms.
+              {solve.states.toLocaleString("en")} states.
             </dd>
           </>
         )}

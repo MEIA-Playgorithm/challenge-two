@@ -2,6 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { getModels, type ModelVersion } from "../api";
 import { AvailabilityRule } from "../components/AvailabilityRule";
 import { ModelVersions } from "../components/ModelVersions";
+import { HeadAndCards } from "../components/Frame";
 import { Await, Empty, Segmented, Src, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { season } from "../lib/format";
@@ -21,20 +22,20 @@ const GROUPS = [
     id: "predictions",
     label: "Predictions",
     parts: [
-      { value: "game_result", label: "Game result" },
+      { value: "game_result", label: "Who wins" },
       { value: "player_performance", label: "Player stats" },
       { value: "player_minutes", label: "Minutes" },
-      { value: "starting_fives", label: "Starting fives" },
-      { value: "game_win", label: "Winner methods" },
-      { value: "player_production", label: "Player methods" },
+      { value: "starting_fives", label: "Starting fives", more: true },
+      { value: "game_win", label: "Winner", more: true },
+      { value: "player_production", label: "Stats", more: true },
     ],
   },
   { id: "decisions", label: "Decisions", parts: [{ value: "decisions", label: "Plans and substitutions" }] },
   {
     id: "rules",
-    label: "Players",
+    label: "Who plays",
     parts: [
-      { value: "availability", label: "Who can play" },
+      { value: "availability", label: "Who will play?" },
       { value: "roles", label: "Player roles" },
     ],
   },
@@ -82,7 +83,7 @@ const MAIN_METRIC: Record<string, MainMetric> = {
 
 const VIEWS = [
   { value: "results", label: "Results" },
-  { value: "checks", label: "Is it sound?" },
+  { value: "checks", label: "Checks" },
   { value: "versions", label: "Versions" },
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
@@ -91,6 +92,9 @@ export function ModelsView() {
   const [params, setParams] = useSearchParams();
   const group = GROUPS.find((g) => g.parts.some((x) => x.value === params.get("model"))) ?? GROUPS[0];
   const tab = group.parts.find((x) => x.value === params.get("model"))?.value ?? "overview";
+  const parts: readonly { value: string; label: string; more?: boolean }[] = group.parts;
+  const main = parts.filter((x) => !x.more);
+  const more = parts.filter((x) => x.more);
   const name = tab === "player_minutes" ? "player_performance" : tab; // 1 model predicts the stats and the minutes
   const view = VIEWS.find((v) => v.value === params.get("view"))?.value ?? "results";
   const setView = (v: View) =>
@@ -115,7 +119,15 @@ export function ModelsView() {
           }}
           tabs={GROUPS.map((g) => [g.id, g.label] as const)}
         />
-        {group.parts.length > 1 && <Segmented label={group.label} value={tab} onChange={(id) => setParams({ model: id })} options={group.parts.map((x) => ({ ...x }))} />}
+        {main.length > 1 && (
+          <Segmented
+            label={group.label}
+            value={more.some((x) => x.value === tab) ? "more" : tab}
+            onChange={(id) => setParams({ model: id === "more" ? more[0]!.value : id })}
+            options={[...main, ...(more.length ? [{ value: "more", label: "More models" }] : [])]}
+          />
+        )}
+        {more.some((x) => x.value === tab) && <Segmented small label="More models" value={tab} onChange={(id) => setParams({ model: id })} options={more} />}
       </div>
       <div role="tabpanel" id="models-panel" aria-labelledby={`models-tab-${group.id}`} style={{ display: "contents" }}>
         {tab === "overview" ? (
@@ -134,7 +146,7 @@ export function ModelsView() {
           <AvailabilityRule />
         ) : (
           <>
-            <Await r={models} what="the models">
+            <Await r={models} what="the models" frame={<HeadAndCards tall={58} className="models-results" n={name === "game_result" ? 4 : 3} />}>
               {(ms) => {
                 const m = ms.find((x) => x.name === name);
                 return m ? <ModelPage key={tab} m={m} main={MAIN_METRIC[tab]!} view={view} setView={setView} /> : <Empty title="No active version">Train a new version, then activate it.</Empty>;

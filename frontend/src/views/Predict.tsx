@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getGamePlayers, getWinChance, type GamePlayer, type Range } from "../api";
-import { WinBar } from "../components/charts";
-import { Reasons } from "../components/Reasons";
+import { WhyBars } from "../components/WhyBars";
+import { Gauge } from "../components/Gauge";
+import { Bones } from "../components/Bones";
+import { PredictFrame } from "../components/Frame";
 import { Await, Empty, Segmented, Src, StatusBadge, Term } from "../components/ui";
 import { PlayerAvatar } from "../components/Media";
+import { usePlanInUse } from "../hooks/usePlanInUse";
+import { withChoices } from "../lib/plans";
 import { useResource } from "../hooks/useResource";
-import { day, longDay, reportTime } from "../lib/format";
-import { chanceWords, marginWords, shortReason, timesInTen } from "../lib/reasons";
+import { day, longDay, reportTime, pct } from "../lib/format";
+import { chanceWords, marginWords, shortReason, timesInTen, reasonsOf, withSmall } from "../lib/reasons";
 import { useReplay } from "../state/replay";
 
 export function PredictView() {
@@ -26,11 +30,14 @@ export function PredictView() {
 
 function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp: { city: string; name: string; abbr: string }; oppId: string; home: boolean; date: string; tip: string | null }) {
   const { team } = useReplay();
+  const plan = usePlanInUse(gameId);
   const win = useResource(() => getWinChance(team.id, gameId), [team.id, gameId]);
   const ours = useResource(() => getGamePlayers(team.id, gameId), [team.id, gameId]);
   const theirs = useResource(() => getGamePlayers(oppId, gameId), [gameId, oppId]);
   const [side, setSide] = useState<"us" | "them">("us");
-  const p = win.data?.win_probability;
+  // The chance of the plan in use, the same number as on Home and in the Game plan.
+  const p = plan.loading ? undefined : (plan.score?.win_probability ?? win.data?.win_probability);
+  const shift = plan.score?.margin_change ?? 0;
 
   return (
     <div className="page">
@@ -38,21 +45,30 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
         <div>
           <h1>
             {p === undefined ? (
-              <>{team.city} against {opp.city}</>
+              <>
+                {/* The unseen words hold the lines of the answer, so the page does not move when it comes. */}
+                <span className="sr-only">
+                  {team.city} against {opp.city}
+                </span>
+                <span className="bone-text" aria-hidden="true">
+                  {team.city} is the underdog against {opp.city}.
+                </span>
+              </>
             ) : (
               <>
-                {team.city} is <b className={p < 0.5 ? "ball" : undefined}>{chanceWords(p)}</b> against {opp.city}: it wins a game like this {timesInTen(p)}.
+                {team.city} is <b className={p < 0.5 ? "them" : "us"}>{chanceWords(p)}</b> against {opp.city}.
               </>
             )}
           </h1>
           <p className="sub">
+            {p !== undefined && <>{team.city} wins a game like this {timesInTen(p)}. </>}
             {home ? "Home game" : `Away at ${opp.city}`}, {longDay(date)}
             {tip ? `, ${tip} US Eastern` : ""}. <Term k="cutoff">Injury news up to the night before</Term>
             {ours.data?.report_time ? ` (last ${team.city} report: ${reportTime(ours.data.report_time)}).` : "."}
           </p>
         </div>
         <div className="aside">
-          <Link className="btn primary" to="/plan">
+          <Link className="btn" to="/plan">
             Plan this game
           </Link>
         </div>
@@ -63,20 +79,21 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
           <header>
             <h2 id="who-h">Who wins, and why</h2>
           </header>
-          <Await r={win} what="the win chance">
-            {(w) => (
+          <Await r={win} what="the win chance" frame={<PredictFrame />}>
+            {(w) => p === undefined ? <PredictFrame /> : (
               <div>
-                <WinBar p={w.win_probability} us={team.city} them={opp.city} usId={team.id} themId={oppId} />
+                <Gauge p={p} us={team.city} them={opp.city} usId={team.id} themId={oppId} size={280} />
                 <p className="office-score">
-                  Most likely: <Src k="win"><b>{marginWords(w.margin)}</b></Src>
+                  Most likely: <Src k="win"><b>{marginWords(w.margin + shift)}</b></Src>
+                  <small>With {plan.score ? plan.words : "the usual minutes"}</small>
                 </p>
-                <p className="dim office-small">
-                  Basketball is hard to predict. About 2 games in 3 end between {marginWords(w.margin - w.sigma)} and {marginWords(w.margin + w.sigma)}.
+                <p className="dim office-small caveat">
+                  About 2 games in 3 end between {marginWords(w.margin + shift - w.sigma)} and {marginWords(w.margin + shift + w.sigma)}.
                 </p>
-                <Reasons w={w} us={team.city} them={opp.city} />
+                <p className="dim plan-note">{pct(p) === pct(w.win_probability) ? "Why:" : `Why, with the usual minutes (${pct(w.win_probability)} to win):`}</p>
+                <WhyBars reasons={withSmall(reasonsOf(w, team.city, opp.city))} us={team.city} them={opp.city} usId={team.id} themId={oppId} />
                 <p className="faint office-small" style={{ marginTop: 10 }}>
-                  Points show how much each reason moves the likely score. Reasons under half a point are not shown. The app reads only games before {day(date)}, and
-                  not the plan you make.
+                  Points show how much each reason moves the likely score. Reasons under half a point are added together. The app reads only games before {day(date)}.
                 </p>
               </div>
             )}
@@ -85,7 +102,7 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
 
         <section className="board" aria-labelledby="players-h">
           <header>
-            <h2 id="players-h">What to expect from each player</h2>
+            <h2 id="players-h">Each player</h2>
             <div className="right">
               <Segmented
                 label="Team"
@@ -98,15 +115,15 @@ function Predict({ gameId, opp, oppId, home, date, tip }: { gameId: string; opp:
               />
             </div>
           </header>
-          <p className="dim office-small" style={{ marginBottom: 6 }}>
-            Large number: what the app expects. Small numbers: <Term k="range80">8 games in 10 land in this range</Term>.
+          <p className="dim office-small caveat" style={{ marginBottom: 6 }}>
+            At his usual minutes, not the minutes of a plan. Small numbers: <Term k="range80">8 games in 10 land in this range</Term>.
           </p>
           {side === "us" ? (
-            <Await r={ours} what={`${team.city} players`} isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a recent {team.city} game, and nobody is on the injury report.</Empty>}>
-              {(d) => <PlayerTable players={d.players} linked />}
+            <Await r={ours} what={`${team.city} players`} frame={<Bones n={12} />} isEmpty={(d) => d.players.length === 0} empty={<Empty title="No players listed">No player has a recent {team.city} game, and nobody is on the injury report.</Empty>}>
+              {(d) => <PlayerTable players={withChoices(d.players, plan.locks)} linked />}
             </Await>
           ) : (
-            <Await r={theirs} what={`${opp.name} players`} isEmpty={(d) => d.players.length === 0}>
+            <Await r={theirs} what={`${opp.name} players`} frame={<Bones n={12} />} isEmpty={(d) => d.players.length === 0}>
               {(d) => <PlayerTable players={d.players} />}
             </Await>
           )}
@@ -170,7 +187,6 @@ function PlayerTable({ players, linked }: { players: GamePlayer[]; linked?: bool
                       {name(p)} <span className="dim" style={{ fontWeight: 400 }}>{p.position}</span>
                     </div>
                     <div className="sub office-tags">
-                      {p.role && <span>{p.role}</span>}
                       {p.status && p.status !== "Available" && <StatusBadge status={p.status} availability={p.availability} missed={p.missed_games} />}
                       {p.status_reason && <span>{shortReason(p.status_reason)}</span>}
                       {p.prediction?.source === "average" && <Term k="average">his recent average</Term>}

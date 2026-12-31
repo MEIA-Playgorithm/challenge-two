@@ -1,93 +1,97 @@
 import { Link } from "react-router-dom";
-import { getGamePlayers, type GamePlayers, type GameRead } from "../api";
+import { getGamePlayers, getModels, type GamePlayer, type GamePlayers, type GameRead, type PlanScore } from "../api";
+import { FaceOff } from "../components/FaceOff";
+import { Faces } from "../components/Faces";
 import { TeamLogo } from "../components/Media";
+import { WhyBars } from "../components/WhyBars";
+import { Bones } from "../components/Bones";
 import { Src, Term } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { lastName, nameList, pct, signed } from "../lib/format";
+import { faceOff, valueWeight } from "../lib/faceoff";
+import { pct } from "../lib/format";
+import { planInWords, shortOfPlayers, withChoices } from "../lib/plans";
 import { useReplay } from "../state/replay";
-import { reasonsOf } from "../lib/reasons";
-import { NEED_ACTION, STAT_WORD, verdict } from "./planText";
+import { marginWords, reasonsOf } from "../lib/reasons";
+import { NEED_ACTION, verdict } from "./planText";
 
-// The needs of the game in plain words: what they do better, and what to do about it.
-export function Needs({ read }: { read: GameRead }) {
+// The title of a need. The rebounds can be the same on the screen: then the reason is the number of centres.
+export function needTitle({ need, title, detail }: GameRead["reasons"][number], line: GameRead["team_line"]): string {
+  if (need !== "rebounds" || Math.round(line.us.rebounds) !== Math.round(line.them.rebounds)) return title;
+  const [, theirs, ours] = /Centres who can play: (\d+) for them, (\d+) for us/.exec(detail) ?? [];
+  return theirs && ours && Number(theirs) > Number(ours) ? `They have more centres: ${theirs} against ${ours}` : "The rebounds are close";
+}
+
+// The needs of the game in plain words: 1 thing to do for each need, and why.
+export function Needs({ read, players }: { read: GameRead; players: GamePlayer[] }) {
+  // The reason counts a player with a small chance as missing. He may still play, so it must not say that he will not.
+  const mayPlay = players.filter((p) => p.availability === 0 && p.status !== "Out" && (p.play_chance ?? 0) >= 0.1);
+  const sure = (text: string) => (mayPlay.some((p) => text.includes(p.name)) ? text.replace("will not play", "may not play") : text);
   if (!read.reasons.length) return <p className="dim">No clear edge for either team. Play your normal game: the recommended plan counts every stat the same.</p>;
+  const top = read.reasons.slice(0, 2);
   return (
     <ul className="plan-needs">
-      {read.reasons.map((r) => (
-        <li key={r.title}>
-          <h3>
-            <Src k="needs">{r.title}</Src>
-          </h3>
-          <p className="dim">{r.detail}</p>
-          <p className="plan-do">
-            <span aria-hidden="true">→</span> {NEED_ACTION[r.need]}
-          </p>
-        </li>
-      ))}
+      {[...new Set(top.map((r) => r.need))].map((need) => {
+        const why = top.filter((r) => r.need === need);
+        return (
+          <li key={need}>
+            <h3>{NEED_ACTION[need]}</h3>
+            <p className="dim">
+              <Src k="needs">{why.map((r) => needTitle(r, read.team_line)).join(". ")}</Src>.
+            </p>
+            {why.map((r) => (
+              <p className="dim help" key={r.title}>
+                {sure(r.detail)}
+              </p>
+            ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-// The weights that the needs give to the recommended plan.
-export function SuggestedMix({ read }: { read: GameRead }) {
+// Who is missing or in doubt in 1 team.
+function Absent({ roster }: { roster: GamePlayers }) {
   return (
-    <div className="weights" aria-label="How much each stat counts in the recommended plan">
-      {(["points", "rebounds", "assists"] as const).map((k) => (
-        <div key={k}>
-          <span className="plan-cap">{STAT_WORD[k]}</span>
-          <span className="track">
-            <span style={{ width: `${read.priorities.weights[k] * 100}%` }} />
-          </span>
-          <span className="num r">
-            <Src k="ahp">{pct(read.priorities.weights[k])}</Src>
-          </span>
-        </div>
-      ))}
-    </div>
+    <>
+      <Faces players={roster.players} minutes size={52} first={3} />
+    </>
   );
 }
 
-const REGULAR = 15; // recent minutes per game from which a player gets his own mention
-
-// Who is missing in 1 team: the regulars with their minutes, then the others.
-function Absent({ roster }: { roster: GamePlayers }) {
-  const byMinutes = [...roster.players].sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0));
-  const out = byMinutes.filter((p) => p.availability === 0);
-  const regulars = out.filter((p) => (p.minutes ?? 0) >= REGULAR);
-  const others = out.filter((p) => (p.minutes ?? 0) < REGULAR);
-  const doubts = byMinutes.filter((p) => p.status === "Questionable" && p.availability > 0);
+// 1 stat of both teams, as 2 bars that start in the middle.
+function Duel({ label, a, b }: { label: string; a: number; b: number }) {
+  const top = Math.max(a, b);
+  const gap = Math.round(a) - Math.round(b); // the colour follows the numbers on the screen
   return (
-    <>
-      <p>
-        <Src k="availability">
-          <b>{regulars.length ? nameList(regulars.map((p) => `${lastName(p.name)} (${(p.minutes ?? 0).toFixed(0)} min)`)) : "No regular player is out"}</b>
-        </Src>
-      </p>
-      {others.length > 0 && (
-        <p className="faint">
-          {regulars.length ? "Also" : "Out"}: {others.map((p) => lastName(p.name)).join(", ")}
-        </p>
-      )}
-      {doubts.length > 0 && <p className="ball">Not certain: {doubts.map((p) => lastName(p.name)).join(", ")}</p>}
-    </>
+    <li>
+      <b className={`num ${gap > 0 ? "us" : ""}`}>{a.toFixed(0)}</b>
+      <span className="duel-bar us" aria-hidden="true">
+        <i style={{ width: `${(a / top) * 100}%` }} />
+      </span>
+      <span>{label}</span>
+      <span className="duel-bar" aria-hidden="true">
+        <i style={{ width: `${(b / top) * 100}%` }} />
+      </span>
+      <b className={`num ${gap < 0 ? "them" : ""}`}>{b.toFixed(0)}</b>
+    </li>
   );
 }
 
 // The scouting report: why the team is favourite or not, who is out on both sides, and what to work on.
 // All the reasons with their bars are on the Predictions page.
-export function PlanMatchup({ gameId, read, roster, oppId, oppCity }: { gameId: string; read: GameRead; roster: GamePlayers; oppId: string; oppCity: string }) {
+export function PlanMatchup({ gameId, score, planLabel, read, roster, oppId, oppCity }: { gameId: string; score: PlanScore; planLabel: string; read: GameRead; roster: GamePlayers; oppId: string; oppCity: string }) {
   const { team } = useReplay();
   const theirs = useResource(() => getGamePlayers(oppId, gameId), [oppId, gameId]);
+  const models = useResource(getModels, []);
   const { win, team_line: line } = read;
-  const side = verdict(win.win_probability);
+  const weight = models.data ? valueWeight(models.data, win) : null;
+  const ours = withChoices(roster.players, score.request.locks); // a player set Out does not count here
+  const sides = theirs.data && weight !== null ? faceOff(ours, theirs.data.players, weight) : null;
+  const margin = win.margin + (score.margin_change ?? 0); // with the plan on the screen
+  const planned = score.win_probability;
+  const side = verdict(planned ?? win.win_probability);
   const reasons = reasonsOf(win, team.city, oppCity).filter((r) => Math.abs(r.points) >= 0.05);
-  const row = (label: string, a: number, b: number) => (
-    <tr>
-      <td>{label}</td>
-      <td className="r num">{a.toFixed(0)}</td>
-      <td className="r num">{b.toFixed(0)}</td>
-    </tr>
-  );
   return (
     <div className="hub-matchup">
       <section className="board" aria-labelledby="pred-h">
@@ -97,38 +101,58 @@ export function PlanMatchup({ gameId, read, roster, oppId, oppCity }: { gameId: 
             See the full prediction
           </Link>
         </header>
-        <p className="faint plan-small">Points that each reason gives {team.city} (+) or takes away (-)</p>
-        <ul className="drivers plan-drivers">
-          {reasons.map((r) => (
-            <li key={r.text}>
-              <span>{r.text}</span>
-              <Src k="win">
-                <span className={`num ${r.points >= 0 ? "mint" : "ball"}`}>
-                  {signed(r.points)} <span className="sr-only">points for {team.city}</span>
-                </span>
-              </Src>
-            </li>
-          ))}
-        </ul>
+        <p className="faint plan-small">Points that each reason gives to the team next to them</p>
+        <WhyBars reasons={reasons} us={team.city} them={oppCity} usId={team.id} themId={oppId} />
+        {planned !== null && pct(planned) !== pct(win.win_probability) && (
+          <p className="dim plan-note">
+            {Object.keys(score.request.locks).length ? "These reasons do not count your choices" : "These reasons are for the usual minutes"} ({pct(win.win_probability)} to win). With {planInWords(planLabel)}: <b>{pct(planned)}</b>.{shortOfPlayers(score, win.win_probability) && " Short of players: nobody may play more than 36 minutes."}
+          </p>
+        )}
         <p className="plan-sum">
-          Together:{" "}
+          Expected:{" "}
           <b>
-            {Math.abs(win.margin) < 0.5 ? "a level game" : `${win.margin > 0 ? team.city : oppCity} by about ${Math.abs(win.margin).toFixed(0)} ${Math.abs(win.margin) < 1.5 ? "point" : "points"}`}
+            {Math.abs(margin) < 0.5 ? "a level game" : `${margin > 0 ? team.city : oppCity} by about ${Math.abs(margin).toFixed(0)} ${Math.abs(margin) < 1.5 ? "point" : "points"}`}
           </b>
-          . <span className="dim">Results often land {win.sigma.toFixed(0)} points above or below, so nothing is decided.</span>
+          <br />
+          <span className="dim plan-range">
+            From {marginWords(margin - win.sigma)} to {marginWords(margin + win.sigma)} is normal.
+          </span>
         </p>
+        <h2 className="plan-work">What to work on</h2>
+        <Needs read={read} players={[...roster.players, ...(theirs.data?.players ?? [])]} />
+        {read.reasons.length > 0 && read.options[0]?.score.result.plan && <p className="faint plan-small">The recommended plan already follows this.</p>}
         <h3 className="plan-h3">
-          <Term k="plays">Who is out</Term> <span className="faint plan-small">(usual minutes)</span>
+          <Src k="teamLine">Expected tonight</Src>
+        </h3>
+        <ul className="duel">
+          <Duel label="Rebounds" a={line.us.rebounds} b={line.them.rebounds} />
+          <Duel label="Assists" a={line.us.assists} b={line.them.assists} />
+        </ul>
+      </section>
+      <section className="board" aria-labelledby="who-h">
+        <header>
+          <h2 id="who-h">Who makes the difference</h2>
+          <span className="fo-unit">Points that each player adds</span>
+        </header>
+        {sides ? (
+          <FaceOff sides={sides} us={team.city} them={oppCity} usId={team.id} themId={oppId} />
+        ) : theirs.data && models.data ? (
+          <p className="dim">Too few players can play to compare the teams.</p>
+        ) : theirs.status === "error" || models.status === "error" ? null : (
+          <Bones kind="faces" n={5} />
+        )}
+        <h3 className="plan-h3">
+          <Term k="plays">Out or in doubt</Term> <span className="faint help">(usual minutes)</span>
         </h3>
         <div className="plan-out">
-          <div>
+          <div className="out-row">
             <span className="with-media">
               <TeamLogo id={team.id} size={22} />
               {team.city}
             </span>
-            <Absent roster={roster} />
+            <Absent roster={{ ...roster, players: ours }} />
           </div>
-          <div>
+          <div className="out-row theirs">
             <span className="with-media">
               <TeamLogo id={oppId} size={22} />
               {oppCity}
@@ -143,39 +167,15 @@ export function PlanMatchup({ gameId, read, roster, oppId, oppCity }: { gameId: 
                 </button>
               </p>
             ) : (
-              <p className="dim" role="status">
-                Loading their players.
-              </p>
+              <>
+                <p className="sr-only" role="status" aria-busy="true">
+                  Loading their players.
+                </p>
+                <Bones kind="faces" n={4} />
+              </>
             )}
           </div>
         </div>
-      </section>
-      <section className="board" aria-labelledby="needs-h">
-        <header>
-          <h2 id="needs-h">What to work on</h2>
-        </header>
-        <Needs read={read} />
-        {read.reasons.length > 0 && read.options[0]?.score.result.plan && <p className="faint plan-small">The recommended plan already follows this.</p>}
-        <h3 className="plan-h3">
-          <Src k="teamLine">What we expect from each team</Src>
-        </h3>
-        <table className="table plan-duel">
-          <thead>
-            <tr>
-              <th>
-                <span className="sr-only">Stat</span>
-              </th>
-              <th className="r">{team.city}</th>
-              <th className="r">{oppCity}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {row("Points", line.us.points, line.them.points)}
-            {row("Rebounds", line.us.rebounds, line.them.rebounds)}
-            {row("Assists", line.us.assists, line.them.assists)}
-          </tbody>
-        </table>
-        <p className="faint plan-small">This adds up what we expect from each player. It is not a final score: the win chance also counts the results of each team.</p>
       </section>
     </div>
   );

@@ -5,7 +5,7 @@ import { TeamLogo } from "../components/Media";
 import { Await, Empty, Segmented, StatusBadge } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { useSize } from "../hooks/useSize";
-import { day, f1, gameCount, pct, season, signed } from "../lib/format";
+import { day, f1, gameCount, pct, playWords, season, signed } from "../lib/format";
 import { shortReason } from "../lib/reasons";
 import { useReplay } from "../state/replay";
 
@@ -19,7 +19,10 @@ export const METRICS: { id: Metric; label: string; short: string }[] = [
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
-export function GameByGame({ games, teamId }: { games: PlayerGame[]; teamId: string }) {
+// The data of some earlier seasons has no starting lineups: every player then has 0 starts, and the page must not say "bench".
+export const knowsStarts = (games: PlayerGame[], current: boolean) => current || games.some((g) => g.start);
+
+export function GameByGame({ games, teamId, startsKnown }: { games: PlayerGame[]; teamId: string; startsKnown: boolean }) {
   const [metric, setMetric] = useState<Metric>("points");
   const { opponent } = useReplay();
   const label = METRICS.find((m) => m.id === metric)!.label;
@@ -79,8 +82,8 @@ export function GameByGame({ games, teamId }: { games: PlayerGame[]; teamId: str
                   y={Y(g[metric])}
                   height={Math.max(1, Y(0) - Y(g[metric]))}
                   rx={1}
-                  fill={g.team_id === teamId ? "var(--mint)" : "var(--dim)"}
-                  opacity={g.start ? 0.85 : 0.5}
+                  fill={g.team_id === teamId ? "var(--us)" : "var(--dim)"}
+                  opacity={g.start || !startsKnown ? 0.85 : 0.5}
                 >
                   <title>{title}</title>
                 </rect>
@@ -92,7 +95,7 @@ export function GameByGame({ games, teamId }: { games: PlayerGame[]; teamId: str
             })}
             <line x1={pad.l} x2={W - pad.r} y1={Y(average)} y2={Y(average)} stroke="var(--chalk)" strokeDasharray="4 4" opacity={0.6} />
             {rolling.length > 1 && (
-              <polyline fill="none" stroke="var(--ball)" strokeWidth="2" points={rolling.map(([x, v]) => `${x},${Y(v)}`).join(" ")} />
+              <polyline fill="none" stroke="var(--chalk)" strokeWidth="2" points={rolling.map(([x, v]) => `${x},${Y(v)}`).join(" ")} />
             )}
             <text x={pad.l} y={H - 6} fontSize="11" fill="var(--dim)">
               {day(games[0]!.date, false)}
@@ -103,17 +106,23 @@ export function GameByGame({ games, teamId }: { games: PlayerGame[]; teamId: str
           </svg>
           </div>
           <div className="legend" style={{ marginTop: 6 }}>
+            {games.some((g) => g.played && g.start) && (
+              <span>
+                <i className="swatch" style={{ background: "var(--us)" }} /> Started
+              </span>
+            )}
+            {startsKnown && games.some((g) => g.played && !g.start) && (
+              <span>
+                <i className="swatch" style={{ background: "var(--us)", opacity: 0.5 }} /> From the bench
+              </span>
+            )}
+            {games.some((g) => !g.played) && (
+              <span>
+                <i className="swatch" style={{ background: "var(--red)" }} /> Did not play
+              </span>
+            )}
             <span>
-              <i className="swatch" style={{ background: "var(--mint)" }} /> Started
-            </span>
-            <span>
-              <i className="swatch" style={{ background: "var(--mint)", opacity: 0.5 }} /> From the bench
-            </span>
-            <span>
-              <i className="swatch" style={{ background: "var(--red)" }} /> Did not play
-            </span>
-            <span>
-              <i className="swatch" style={{ background: "var(--ball)" }} /> Average of the last 5
+              <i className="swatch" style={{ background: "var(--chalk)" }} /> Average of the last 5
             </span>
             <span>
               <i className="swatch" style={{ border: "1px dashed var(--chalk)" }} /> Season average {f1(average)}
@@ -127,7 +136,48 @@ export function GameByGame({ games, teamId }: { games: PlayerGame[]; teamId: str
 
 const FORM = 3; // a smaller change of his recent production is not worth a line
 
-export function NextGame({ playerId, gameId }: { playerId: string; gameId: string }) {
+// The real results of the team this season, with him and without him.
+function WithAndWithout({ games }: { games: PlayerHistory["games"] }) {
+  const { team, games: season, played } = useReplay();
+  const with_ = new Set(games.filter((g) => g.played).map((g) => g.game_id));
+  const past = season.slice(0, played);
+  const rows = [
+    { name: "With him", list: past.filter((g) => with_.has(g.game_id)) },
+    { name: "Without him", list: past.filter((g) => !with_.has(g.game_id)) },
+  ].filter((r) => r.list.length > 0);
+  if (!rows.length) return null;
+  return (
+    <>
+      <h3 className="plan-h3">{team.city} this season</h3>
+      <table className="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th className="r">Games</th>
+            <th className="r">Won</th>
+            <th className="r">Average result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ name, list }) => {
+            const margin = mean(list.map((g) => g.team_score - g.opponent_score));
+            return (
+              <tr key={name}>
+                <td>{name}</td>
+                <td className="r num">{list.length}</td>
+                <td className="r num">{list.filter((g) => g.team_score > g.opponent_score).length}</td>
+                <td className="r num">{signed(margin, 1)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="faint">These games also differ in opponents and in who else played, so this is not only his effect.</p>
+    </>
+  );
+}
+
+export function NextGame({ playerId, gameId, games }: { playerId: string; gameId: string; games: PlayerHistory["games"] }) {
   const { team, nextGame, opponent } = useReplay();
   const r = useResource(() => getGamePlayers(team.id, gameId), [team.id, gameId]);
   const opp = nextGame ? opponent(nextGame.opponent_id) : null;
@@ -151,16 +201,27 @@ export function NextGame({ playerId, gameId }: { playerId: string; gameId: strin
           const p = d.players.find((x) => x.player_id === playerId)!;
           const m = p.minutes_prediction;
           const reason = p.status_reason ? shortReason(p.status_reason) : null;
+          const chance = playWords(p);
           if (p.availability === 0) {
             return (
               <div className="office-next">
                 <p className="office-lead">
-                  He does <b className="red">not play</b>.
+                  {p.status === "Out" ? (
+                    <>
+                      He does <b className="red">not play</b>.
+                    </>
+                  ) : (
+                    <>
+                      He is <b className="red">not expected to play</b>
+                      {chance ? `: ${chance}` : ""}.
+                    </>
+                  )}
                 </p>
                 <p className="dim">
                   {p.status ? `The injury report lists him as ${p.status.toLowerCase()}${reason ? `: ${reason}` : ""}.` : `He is not on the injury report, but he missed the last ${p.missed_games >= 10 ? "10 games or more" : gameCount(p.missed_games)}.`}{" "}
                   If you know better, change it in the game plan.
                 </p>
+                <WithAndWithout games={games} />
               </div>
             );
           }

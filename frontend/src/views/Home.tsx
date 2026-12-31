@@ -1,314 +1,211 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { getGamePlayers, getHealth, getWinChance, type Health, type SeasonGame } from "../api";
-import { SeasonRibbon, WinBar } from "../components/charts";
-import { DayButtons, useDayChange, useOwnPlan } from "../components/DayChange";
+import { getGamePlayers, getPredictionErrors, getWinChance, type GamePlayers, type SeasonGame, type WinChance } from "../api";
+import { Faces } from "../components/Faces";
+import { FullCourt } from "../components/CourtLines";
+import { Gauge } from "../components/Gauge";
+import { MarginCurve } from "../components/MarginCurve";
+import { SeasonRoad } from "../components/SeasonRoad";
 import { TeamLogo } from "../components/Media";
-import { Missing } from "../components/Missing";
-import { Reasons } from "../components/Reasons";
-import { Await, Empty } from "../components/ui";
-import { useResource, type Resource } from "../hooks/useResource";
-import { day, gameCount } from "../lib/format";
-import { MODEL_LABEL } from "../lib/models";
-import { chanceWords, timesInTen } from "../lib/reasons";
-import { DEMO_PLAYED, useReplay } from "../state/replay";
-
-const isWin = (g: SeasonGame) => g.team_score > g.opponent_score;
-const record = (gs: SeasonGame[]) => `${gs.filter(isWin).length}-${gs.length - gs.filter(isWin).length}`;
+import { Status } from "../components/Status";
+import { OutFrame, PageFrame, TipOffFrame, WhyFrame } from "../components/Frame";
+import { Await, Empty, Loading } from "../components/ui";
+import { usePlanInUse } from "../hooks/usePlanInUse";
+import { withChoices } from "../lib/plans";
+import { useResource } from "../hooks/useResource";
+import { day } from "../lib/format";
+import { SMALL_PUSH, reasonsOf, shortReasonOf } from "../lib/reasons";
+import { isWin, record, streak, streakWords, stretchOf } from "../lib/stretch";
+import { useReplay } from "../state/replay";
 
 export function HomeView() {
-  const { season, games, nextGame } = useReplay();
+  const { team, season, games, nextGame } = useReplay();
+  if (season.status === "loading" && !games.length)
+    return (
+      <div className="page">
+        <Loading what="the season of your team" elapsed={season.elapsed} frame={<PageFrame />} />
+      </div>
+    );
   return (
     <div className="page">
-      {nextGame ? <NextGame key={nextGame.game_id} game={nextGame} /> : <NoGame />}
-      {games.length > 0 ? <SeasonDay /> : <Await r={season} what="the season of your team" isEmpty={() => true} empty={<Empty title="No games in this season">Check the data with the Data page.</Empty>}>{() => null}</Await>}
-      {season.status !== "error" && <Status />}
+      {nextGame ? <NextGame key={`${team.id} ${nextGame.game_id}`} game={nextGame} /> : <NoGame />}
+      {games.length > 0 ? (
+        <SeasonRoad />
+      ) : (
+        <Await r={season} what="the season of your team" isEmpty={() => true} empty={<Empty title="No games in this season">Check the data with the Data page.</Empty>}>
+          {() => null}
+        </Await>
+      )}
+      {season.status !== "error" && <Status onlyBroken />}
     </div>
   );
 }
 
 function NoGame() {
-  const { team, games, season } = useReplay();
+  const { games, season } = useReplay();
+  if (games.length) return <SeasonEnd />;
   return (
     <section className="answer">
       <div>
-        <h1>
-          {games.length ? `The ${team.city} season is over: ${record(games)}.` : season.status === "error" ? "The season is not available" : "Loading your team"}
-        </h1>
-        {games.length > 0 && <p className="sub">Choose an earlier day below to plan a game.</p>}
+        <h1>{season.status === "error" ? "The season is not available" : "Loading your team"}</h1>
       </div>
     </section>
   );
 }
 
-// What the coach needs today: the next game, who is missing, the form, and what to do.
+// The end of the season: the record, and how close the app was to it.
+function SeasonEnd() {
+  const { team, games, opponent } = useReplay();
+  const errors = useResource(() => getPredictionErrors(team.id), [team.id]);
+  const s = stretchOf(games, errors.data?.games ?? null);
+  const wins = games.filter(isWin).length;
+  const line = (g: SeasonGame) => `${g.team_score}-${g.opponent_score} ${g.home ? "against" : "at"} ${opponent(g.opponent_id).name}`;
+  return (
+    <section className="board season-end" aria-labelledby="end-h">
+      <TeamLogo id={team.id} size={190} />
+      <div>
+        <h1 id="end-h">The {team.city} season is over</h1>
+        <b className="num">{record(games)}</b>
+      </div>
+      <dl className="run-facts">
+        {s.best && (
+          <>
+            <dt>Best win</dt>
+            <dd>{line(s.best)}</dd>
+          </>
+        )}
+        {s.worst && (
+          <>
+            <dt>Worst loss</dt>
+            <dd>{line(s.worst)}</dd>
+          </>
+        )}
+        {s.said && (
+          <>
+            <dt>The app</dt>
+            <dd>
+              Right in {s.said.right} of {s.said.of} games. It expected {s.said.expected.toFixed(1)} wins, and the team won {wins}.
+            </dd>
+          </>
+        )}
+      </dl>
+      <Link className="btn primary big" to="/season">
+        See the season
+      </Link>
+    </section>
+  );
+}
+
+// What the coach needs today: the next game, what decides it, who is missing, and what to do.
 function NextGame({ game }: { game: SeasonGame }) {
-  const { team, opponent } = useReplay();
+  const { team, games, played, opponent } = useReplay();
   const opp = opponent(game.opponent_id);
+  const past = games.slice(0, played);
+  const place = past.filter((g) => g.home === game.home);
+  const met = past.filter((g) => g.opponent_id === game.opponent_id);
+  const run = streakWords(streak(past));
   const win = useResource(() => getWinChance(team.id, game.game_id), [team.id, game.game_id]);
   const ours = useResource(() => getGamePlayers(team.id, game.game_id), [team.id, game.game_id]);
   const theirs = useResource(() => getGamePlayers(game.opponent_id, game.game_id), [game.opponent_id, game.game_id]);
-  const p = win.data?.win_probability;
+  // The plan in use counts here too, so Home and the Game plan never show 2 different answers.
+  const plan = usePlanInUse(game.game_id);
+  const own = plan.own;
+  // The plan takes some seconds the first time. Until then the answer is the one with the usual minutes.
+  const p = plan.score?.win_probability ?? win.data?.win_probability;
+  const margin = win.data ? win.data.margin + (plan.score?.margin_change ?? 0) : 0;
+  const out = (d: GamePlayers | null, name: string, theirs = false) =>
+    !d ? <OutFrame name={name} /> : (
+    <div className={theirs ? "out-row theirs" : "out-row"}>
+      <h3>{name}</h3>
+      <Faces players={d.players} />
+    </div>
+  );
   return (
-    <>
-      <section className="answer">
-        <TeamLogo id={game.opponent_id} size={56} label={`${opp.city} ${opp.name} logo`} />
-        <div>
-          <h1>
-            {team.city} {game.home ? "hosts" : "visits"} the {opp.city} {opp.name} on {day(game.date)}
-            {p === undefined ? "." : <>, and is <b className={p < 0.5 ? "ball" : undefined}>{chanceWords(p)}</b>.</>}
-          </h1>
-          <p className="sub">
-            {p !== undefined && `${team.city} wins a game like this ${timesInTen(p)}. `}
-            {game.home ? "Home game" : "Away game"}
-            {game.tip ? `, ${game.tip} US Eastern.` : "."}
+    <div className="bento">
+      <section className="board hero" aria-labelledby="hero-h">
+        {/* The card is the court, seen from above and to scale: our end on the left, theirs on the right. On a phone it stands upright. */}
+        <FullCourt className="hero-court" />
+        <FullCourt className="hero-court upright" upright />
+        <div className="hero-side">
+          <TeamLogo id={team.id} size={132} />
+          <h2>{team.name}</h2>
+          <p>
+            {place.length > 0 && <span className="num">{record(place)} </span>}
+            {place.length > 0 ? (game.home ? "at home" : "away") : game.home ? "Home" : "Away"}
+            {run && <small>{run}</small>}
           </p>
         </div>
-        <div className="aside">
-          <Link className="btn primary" to="/plan">
-            Plan this game
-          </Link>
-        </div>
-      </section>
-
-      <div className="office-today">
-        <section className="board" aria-labelledby="chance-h">
-          <header>
-            <h2 id="chance-h">Win chance</h2>
-            <Link className="note right" to="/predict">
-              All the reasons
-            </Link>
-          </header>
-          <Await r={win} what="the win chance">
-            {(w) => (
+        <div className="hero-mid">
+          <h1 id="hero-h">
+            {team.city} {game.home ? "vs" : "at"} {opp.city}
+          </h1>
+          <p>
+            {day(game.date)}
+            {game.tip ? `, ${game.tip} ET` : ""}
+          </p>
+          <Await r={win} what="the win chance" frame={<TipOffFrame />}>
+            {(w) => p === undefined ? <TipOffFrame /> : (
               <>
-                <WinBar p={w.win_probability} us={team.city} them={opp.city} usId={team.id} themId={game.opponent_id} />
-                <Reasons w={w} us={team.city} them={opp.city} most={1} />
+                <Gauge p={p} src={plan.score ? "winPlan" : "win"} us={team.city} them={opp.city} usId={team.id} themId={game.opponent_id} size={460} />
+                <p className={plan.loading ? "hero-own waiting" : "hero-own"} title={plan.loading ? "The app is making a plan" : undefined}>With {plan.score ? plan.words : "the usual minutes"}</p>
+                <MarginCurve margin={margin} sigma={w.sigma} us={team.name} them={opp.name} />
               </>
             )}
           </Await>
-        </section>
-        <section className="board" aria-labelledby="missing-h">
-          <header>
-            <h2 id="missing-h">Who is missing</h2>
-          </header>
-          <div className="office-pair">
-            <div>
-              <h3>{team.name}</h3>
-              <Await r={ours} what="your players">
-                {(d) => <Missing players={d.players} linked most={3} />}
-              </Await>
-            </div>
-            <div>
-              <h3>{opp.name}</h3>
-              <Await r={theirs} what="their players">
-                {(d) => <Missing players={d.players} most={3} />}
-              </Await>
-            </div>
-          </div>
-        </section>
-        <Form game={game} />
-      </div>
-
-      <nav className="office-steps" aria-label="What to do next">
-        <Link to="/plan?tab=matchup">
-          <b>See the opponent</b>
-          <span>Where {opp.city} is strong and weak</span>
-        </Link>
-        <Link to="/plan?tab=rotation">
-          <b>Set starters and minutes</b>
-          <span>Who starts, who rests, how long</span>
-        </Link>
-        <Link to="/plan?tab=horizon">
-          <b>Look at the next games</b>
-          <span>When to push and when to save legs</span>
-        </Link>
-        <Link to="/sheet">
-          <b>Print the game sheet</b>
-          <span>1 page for the bench</span>
-        </Link>
-      </nav>
-    </>
-  );
-}
-
-function Form({ game }: { game: SeasonGame }) {
-  const { games, played, opponent } = useReplay();
-  const past = games.slice(0, played);
-  const lastFive = past.slice(-5);
-  const place = past.filter((g) => g.home === game.home);
-  const met = past.filter((g) => g.opponent_id === game.opponent_id);
-  return (
-    <section className="board" aria-labelledby="form-h">
-      <header>
-        <h2 id="form-h">Your form</h2>
-        <Link className="note right" to="/season">
-          The season
-        </Link>
-      </header>
-      {past.length === 0 ? (
-        <p className="dim">No game played yet.</p>
-      ) : (
-        <>
-          <span className="team-form" role="group" aria-label={`Last ${gameCount(lastFive.length)}, the latest on the right`}>
-            {lastFive.map((g) => (
-              <span
-                key={g.game_id}
-                className={`form-pill ${isWin(g) ? "ok" : "bad"}`}
-                title={`${day(g.date)} ${g.home ? "vs" : "at"} ${opponent(g.opponent_id).name}, ${g.team_score}-${g.opponent_score}`}
-              >
-                <TeamLogo id={g.opponent_id} size={16} />
-                {isWin(g) ? "W" : "L"}
-              </span>
-            ))}
-          </span>
-          <dl className="office-facts">
-            <dt>Season</dt>
-            <dd className="num">{record(past)}</dd>
-            <dt>Last {Math.min(10, past.length)}</dt>
-            <dd className="num">{record(past.slice(-10))}</dd>
-            <dt>{game.home ? "At home" : "Away"}</dt>
-            <dd className="num">{place.length ? record(place) : "none yet"}</dd>
-            <dt>Against the {opponent(game.opponent_id).name}</dt>
-            <dd className="num">{met.length ? record(met) : "none yet"}</dd>
-          </dl>
-        </>
-      )}
-    </section>
-  );
-}
-
-// The team and the day of the season. Both change every page, so a change waits for a yes.
-function SeasonDay() {
-  const { team, teams, setTeam, played, games, opponent } = useReplay();
-  const { asked, ask, cancel } = useDayChange();
-  const own = useOwnPlan();
-  const [newTeam, setNewTeam] = useState<string | null>(null);
-  const choices = Object.entries(teams).sort(([, a], [, b]) => `${a.city} ${a.name}`.localeCompare(`${b.city} ${b.name}`));
-  const at = asked ?? played;
-  const next = games[at];
-  const demo = games[DEMO_PLAYED];
-  return (
-    <section className="board fill replay" aria-labelledby="day-h">
-      <header>
-        <h2 id="day-h">Team and day</h2>
-        <span className="note">Choose a day of the season. The app only knows what was known on that day.</span>
-        <label className="right dim">
-          Team
-          <select
-            className="select"
-            value={team.id}
-            onChange={(e) => {
-              cancel();
-              if (own) setNewTeam(e.target.value);
-              else setTeam(e.target.value);
-            }}
-          >
-            {choices.map(([id, t]) => (
-              <option key={id} value={id}>
-                {t.city} {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-      <SeasonRibbon games={games} played={played} abbr={(id) => opponent(id).abbr} onPick={(n) => ask(n > played ? n - 1 : n)} />
-      {newTeam ? (
-        <div className="office-ask" role="status">
-          <p>
-            <b>
-              Change to the {teams[newTeam]?.city} {teams[newTeam]?.name}?
-            </b>{" "}
-            <span className="office-warn">The game plan you changed will be cleared.</span>
-          </p>
-          <button
-            className="btn small primary"
-            onClick={() => {
-              setTeam(newTeam);
-              setNewTeam(null);
-            }}
-          >
-            Change team
-          </button>
-          <button className="btn small" onClick={() => setNewTeam(null)}>
-            Stay with the {team.name}
-          </button>
+          <Link className={own ? "btn big" : "btn primary big"} to="/plan?tab=rotation">
+            {own ? "Change the plan" : "Plan this game"}
+          </Link>
         </div>
-      ) : (
-        <div className="office-day">
-          <label className="field">
-            <span>
-              {asked !== null && <b className="mint">Go to this day? </b>}
-              {next ? (
-                <>
-                  Next game: <b>{day(next.date)}</b> {next.home ? "against" : "at"} the {opponent(next.opponent_id).name}
-                </>
-              ) : (
-                <b>End of the season</b>
-              )}
-              , {at} of {games.length} games played.{asked !== null && own && <span className="office-warn"> The game plan you changed will be cleared.</span>}
-            </span>
-            <input type="range" min={0} max={games.length} value={at} onChange={(e) => ask(Number(e.target.value))} aria-valuetext={next ? `Next game ${day(next.date)}, ${at} games played` : "End of the season"} />
-          </label>
-          {/* The same width with and without the question, so the slider does not move under the finger. */}
-          <div className="office-day-buttons">
-            {asked !== null ? (
-              <DayButtons asked={asked} cancel={cancel} />
-            ) : (
-              <>
-                {played !== 0 && (
-                  <button className="btn small" onClick={() => ask(0)}>
-                    Start of the season
-                  </button>
-                )}
-                {demo && played !== DEMO_PLAYED && (
-                  <button className="btn small" onClick={() => ask(DEMO_PLAYED)}>
-                    Back to {day(demo.date, false)}
-                  </button>
-                )}
-              </>
-            )}
-          </div>
+        <div className="hero-side">
+          <TeamLogo id={game.opponent_id} size={132} />
+          <h2>{opp.name}</h2>
+          <p>{met.length > 0 ? <><span className="num">{record(met)}</span> against them</> : "First meeting"}</p>
         </div>
-      )}
-    </section>
+      </section>
+      <section className="board decide-card" aria-labelledby="why-h">
+        <header>
+          <h2 id="why-h">What decides it</h2>
+          <Link className="note right" to="/predict">
+            All the reasons
+          </Link>
+        </header>
+        <Await r={win} what="the reasons" frame={<WhyFrame />}>
+          {(w) => <Decides w={w} us={{ id: team.id, city: team.city }} them={{ id: game.opponent_id, city: opp.city }} />}
+        </Await>
+      </section>
+      <section className="board out-card" aria-labelledby="missing-h">
+        <header>
+          <h2 id="missing-h">Out or in doubt</h2>
+        </header>
+        {out(ours.data && { ...ours.data, players: withChoices(ours.data.players, plan.locks) }, team.name)}
+        {out(theirs.data, opp.name, true)}
+      </section>
+    </div>
   );
 }
 
-const parts = (h: Health): { name: string; ok: boolean; breaks: string }[] => [
-  { name: "Predictions", ok: h.services?.ml ?? false, breaks: "win chances and player predictions" },
-  { name: "Plans", ok: h.services?.decisions ?? false, breaks: "game plans, substitutions and trades" },
-  { name: "Data", ok: h.services?.database ?? false, breaks: "every page" },
-  ...Object.entries(h.models ?? {}).map(([name, ok]) => ({ name: `Model: ${MODEL_LABEL[name] ?? name}`, ok, breaks: "the pages that use this model" })),
-];
+type Side = { id: string; city: string };
 
-// 1 quiet line when all works. The list opens by itself when something is wrong.
-function Status() {
-  const health: Resource<Health> = useResource(getHealth, []);
-  if (health.status === "error")
-    return (
-      <p className="notice" role="alert">
-        The app cannot reach its server, so no page can load new data.
-        <button className="btn small" onClick={health.retry}>
-          Try again
-        </button>
-      </p>
-    );
-  if (!health.data) return <p className="office-status faint">Checking the systems.</p>;
-  const all = parts(health.data);
-  const broken = all.filter((x) => !x.ok);
+// The largest reasons of the win chance. The logo is the team that each one helps.
+function Decides({ w, us, them }: { w: WinChance; us: Side; them: Side }) {
+  const rows = reasonsOf(w, us.city, them.city)
+    .filter((r) => Math.abs(r.points) >= SMALL_PUSH)
+    .slice(0, 3);
+  if (!rows.length) return <p className="dim">Nothing stands out. The 2 teams are level.</p>;
   return (
-    <details className="office-status" open={broken.length > 0}>
-      <summary>
-        <span className={`badge ${broken.length ? "bad" : "ok"}`}>{broken.length ? "Something is not working" : "All systems ready"}</span>
-      </summary>
-      <ul>
-        {all.map((x) => (
-          <li key={x.name}>
-            {x.name} <span className={x.ok ? "mint" : "red"}>{x.ok ? "ready" : `not ready: this affects ${x.breaks}`}</span>
+    <ul className="decides">
+      {rows.map((r) => {
+        const side = r.points > 0 ? us : them;
+        return (
+          <li key={r.text}>
+            <TeamLogo id={side.id} size={30} />
+            <span title={r.text}>{shortReasonOf(r)}</span>
+            <b className="num" title={`${Math.abs(r.points).toFixed(1)} points of the margin, for ${side.city}`}>
+              +{Math.abs(r.points).toFixed(1)} <small>pts</small>
+              <span className="sr-only"> for {side.city}</span>
+            </b>
           </li>
-        ))}
-      </ul>
-    </details>
+        );
+      })}
+    </ul>
   );
 }

@@ -3,7 +3,7 @@
 export const SOURCES = {
   win: {
     title: "Win chance before your plan",
-    text: "Learned from real games since 2019-20. It reads how strong both teams are this season and last season, the rest days, home court, who usually plays and who is missing. It assumes your usual rotation.",
+    text: "Learned from real games since 2019-20. It reads the players who can play, the results of both teams this season, home court and who played yesterday. It assumes your usual rotation.",
   },
   winPlan: {
     title: "Win chance with your plan",
@@ -19,11 +19,11 @@ export const SOURCES = {
   },
   minutes: {
     title: "Expected minutes",
-    text: "What this player usually plays, from his earlier games. When team mates are missing, he gets more.",
+    text: "What this player usually plays, from his earlier games.",
   },
   stats: {
     title: "Expected stats",
-    text: "Learned from the earlier games of each player and from who can play tonight. With fewer than 5 games this season, it is the average of his last 10 games.",
+    text: "Learned from the earlier games of each player. With fewer than 5 games this season, it is the average of his last 10 games.",
   },
   range: {
     title: "Likely range",
@@ -32,6 +32,10 @@ export const SOURCES = {
   teamLine: {
     title: "Expected team stats",
     text: "The expected stats of the players who can play, added up for a full game. The win chance also reads team strength, rest and home court, so it can favour the team with the smaller numbers.",
+  },
+  faceoff: {
+    title: "What each player adds",
+    text: "The points that a player adds to the predicted margin in his usual minutes, against the weakest player of the 2 rotations. It comes from his box scores, his plus-minus and his minutes. It does not say who guards whom.",
   },
   needs: {
     title: "What this game asks for",

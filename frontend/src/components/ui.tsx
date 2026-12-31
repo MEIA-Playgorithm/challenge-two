@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { GLOSSARY, type GlossaryKey } from "../lib/glossary";
 import { SOURCES, type SourceKey } from "../lib/sources";
+import { Bones } from "./Bones";
 import type { Resource } from "../hooks/useResource";
 
 // A word or a value with a plain explanation on hover and on keyboard focus.
@@ -71,20 +72,22 @@ export function Src({ k, extra, children, cell }: { k: SourceKey; extra?: string
   );
 }
 
-export function Loading({ what, elapsed = 0, slowNote }: { what: string; elapsed?: number; slowNote?: string }) {
+// The wait for an answer. The shapes have the size of the content, and the note floats, so nothing moves.
+export function Loading({ what, elapsed = 0, slowNote, frame }: { what: string; elapsed?: number; slowNote?: string; frame?: ReactNode }) {
+  const slow = elapsed >= 5;
   return (
-    <div className="state" aria-busy="true" role="status">
-      <p>
+    <>
+      <p className="sr-only" role="status" aria-busy="true">
         Loading {what}
-        {elapsed >= 5 ? `: ${elapsed} s so far.` : "."}
-        {elapsed >= 5 && slowNote ? ` ${slowNote}` : ""}
+        {slow && slowNote ? `. ${slowNote}` : "."}
       </p>
-      <div className="skeleton" aria-hidden="true">
-        <i style={{ width: "86%" }} />
-        <i style={{ width: "64%" }} />
-        <i style={{ width: "74%" }} />
-      </div>
-    </div>
+      {frame ?? <Bones />}
+      {slow && (
+        <p className="slow-note" aria-hidden="true">
+          Loading {what}: {elapsed} s so far. {slowNote}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -101,11 +104,14 @@ export function Empty({ title, children, action }: { title: string; children?: R
 export function ErrorState({ detail, retry, status }: { detail: string; retry: () => void; status?: number }) {
   return (
     <div className="state error" role="alert">
-      <h3>{status === 404 ? "Not in the data" : status === 422 ? "The request was refused" : "Could not load this"}</h3>
+      <h3>{status === 404 ? "Not in the data" : status === 422 ? "This is not possible" : "Could not load this"}</h3>
       <p>{detail}</p>
-      <button className="btn small" onClick={retry}>
-        Try again
-      </button>
+      {/* A 422 breaks a rule, so the same question gets the same answer. The detail says what to change. */}
+      {status !== 422 && (
+        <button className="btn small" onClick={retry}>
+          Try again
+        </button>
+      )}
     </div>
   );
 }
@@ -117,6 +123,7 @@ export function Await<T>({
   slowNote,
   isEmpty,
   empty,
+  frame,
   children,
 }: {
   r: Resource<T>;
@@ -124,10 +131,11 @@ export function Await<T>({
   slowNote?: string;
   isEmpty?: (d: T) => boolean;
   empty?: ReactNode;
+  frame?: ReactNode; // the shape of the content, drawn while it loads
   children: (d: T) => ReactNode;
 }) {
   if (r.status === "error") return <ErrorState detail={r.error?.detail ?? "Unknown error"} status={r.error?.status} retry={r.retry} />;
-  if (r.data === null) return <Loading what={what} elapsed={r.elapsed} slowNote={slowNote} />;
+  if (r.data === null) return <Loading what={what} elapsed={r.elapsed} slowNote={slowNote} frame={frame} />;
   if (isEmpty?.(r.data)) return <>{empty ?? <Empty title={`No ${what}`} />}</>;
   return (
     <div aria-busy={r.status === "loading"} style={{ display: "contents" }}>
@@ -168,6 +176,9 @@ export function StatusBadge({ status, availability, missed = 0 }: { status: stri
   if (status && status !== "Available") return <span className={`badge ${availability < 0.5 ? "bad" : "warn"}`}>{status}</span>;
   return null;
 }
+
+// The result of a game in a list: a full chip for a win, an empty one for a loss.
+export const WinLoss = ({ won, small = false }: { won: boolean; small?: boolean }) => <span className={`wl${won ? " won" : ""}${small ? " small" : ""}`}>{won ? "W" : "L"}</span>;
 
 export function Bar({ value, max = 1, tone = "mint", label }: { value: number; max?: number; tone?: "mint" | "ball" | "dim"; label: string }) {
   const color = tone === "mint" ? "var(--mint)" : tone === "ball" ? "var(--ball)" : "var(--dim)";

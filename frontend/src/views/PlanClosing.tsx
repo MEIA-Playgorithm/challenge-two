@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getClosing, type ClosingPlan, type Risk } from "../api";
 import { ClosingMap } from "../components/ClosingMap";
+import { PlanTabFrame } from "../components/Frame";
 import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { day, pct } from "../lib/format";
@@ -26,7 +27,7 @@ export function PlanClosing({ gameId, oppCity }: { gameId: string; oppCity: stri
   const [risk, setRisk] = useState<Risk>("careful");
   const plan = useResource(() => getClosing(team.id, gameId, risk), [team.id, gameId, risk]);
   return (
-    <Await r={plan} what="the last quarter">
+    <Await r={plan} what="the last quarter" frame={<PlanTabFrame tab="closing" />}>
       {(p) => <Closing p={p} risk={risk} setRisk={setRisk} oppCity={oppCity} />}
     </Await>
   );
@@ -58,7 +59,7 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
       <section className="board" aria-labelledby="closing-h">
         <header>
           <h2 id="closing-h">When can the starters rest?</h2>
-          <span className="note">Click to pick a moment</span>
+          <span className="note">Press the map to pick a moment</span>
         </header>
         <ClosingMap
           plan={p}
@@ -73,7 +74,7 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
           }}
         />
         <div className="closing-key">
-          <span>Mint and orange: rest. The numbers show from which lead.</span>
+          <span className="help"><i className="chip-us" /> Rest when you lead. <i className="chip-them" /> Rest when you trail. The numbers show from which lead.</span>
           <span>
             <i className="line" />
             <Src k="closingCoach">From here real coaches rest half of their starters</Src>
@@ -92,9 +93,12 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
               You could rest them with {p.moments[past.rest_step]!.minutes_left} minutes left, {place(past.leads[past.rest_step]!).toLowerCase()}
             </p>
             <p style={{ marginTop: 6 }}>
-              After that moment (the yellow dot), the 5 starters still played <b className="num">{past.starter_minutes_after}</b> minutes, added together. {team.city} {past.won ? "won" : "lost"}
+              After that moment (the red dot), the 5 starters still played <b className="num">{past.starter_minutes_after}</b> minutes, added together. {team.city} {past.won ? "won" : "lost"}
               {past.turned ? ": the result changed after that moment." : ", as the score said at that moment."}
             </p>
+            <button className="btn small" style={{ marginTop: 10 }} onClick={() => setPastId("")}>
+              Back to tonight
+            </button>
           </div>
         ) : (
           <>
@@ -153,7 +157,7 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
             <span className="dim">Risk</span>
             <Segmented small label="Risk you accept" value={risk} onChange={setRisk} options={RISKS} />
           </div>
-          <p className="dim" style={{ fontSize: 13 }}>
+          <p className="dim help" style={{ fontSize: 13 }}>
             {RISK_NOTE[risk]} It gives up at most {(p.price * 1000).toFixed(1)} points of win chance for 10 minutes saved. If the lead shrinks, bring them back.
           </p>
         </div>
@@ -163,14 +167,14 @@ function Closing({ p, risk, setRisk, oppCity }: { p: ClosingPlan; risk: Risk; se
               <b>
                 In <Src k="closingProof">{decided.length}</Src> of your {p.past.length} games the app would say rest.
               </b>{" "}
-              Your starters still played <Src k="closingProof">{after}</Src> minutes after that, added together.{" "}
-              {turned === 0 ? "The result never changed." : `The result changed in ${turned}.`}
+              Your starters played about <Src k="closingProof">{Math.round(after / decided.length)}</Src> more minutes in each, the 5 added together.{" "}
+              {turned > 0 && `The result changed in ${turned}.`}
             </p>
             <label className="closing-pick">
-              <span className="dim">Show a game</span>
+              <span className="dim">See it in a real game</span>
               <select className="select" value={pastId} onChange={(e) => setPastId(e.target.value)}>
-                <option value="">None: pick a moment</option>
-                {[...decided].reverse().map((g) => (
+                <option value="">Choose a game</option>
+                {[...decided].reverse().filter((g) => g.starter_minutes_after > 0).map((g) => (
                   <option key={g.game_id} value={g.game_id}>
                     {label(g.game_id)}, {g.won ? "won" : "lost"} by {Math.abs(g.leads[g.leads.length - 1]!)}: {g.starter_minutes_after} min
                   </option>
