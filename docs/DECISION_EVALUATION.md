@@ -9,7 +9,7 @@ Run it again after you train a model or change a planner. The database, the ML (
 1. Go to the folder: `cd backend`
 2. Run the script: `uv run python src/evaluate.py`
 
-It uses most of the processor. The last run took 10 minutes, with 4 workers and 4 processes of the decisions service. It saves the results in `backend/evidence/decisions.json`, and `GET /evaluation` serves that file. The file is part of the repository, so the app shows the results without a new run. Rebuild the backend image to show a new file in Docker.
+It uses most of the processor. The last run took 4 minutes, with 4 workers and 4 processes of the decisions service. It saves the results in `backend/evidence/decisions.json`, and `GET /evaluation` serves that file. The file is part of the repository, so the app shows the results without a new run. Rebuild the backend image to show a new file in Docker.
 
 ## The plan against the real minutes
 
@@ -25,38 +25,59 @@ The 10 extra minutes stop a few real minutes from deciding the rate. A player wh
 
 | Plan minus | Same players | Plan ahead | Day before only |
 |---|---|---|---|
-| Equal minutes | +8.5 (6.9 to 10.1) | 93% | +10.1 (7.4 to 12.6) |
-| Best 5 play most | -0.4 (-2.4 to 1.2) | 52% | -1.0 (-3.9 to 1.8) |
-| Predicted minutes | +2.6 (2.0 to 3.4) | 84% | +3.2 (2.2 to 4.2) |
-| Real minutes of the coach | +0.7 (-0.5 to 2.1) | 54% | -19.4 (-25.6 to -14.3) |
+| Equal minutes | +9.8 (8.1 to 11.3) | 95% | +9.8 (7.0 to 12.2) |
+| Best 5 play most | +3.3 (1.8 to 4.8) | 75% | +3.2 (1.1 to 5.0) |
+| Predicted minutes | +5.4 (4.4 to 6.5) | 91% | +4.3 (2.4 to 6.0) |
+| Real minutes of the coach | +5.2 (3.6 to 7.2) | 80% | -12.5 (-19.1 to -6.7) |
 
 The intervals hold 95% of 1,000 random draws of game days.
 
-- **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats 2 of the 3 simple rules. It shows no clear difference from the third rule or from the coach.
-- **Day before only:** the plan knows the report of the day before and the games that each player missed. It gives 11% of its minutes to players who did not play. Before the rule for [absent players](#the-players-who-are-absent-without-a-report), it was 13%, and the plan was 23.3 below the coach. So lock the late absences and plan again before the game.
+- **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats the coach and the 3 simple rules, but 1 of these rules only with [its weaker starters](#the-starters-of-the-rule). Also read [the close games](#only-the-close-games) before you use this number.
+- **Day before only:** the plan knows the report of the day before and [the chance that each player plays](AVAILABILITY.md). It still gives 8.5% of its minutes to players who did not play, and the coach knows who plays. So lock the late absences and plan again before the game.
 
 The 3 simple rules share the minutes between the players of the plan, with the same starters.
 
-**Why "Best 5 play most" does so well.** This rule gives the 5 starters the most minutes that the limits allow, which is 36 for a rested player. The test counts a player as equally good in each minute, so it does not see that he gets tired. The plan has a cost for each minute away from his usual ones, so it does not push the starters that far. We did not lower this cost to win the test. A coach who accepts tired starters can lower the size of the rotation.
+**"Best 5 play most" is the hardest simple rule.** It gives the 5 starters the most minutes that the limits allow, which is 36 for a rested player. The test counts a player as equally good in each minute, so it does not see that he gets tired. That helps the rule, and it helps our plan too.
+
+### The starters of the rule
 
 **This rule depends on the starters.** The starting-five coefficients help to choose the starters of the plan, and the rule uses the same starters. We scored the same 56 games with and without the coefficients:
 
 | Weight of the starting-five coefficient | Mean production of the plan | Plan minus "Best 5 play most" |
 |---|---|---|
-| 0 | 211.71 | -3.2 (-4.9 to -1.6) |
-| 1 (used) | 211.67 | -0.4 (-2.4 to 1.2) |
+| 0 | 216.56 | +0.5 (-0.8 to 2.0) |
+| 1 (used) | 216.51 | +3.3 (1.8 to 4.8) |
 
-The plan did not get better. The rule got weaker, because it now gives 36 minutes to starters who produce less. So the row with weight 0 is the harder test, and the plan loses it.
+The plan did not get better. The rule got weaker, because it now gives 36 minutes to starters who produce less. So the row with weight 0 is the harder test, and there the plan shows no clear difference. **A coach who picks good starters and plays them for 36 minutes does as well as our plan.** The plan does it inside the limits, with a legal lineup in each block.
 
-**The weight of the forecast.** The plan was made with the predicted rates, so the 10 extra minutes help it a little. We tested other weights against the coach, with the same players:
+### The weight of the forecast
+
+The plan was made with the predicted rates, so the 10 extra minutes help it a little. We tested other weights against the coach, with the same players:
 
 | Extra minutes | Plan minus the coach |
 |---|---|
-| 0 | +0.1 (-2.2 to 2.7) |
-| 10 (used) | +0.7 (-0.5 to 2.1) |
-| 30 | +1.3 (0.2 to 2.5) |
+| 0 | +4.2 (1.9 to 6.8) |
+| 10 (used) | +5.2 (3.6 to 7.2) |
+| 30 | +5.8 (4.3 to 7.5) |
 
-Only the weight of 30, which trusts the forecast the most, puts the plan ahead. So we do not claim that the plan beats the coach.
+The plan is ahead with each weight, also with 0, where the forecast has no part in the measure.
+
+### Only the close games
+
+A result this good needs a second look. When a game is decided early, the coach rests his best players, and our plan does not. So we split 270 games of 2025-26 by their final margin (`python src/study_close_games.py`, saved in `backend/evidence/close_games.json`):
+
+| Final margin | Games | Plan minus the coach |
+|---|---|---|
+| 5 points or less | 51 | +3.7 (1.6 to 6.0) |
+| 6 to 14 points | 118 | +4.7 (3.5 to 5.8) |
+| 15 points or more | 101 | +10.3 (8.8 to 12.0) |
+| All | 270 | +6.6 (5.6 to 7.6) |
+
+- **The large number comes from games with no tension.** The fair one is +3.7, in the close games. The Trust page shows it first.
+- **Without the forecast in the measure,** the gain in close games is +2.6, and its interval nearly holds 0 (0.03 to 5.4).
+- **A part of the gain can be fatigue that the test does not see.** In close games, the 5 usual best players get 141 minutes from the plan and 135 from the coach.
+
+So we say: the plan gives more minutes to the players who produce more, and this looks better on paper. We do not say that it wins more games.
 
 This is a what-if, not a proof. It assumes that a player keeps his production per minute when his minutes change. The coach also chose the real minutes for reasons that the data does not hold, such as defence.
 
@@ -64,15 +85,14 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 
 | Test | Result |
 |---|---|
-| GA below the exact best plan, 116 plans | the same plan in all of them |
-| Substitution MDP over a fixed order | +0.04% (0.03 to 0.05) |
-| Substitution MDP over the best lineup of each block | +0.74% (0.69 to 0.78) |
-| Chance of 3 wins in 5 games, 20 plans | MDP 54.54%, both fixed plans 54.46% |
+| GA against the exact best plan, 116 plans | the same plan in 115. The worst one is 0.10% below |
+| Substitution MDP over a fixed order | +0.06% (0.05 to 0.08) |
+| Substitution MDP over the best lineup of each block | +0.68% (0.64 to 0.72) |
+| Chance of 3 wins in 5 games, 20 plans | MDP 58.58%, fixed plans 58.06% and 58.01% |
 
-- **The chance of 3 wins was 55.0% with the old win model.** The new model also counts the players of your own team who are absent without a report as missing. Read [the known limit](GAME_PLAN.md#the-win-chance).
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.
-- **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain over a fixed order is close to 0, for 2 reasons. Only 7% of the states have 2 or more lineups. And the settings that match real coaches make the MDP leave the usual order only when the game context pays for it. Part of this is by design: the reward pays for the usual order. Without the bonus the gain is +0.21%. With the first settings (cost 0.15, no bonus) it was +0.27%, but the orders were not realistic. So this step gives the coach a realistic order, and not more production.
+- **The MDP (Markov decision process) values** are expected values inside the model. They are exact, because no lineup changes the game context. They are not real results. The gain over a fixed order is close to 0, for 2 reasons. Only 9% of the states have 2 or more lineups. And the reward pays for the usual order, because we want an order that looks like the one of a coach. Without that bonus the gain is +0.24%. So this step gives the coach a realistic order, and not more production.
 
 ## Genetic algorithm or CP-SAT
 
@@ -108,21 +128,21 @@ The saved models learned from 2024-25, so `src/study_plans.py` fits its own mode
 
 | Setting | Value | Plan minus the coach | Change against the used value | Starters in common with the coach, of 5 | Minutes apart, mean for each player |
 |---|---|---|---|---|---|
-| Weight of the starting-five coefficient | 0 | +1.3 (-0.1 to 2.6) | +0.0 (-0.0 to 0.2) | 3.91 | 5.1 |
-| Weight of the starting-five coefficient | 0.5 | +1.3 (-0.1 to 2.7) | +0.0 (-0.0 to 0.1) | 3.84 | 5.1 |
-| Weight of the starting-five coefficient | 1 (used) | +1.2 (-0.1 to 2.6) | - | 3.75 | 5.1 |
-| Weight of the starting-five coefficient | 2 | +1.2 (-0.1 to 2.6) | -0.0 (-0.1 to 0.1) | 3.55 | 5.1 |
-| Cost of changing the usual minutes | 0.0125 | +6.0 (4.1 to 7.9) | +4.7 (4.0 to 5.6) | 3.68 | 6.3 |
-| Cost of changing the usual minutes | 0.025 | +3.2 (1.6 to 4.8) | +2.0 (1.5 to 2.5) | 3.71 | 5.4 |
-| Cost of changing the usual minutes | 0.05 (used) | +1.2 (-0.1 to 2.6) | - | 3.75 | 5.1 |
-| Cost of changing the usual minutes | 0.1 | +0.1 (-1.2 to 1.4) | -1.1 (-1.5 to -0.8) | 3.74 | 5.0 |
-| Bonus of a starter | 0 | +1.3 (-0.1 to 2.6) | +0.0 (-0.1 to 0.2) | 3.51 | 5.1 |
-| Bonus of a starter | 0.05 (used) | +1.2 (-0.1 to 2.6) | - | 3.75 | 5.1 |
-| Bonus of a starter | 0.1 | +1.3 (-0.1 to 2.7) | +0.1 (-0.0 to 0.2) | 3.85 | 5.1 |
+| Weight of the starting-five coefficient | 0 | +4.5 (2.8 to 6.1) | +0.1 (0.0 to 0.2) | 3.99 | 6.4 |
+| Weight of the starting-five coefficient | 0.5 | +4.4 (2.7 to 6.0) | 0.0 (-0.1 to 0.1) | 3.90 | 6.4 |
+| Weight of the starting-five coefficient | 1 (used) | +4.4 (2.7 to 5.9) | - | 3.82 | 6.4 |
+| Weight of the starting-five coefficient | 2 | +4.4 (2.8 to 5.9) | 0.0 (-0.1 to 0.1) | 3.72 | 6.4 |
+| Cost of changing the usual minutes | 0.0125 | +6.9 (4.8 to 9.0) | +2.6 (1.8 to 3.3) | 3.76 | 8.7 |
+| Cost of changing the usual minutes | 0.025 | +6.0 (4.1 to 7.8) | +1.6 (1.1 to 2.1) | 3.83 | 7.7 |
+| Cost of changing the usual minutes | 0.05 (used) | +4.4 (2.7 to 5.9) | - | 3.82 | 6.4 |
+| Cost of changing the usual minutes | 0.1 | +2.5 (1.0 to 3.9) | -1.9 (-2.3 to -1.5) | 3.83 | 5.5 |
+| Bonus of a starter | 0 | +4.3 (2.7 to 5.9) | 0.0 (-0.2 to 0.1) | 3.65 | 6.4 |
+| Bonus of a starter | 0.05 (used) | +4.4 (2.7 to 5.9) | - | 3.82 | 6.4 |
+| Bonus of a starter | 0.1 | +4.4 (2.8 to 6.0) | +0.1 (0.0 to 0.1) | 3.93 | 6.4 |
 
-- **The starting-five coefficient changes who starts and not the production.** So we keep the weight of 1 that the report defines. The plan agrees with the coach a little less with it: 3.75 starters of 5, against 3.91 without it.
+- **The starting-five coefficient changes who starts and not the production.** So we keep the weight of 1 that the report defines. The plan agrees with the coach a little less with it: 3.82 starters of 5, against 3.99 without it.
 - **A lower cost of changing the minutes gives more production in this test.** The test counts a player as equally good in each minute, so it cannot see that he gets tired. We keep the cost and say so.
-- **The plan and the coach show no clear difference.** The result agrees with the one of the test season.
+- **The plan is ahead of the coach by 4.4 (2.7 to 5.9).** The test season gives nearly the same number, 5.2. Read [the close games](#only-the-close-games) for what it means.
 
 **Is the rotation realistic?** The table compares the shape of the plans with the real rotations of the same games:
 
@@ -134,7 +154,11 @@ The saved models learned from 2024-25, so `src/study_plans.py` fits its own mode
 | Games with all 5 starters at 36 minutes or more | 0% | 0% |
 | Games where a substitute plays more than a starter | 85% | 65% |
 
+The plan uses 1 player less than the coach, and it gives a substitute more minutes than a starter in more games. A coach does this too, but less often.
+
 ## The players who are absent without a report
+
+*An earlier step. The model of [AVAILABILITY.md](AVAILABILITY.md) now decides who plays, and it beats this rule. The rule stays for a player with no chance.*
 
 The largest loss of a plan is a player who does not play. The injury report of the day before does not name them all. `src/study_absences.py` looks at the players who are not on the report, with 12 minutes or more in their last games. How often do they play after they missed some games in a row?
 
@@ -194,33 +218,33 @@ A policy says which lineup plays in each state of the game. We compare 4 policie
 
 | Policy | Expected value | Below the MDP | Worst game | Lost in 500 simulated paths |
 |---|---|---|---|---|
-| MDP | 204.35 | 0.00% | 0.00% | - |
-| Fixed order | 204.28 | 0.04% | 0.11% | 0.08 (0.07 to 0.08) |
-| Genetic algorithm | 203.99 | 0.18% | 0.32% | 0.36 (0.35 to 0.37) |
-| Best lineup of each block | 202.86 | 0.73% | 1.18% | 1.50 (1.48 to 1.52) |
+| MDP | 207.29 | 0.00% | 0.00% | - |
+| Fixed order | 207.16 | 0.06% | 0.37% | 0.13 (0.13 to 0.14) |
+| Genetic algorithm | 207.16 | 0.07% | 0.28% | 0.14 (0.13 to 0.14) |
+| Best lineup of each block | 205.90 | 0.67% | 1.09% | 1.39 (1.38 to 1.41) |
 
 - **The simulation agrees with the exact values.** Each path is a random series of game contexts, with the seed 10042. All the policies get the same paths. The 95% interval holds only the error of the simulation. It says nothing about real games.
-- **The differences are small.** A game has about 14,000 states. Only 7% of them have 2 or more lineups, because the plan already fixes the minutes. In 13 of the 60 games, a fixed order is as good as the MDP.
+- **The differences are small.** A game has about 6,300 states. Only 9% of them have 2 or more lineups, because the plan already fixes the minutes. In 2 of the 60 games, a fixed order is as good as the MDP.
 - **The values hold the order bonus.** So do not compare them with the values of another bonus or cost.
 - **The MDP is the best one by design.** It solves the model exactly, so no policy can pass it. This test shows how much the other policies lose.
 
-**The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.24% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
+**The genetic algorithm of this test.** A chromosome has 1 gene for each state, and the gene is a legal lineup. The fitness is the exact expected value of the whole policy. The population has 40 policies and runs for 40 generations. It uses tournaments of 3, uniform crossover, a mutation rate of 0.1 and 2 elites. One run is 0.11% below the MDP on average. The app does not use this algorithm. It plans the minutes with another genetic algorithm.
 
 **Other settings.** The table shows how far each policy is below the MDP:
 
 | Chance that the context stays | Fatigue | Genetic algorithm | Fixed order | Best lineup of each block |
 |---|---|---|---|---|
-| 0.3 | 0 | 0.24% | 0.12% | 0.77% |
-| 0.3 | 0.08 | 0.17% | 0.08% | 0.77% |
-| 0.3 | 0.16 | 0.15% | 0.52% | 1.16% |
-| 0.6 | 0 | 0.25% | 0.10% | 0.74% |
-| 0.6 (used) | 0.08 (used) | 0.18% | 0.04% | 0.73% |
-| 0.6 | 0.16 | 0.12% | 0.38% | 1.04% |
-| 0.8 | 0 | 0.20% | 0.09% | 0.68% |
-| 0.8 | 0.08 | 0.17% | 0.02% | 0.67% |
-| 0.8 | 0.16 | 0.09% | 0.31% | 0.93% |
+| 0.3 | 0 | 0.10% | 0.17% | 0.71% |
+| 0.3 | 0.08 | 0.08% | 0.09% | 0.71% |
+| 0.3 | 0.16 | 0.08% | 0.46% | 1.07% |
+| 0.6 | 0 | 0.09% | 0.14% | 0.68% |
+| 0.6 (used) | 0.08 (used) | 0.07% | 0.06% | 0.67% |
+| 0.6 | 0.16 | 0.06% | 0.38% | 1.00% |
+| 0.8 | 0 | 0.09% | 0.13% | 0.62% |
+| 0.8 | 0.08 | 0.06% | 0.05% | 0.62% |
+| 0.8 | 0.16 | 0.05% | 0.34% | 0.92% |
 
-With the fatigue that we use, or less, the fixed order loses 0.12% or less. With twice the fatigue it loses 0.3% to 0.5%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
+With the fatigue that we use, or less, the fixed order loses 0.17% or less. With twice the fatigue it loses 0.3% to 0.5%. The best lineup of each block always loses the most, because it does not see that a player gets tired later.
 
 ## The settings that people chose by hand
 
@@ -228,33 +252,33 @@ Some settings have no true value in the data, such as the cost of a substitution
 
 | Setting | Used | Tried | Mean minutes that move, of 240 | Mean starters that change, of 5 | Production |
 |---|---|---|---|---|---|
-| Weight of a rebound | 1.2 | 0.6 | 2.1 | 0.0 | -0.3 (-0.9 to 0.2) |
-| Weight of a rebound | 1.2 | 2.4 | 5.1 | 0.1 | +1.4 (0.7 to 2.2) |
-| Weight of an assist | 1.5 | 0.75 | 1.5 | 0.1 | -0.2 (-0.6 to 0.1) |
-| Weight of an assist | 1.5 | 3 | 4.5 | 0.0 | +0.6 (0.0 to 1.3) |
-| Fit in another position | 0.8 | 0.6 | 0.0 | 0.0 | 0.0 (0.0 to 0.0) |
-| Fit in another position | 0.8 | 1 | 0.8 | 0.8 | 0.0 (-0.1 to 0.0) |
-| Bonus of a starter | 0.05 | 0 | 0.1 | 0.5 | 0.0 (0.0 to 0.1) |
+| Weight of a rebound | 1.2 | 0.6 | 1.3 | 0.0 | -0.1 (-0.4 to 0.2) |
+| Weight of a rebound | 1.2 | 2.4 | 2.4 | 0.1 | +0.4 (0.1 to 0.6) |
+| Weight of an assist | 1.5 | 0.75 | 1.2 | 0.1 | +0.2 (0.1 to 0.4) |
+| Weight of an assist | 1.5 | 3 | 2.1 | 0.2 | +0.2 (-0.1 to 0.4) |
+| Fit in another position | 0.8 | 0.6 | 0.5 | 0.1 | +0.1 (0.0 to 0.3) |
+| Fit in another position | 0.8 | 1 | 1.6 | 0.8 | +0.2 (0.0 to 0.6) |
+| Bonus of a starter | 0.05 | 0 | 0.7 | 0.3 | 0.0 (-0.1 to 0.0) |
 | Bonus of a starter | 0.05 | 0.1 | 0.0 | 0.2 | 0.0 (0.0 to 0.0) |
-| Cost of changing the usual minutes | 0.05 | 0.025 | 7.7 | 0.1 | +2.3 (1.4 to 3.6) |
-| Cost of changing the usual minutes | 0.05 | 0.1 | 3.2 | 0.1 | -0.9 (-1.7 to -0.3) |
+| Cost of changing the usual minutes | 0.05 | 0.025 | 8.0 | 0.2 | +1.4 (0.5 to 2.4) |
+| Cost of changing the usual minutes | 0.05 | 0.1 | 9.5 | 0.1 | -2.0 (-3.2 to -0.8) |
 
-- **The plan is stable.** On average, no change moves more than 8 of the 240 minutes.
-- **The starter bonus does little.** Without it, 0.5 of the 5 starters change on average. The starting-five coefficients now do most of the work of choosing the starters.
+- **The plan is stable.** On average, no change moves more than 10 of the 240 minutes.
+- **The starter bonus does little.** Without it, 0.3 of the 5 starters change on average. The starting-five coefficients now do most of the work of choosing the starters.
 - **The settings are not tuned to this test.** A lower cost of changing the minutes and a higher weight of a rebound give a little more production here. The test does not see tired players, and a search on the test games would adjust the settings to these games. So we keep the values.
 
-The substitution MDP is never behind the simple orders, whatever the value. With a larger bonus it is the same as a fixed order:
+The substitution MDP is never behind the simple orders, whatever the value. With a larger bonus it is nearly the same as a fixed order:
 
 | Setting | Used | Tried | Over a fixed order | Over the best lineup of each block |
 |---|---|---|---|---|
-| Chance that the game context stays | 0.6 | 0.333 | +0.07% | +0.83% |
-| Chance that the game context stays | 0.6 | 0.9 | +0.03% | +0.67% |
-| Cost of a substitution | 0.5 | 0.25 | +0.12% | +0.76% |
-| Cost of a substitution | 0.5 | 1 | +0.16% | +0.90% |
-| Fatigue of each block in a row | 0.08 | 0 | +0.10% | +0.81% |
-| Fatigue of each block in a row | 0.08 | 0.16 | +0.37% | +1.09% |
-| Bonus of the usual order | 0.05 | 0 | +0.21% | +0.55% |
-| Bonus of the usual order | 0.05 | 0.1 | +0.01% | +1.13% |
+| Chance that the game context stays | 0.6 | 0.333 | +0.09% | +0.80% |
+| Chance that the game context stays | 0.6 | 0.9 | +0.04% | +0.64% |
+| Cost of a substitution | 0.5 | 0.25 | +0.12% | +0.72% |
+| Cost of a substitution | 0.5 | 1 | +0.19% | +0.86% |
+| Fatigue of each block in a row | 0.08 | 0 | +0.12% | +0.75% |
+| Fatigue of each block in a row | 0.08 | 0.16 | +0.42% | +1.09% |
+| Bonus of the usual order | 0.05 | 0 | +0.24% | +0.56% |
+| Bonus of the usual order | 0.05 | 0.1 | +0.02% | +1.07% |
 
 ## How much a decision can change
 
@@ -264,50 +288,52 @@ The substitution MDP is never behind the simple orders, whatever the value. With
 
 | Change | Mean | Lowest | Highest |
 |---|---|---|---|
-| Our plan instead of the usual rotation | +0.1 | -1.6 | +0.8 |
-| Our plan instead of equal minutes for the same players | +0.5 | +0.1 | +1.1 |
-| The best player is out, and we plan again | -5.1 | -8.0 | -0.5 |
+| Our plan instead of the usual rotation | +2.0 | -5.3 | +8.3 |
+| Our plan instead of equal minutes for the same players | +4.1 | +0.5 | +8.8 |
+| The best player is out, and we plan again | -5.7 | -17.0 | -0.7 |
 
-So the plan keeps the win chance of the usual rotation, and does not raise it.
+**These are values of the model, and not a proof.** The win model gives each player a value in points of margin, and the plan moves minutes to the better players. The model learned these values from real games, but it cannot prove that a change of minutes causes a win. In 359 games of 2022-23 to 2024-25, the real plus-minus of the planned minutes is 0.34 points better than without this value, and the interval holds 0 (-0.18 to 0.93).
 
-**An earlier version of this test gave -1.8.** The plan then paid the full price of a missing player when the app itself left him out after 2 missed games. In 33 of the 60 games there was such a player. Now only a choice of the coach has a price ([why](GAME_PLAN.md)). With the old win model, the 3 means were +0.3, +1.2 and -2.1. The model now gives less weight to the minutes and more to a missing player.
+**The version before the value of the players gave +0.1 and +0.5.** That win model looked at the production of the rotation, and it gave the minutes nearly no weight. So the page then said that a plan changes nothing. Read [the value of a player](MODELS.md#the-value-of-a-player).
 
-So a plan matters less than who can play. The model learned the value of a rotation from the differences between teams. It cannot prove that a change of minutes causes a win.
+**The highest and the lowest are far apart.** A plan is below the usual rotation when it gives the minutes to players who produce more but are worth less. The search now counts both ([why](GAME_PLAN.md#the-plan-and-the-win-chance-agree)).
 
 **The substitutions, with more freedom.** The plan fixes the minutes, so the order has few choices left. We gave it more: a rotation of 7 players, and blocks of 2 minutes instead of 4. The table shows 16 games. In the other 4, no plan has 7 players.
 
 | Blocks | States of a game | States with a choice | MDP over a fixed order | MDP over the best lineup of each block |
 |---|---|---|---|---|
-| 4 minutes | 628 | 19% | +0.08% | +0.55% |
-| 2 minutes | 154,224 | 43% | +0.94% | +0.68% |
+| 4 minutes | 532 | 20% | +0.06% | +0.53% |
+| 2 minutes | 139,415 | 42% | +0.98% | +0.71% |
 
-More freedom raises the gain: with blocks of 2 minutes, the MDP is 0.94% above a fixed order on average and 1.2% at most. The states grow by 246 times. With 10 players and blocks of 2 minutes, the largest quarter has more than 6 million states, in each of 10 plans that we counted. **This is why the plan fixes the minutes before the order.** The minutes carry most of the value, and 1 problem for both would be too large.
+More freedom raises the gain: with blocks of 2 minutes, the MDP is 0.98% above a fixed order on average and 1.4% at most. The states grow by 262 times. With 10 players and blocks of 2 minutes, the largest quarter has more than 6 million states, in each of 10 plans that we counted. **This is why the plan fixes the minutes before the order.** The minutes carry most of the value, and 1 problem for both would be too large.
 
 **The score.** The order of the app does not see the score. We added it to the last quarter of the 60 games. The new MDP maximizes the win chance, and its state holds the margin. The margin moves by chance with a spread of 5.0 points in each 4 minutes and keeps 97% of its value, as in 7,053 games from 2019-20 to 2024-25.
 
 | Margin after 3 quarters | Best order for the score | Best order for the production | Usual order | Worst order |
 |---|---|---|---|---|
-| -10 | 14.05% | 14.05% | 14.04% | 13.98% |
-| -5 | 29.60% | 29.58% | 29.58% | 29.49% |
-| 0 | 50.24% | 50.21% | 50.22% | 50.11% |
-| +5 | 70.81% | 70.78% | 70.80% | 70.70% |
-| +10 | 86.21% | 86.19% | 86.20% | 86.14% |
+| -10 | 14.52% | 14.48% | 14.46% | 14.29% |
+| -5 | 30.28% | 30.21% | 30.19% | 29.94% |
+| 0 | 50.99% | 50.90% | 50.89% | 50.59% |
+| +5 | 71.43% | 71.34% | 71.34% | 71.08% |
+| +10 | 86.60% | 86.53% | 86.53% | 86.36% |
 
-These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.04 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
+These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.27 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
 
 **The next games.** The goal is 3 wins in the next 5 games. "Same effort" gives each game the same share of the budget.
 
 | Case | Windows | MDP | Same effort | Nearest game first | Most effort first |
 |---|---|---|---|---|---|
-| Rules of the app | 60 | 49.42% | 49.40% | 49.33% | 49.32% |
-| Only the windows with a back-to-back | 42 | 47.40% | 47.39% | 47.31% | 47.31% |
-| Best player out | 58 | 47.45% | 47.43% | 47.37% | 47.34% |
-| 1 more effort of 24 minutes | 60 | 49.42% | 49.40% | 49.27% | 49.25% |
-| Tighter budget: 30 for each game, 60 in a back-to-back | 54 | 49.13% | 48.97% | 49.08% | 49.07% |
+| Rules of the app | 59 | 52.09% | 51.94% | 51.55% | 51.48% |
+| Only the windows with a back-to-back | 42 | 48.97% | 48.84% | 48.39% | 48.39% |
+| Best player out | 55 | 49.81% | 49.63% | 49.22% | 49.10% |
+| 1 more effort of 24 minutes | 59 | 52.12% | 51.94% | 51.32% | 51.17% |
+| Tighter budget: 30 for each game, 60 in a back-to-back | 43 | 51.38% | 49.67% | 50.97% | 50.89% |
 
-Some windows are not in the table: with few players, no effort has a plan in every game. This leaves out 6 windows with the tighter budget and 2 with the best player out.
+Some windows are not in the table: with few players, no effort has a plan in every game. This leaves out 1 window with the rules of the app, 5 with the best player out and 17 with the tighter budget.
 
-The MDP is never worse, but it adds only 0.01 points over the same effort. With the tighter budget it adds 0.15 points on average and 0.35 at most. The reason is the size of an effort: from `light` to `push`, the win chance of a game moves by 0.3 points on average. So the plan of the next games is useful to respect the limits of the players, not to win more games.
+- **An effort now moves the win chance.** From `light` to `push`, the chance of a game moves by 4.2 points on average. It was 0.3 before the value of the players.
+- **But the choice of the game still adds little.** The MDP is never worse, and it adds 0.16 points over the same effort. The windows are close to each other in difficulty, so most orders are about as good.
+- **It adds more when the limits are tight:** 1.7 points on average, and 4.1 at most.
 
 **Tired players from game to game.** The plan does not make a player worse after a hard game. We checked this on 70,661 player games from 2019-20 to 2024-25: after 10 minutes more than usual, the production per minute of the next game changes by -0.11% (-0.61 to 0.40). On back-to-backs it changes by -0.46% (-1.80 to 0.83), with 11,222 player games. Both intervals hold 0. Coaches already rest tired players, so this does not prove that load has no effect.
 
@@ -317,30 +343,29 @@ To measure the tired players, the moves of the margin and the minutes of the sta
 
 `python src/study_rest.py` (from `backend/`) runs this test and saves `backend/evidence/rest_nights.json`. It chooses no setting of the app. The first 2 parts use the 60 games of 2025-26 of the other tests. Each interval holds 95%, from random draws of game days.
 
-**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.33 points more chance of the goal than the back-to-back, 0.40 more than random nights and 0.65 more than the worst nights. A night of the top player costs 4.62 points of win chance (4.32 to 4.93). [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
+**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.43 points more chance of the goal than the back-to-back, 0.46 more than random nights and 0.89 more than the worst nights. A night of the top player costs 4.97 points of win chance (4.30 to 5.65). In 4 of the 60 games, too few players were left for a plan, so 56 count. [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
 
-**Plan B against a simple repair.** In each game we take out each of the 3 players with the most planned minutes, 180 absences in all. One answer is a new plan. The other keeps the plan and shares his minutes in proportion, inside the limits. Both use only players who really played, and we value them with the real production per minute. The new plan gives 1.02 less production a game (-1.68 to -0.39), and it is better in 31% of the absences. The repair may use fractions of a minute and does not check the positions, which helps it a little.
+**Plan B against a simple repair.** In each game we take out each of the 3 players with the most planned minutes, 180 absences in all. One answer is a new plan. The other keeps the plan and shares his minutes in proportion, inside the limits. Both use only players who really played, and we value them with the real production per minute. The 2 answers show no clear difference: the new plan gives 0.27 less production a game (-0.59 to 0.11), and it is better in 45% of the absences. The repair may use fractions of a minute and does not check the positions, which helps it a little.
 
 **The price of an absence.** We take the first game that the best player of a team misses, with his name on the injury report. The model of each season saw only earlier seasons. It predicts the margin with him and without him, and we compare the drop with the real one.
 
 | Seasons | Games | Predicted drop, old model | Predicted drop | Real drop | Gap left |
 |---|---|---|---|---|---|
-| 2021-22 to 2024-25 | 256 | 0.90 | 1.86 | 3.20 (1.63 to 4.80) | 1.33 (-0.25 to 2.91) |
-| 2025-26 | 98 | 0.90 | 1.98 | 4.55 (1.70 to 7.51) | 2.57 (-0.23 to 5.52) |
-| 2021-22 to 2024-25, no other regular out | 152 | 0.84 | 1.83 | 2.56 (0.52 to 4.70) | 0.73 (-1.38 to 2.88) |
-| 2025-26, no other regular out | 59 | 0.90 | 2.04 | 4.87 (0.88 to 8.84) | 2.83 (-1.25 to 6.80) |
+| 2021-22 to 2024-25 | 250 | 0.90 | 1.95 | 3.51 (2.02 to 5.14) | 1.56 (0.08 to 3.14) |
+| 2025-26 | 98 | 0.90 | 1.90 | 4.52 (1.75 to 7.44) | 2.62 (-0.21 to 5.69) |
+| 2021-22 to 2024-25, no other regular out | 152 | 0.84 | 1.77 | 2.56 (0.58 to 4.66) | 0.79 (-1.13 to 2.93) |
+| 2025-26, no other regular out | 60 | 0.90 | 1.80 | 4.67 (1.11 to 8.58) | 2.88 (-0.65 to 6.77) |
 
-All the drops are in points of margin. The real drop is the prediction with him minus the real margin, so it moves a little with the model. A regular played 20 minutes or more in the game before. The old model had no input for [the missing players](MODELS.md#the-missing-players).
+All the drops are in points of margin. The real drop is the prediction with him minus the real margin, so it moves a little with the model. A regular played 20 minutes or more in the game before. The old model had no input for the players who are out.
 
-- **The model now counts about twice as much for a missing star.** In 2025-26 the gap fell from 3.81 to 2.57 points, about a third. In the 4 seasons before, it fell from 2.65 to 1.33, about half.
-- **The price is probably still too low.** The gap is above 0 in each row. Its intervals now hold 0, so these games cannot prove it. The costs of the rest nights and of plan B can be low for the same reason.
-- **Both inputs must change with the player.** With him, he is in the usual rotation and not in the missing production. Without him, it is the opposite. The study first changed only the usual rotation, and then it gave a false drop of 0.39 points.
+- **The model counts about twice as much as the old one for a missing star.**
+- **The price is still too low.** In the 250 games of the earlier seasons, the model says 1.95 points and the teams lost 3.51. The interval of this gap does not hold 0. The other rows point the same way, and their intervals hold 0. The costs of the rest nights and of plan B can be low for the same reason.
 
-A factor of 1.72 on the drop fits the first seasons. It was 3.94 with the old model. On 2025-26 it lowers the error of the margin from 11.51 to 11.40 points, but the interval of the change holds 0 (-0.42 to 0.19). The app does not use the factor.
+A factor of 1.80 on the drop fits the first seasons. On 2025-26 it lowers the error of the margin only from 11.52 to 11.49 points, and the interval of the change holds 0 (-0.45 to 0.37). So the app does not use the factor.
 
 ## The ranges
 
-The 80% range of the player model holds 81.3% to 81.8% of the real results of 2025-26, for each of the 4 targets. On the first games of 2026-27 it holds 80.9% to 85.0%.
+The 80% range of the player model holds 79.7% to 80.9% of the real results of 2025-26, for each of the 4 targets. On the first games of 2026-27 it holds 78.7% to 82.4%.
 
 ## The final wins
 
@@ -348,13 +373,13 @@ For each season, we train the game model on earlier seasons only. From 3 dates, 
 
 | From | 2023-24 | 2024-25 | 2025-26 |
 |---|---|---|---|
-| Game 1 | 47% → 97% | 57% → 83% | 37% → 83% |
-| Game 31 | 73% → 100% | 63% → 93% | 63% → 93% |
-| Game 56 | 87% → 97% | 80% → 97% | 67% → 90% |
+| Game 1 | 53% → 87% | 53% → 77% | 53% → 73% |
+| Game 31 | 73% → 93% | 67% → 87% | 67% → 93% |
+| Game 56 | 87% → 93% | 83% → 90% | 73% → 87% |
 
-The first number counts the games as independent. The second one adds 1 strength shift for each team and season. We chose its spread, 4 points of margin, on 2023-24: of 9 values from 0 to 8, it has the lowest mean CRPS (continuous ranked probability score) over the 3 dates. The error of the model already holds this spread, so we take it out of the luck of each game. The win chances and the expected wins do not change. We saw the 3 seasons in the same run, so the later seasons are a check and not a blind test.
+The first number counts the games as independent. The second one adds 1 strength shift for each team and season. We chose its spread, 3 points of margin, on 2023-24: of 9 values from 0 to 8, it has the lowest mean CRPS (continuous ranked probability score) over the 3 dates. The error of the model already holds this spread, so we take it out of the luck of each game. The win chances and the expected wins do not change. We saw the 3 seasons in the same run, so the later seasons are a check and not a blind test.
 
-At game 1 the ranges are still too narrow, and the expected wins are off by 9 to 11. The model does not know the trades and signings of the summer. With 30 teams, each share has a standard error of about 3 to 9 points.
+At game 1 the ranges are still too narrow, and the expected wins are off by 8 to 9. The model does not know the trades and signings of the summer. With 30 teams, each share has a standard error of about 3 to 9 points.
 
 ## Files
 
@@ -372,6 +397,7 @@ All the files are in `backend/src/`:
 | `ai/evaluation/policy_tables.py` | The states of a game as tables, and the exact and simulated value of a policy |
 | `ai/evaluation/genetic_policy.py` | The genetic algorithm that searches a policy |
 | `ai/evaluation/sensitivity.py` | The plans and the orders with other settings |
+| `study_close_games.py` | The plan against the coach, split by the final margin |
 | `study_plans.py` | The script that tests the settings on the validation season |
 | `study_decisions.py` | The script that measures how much a decision can change |
 | `study_rest.py`, `ai/evaluation/rest_study.py` | The rest nights, plan B against a simple repair, and the price of an absence |

@@ -36,7 +36,14 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 5. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models. The Decisions tab of the Trust page works at once, because its results are in the repository.
 6. Open http://localhost:4173.
 
-**Is your database older than 30 December 2026?** The win model has a new input, so the table `game_features` needs 1 more column. Run `ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;` in the database. Then run `uv run python src/run_all.py` from `backend/`. The [data guide](docs/DATA_GUIDE.md#the-column-diff_missing) has the full commands. Do the same for the column `diff_impact`.
+**Is your database older than 31 December 2026?** The models have new inputs, so the database needs new columns and 1 new table. Run these 2 commands from the repository root. They remove nothing, and you can run them twice:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_features_2026-12-30.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
+```
+
+Then run `uv run python src/run_all.py` from `backend/`. The [data guide](docs/DATA_GUIDE.md#the-value-of-a-player-and-the-chance-to-play) explains the changes.
 
 **Did you run a much earlier version?** Its database has old tables, so start with an empty one after you pull. Either delete the old database with `docker compose down -v` before step 3, or keep it: run `docker compose down`, then add `-p playgorithm-new` after `docker compose` in every command.
 

@@ -60,11 +60,11 @@ The win chance is the chance that a normal margin, with the spread of the valida
 |---|---|---|---|
 | 0, the plan before | 20.3% | - | - |
 | 4 | 17.5% | 0.8 (0.6 to 1.0) | 0.07 (-0.08 to 0.23) |
-| 8 | 16.2% | 1.6 (1.4 to 1.9) | 0.32 (0.09 to 0.58) |
-| 16 | 12.5% | 2.6 (2.3 to 3.0) | 0.31 (-0.06 to 0.70) |
-| **32, used** | **9.7%** | 4.0 (3.5 to 4.6) | 0.33 (-0.18 to 0.93) |
+| 8 | 16.2% | 1.6 (1.4 to 1.9) | 0.33 (0.10 to 0.59) |
+| 16 | 12.5% | 2.6 (2.3 to 3.0) | 0.29 (-0.09 to 0.69) |
+| **32, used** | **9.7%** | 4.0 (3.5 to 4.6) | 0.34 (-0.18 to 0.93) |
 
-- **The season after says the same.** In 120 games of 2025-26, the plans that are clearly worse go from 17.5% to 5.8%, and the real production grows by 3.9 (2.9 to 5.0).
+- **The season after says the same.** In 120 games of 2025-26, the plans that are clearly worse go from 17.5% to 5.8%, and the real production grows by 3.9 (2.9 to 4.9).
 - **The plan goes further from the coach.** The minutes of a player differ from the real ones by 8.3 minutes, and by 7.3 with weight 0.
 - **Some plans still lose.** They come from nights with 4 or more players out. The usual rotation then asks the stars for more than 36 minutes, and the plan does not allow that.
 - **We stopped at 32.** We tried no larger weight, because the rule asks for the smallest one.
@@ -166,19 +166,18 @@ The JSON types are in `frontend/src/api/`. All the paths start with `/season/{te
 ```
 PlanRequest   { locks: {player_id: "starter" | "out" | "in"}, profile: name | {points, rebounds, assists}, max_rotation: number, caps: {player_id: minutes} }
 PlanResult    { lock_error, model_versions, players: PlanPlayer[], plan: GamePlan | null, limits: PlanLimits, rule_plans: {name, objective}[] }
-PlanPlayer    { player_id, name, position, production, availability, predicted_minutes, value_per_minute, tired, can_start, lineup_coefficient: number | null }
+PlanPlayer    { player_id, name, position, production, availability, predicted_minutes, value_per_minute, tired, can_start, lineup_coefficient: number | null, margin_value, margin_edge }
 GamePlan      { starters: {player_id, slot}[], minutes: {player_id, minutes}[], objective, feasible, seconds, history }
 PlanScore     { request, result: PlanResult, production_change, margin_change, win_probability: number | null }
 PlanChecks    { runs: {mean, spread, feasible_share} }
 AbsencePlans  { win_chance: number | null, plans: {player_id, minutes, win_chance, cost, gains: {player_id, minutes}[], new_starters: player_id[]}[] }
-GameRead      { game_id, win, availability, team_line, reasons, pairs, priorities, options: {name, score: PlanScore}[], smallest_rotation, production_weight }
+GameRead      { game_id, win, availability, team_line, reasons, pairs, priorities, options: {name, score: PlanScore}[], smallest_rotation }
 SubstitutionsResult { lock_error, error, block_minutes, blocks, contexts, paths, expected_value, states, seconds }
 ```
 
 - Every field of `PlanRequest` has a default: no locks, `balanced`, 10 players, no caps. `max_rotation` goes from 5 to 12.
 - `minutes` of a plan lists only the players who play.
-- `objective` is the plan score. `history` is the best plan score found so far in each generation, or null before the first valid plan. `production_change` is the team production of the plan minus the one of the usual rotation. `margin_change` is the push of the plan on the margin, in points. It also holds the price of the players who are out in the plan and not on the report.
-- `production_weight` is the coefficient of `diff_plan`: the points of margin for 1 unit of production.
+- `objective` is the plan score. `history` is the best plan score found so far in each generation, or null before the first valid plan. `production_change` is the team production of the plan minus the one of the usual rotation. `margin_change` is the push of the plan on the margin, in points.
 - `rule_plans` scores 3 simple rules with the same starters and players: `Best 5 play most`, `Equal minutes` and `Predicted minutes`.
 - `runs` repeats the genetic algorithm 10 times. The players come in a different order each time, so the search takes a different path.
 - `gains` holds the 3 players who gain the most minutes in plan B, and `new_starters` who starts now. `cost` and the `win_chance` of a plan B are null when the other players have no plan.

@@ -100,7 +100,7 @@ The endpoints read the prepared tables of the database and the raw data in `DATA
 
 ### Prepare, train and score in 1 command
 
-If your database is older than 30 December 2026, first add the new column of the win model: `ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;`. The [data guide](../docs/DATA_GUIDE.md#the-column-diff_missing) has the full command. Add `diff_impact` in the same way.
+If your database is older than 31 December 2026, first change its tables. The [README](../README.md) of the project has the 2 commands.
 
 `uv run python src/run_all.py` runs `prepare.py`, `train.py` and `evaluate.py` in this order. Use it for a new database, or after new data. The database, the ML service and the decisions service must run. The evaluation alone takes more than 10 minutes. Each run saves and activates new model versions.
 

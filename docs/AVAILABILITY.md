@@ -63,20 +63,20 @@ A better score does not prove a better plan. So we planned 254 games of 2022-23 
 | Who counts | Change in production (95% interval) | Minutes given to absent players | Regulars left out who played, for each game |
 |---|---|---|---|
 | The 2 rules | - | 6.8% | 0.2 |
-| Chance of 50% or more | 0.7 (0.0 to 1.3) | 6.4% | 0.3 |
-| **Chance of 60% or more (used)** | **3.5 (2.0 to 5.0)** | 4.2% | 0.6 |
-| Chance of 70% or more | 3.1 (1.5 to 4.5) | 4.1% | 0.8 |
+| Chance of 50% or more | 0.6 (-0.1 to 1.2) | 6.4% | 0.3 |
+| **Chance of 60% or more (used)** | **3.4 (2.0 to 4.9)** | 4.2% | 0.6 |
+| Chance of 70% or more | 3.0 (1.5 to 4.5) | 4.1% | 0.8 |
 | Chance of 80% or more | 2.7 (1.0 to 4.3) | 3.7% | 1.0 |
 | Chance of 90% or more | 1.4 (-0.3 to 3.2) | 3.6% | 1.5 |
 | A coach who knows who plays | 12.6 (10.7 to 14.8) | 0% | 0 |
 
-- **The test season confirms it.** On 120 games of 2025-26, the gain is 3.1 (0.4 to 5.8).
+- **The test season confirms it.** On 120 games of 2025-26, the gain is 3.1 (0.5 to 5.9).
 - **The model finds about a quarter of what is possible.** The last row is the most that perfect knowledge could give.
 - **It makes 1 mistake more often.** It leaves out more regulars who then play. The gain above already counts these mistakes.
 
 ## What it gives to the win chance
 
-Almost nothing. On 4,914 games, the error of the margin goes from 10.620 with the report alone to 10.592. It saves 0.027 points, and the interval holds 0 (-0.014 to 0.073). On the test season the error is 11.166 against 11.129 with the report alone, so 0.037 points worse (0.114 worse to 0.037 better).
+Almost nothing. On 4,914 games, the error of the margin goes from 10.619 with the report alone to 10.593. It saves 0.026 points, and the interval holds 0 (-0.021 to 0.076). On the test season the error is 11.176, against 11.137 with the report alone. That is 0.039 points worse (0.121 worse to 0.039 better).
 
 We use the model there too, for 1 reason: the plan and the win chance must count on the same players.
 
