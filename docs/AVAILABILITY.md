@@ -96,6 +96,10 @@ Almost nothing. On 4,914 games, the error of the margin goes from 10.619 with th
 
 We use the model there too, for 1 reason: the plan and the win chance must count on the same players.
 
+## Proof that it does not see the future
+
+We took 12 random days of 2025-26 and erased every box score of that day and later. Then we built the inputs again. All the inputs of 3,271 players stayed the same, and so did the value of the 2 teams in 94 games. As a control, we also erased the week before, and then the inputs changed. The first game of a season is not in this test: it takes the names of the players from the list of that game, with no minutes and no result.
+
 ## Limits
 
 - **A late change stays unknown.** The model does not see news of the day of the game.
@@ -109,6 +113,7 @@ We use the model there too, for 1 reason: the plan and the win chance must count
 |---|---|
 | `python src/train.py` | Trains and scores `player_availability` with the other models |
 | `python src/study_availability.py` | Tests each limit, in about 7 minutes, and saves `backend/evidence/availability.json` |
+| `python src/study_no_future.py` | Erases the results of 12 days and builds the inputs again, in less than 1 minute. It saves `backend/evidence/no_future.json` |
 | `python src/study_short_squad.py` | Tests the smallest squad, in some seconds, and saves `backend/evidence/short_squad.json` |
 
 The code is in `src/features/availability_features.py` (the inputs) and `src/ai/training/play_classifier.py` (the model).

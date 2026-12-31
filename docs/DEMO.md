@@ -40,6 +40,7 @@ Do not run a study or the evaluation during the demo. They use most of the proce
 
 - **No leakage.** 3 of 3 leakage tests pass.
 - **No overfitting.** The learning curves meet: an error of 10.49 on the train rows and 10.85 on the validation season.
+- **No look at the future.** We erased the results of 12 random days and later, and built the inputs again. The inputs of 3,271 players and 94 games stayed the same.
 - **The search works.** The genetic algorithm finds the exact best plan in 115 of 116 plans. On 283 other plans, the solver CP-SAT finds a better plan in 3, by 0.11% at most.
 - **The settings are stable.** We changed each setting that we chose by hand. On average, no change moves more than 10 of the 240 minutes.
 - **It holds in other seasons.** The win model beats the simple rule in each of the 5 seasons from 2021-22, and the plan beats equal minutes in each one that we tested.
