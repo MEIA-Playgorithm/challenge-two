@@ -51,7 +51,7 @@ The status says how well the project uses what the course teaches. "Study" means
 | Precision and recall curve | Its area, 0.743. The classes are nearly balanced (55% home wins), so the curve adds little. | Study | Lecture 04 p.34 |
 | Calibration, Brier score | The calibration is on the Trust page. We compared 5 ways to turn a margin into a chance. | In the app and study | Not in the slides as a method. Lecture 04 p.5 and p.12 warn that scores may not be calibrated. |
 | Rolling averages, Elo and the impact of the squad | From earlier games only | In the app | Principle only: use earlier data (Lecture 01 p.45) |
-| Association rules | Not used by the game models | Not used | Lecture 07 |
+| Association rules (Apriori, support, confidence and lift) | Who shares the court, from 190,382 real stints. The rules hold later, but they are habits of the coach and not a gain. Read [PAIRS.md](PAIRS.md). | Study | Lecture 07 |
 | Markov decision process | The substitution order and the next games. The decisions service solves it exactly, because the model is known. | In the app | Lecture 08 p.11, p.21 |
 | Q-learning | A study on the rest of the starters in the last quarter. The exact solution is better there. Read [Q_LEARNING.md](Q_LEARNING.md). | Study | Lecture 08; Guide 7 |
 | K-means, scaling, choice of K, silhouette, stability and PCA | 3 groups give the player roles. Hierarchical clustering, Gaussian mixtures and DBSCAN are in the study. Read [MODELS.md](MODELS.md#player-roles). | In the app and study | Lecture 06; Guide 4 |

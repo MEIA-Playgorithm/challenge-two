@@ -1,0 +1,42 @@
+{
+ "data": {
+  "quarters_found": 25629,
+  "quarters_played": 28212,
+  "stints": 190382,
+  "games": 6577
+ },
+ "repeats": 100,
+ "found_from_ratio": 2.71,
+ "spreads": [
+  {
+   "hidden_spread": 0.0,
+   "found": 0.04,
+   "median_estimate": 0.0
+  },
+  {
+   "hidden_spread": 0.5,
+   "found": 0.16,
+   "median_estimate": 0.4091075938647933
+  },
+  {
+   "hidden_spread": 1.0,
+   "found": 0.76,
+   "median_estimate": 1.0227689846619832
+  },
+  {
+   "hidden_spread": 1.5,
+   "found": 1.0,
+   "median_estimate": 1.4464137692835366
+  },
+  {
+   "hidden_spread": 2.0,
+   "found": 1.0,
+   "median_estimate": 2.0455379693239664
+  },
+  {
+   "hidden_spread": 3.0,
+   "found": 1.0,
+   "median_estimate": 2.892827538567073
+  }
+ ]
+}

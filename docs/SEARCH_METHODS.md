@@ -126,13 +126,13 @@ The sum breaks when players change each other's value. We gave each pair of play
 - **The gain is small.** A plan that ignores the pairs loses 0.8%. And 1 local search from that plan is nearly as good as the GA, in a quarter of the time.
 - **A better model could help CP-SAT.** We tried 2 ways to write the products, on 3 problems of 2023-24 with both sizes of the pair values. We kept the way that proved 4 of these 6 plans in 10 seconds. The other one proved none. CP-SAT also works better with more threads.
 
-We do not use pair values in the app, because we have no proof that we can measure them.
+**The real pair values are smaller than both sizes.** We measured them later on 190,382 real stints ([PAIRS.md](PAIRS.md)). Their spread is at most 0.018 production in a shared minute, and the best estimate is 0. So the case with small values is the closest one, and there CP-SAT proves every plan. We do not use pair values in the app.
 
 ## Why the app keeps the GA
 
 Say this when someone asks "why a genetic algorithm?":
 
-> For the plan that we have today, an exact solver is better, and we measured it. The GA gives a plan with the same value in 119 of 120 problems, in about 0.8 seconds. We keep it because it takes any score without a new model. Our test with pairs of players shows a case where that matters. Most of the work comes from its local search, and the evolution saves nearly half of the search.
+> For the plan that we have today, an exact solver is better, and we measured it. The GA gives a plan with the same value in 119 of 120 problems, in about 0.8 seconds. We keep it because it takes any score without a new model. Our test with strong pairs of players shows a case where that matters, but real pairs are not that strong. Most of the work comes from its local search, and the evolution saves nearly half of the search.
 
 Do not say that the GA is needed, or that it is faster.
 
