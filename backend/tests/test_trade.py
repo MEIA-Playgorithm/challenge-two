@@ -54,8 +54,6 @@ def test_a_trade_plans_both_teams_before_and_after(season_client: TestClient) ->
     ours = body["ours"]
     # The team has 5 players left who play, so the received players are in the plan.
     assert set(receive) <= {item["player_id"] for item in ours["after"]["plan"]["minutes"]}
-    difference = ours["after"]["plan"]["objective"] - ours["before"]["plan"]["objective"]
-    assert ours["value_change"] == pytest.approx(difference, abs=0.01)
     assert body["verdict"] == trade_verdict(ours["margin_change"], body["theirs"]["margin_change"])
 
 
@@ -66,7 +64,6 @@ def test_a_trade_with_no_plan_has_no_change(season_client: TestClient) -> None:
 
     assert body["verdict"] == "no_plan"
     assert body["ours"]["after"]["plan"] is None
-    assert body["ours"]["value_change"] is None
     assert body["ours"]["margin_change"] is None
 
 

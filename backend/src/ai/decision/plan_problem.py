@@ -3,6 +3,8 @@
 The options, the values and the limits are described in docs/DECISIONS_SERVICE.md and docs/GAME_PLAN.md.
 """
 
+from dataclasses import replace
+
 from ai.decision.planning import (
     DecisionSettings,
     Lock,
@@ -50,6 +52,20 @@ def build_player(
     )
 
 
+def with_margin_edge(players: list[PlanPlayer], locks: dict[str, Lock]) -> list[PlanPlayer]:
+    """Return the players with their margin_edge: how much better each one is than the usual minutes of the team.
+
+    Every plan has the same total of minutes, so the mean moves the score of each plan by the same number. Without it, the
+    score of a weak team is below 0, and a distance in percent means nothing.
+    """
+    able = [player for player in players if locks.get(player.player_id) != OUT]
+    total = sum(player.predicted_minutes for player in able)
+    if not total:
+        return players
+    usual = sum(player.predicted_minutes * player.margin_value for player in able) / total
+    return [replace(player, margin_edge=player.margin_value - usual) for player in players]
+
+
 def player_cap(player: PlanPlayer, caps: dict[str, int], minutes: MinutesSettings) -> int:
     """Return the most minutes of a player, a whole number of steps."""
     rule = minutes.max_tired if player.tired else minutes.max_player
@@ -64,9 +80,10 @@ def slot_fit(position: str, slot: str, off_position_fit: float) -> float:
 def minutes_value(player: PlanPlayer, played: int, fit: float, decision: DecisionSettings) -> float:
     """Return the value of the minutes of a player, minus the cost of moving him away from his predicted minutes.
 
-    The value is his production, plus margin_weight times the points that he moves the margin in these minutes.
+    The value is his production, plus margin_weight times the points of margin that he adds in these minutes over the
+    usual minutes of the team.
     """
-    margin = decision.margin_weight * player.margin_value * played / TEAM_MINUTES
+    margin = decision.margin_weight * player.margin_edge * played / TEAM_MINUTES
     cost = decision.minutes_change_cost * (played - player.predicted_minutes) ** 2
     return player.value_per_minute * played * fit + margin - cost
 

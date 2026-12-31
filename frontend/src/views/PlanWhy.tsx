@@ -63,7 +63,7 @@ export function PlanWhy({ gameId, request, result, solve }: { gameId: string; re
             </p>
             <CompareBars rows={[{ name: "This plan", value: plan.objective }, ...result.rule_plans.map((r) => ({ name: RULE_NAME[r.name] ?? r.name, value: r.objective }))]} format={(v) => v.toFixed(0)} fromZero />
             <p className="dim">
-              The <Term k="planValue">score</Term> adds what each player should give in his minutes, and takes points away when a player is far from his expected minutes or out of position. It compares ways to share the
+              The <Term k="planValue">score</Term> adds what each player should give in his minutes and how much he helps the team to win. It takes points away when a player is far from his expected minutes or out of position. It compares ways to share the
               minutes. It is not a promise to win.
             </p>
           </div>

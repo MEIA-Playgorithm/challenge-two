@@ -205,7 +205,7 @@ class TradeService:
         wins = sum(margin_win_chance(teams.model, margin) for margin in margins)
         now, then = plan_value(before), plan_value(after)
         if now is None or then is None or before.plan is None or after.plan is None:
-            return TradeSide(team.team_id, None, len(margins), round(wins, 1), None, False, before, after, None)
+            return TradeSide(team.team_id, None, len(margins), round(wins, 1), None, False, before, after)
         # The team can leave the players on the bench without a trade, so a trade must beat that too.
         benched = plan_value(self._plan(without(team, send))) if send else None
         alone = now if benched is None else max(now, benched)
@@ -219,5 +219,4 @@ class TradeService:
             bench_instead=alone > now,
             before=before,
             after=after,
-            value_change=round(after.plan.objective - before.plan.objective, 2),
         )

@@ -11,7 +11,7 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   loadManaged: { title: "Protected player", text: "33 or older. He sits out the second game in 2 days." },
   effort: { title: "Effort", text: "The most minutes any player gets in a game: light 28, normal 32 or push 36. Over all the games, a player averages 32 at most." },
   vpm: { title: "Value per minute", text: "The points, rebounds and assists a player usually gives in 1 minute, with what you said matters most." },
-  planValue: { title: "Plan score", text: "How good the app thinks the whole plan is: what the players give in their minutes, less when they play out of position or far from their usual minutes." },
+  planValue: { title: "Plan score", text: "How good the app thinks the whole plan is: what the players give in their minutes and how much they help the team to win, less when they play out of position or far from their usual minutes." },
   lock: { title: "Your choice for a player", text: "Auto: the app decides. Starter: he starts. Out: he does not play. Can play: he plays although the injury report says no." },
   ga: { title: "How the plan is found", text: "The app starts from hundreds of plans, mixes and changes the best ones many times, and keeps the winner." },
   mdp: { title: "Step by step choice", text: "The app picks the best choice now, and already counts what can happen next." },

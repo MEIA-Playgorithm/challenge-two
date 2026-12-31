@@ -17,45 +17,59 @@ This guide says how the app plans a game: which metric each step uses, which met
 - **Production** = points + 1.2 x rebounds + 1.5 x assists. The 3 numbers are `rotation.weights` in `config.yaml`.
 - **Value per minute** = predicted production / predicted minutes. A player with too few games this season for the model uses the averages of his last 10 games.
 - **Coach priorities** change the production that the plan looks for. Each of the 3 weights (they add up to 1) multiplies its stat by 3 x weight, so equal weights give the standard production. The priorities are choices of the coach, not an algorithm.
-- **Plan score** = for each player, value per minute x minutes x position fit, minus `minutes_change_cost` x (minutes - predicted minutes)^2. The cost keeps the plan near the usual role of each player. A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none. The position fit is 1 in the position of the player and 0.8 in another starting slot. Each starter adds `starter_bonus` (0.05) x his predicted production, so the best players start. We tested it on 60 real games of 2025-26, with the injury report of the day before: the best available player starts in all the plans, and in 67% without the bonus. The plan and the real coach share 3.6 of 5 starters, and 3.1 without it.
+- **Plan score** = for each player, value per minute x minutes x position fit, minus `minutes_change_cost` x (minutes - predicted minutes)^2. The score also gains `margin_weight` (32) for each point of margin that the plan adds over the usual minutes of the same players (`margin_edge`). So the score of a weak team is not lower, and the scores of 2 teams have the same scale. Read [why](#the-plan-and-the-win-chance-agree). The cost keeps the plan near the usual role of each player. A player who can play and stays on the bench has a cost too, for the minutes he loses. A player who is out has none. The position fit is 1 in the position of the player and 0.8 in another starting slot. Each starter adds `starter_bonus` (0.05) x his predicted production, so the best players start. We tested it on 60 real games of 2025-26, with the injury report of the day before: the best available player starts in all the plans, and in 67% without the bonus. The plan and the real coach share 3.6 of 5 starters, and 3.1 without it.
 - **Starting-five coefficient** = the points of margin that a player adds to a starting five, from a model of the ML part. Each starter adds `lineup_weight` (1) x his coefficient to the plan score. A player whom the model does not know counts 0, and the Rotation tab marks him. `LineupService` in `ai/prediction/` reads the coefficients from the `starting_fives` model, and uses only versions fitted on seasons before the game. The trades do not use it. The win chance does not use the coefficient.
 - **Team production** = the standard production of a team in 240 minutes. For a plan, it is the sum of value per minute x minutes.
 - **Usual rotation** = the 10 available players with the most recent minutes, with their minutes scaled to add up to 240.
 
 ## The win chance
 
-The model reads 2 inputs about the players, both as home team minus away team:
+The model reads 4 inputs, each as home team minus away team or for 1 side:
 
-- `diff_plan`: the team production of the usual rotation.
-- `diff_missing`: the recent production of the players who are `Out` or `Doubtful`. Read [why the model needs it](MODELS.md#the-missing-players).
-- `diff_impact`: the plus-minus of the squad, this season and last season. The plan never moves it. Read [why](MODELS.md#the-impact-of-the-squad).
+- `diff_lineup_value`: the value of the players who can play, in points of margin. Read [how a player gets his value](MODELS.md#the-value-of-a-player).
+- `diff_opponent_adjusted_margin`: the results of this season, corrected for the opponents.
+- `home_back_to_back` and `away_back_to_back`: did the team play the day before?
 
-Both use only what is known before the game: the players whose last game was for the team, and the injury report. The model trains on the seasons from 2019, the first with injury reports.
+The model counts on the same players as the planner. Read [who can play](AVAILABILITY.md). It uses only what is known before the game.
 
 A plan moves the predicted margin:
 
 ```
-margin with the plan = margin + coefficient of diff_plan x (team production of the plan - team production of the usual rotation)
-                              + coefficient of diff_missing x (production of the players that the coach takes out - production of the reported players that he brings back)
+margin with the plan = margin + coefficient of diff_lineup_value x (value of the plan - value of the usual rotation)
 ```
 
-In the active model, 1 unit of production is worth 0.025 points in the plan, and 1 unit of a missing player costs 0.043 points. So a lock **Out** has the full price of the player, and a change of minutes moves the win chance only a little.
+The value of a plan is the mean value of its players, weighted by their minutes. So an absence, a change of minutes and a player who comes back all have 1 price.
 
-**Only a choice of the coach has a price.** The app also leaves out a player who missed the last 2 games with no report. The model counts him as available, for both teams. The plan charges nothing for him either, so the plan and the prediction start from the same number.
-
-We tested a price for these players on the 4,914 games of 2021-22 to 2024-25. Each season uses a model that learned only from earlier seasons:
-
-| Price of an absence without a report | Error saved, in points | 95% interval |
-|---|---|---|
-| The price of a reported absence | -0.004 | -0.027 to 0.017 |
-| 1 input for all the absences | -0.011 | -0.028 to 0.006 |
-| Its own input | 0.001 | -0.009 to 0.012 |
-
-No option predicts better. Many of these players come back for the next game, and the results of a team already show a long absence.
+**The first game of a season.** The last games of a team are from before the summer. So the app takes the names from the list of players of that first game and from its injury report. It reads no minutes and no result of that game. A player who was left out with no report is not on the list.
 
 **The 2 plan pages of a game now agree.** We took 29 random Boston games of 2025-26, after the first 20 games. The win chances of the 2 plans add up to 99.6% to 100.8%, because each page adds what its own plan gains. Before this rule they added up to 93% to 100%.
 
-The win chance is the chance that a normal margin, with the spread of the validation errors, is above 0. It always uses the standard production, so the priorities of the coach cannot raise it by themselves.
+The win chance is the chance that a normal margin, with the spread of the validation errors, is above 0. It uses the value of the players and not the priorities of the coach, so the priorities cannot raise it by themselves.
+
+## The plan and the win chance agree
+
+**The problem.** The plan looked only for production. The win chance uses the value of the players. So the 2 could disagree: 1 recommended plan in 5 was more than 0.5 points of value worse than the usual rotation. For a game of Denver, the app recommended a plan that lowered its own win chance.
+
+**The options.** We could explain the difference on the page. We could plan on the value alone, but then the priorities of the coach would stop working. We chose to add the value to the plan score, with a weight.
+
+**The rule, written before the test.** Take the smallest weight that leaves at most 1 plan in 10 clearly worse than the usual rotation, with no proven loss of real production.
+
+**The test.** We planned 359 games of 2022-23 to 2024-25, with the players of the day before. Production and plus-minus use what the players really did in the game, against weight 0:
+
+| `margin_weight` | Plans clearly worse | Real production (95% interval) | Real plus-minus (95% interval) |
+|---|---|---|---|
+| 0, the plan before | 20.3% | - | - |
+| 4 | 17.5% | 0.8 (0.6 to 1.0) | 0.07 (-0.08 to 0.23) |
+| 8 | 16.2% | 1.6 (1.4 to 1.9) | 0.32 (0.09 to 0.58) |
+| 16 | 12.5% | 2.6 (2.3 to 3.0) | 0.31 (-0.06 to 0.70) |
+| **32, used** | **9.7%** | 4.0 (3.5 to 4.6) | 0.33 (-0.18 to 0.93) |
+
+- **The season after says the same.** In 120 games of 2025-26, the plans that are clearly worse go from 17.5% to 5.8%, and the real production grows by 3.9 (2.9 to 5.0).
+- **The plan goes further from the coach.** The minutes of a player differ from the real ones by 8.3 minutes, and by 7.3 with weight 0.
+- **Some plans still lose.** They come from nights with 4 or more players out. The usual rotation then asks the stars for more than 36 minutes, and the plan does not allow that.
+- **We stopped at 32.** We tried no larger weight, because the rule asks for the smallest one.
+
+Run the study with `python src/study_plan_value.py` from `backend/`. It takes about 10 minutes and saves `backend/evidence/plan_value.json`.
 
 ## How the genetic algorithm plans
 
@@ -84,7 +98,9 @@ New priorities do not change the plan by themselves. The Strategy tab says that 
 
 ## Who plays
 
-- A player listed `Out` or `Doubtful` does not play. A player who is not on the report and missed the last 2 games or more does not play either ([the proof](DECISION_EVALUATION.md#the-players-who-are-absent-without-a-report)). Every other player plays.
+- A player listed `Out` does not play. For every other player, a model gives his chance to play tonight. The plan counts on him from a chance of 60%. Read [AVAILABILITY.md](AVAILABILITY.md).
+- The win chance counts on the same players as the plan. So an absence never costs a team twice.
+- A player with no chance follows the older rule: `Doubtful`, or 2 missed games with no report, means that he does not play. This happens in a trade.
 - A lock of the coach wins over this rule: `in` means that the player can play.
 - **A player who just joined.** The list holds the players whose last game was for the team, so it misses a player in his first game after a trade. A lock `in` or `starter` on a player of another team adds him. He needs 1 game this season. The Rotation tab has the button **Add a player who just joined**. The win model does not know him, so his production is a gain of the plan. He has the field `joined`.
 - A lock of the coach wins: `starter` puts the player in the starting five, `out` leaves him out.

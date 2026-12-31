@@ -90,7 +90,6 @@ export type TradeSide = {
   bench_instead: boolean; // with no trade, it is better to bench the players it sends
   before: PlanResult;
   after: PlanResult;
-  value_change: number | null; // plan score
 };
 
 // GA + linear regression: a trade judged for both teams. Page: Trades.

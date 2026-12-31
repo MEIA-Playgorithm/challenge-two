@@ -83,6 +83,8 @@ class PlanPlayer:
     lineup_coefficient: float | None = None
     # The points that he moves the margin in 48 minutes. The win chance of the plan uses it (features/player_value.py).
     margin_value: float = 0.0
+    # margin_value minus the mean of the players who can play, weighted by their predicted minutes. The plan score uses it.
+    margin_edge: float = 0.0
 
 
 @dataclass(frozen=True)

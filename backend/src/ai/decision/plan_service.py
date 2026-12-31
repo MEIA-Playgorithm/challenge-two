@@ -14,6 +14,7 @@ from ai.decision.plan_problem import (
     lock_problem,
     plan_items,
     read_choices,
+    with_margin_edge,
 )
 from ai.decision.planning import (
     DecisionSettings,
@@ -85,7 +86,8 @@ class PlanService:
             build_player(player, locks.get(player.player_id), weights, coefficients.get(player.player_id))
             for player in game_players.players
         )
-        players = sorted((player for player in built if player is not None), key=lambda p: -p.value_per_minute)
+        known = with_margin_edge([player for player in built if player is not None], locks)
+        players = sorted(known, key=lambda p: -p.value_per_minute)
 
         problem = lock_problem(players, replace(request, locks=locks), self._minutes)
         if problem:

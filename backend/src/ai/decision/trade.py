@@ -26,7 +26,6 @@ class TradeSide:
 
     margin_change is in points. It compares the plan after the trade with the best that the team can do alone. When
     bench_instead is true, that is to leave the players it sends on the bench. The changes are None without a plan.
-    value_change is the plan score after the trade minus the one before.
     """
 
     team_id: str
@@ -37,7 +36,6 @@ class TradeSide:
     bench_instead: bool
     before: PlanResult
     after: PlanResult
-    value_change: float | None
 
 
 @dataclass(frozen=True)

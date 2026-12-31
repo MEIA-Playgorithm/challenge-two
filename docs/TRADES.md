@@ -24,8 +24,6 @@ The page works with any of the other 29 teams. It uses only what is known before
 
 **Why 0.15 points?** The plan moves minutes in steps of 4. The 5 players of a team with the most minutes are worth 9.8 points more than the next 5 (2024-25). So 1 step from a bench player to a regular is worth about 0.16 points. A smaller change can be a rounding of the plan.
 
-The page keeps the plan score as a detail, under "Minutes before and after".
-
 ## Find a trade that both teams accept
 
 1. **List the swaps.** We try every swap of 1 or 2 players for 1 or 2 players, about 2,000 to 3,500 for a pair of teams. A player needs 12 recent minutes and must be able to play. You can mark players to keep, and tick players that you want.
@@ -98,6 +96,6 @@ The results are in [reports/trades_value](../reports/trades_value/metrics.json).
 | `POST /season/{team_id}/games/{game_id}/trade` | `partner_id`, `send`, `receive` | `TradeResult`: the verdict and 1 `TradeSide` for each team |
 | `POST /season/{team_id}/games/{game_id}/trade/search` | `partner_id`, `untouchable`, `wanted` | `TradeSearch`: the trades, the best first, and the number of swaps tried |
 
-A `TradeSide` holds `margin_change`, `wins_change`, `wins_left`, `games_left`, `bench_instead`, the plans `before` and `after`, and `value_change` (the change of the plan score). The changes are null when a plan does not exist. A player who is not in the right team gives status 422. So do a trade with nobody and a trade with your own team.
+A `TradeSide` holds `margin_change`, `wins_change`, `wins_left`, `games_left`, `bench_instead`, and the plans `before` and `after`. The changes are null when a plan does not exist. A player who is not in the right team gives status 422. So do a trade with nobody and a trade with your own team.
 
 The rules are in `backend/src/ai/decision/trade.py`, and the plans in `trade_service.py`.

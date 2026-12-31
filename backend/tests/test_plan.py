@@ -13,6 +13,7 @@ from ai.decision.plan_problem import (
     player_options,
     read_choices,
     smallest_rotation,
+    with_margin_edge,
 )
 from ai.decision.plan_score_service import plan_change, plan_win_chance
 from ai.decision.planning import PlanPlayer, PlanRequest, PlanResult, PlayerMinutes, Starter
@@ -341,6 +342,23 @@ def with_minutes(result: PlanResult, minutes: dict[str, int]) -> PlanResult:
     assert result.plan is not None
     planned = tuple(PlayerMinutes(player_id, given) for player_id, given in minutes.items() if given)
     return replace(result, plan=replace(result.plan, minutes=planned))
+
+
+def test_the_plan_score_does_not_depend_on_how_good_the_whole_team_is() -> None:
+    players = [
+        plan_player(player_id="star", margin_value=6.0, predicted_minutes=36.0),
+        plan_player(player_id="usual", margin_value=1.0, predicted_minutes=24.0),
+        plan_player(player_id="hurt", margin_value=9.0, predicted_minutes=30.0),
+    ]
+    weaker = [replace(player, margin_value=player.margin_value - 15.0) for player in players]
+
+    ours, theirs = (with_margin_edge(team, {"hurt": "out"}) for team in (players, weaker))
+
+    # The mean is (36 x 6 + 24 x 1) / 60 = 4, without the player who is out.
+    assert [player.margin_edge for player in ours] == [2.0, -3.0, 5.0]
+    assert [player.margin_edge for player in theirs] == pytest.approx([2.0, -3.0, 5.0])
+    margin = DECISION.margin_weight * 2.0 * 36 / 240
+    assert options_of(ours[0])["play_36"]["value"] == pytest.approx(36.0 + margin)
 
 
 def test_more_minutes_for_a_better_player_never_lower_the_win_chance(season_client: TestClient) -> None:
