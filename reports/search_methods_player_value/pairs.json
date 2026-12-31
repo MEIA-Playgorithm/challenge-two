@@ -1,0 +1,1600 @@
+{
+ "by_spread": {
+  "0.03": {
+   "problems": 12,
+   "cp_sat_proved": 12,
+   "cp_sat_median_seconds": 0.15070599999999987,
+   "median_bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      2.799395803460243e-05,
+      1.3064744051974524e-05,
+      4.522423603236949e-05
+     ],
+     "worst_gap": 8.806545988343131e-05,
+     "median_plans_scored": 436430.0,
+     "median_seconds": 0.10046199999999961
+    },
+    "simulated_annealing": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      0.75,
+      0.5,
+      1.0
+     ],
+     "mean_gap": [
+      0.04265855459956029,
+      3.433647478718268e-05,
+      0.10488492989561742
+     ],
+     "worst_gap": 0.3344063606395501,
+     "median_plans_scored": 300000.0,
+     "median_seconds": 1.03244
+    },
+    "local": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      2.7993958038187842e-05,
+      1.3064744055355186e-05,
+      4.52242360411345e-05
+     ],
+     "worst_gap": 8.806545988343131e-05,
+     "median_plans_scored": 442972.0,
+     "median_seconds": 0.08401999999999987
+    },
+    "additive_best_then_local_search": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      2.799395803330684e-05,
+      1.3064744050285836e-05,
+      4.522423603462788e-05
+     ],
+     "worst_gap": 8.806545988343131e-05,
+     "median_plans_scored": 25292.0,
+     "median_seconds": 0.022781999999999414
+    },
+    "additive_best": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      0.9166666666666666,
+      0.75,
+      1.0
+     ],
+     "mean_gap": [
+      0.011778326171240517,
+      1.4964497185754392e-05,
+      0.03529053858063416
+     ],
+     "worst_gap": 0.14104534135092703,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.0178434999999999
+    },
+    "cp_sat_1_seconds": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      1.0496130878133076e-05,
+      3.6256727490151374e-07,
+      2.5022563166970088e-05
+     ],
+     "worst_gap": 7.334791649280144e-05,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.15070599999999987
+    },
+    "cp_sat_5_seconds": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      1.0496130878133076e-05,
+      3.6256727490151374e-07,
+      2.5022563166970088e-05
+     ],
+     "worst_gap": 7.334791649280144e-05,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.15070599999999987
+    },
+    "cp_sat_to_the_end": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      1.0496130878133076e-05,
+      3.6256727490151374e-07,
+      2.5022563166970088e-05
+     ],
+     "worst_gap": 7.334791649280144e-05,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.15070599999999987
+    }
+   },
+   "cp_sat_gap_minus_ours": [
+    -1.749782715646935e-05,
+    -4.130310233621693e-05,
+    8.475268611529086e-06
+   ]
+  },
+  "0.1": {
+   "problems": 12,
+   "cp_sat_proved": 12,
+   "cp_sat_median_seconds": 0.1770930000000006,
+   "median_bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      4.4064830455201165e-05,
+      1.0583934628303345e-05,
+      9.460161001257211e-05
+     ],
+     "worst_gap": 0.0002770396488918242,
+     "median_plans_scored": 464298.0,
+     "median_seconds": 0.1056215000000007
+    },
+    "simulated_annealing": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      0.6666666666666666,
+      0.4166666666666667,
+      0.9166666666666666
+     ],
+     "mean_gap": [
+      0.057777605046862725,
+      0.011642232365291607,
+      0.10830995454124873
+     ],
+     "worst_gap": 0.23377163528347042,
+     "median_plans_scored": 300000.0,
+     "median_seconds": 1.0110164999999998
+    },
+    "local": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      4.406483046249671e-05,
+      1.0583934636440989e-05,
+      9.460161002370456e-05
+     ],
+     "worst_gap": 0.00027703964892000316,
+     "median_plans_scored": 469190.0,
+     "median_seconds": 0.08911349999999985
+    },
+    "additive_best_then_local_search": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      4.406483046033728e-05,
+      1.0583934631506471e-05,
+      9.46016100217297e-05
+     ],
+     "worst_gap": 0.00027703964892000316,
+     "median_plans_scored": 47496.0,
+     "median_seconds": 0.027636000000001104
+    },
+    "additive_best": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      0.3333333333333333,
+      0.08333333333333333,
+      0.5833333333333334
+     ],
+     "mean_gap": [
+      0.15983933516081297,
+      0.07443131815871576,
+      0.2545261593574264
+     ],
+     "worst_gap": 0.5396956590246939,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.019169500000000284
+    },
+    "cp_sat_1_seconds": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      0.9166666666666666,
+      0.75,
+      1.0
+     ],
+     "mean_gap": [
+      0.03386789144564759,
+      3.1975675670054243e-06,
+      0.10158746839608906
+     ],
+     "worst_gap": 0.4062989530158863,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.1770930000000006
+    },
+    "cp_sat_5_seconds": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      1.3962560893424872e-05,
+      3.1975675670054243e-06,
+      2.5643851951519628e-05
+     ],
+     "worst_gap": 5.1806398836285956e-05,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.1770930000000006
+    },
+    "cp_sat_to_the_end": {
+     "problems": 12,
+     "plan_found": 1.0,
+     "solved": [
+      1,
+      1.0,
+      1.0
+     ],
+     "mean_gap": [
+      1.3962560893424872e-05,
+      3.1975675670054243e-06,
+      2.5643851951519628e-05
+     ],
+     "worst_gap": 5.1806398836285956e-05,
+     "median_plans_scored": 0.0,
+     "median_seconds": 0.1770930000000006
+    }
+   },
+   "cp_sat_gap_minus_ours": [
+    -3.010226956177629e-05,
+    -8.496330687759208e-05,
+    1.0701897584245705e-05
+   ]
+  }
+ },
+ "rows": [
+  {
+   "team_id": "1610612746",
+   "game_id": "0022401127",
+   "day": "2025-04-04",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 290304,
+   "proved": true,
+   "solver_seconds": 0.188849,
+   "best": 238.308244,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 2.8803498558302676e-05,
+     "plans": 290304,
+     "seconds": 0.07155199999999995
+    },
+    "simulated_annealing": {
+     "gap": 2.8803498558302676e-05,
+     "plans": 290304,
+     "seconds": 0.9910190000000001
+    },
+    "local": {
+     "gap": 2.8803498558302676e-05,
+     "plans": 292396,
+     "seconds": 0.060721000000000025
+    },
+    "additive_best_then_local_search": {
+     "gap": 2.8803498546376225e-05,
+     "plans": 22492,
+     "seconds": 0.02117199999999997
+    },
+    "additive_best": {
+     "gap": 2.8803498546376225e-05,
+     "plans": 0,
+     "seconds": 0.017139999999999933
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.188849
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.188849
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.188849
+    }
+   }
+  },
+  {
+   "team_id": "1610612752",
+   "game_id": "0022400984",
+   "day": "2025-03-17",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 406572,
+   "proved": true,
+   "solver_seconds": 0.09804999999999997,
+   "best": 224.376482,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 1.9467546745554123e-05,
+     "plans": 406572,
+     "seconds": 0.09004699999999999
+    },
+    "simulated_annealing": {
+     "gap": 1.9467546669552283e-05,
+     "plans": 300000,
+     "seconds": 1.0144950000000001
+    },
+    "local": {
+     "gap": 1.9467546745554123e-05,
+     "plans": 408888,
+     "seconds": 0.077882
+    },
+    "additive_best_then_local_search": {
+     "gap": 1.946754673288715e-05,
+     "plans": 22716,
+     "seconds": 0.02054899999999993
+    },
+    "additive_best": {
+     "gap": 1.946754673288715e-05,
+     "plans": 0,
+     "seconds": 0.016868000000000105
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.09804999999999997
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.09804999999999997
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.09804999999999997
+    }
+   }
+  },
+  {
+   "team_id": "1610612750",
+   "game_id": "0022400634",
+   "day": "2025-01-25",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 129552,
+   "proved": true,
+   "solver_seconds": 0.215493,
+   "best": 178.656108,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 8.806545988343131e-05,
+     "plans": 129552,
+     "seconds": 0.044821
+    },
+    "simulated_annealing": {
+     "gap": 8.806545991524854e-05,
+     "plans": 129552,
+     "seconds": 0.40070099999999986
+    },
+    "local": {
+     "gap": 8.806545988343131e-05,
+     "plans": 136440,
+     "seconds": 0.02721399999999985
+    },
+    "additive_best_then_local_search": {
+     "gap": 8.806545988343131e-05,
+     "plans": 13644,
+     "seconds": 0.01485700000000012
+    },
+    "additive_best": {
+     "gap": 8.806545988343131e-05,
+     "plans": 0,
+     "seconds": 0.01252500000000012
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.215493
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.215493
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.215493
+    }
+   }
+  },
+  {
+   "team_id": "1610612759",
+   "game_id": "0022400370",
+   "day": "2024-12-19",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 1089854,
+   "proved": true,
+   "solver_seconds": 0.10361199999999982,
+   "best": 265.13594,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 3.956056295508719e-05,
+     "plans": 1089854,
+     "seconds": 0.2350699999999999
+    },
+    "simulated_annealing": {
+     "gap": 0.3344063606395501,
+     "plans": 300000,
+     "seconds": 1.142654
+    },
+    "local": {
+     "gap": 3.956056295508719e-05,
+     "plans": 1115952,
+     "seconds": 0.21933000000000025
+    },
+    "additive_best_then_local_search": {
+     "gap": 3.956056293364784e-05,
+     "plans": 46498,
+     "seconds": 0.032036000000000175
+    },
+    "additive_best": {
+     "gap": 3.956056293364784e-05,
+     "plans": 0,
+     "seconds": 0.024704999999999977
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.10361199999999982
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.10361199999999982
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.10361199999999982
+    }
+   }
+  },
+  {
+   "team_id": "1610612764",
+   "game_id": "0022400456",
+   "day": "2025-01-01",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 1014375,
+   "proved": true,
+   "solver_seconds": 0.4428099999999997,
+   "best": 244.872978,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 4.135479241728955e-05,
+     "plans": 1014375,
+     "seconds": 0.2203360000000001
+    },
+    "simulated_annealing": {
+     "gap": 0.07804118710088273,
+     "plans": 300000,
+     "seconds": 1.066472
+    },
+    "local": {
+     "gap": 4.135479242889627e-05,
+     "plans": 1033734,
+     "seconds": 0.18430900000000028
+    },
+    "additive_best_then_local_search": {
+     "gap": 4.1354792440502985e-05,
+     "plans": 79518,
+     "seconds": 0.0308379999999997
+    },
+    "additive_best": {
+     "gap": 0.14104534135092703,
+     "plans": 0,
+     "seconds": 0.01854699999999987
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.4428099999999997
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.4428099999999997
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.4428099999999997
+    }
+   }
+  },
+  {
+   "team_id": "1610612737",
+   "game_id": "0022400315",
+   "day": "2024-12-02",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 680600,
+   "proved": true,
+   "solver_seconds": 0.20862500000000006,
+   "best": 268.436037,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 3.730966673060682e-06,
+     "plans": 680600,
+     "seconds": 0.14394499999999977
+    },
+    "simulated_annealing": {
+     "gap": 0.09920382628011337,
+     "plans": 300000,
+     "seconds": 1.1064090000000002
+    },
+    "local": {
+     "gap": 3.730966651884904e-06,
+     "plans": 693210,
+     "seconds": 0.13167100000000032
+    },
+    "additive_best_then_local_search": {
+     "gap": 3.730966651884904e-06,
+     "plans": 33010,
+     "seconds": 0.026262999999999703
+    },
+    "additive_best": {
+     "gap": 3.730966651884904e-06,
+     "plans": 0,
+     "seconds": 0.02096600000000004
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.20862500000000006
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.20862500000000006
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.20862500000000006
+    }
+   }
+  },
+  {
+   "team_id": "1610612759",
+   "game_id": "0022401139",
+   "day": "2025-04-06",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 466288,
+   "proved": true,
+   "solver_seconds": 0.38207199999999997,
+   "best": 240.05520683827217,
+   "bound_gap": -4.825484674597732e-05,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 1.1839655471231676e-14,
+     "plans": 466288,
+     "seconds": 0.10358199999999984
+    },
+    "simulated_annealing": {
+     "gap": 7.103793282739006e-14,
+     "plans": 300000,
+     "seconds": 0.9853839999999998
+    },
+    "local": {
+     "gap": 0.0,
+     "plans": 473756,
+     "seconds": 0.09015799999999974
+    },
+    "additive_best_then_local_search": {
+     "gap": 0.0,
+     "plans": 27868,
+     "seconds": 0.029770000000000074
+    },
+    "additive_best": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.023871999999999893
+    },
+    "cp_sat_1_seconds": {
+     "gap": 4.825484674597732e-05,
+     "plans": 0,
+     "seconds": 0.38207199999999997
+    },
+    "cp_sat_5_seconds": {
+     "gap": 4.825484674597732e-05,
+     "plans": 0,
+     "seconds": 0.38207199999999997
+    },
+    "cp_sat_to_the_end": {
+     "gap": 4.825484674597732e-05,
+     "plans": 0,
+     "seconds": 0.38207199999999997
+    }
+   }
+  },
+  {
+   "team_id": "1610612752",
+   "game_id": "0022400702",
+   "day": "2025-02-03",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 143196,
+   "proved": true,
+   "solver_seconds": 0.11256299999999975,
+   "best": 50.822011,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 7.5737754397407e-05,
+     "plans": 143196,
+     "seconds": 0.05296400000000023
+    },
+    "simulated_annealing": {
+     "gap": 7.5737754425369e-05,
+     "plans": 143196,
+     "seconds": 0.4427829999999999
+    },
+    "local": {
+     "gap": 7.5737754425369e-05,
+     "plans": 150084,
+     "seconds": 0.03025200000000039
+    },
+    "additive_best_then_local_search": {
+     "gap": 7.5737754425369e-05,
+     "plans": 13644,
+     "seconds": 0.012929999999999886
+    },
+    "additive_best": {
+     "gap": 7.5737754425369e-05,
+     "plans": 0,
+     "seconds": 0.010767000000000415
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.11256299999999975
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.11256299999999975
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.11256299999999975
+    }
+   }
+  },
+  {
+   "team_id": "1610612759",
+   "game_id": "0022400684",
+   "day": "2025-01-31",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 577760,
+   "proved": true,
+   "solver_seconds": 0.042804000000000286,
+   "best": 230.58902003248392,
+   "bound_gap": -4.350807298818165e-06,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 2.465139877553592e-14,
+     "plans": 577760,
+     "seconds": 0.116873
+    },
+    "simulated_annealing": {
+     "gap": 0.0,
+     "plans": 300000,
+     "seconds": 1.050385
+    },
+    "local": {
+     "gap": 4.930279755107184e-14,
+     "plans": 585228,
+     "seconds": 0.10032999999999959
+    },
+    "additive_best_then_local_search": {
+     "gap": 3.697709816330388e-14,
+     "plans": 27868,
+     "seconds": 0.02134499999999928
+    },
+    "additive_best": {
+     "gap": 3.697709816330388e-14,
+     "plans": 0,
+     "seconds": 0.016899999999999693
+    },
+    "cp_sat_1_seconds": {
+     "gap": 4.350807298818165e-06,
+     "plans": 0,
+     "seconds": 0.042804000000000286
+    },
+    "cp_sat_5_seconds": {
+     "gap": 4.350807298818165e-06,
+     "plans": 0,
+     "seconds": 0.042804000000000286
+    },
+    "cp_sat_to_the_end": {
+     "gap": 4.350807298818165e-06,
+     "plans": 0,
+     "seconds": 0.042804000000000286
+    }
+   }
+  },
+  {
+   "team_id": "1610612756",
+   "game_id": "0022400949",
+   "day": "2025-03-12",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 758478,
+   "proved": true,
+   "solver_seconds": 0.05268999999999924,
+   "best": 240.448976,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 3.289096716582828e-05,
+     "plans": 758478,
+     "seconds": 0.1627080000000003
+    },
+    "simulated_annealing": {
+     "gap": 3.289096718946881e-05,
+     "plans": 300000,
+     "seconds": 1.0513089999999998
+    },
+    "local": {
+     "gap": 3.289096717764854e-05,
+     "plans": 771627,
+     "seconds": 0.14490599999999976
+    },
+    "additive_best_then_local_search": {
+     "gap": 3.289096716582828e-05,
+     "plans": 33549,
+     "seconds": 0.025913000000000075
+    },
+    "additive_best": {
+     "gap": 3.289096716582828e-05,
+     "plans": 0,
+     "seconds": 0.020379000000000147
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.05268999999999924
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.05268999999999924
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.05268999999999924
+    }
+   }
+  },
+  {
+   "team_id": "1610612740",
+   "game_id": "0022400785",
+   "day": "2025-02-13",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 393332,
+   "proved": true,
+   "solver_seconds": 0.041220000000000034,
+   "best": 231.906827,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 6.315947470844301e-06,
+     "plans": 393332,
+     "seconds": 0.09734199999999937
+    },
+    "simulated_annealing": {
+     "gap": 6.315947348287713e-06,
+     "plans": 300000,
+     "seconds": 1.051005
+    },
+    "local": {
+     "gap": 6.315947470844301e-06,
+     "plans": 412188,
+     "seconds": 0.07711000000000023
+    },
+    "additive_best_then_local_search": {
+     "gap": 6.315947470844301e-06,
+     "plans": 19628,
+     "seconds": 0.015362000000000542
+    },
+    "additive_best": {
+     "gap": 6.315947470844301e-06,
+     "plans": 0,
+     "seconds": 0.012127000000000443
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.041220000000000034
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.041220000000000034
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.041220000000000034
+    }
+   }
+  },
+  {
+   "team_id": "1610612758",
+   "game_id": "0022400541",
+   "day": "2025-01-12",
+   "players": 10,
+   "spread": 0.03,
+   "plans": 255609,
+   "proved": true,
+   "solver_seconds": 0.20214500000000069,
+   "best": 203.13374399436893,
+   "bound_gap": -7.334791649280144e-05,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 1.1193299102956282e-13,
+     "plans": 255609,
+     "seconds": 0.07380600000000026
+    },
+    "simulated_annealing": {
+     "gap": 0.0,
+     "plans": 255609,
+     "seconds": 0.839893
+    },
+    "local": {
+     "gap": 1.1193299102956282e-13,
+     "plans": 271395,
+     "seconds": 0.0579799999999997
+    },
+    "additive_best_then_local_search": {
+     "gap": 1.1193299102956282e-13,
+     "plans": 18093,
+     "seconds": 0.024218999999999546
+    },
+    "additive_best": {
+     "gap": 1.1193299102956282e-13,
+     "plans": 0,
+     "seconds": 0.020669999999999966
+    },
+    "cp_sat_1_seconds": {
+     "gap": 7.334791649280144e-05,
+     "plans": 0,
+     "seconds": 0.20214500000000069
+    },
+    "cp_sat_5_seconds": {
+     "gap": 7.334791649280144e-05,
+     "plans": 0,
+     "seconds": 0.20214500000000069
+    },
+    "cp_sat_to_the_end": {
+     "gap": 7.334791649280144e-05,
+     "plans": 0,
+     "seconds": 0.20214500000000069
+    }
+   }
+  },
+  {
+   "team_id": "1610612746",
+   "game_id": "0022401127",
+   "day": "2025-04-04",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 335288,
+   "proved": true,
+   "solver_seconds": 0.15963899999999942,
+   "best": 242.042782,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 2.407137636446234e-05,
+     "plans": 335288,
+     "seconds": 0.07887800000000045
+    },
+    "simulated_annealing": {
+     "gap": 2.4071376458401796e-05,
+     "plans": 300000,
+     "seconds": 1.0175899999999993
+    },
+    "local": {
+     "gap": 2.4071376387947204e-05,
+     "plans": 337380,
+     "seconds": 0.06125300000000067
+    },
+    "additive_best_then_local_search": {
+     "gap": 2.407137637620477e-05,
+     "plans": 22492,
+     "seconds": 0.018676000000000137
+    },
+    "additive_best": {
+     "gap": 2.407137637620477e-05,
+     "plans": 0,
+     "seconds": 0.01516200000000012
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.15963899999999942
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.15963899999999942
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.15963899999999942
+    }
+   }
+  },
+  {
+   "team_id": "1610612752",
+   "game_id": "0022400984",
+   "day": "2025-03-17",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 406572,
+   "proved": true,
+   "solver_seconds": 0.10035699999999981,
+   "best": 223.7749377579468,
+   "bound_gap": -3.698267000514951e-05,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 1.2701024393154897e-14,
+     "plans": 406572,
+     "seconds": 0.09127099999999988
+    },
+    "simulated_annealing": {
+     "gap": 3.810307317946469e-14,
+     "plans": 300000,
+     "seconds": 1.0213859999999997
+    },
+    "local": {
+     "gap": 1.2701024393154897e-14,
+     "plans": 408888,
+     "seconds": 0.06907200000000024
+    },
+    "additive_best_then_local_search": {
+     "gap": 0.0,
+     "plans": 22716,
+     "seconds": 0.017754000000000048
+    },
+    "additive_best": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.014189000000000007
+    },
+    "cp_sat_1_seconds": {
+     "gap": 3.698267000514951e-05,
+     "plans": 0,
+     "seconds": 0.10035699999999981
+    },
+    "cp_sat_5_seconds": {
+     "gap": 3.698267000514951e-05,
+     "plans": 0,
+     "seconds": 0.10035699999999981
+    },
+    "cp_sat_to_the_end": {
+     "gap": 3.698267000514951e-05,
+     "plans": 0,
+     "seconds": 0.10035699999999981
+    }
+   }
+  },
+  {
+   "team_id": "1610612750",
+   "game_id": "0022400634",
+   "day": "2025-01-25",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 143196,
+   "proved": true,
+   "solver_seconds": 0.18561899999999998,
+   "best": 187.988901,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 6.30002633388538e-05,
+     "plans": 143196,
+     "seconds": 0.050042999999999616
+    },
+    "simulated_annealing": {
+     "gap": 6.300026336909144e-05,
+     "plans": 143196,
+     "seconds": 0.4476280000000008
+    },
+    "local": {
+     "gap": 6.30002633388538e-05,
+     "plans": 150084,
+     "seconds": 0.030114000000000196
+    },
+    "additive_best_then_local_search": {
+     "gap": 6.30002633388538e-05,
+     "plans": 13644,
+     "seconds": 0.013660999999999923
+    },
+    "additive_best": {
+     "gap": 6.30002633388538e-05,
+     "plans": 0,
+     "seconds": 0.011454999999999771
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.18561899999999998
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.18561899999999998
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.18561899999999998
+    }
+   }
+  },
+  {
+   "team_id": "1610612759",
+   "game_id": "0022400370",
+   "day": "2024-12-19",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 1136352,
+   "proved": true,
+   "solver_seconds": 1.0622550000000004,
+   "best": 262.20482963977224,
+   "bound_gap": -1.3881407989155806e-06,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 0.0,
+     "plans": 1136352,
+     "seconds": 0.22040600000000055
+    },
+    "simulated_annealing": {
+     "gap": 0.13897329840737602,
+     "plans": 300000,
+     "seconds": 1.2323719999999998
+    },
+    "local": {
+     "gap": 2.167901290716187e-14,
+     "plans": 1162450,
+     "seconds": 0.2743959999999994
+    },
+    "additive_best_then_local_search": {
+     "gap": 2.167901290716187e-14,
+     "plans": 139494,
+     "seconds": 0.05637100000000039
+    },
+    "additive_best": {
+     "gap": 0.13897329840746273,
+     "plans": 0,
+     "seconds": 0.02843299999999971
+    },
+    "cp_sat_1_seconds": {
+     "gap": 1.3881407989155806e-06,
+     "plans": 0,
+     "seconds": 1.0
+    },
+    "cp_sat_5_seconds": {
+     "gap": 1.3881407989155806e-06,
+     "plans": 0,
+     "seconds": 1.0622550000000004
+    },
+    "cp_sat_to_the_end": {
+     "gap": 1.3881407989155806e-06,
+     "plans": 0,
+     "seconds": 1.0622550000000004
+    }
+   }
+  },
+  {
+   "team_id": "1610612764",
+   "game_id": "0022400456",
+   "day": "2025-01-01",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 895098,
+   "proved": true,
+   "solver_seconds": 6.700863,
+   "best": 247.01613497016407,
+   "bound_gap": -5.1806398836285956e-05,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 1.1506013335459618e-14,
+     "plans": 895098,
+     "seconds": 0.17343699999999984
+    },
+    "simulated_annealing": {
+     "gap": 0.23377163528347042,
+     "plans": 300000,
+     "seconds": 0.9521879999999996
+    },
+    "local": {
+     "gap": 1.1506013335459618e-14,
+     "plans": 914457,
+     "seconds": 0.16284399999999977
+    },
+    "additive_best_then_local_search": {
+     "gap": 0.0,
+     "plans": 119277,
+     "seconds": 0.037532999999999817
+    },
+    "additive_best": {
+     "gap": 0.5396956590246939,
+     "plans": 0,
+     "seconds": 0.018912999999999514
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.4062989530158863,
+     "plans": 0,
+     "seconds": 1.0
+    },
+    "cp_sat_5_seconds": {
+     "gap": 5.1806398836285956e-05,
+     "plans": 0,
+     "seconds": 5.0
+    },
+    "cp_sat_to_the_end": {
+     "gap": 5.1806398836285956e-05,
+     "plans": 0,
+     "seconds": 6.700863
+    }
+   }
+  },
+  {
+   "team_id": "1610612737",
+   "game_id": "0022400315",
+   "day": "2024-12-02",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 614580,
+   "proved": true,
+   "solver_seconds": 0.20334399999999953,
+   "best": 256.38755094964523,
+   "bound_gap": -3.079308840700396e-05,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 2.2170896617352578e-14,
+     "plans": 614580,
+     "seconds": 0.12924799999999959
+    },
+    "simulated_annealing": {
+     "gap": 0.10386183087786637,
+     "plans": 300000,
+     "seconds": 0.9997980000000002
+    },
+    "local": {
+     "gap": 0.0,
+     "plans": 627190,
+     "seconds": 0.13564000000000043
+    },
+    "additive_best_then_local_search": {
+     "gap": 2.2170896617352578e-14,
+     "plans": 66020,
+     "seconds": 0.04578099999999985
+    },
+    "additive_best": {
+     "gap": 0.21540005751326674,
+     "plans": 0,
+     "seconds": 0.0313529999999993
+    },
+    "cp_sat_1_seconds": {
+     "gap": 3.079308840700396e-05,
+     "plans": 0,
+     "seconds": 0.20334399999999953
+    },
+    "cp_sat_5_seconds": {
+     "gap": 3.079308840700396e-05,
+     "plans": 0,
+     "seconds": 0.20334399999999953
+    },
+    "cp_sat_to_the_end": {
+     "gap": 3.079308840700396e-05,
+     "plans": 0,
+     "seconds": 0.20334399999999953
+    }
+   }
+  },
+  {
+   "team_id": "1610612759",
+   "game_id": "0022401139",
+   "day": "2025-04-06",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 522024,
+   "proved": true,
+   "solver_seconds": 0.38403200000000126,
+   "best": 240.181941,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 2.8708975401139843e-05,
+     "plans": 522024,
+     "seconds": 0.13286900000000124
+    },
+    "simulated_annealing": {
+     "gap": 2.8708975460306883e-05,
+     "plans": 300000,
+     "seconds": 1.2235209999999999
+    },
+    "local": {
+     "gap": 2.870897541297325e-05,
+     "plans": 529492,
+     "seconds": 0.0953980000000012
+    },
+    "additive_best_then_local_search": {
+     "gap": 2.8708975401139843e-05,
+     "plans": 55736,
+     "seconds": 0.033179999999999765
+    },
+    "additive_best": {
+     "gap": 0.01989767738900471,
+     "plans": 0,
+     "seconds": 0.02289999999999992
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.38403200000000126
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.38403200000000126
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.38403200000000126
+    }
+   }
+  },
+  {
+   "team_id": "1610612752",
+   "game_id": "0022400702",
+   "day": "2025-02-03",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 156840,
+   "proved": true,
+   "solver_seconds": 0.16856700000000124,
+   "best": 50.430727,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 0.0002770396488918242,
+     "plans": 156840,
+     "seconds": 0.05704199999999915
+    },
+    "simulated_annealing": {
+     "gap": 0.00027703964886364524,
+     "plans": 156840,
+     "seconds": 0.5558549999999993
+    },
+    "local": {
+     "gap": 0.00027703964892000316,
+     "plans": 163728,
+     "seconds": 0.038297000000000025
+    },
+    "additive_best_then_local_search": {
+     "gap": 0.00027703964892000316,
+     "plans": 13644,
+     "seconds": 0.012798999999999339
+    },
+    "additive_best": {
+     "gap": 0.00027703964892000316,
+     "plans": 0,
+     "seconds": 0.010452000000000794
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.16856700000000124
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.16856700000000124
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.16856700000000124
+    }
+   }
+  },
+  {
+   "team_id": "1610612759",
+   "game_id": "0022400684",
+   "day": "2025-01-31",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 549892,
+   "proved": true,
+   "solver_seconds": 0.06641600000000025,
+   "best": 226.747303,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 5.06861050996456e-06,
+     "plans": 549892,
+     "seconds": 0.11247500000000166
+    },
+    "simulated_annealing": {
+     "gap": 5.068610384619258e-06,
+     "plans": 300000,
+     "seconds": 1.0044430000000002
+    },
+    "local": {
+     "gap": 5.068610522499091e-06,
+     "plans": 557360,
+     "seconds": 0.10312600000000138
+    },
+    "additive_best_then_local_search": {
+     "gap": 5.068610522499091e-06,
+     "plans": 55736,
+     "seconds": 0.029791000000001233
+    },
+    "additive_best": {
+     "gap": 0.3387967521242633,
+     "plans": 0,
+     "seconds": 0.02028199999999991
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.06641600000000025
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.06641600000000025
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.06641600000000025
+    }
+   }
+  },
+  {
+   "team_id": "1610612756",
+   "game_id": "0022400949",
+   "day": "2025-03-12",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 792027,
+   "proved": true,
+   "solver_seconds": 0.07400699999999993,
+   "best": 230.9247495657475,
+   "bound_gap": -4.658043267374345e-05,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 1.2307779691804731e-14,
+     "plans": 792027,
+     "seconds": 0.15853899999999932
+    },
+    "simulated_annealing": {
+     "gap": 0.2161957180280433,
+     "plans": 300000,
+     "seconds": 0.9656019999999987
+    },
+    "local": {
+     "gap": 1.2307779691804731e-14,
+     "plans": 805176,
+     "seconds": 0.1526739999999993
+    },
+    "additive_best_then_local_search": {
+     "gap": 0.0,
+     "plans": 67098,
+     "seconds": 0.033179999999999765
+    },
+    "additive_best": {
+     "gap": 0.3130689248908961,
+     "plans": 0,
+     "seconds": 0.0214970000000001
+    },
+    "cp_sat_1_seconds": {
+     "gap": 4.658043267374345e-05,
+     "plans": 0,
+     "seconds": 0.07400699999999993
+    },
+    "cp_sat_5_seconds": {
+     "gap": 4.658043267374345e-05,
+     "plans": 0,
+     "seconds": 0.07400699999999993
+    },
+    "cp_sat_to_the_end": {
+     "gap": 4.658043267374345e-05,
+     "plans": 0,
+     "seconds": 0.07400699999999993
+    }
+   }
+  },
+  {
+   "team_id": "1610612740",
+   "game_id": "0022400785",
+   "day": "2025-02-13",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 373704,
+   "proved": true,
+   "solver_seconds": 0.0485439999999997,
+   "best": 236.716581,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 2.95141596196472e-05,
+     "plans": 373704,
+     "seconds": 0.09876799999999974
+    },
+    "simulated_annealing": {
+     "gap": 2.951415960764056e-05,
+     "plans": 300000,
+     "seconds": 1.0416130000000017
+    },
+    "local": {
+     "gap": 2.9514159631653842e-05,
+     "plans": 392560,
+     "seconds": 0.08282899999999849
+    },
+    "additive_best_then_local_search": {
+     "gap": 2.9514159643660483e-05,
+     "plans": 39256,
+     "seconds": 0.021069999999999922
+    },
+    "additive_best": {
+     "gap": 0.18627260055890899,
+     "plans": 0,
+     "seconds": 0.014737000000000222
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.0485439999999997
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.0485439999999997
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.0485439999999997
+    }
+   }
+  },
+  {
+   "team_id": "1610612758",
+   "game_id": "0022400541",
+   "day": "2025-01-12",
+   "players": 10,
+   "spread": 0.1,
+   "plans": 291795,
+   "proved": true,
+   "solver_seconds": 0.21911599999999964,
+   "best": 207.548094,
+   "bound_gap": 0.0,
+   "methods": {
+    "genetic_with_local_search": {
+     "gap": 0.00010137493127783628,
+     "plans": 291795,
+     "seconds": 0.07903999999999911
+    },
+    "simulated_annealing": {
+     "gap": 0.00010137493141477664,
+     "plans": 291795,
+     "seconds": 1.0426520000000004
+    },
+    "local": {
+     "gap": 0.00010137493127783628,
+     "plans": 307581,
+     "seconds": 0.05707100000000054
+    },
+    "additive_best_then_local_search": {
+     "gap": 0.00010137493127783628,
+     "plans": 36186,
+     "seconds": 0.025481000000000975
+    },
+    "additive_best": {
+     "gap": 0.16560294073262413,
+     "plans": 0,
+     "seconds": 0.019426000000001054
+    },
+    "cp_sat_1_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.21911599999999964
+    },
+    "cp_sat_5_seconds": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.21911599999999964
+    },
+    "cp_sat_to_the_end": {
+     "gap": 0.0,
+     "plans": 0,
+     "seconds": 0.21911599999999964
+    }
+   }
+  }
+ ]
+}

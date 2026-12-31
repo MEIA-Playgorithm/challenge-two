@@ -77,6 +77,17 @@ A result this good needs a second look. When a game is decided early, the coach 
 - **Without the forecast in the measure,** the gain in close games is +2.6, and its interval nearly holds 0 (0.03 to 5.4).
 - **A part of the gain can be fatigue that the test does not see.** In close games, the 5 usual best players get 141 minutes from the plan and 135 from the coach.
 
+**Does it hold in other seasons?** Yes. We planned 4 games of each team in each season from 2021-22 to 2024-25, with models that saw only the seasons before (`python src/study_seasons.py`, saved in `backend/evidence/seasons.json`):
+
+| Season | Plan minus the coach | Plan minus equal minutes |
+|---|---|---|
+| 2021-22 | +4.3 (3.0 to 5.5) | +7.5 (6.2 to 9.0) |
+| 2022-23 | +3.7 (2.4 to 5.2) | +7.4 (6.2 to 8.5) |
+| 2023-24 | +3.9 (2.7 to 5.1) | +8.5 (7.0 to 10.0) |
+| 2024-25 | +4.0 (2.6 to 5.4) | +7.7 (6.4 to 9.3) |
+
+We chose the settings of the plan on these seasons, so this is a check and not a clean test. It also holds games that were decided early.
+
 So we say: the plan gives more minutes to the players who produce more, and this looks better on paper. We do not say that it wins more games.
 
 This is a what-if, not a proof. It assumes that a player keeps his production per minute when his minutes change. The coach also chose the real minutes for reasons that the data does not hold, such as defence.
@@ -100,16 +111,16 @@ CP-SAT is the constraint solver of Google OR-Tools. The scripts use it, and the 
 
 | Most players | Most minutes of a player | Plans | GA not the best | Worst gap of the GA | Median time, CP-SAT | Median time, GA |
 |---|---|---|---|---|---|---|
-| 7 | 36 | 59 | 0 | 0.00% | 0.02 s | 0.91 s |
-| 8 | 36 | 60 | 0 | 0.00% | 0.02 s | 0.89 s |
-| 10 | 28 | 60 | 0 | 0.00% | 0.01 s | 0.49 s |
-| 10 | 36 | 60 | 0 | 0.00% | 0.02 s | 0.86 s |
-| 12 | 36 | 60 | 5 | 0.46% | 0.02 s | 0.81 s |
+| 7 | 36 | 51 | 0 | 0.00% | 0.02 s | 0.38 s |
+| 8 | 36 | 60 | 0 | 0.00% | 0.02 s | 0.34 s |
+| 10 | 28 | 52 | 0 | 0.00% | 0.01 s | 0.33 s |
+| 10 | 36 | 60 | 1 | 0.10% | 0.02 s | 0.33 s |
+| 12 | 36 | 60 | 2 | 0.11% | 0.02 s | 0.33 s |
 
-- **CP-SAT is the better solver for this problem.** It proves the best plan every time, in 0.02 seconds. The GA needs 0.80 seconds and finds the same value in 294 of 299 plans. Its gap is 0.003% on average and 0.46% at worst.
-- **1 problem has no plan.** CP-SAT proves it, and the GA only finds none.
-- **Why the app keeps the GA.** The plans are the same in practice, and the coach cannot see a gap of less than 0.5%. The GA needs no solver library, and it shows its search in the app. It also accepts any score, and CP-SAT needs whole numbers and linear terms.
-- **This test made the GA better.** With 1 run of 100 generations, it missed the best plan in 25 of the 299 plans, by 15.3% at worst. With 3 runs of 34 generations, it misses 5.
+- **CP-SAT is the better solver for this problem.** It proves the best plan every time, in 0.02 seconds. The GA needs 0.34 seconds and finds the same value in 280 of 283 plans. Its gap is 0.001% on average and 0.11% at worst.
+- **17 problems have no plan.** CP-SAT proves it, and the GA only finds none. These are nights with many players out.
+- **Why the app keeps the GA.** The plans are the same in practice, and the coach cannot see a gap of 0.1%. The GA needs no solver library, and it shows its search in the app. It also accepts any score, and CP-SAT needs whole numbers and linear terms.
+- **This test made the GA better.** With 1 run of 100 generations, it missed the best plan in 25 of 299 plans of an earlier test, by 15.3% at worst. So the app uses 3 runs of 34 generations.
 
 To run it again:
 
@@ -118,7 +129,7 @@ cd backend && uv run python src/study_plans.py --problems problems.json
 cd .. && .venv/bin/python scripts/compare_solvers.py backend/problems.json reports/solvers_new
 ```
 
-The results are in [reports/solvers](../reports/solvers/metrics.json).
+The results are in [reports/solvers_player_value](../reports/solvers_player_value/metrics.json). The ones of the plan score before 31 December are in [reports/solvers](../reports/solvers/metrics.json).
 
 **Is the genetic algorithm needed at all?** Read [SEARCH_METHODS.md](SEARCH_METHODS.md). It compares 8 search methods, switches off each part of the GA, and tests a plan where the value is not a sum over the players.
 

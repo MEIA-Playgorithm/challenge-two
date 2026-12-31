@@ -56,7 +56,7 @@ So an effect of 1.5 points is not there. An effect below 0.5 points could exist,
 ## What it means for the project
 
 - **The sum of players is a fair model of a plan.** We wanted a test of this assumption, and it passes.
-- **It takes away 1 argument for the genetic algorithm.** With strong pair values, an exact solver gets slow and the genetic algorithm does not ([SEARCH_METHODS.md](SEARCH_METHODS.md)). The real pair values are close to 0, so this case does not happen here.
+- **It gives no argument for the genetic algorithm.** An exact solver finds the best plan with and without pair values ([SEARCH_METHODS.md](SEARCH_METHODS.md)).
 - **A habit is not advice.** The rules say what the coach does, and he knows it already.
 
 ## Run it

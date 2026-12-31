@@ -42,7 +42,7 @@ The value of a plan is the mean value of its players, weighted by their minutes.
 
 **The first game of a season.** The last games of a team are from before the summer. So the app takes the names from the list of players of that first game and from its injury report. It reads no minutes and no result of that game. A player who was left out with no report is not on the list.
 
-**The 2 plan pages of a game now agree.** We took 29 random Boston games of 2025-26, after the first 20 games. The win chances of the 2 plans add up to 99.6% to 100.8%, because each page adds what its own plan gains. Before this rule they added up to 93% to 100%.
+**The 2 plan pages of a game add up to more than 100%.** The win chance with the usual minutes always adds up to 100%. But each page adds what its own plan gains, and it assumes that the opponent keeps its usual minutes. In 29 random Boston games of 2025-26, after the first 20 games, the 2 pages add up to 104.9% on average (99.5% to 110.8%). So use the number of a page to compare your own plans. The gain of a plan is a value of the model, and [the tests](DECISION_EVALUATION.md#how-much-a-decision-can-change) do not prove it.
 
 The win chance is the chance that a normal margin, with the spread of the validation errors, is above 0. It uses the value of the players and not the priorities of the coach, so the priorities cannot raise it by themselves.
 
@@ -113,7 +113,7 @@ What if a player cannot play tonight? The Rotation tab has the answer ready. For
 
 The cost is the win chance of the plan minus the one of plan B. It can be below 0 for a player with a low value per minute, and then the app says "no loss".
 
-A new plan does not beat a simple repair, which shares his minutes among the other players in proportion. With the real production of 180 absences, the new plan gives 1.02 less production a game (0.39 to 1.68), about 0.5%. The use of plan B is the ready answer: a plan inside every limit, the new starter and the points lost. Read [the test](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
+A new plan shows no clear difference from a simple repair, which shares his minutes among the other players in proportion. With the real production of 180 absences, the difference is 0.27 a game (0.59 less to 0.11 more). The use of plan B is the ready answer: a plan inside every limit, the new starter and the points lost. Read [the test](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
 
 ## The substitution order
 

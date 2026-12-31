@@ -4,7 +4,7 @@
 
 - For the plan of the app, an exact solver is simply better. It is faster and it proves that the plan is the best one.
 - Our genetic algorithm (GA) found a plan with the best value in 58 of 60 problems of 2025-26, and in 60 of 60 of 2024-25. At the same budget, the best other search method found 10 of 60. With 10 times more scored plans, a simple local search with restarts found all 60.
-- A search method pays off when the value of a plan is not a sum over the players. We tested 1 such case.
+- We looked for a case where a search beats the exact solver, with values for pairs of players. The solver proved the best plan there too.
 
 This guide explains the study. Read [how the GA plans](GAME_PLAN.md#how-the-genetic-algorithm-plans) first.
 
@@ -124,7 +124,7 @@ Three ideas that sound like a reason for the GA are no reason:
 - **"A player gets tired."** A rule about the minutes of 1 player is still 1 number for each choice. The exact solver takes any such rule.
 - **"The problem is too large."** It takes 0.01 seconds.
 
-## A plan where the search pays off
+## A plan where the value is not a sum
 
 The sum breaks when players change each other's value. We gave each pair of players a value for each minute that they share. We took the shared minutes as the product of their minutes divided by 48. CP-SAT can still state this problem, but it needs a product of 2 choices for each pair.
 
@@ -132,28 +132,29 @@ The sum breaks when players change each other's value. We gave each pair of play
 
 | Method | Small pair values: solved | Large pair values: solved | Large: mean gap | Large: median time |
 |---|---|---|---|---|
-| Our GA | 12 of 12 | 12 of 12 | 0.00% | 0.22 s |
-| Best plan without pairs, then local search | 12 of 12 | 11 of 12 | 0.02% (0.00 to 0.05) | 0.05 s |
-| Local search with restarts | 10 of 12 | 10 of 12 | 0.02% (0.00 to 0.06) | 0.22 s |
-| Simulated annealing (at most 300,000 plans) | 8 of 12 | 10 of 12 | 0.04% (0.00 to 0.11) | 1.45 s |
-| CP-SAT, first second | 8 of 12 | 6 of 12 | 3.84% (0.47 to 8.03) | 1.00 s |
-| CP-SAT, to the end | 12 of 12 | 9 of 12 | 0.11% (0.00 to 0.25) | 2.47 s |
-| Best plan without pairs | 8 of 12 | 0 of 12 | 0.84% (0.60 to 1.09) | 0.03 s |
+| Our GA | 12 of 12 | 12 of 12 | 0.00% | 0.11 s |
+| CP-SAT, to the end | 12 of 12 | 12 of 12 | 0.00% | 0.18 s |
+| Best plan without pairs, then local search | 12 of 12 | 12 of 12 | 0.00% | 0.03 s |
+| Local search with restarts | 12 of 12 | 12 of 12 | 0.00% | 0.09 s |
+| CP-SAT, first second | 12 of 12 | 11 of 12 | 0.03% (0.00 to 0.10) | 0.18 s |
+| Simulated annealing (at most 300,000 plans) | 9 of 12 | 8 of 12 | 0.06% (0.01 to 0.11) | 1.01 s |
+| Best plan without pairs | 11 of 12 | 4 of 12 | 0.16% (0.07 to 0.25) | 0.02 s |
 
 "Solved" here means the best value that any method found, within 0.001%.
 
-- **With small pair values, CP-SAT still wins the argument.** It proves the best plan in all 12 problems, in 0.4 seconds at the median.
-- **With large pair values, the GA is better.** CP-SAT proved 8 of 12 plans. In the other 4, its own limit on the best value stayed 28% to 63% above the best plan known.
-- **The gain is small.** A plan that ignores the pairs loses 0.8%. And 1 local search from that plan is nearly as good as the GA, in a quarter of the time.
-- **A better model could help CP-SAT.** We tried 2 ways to write the products, on 3 problems of 2023-24 with both sizes of the pair values. We kept the way that proved 4 of these 6 plans in 10 seconds. The other one proved none. CP-SAT also works better with more threads.
+- **CP-SAT wins here too.** It proves the best plan in all 24 problems, in less than 0.2 seconds at the median.
+- **The GA finds the same plans, but it proves nothing.** So these pairs are no reason to prefer it.
+- **The pairs change little.** A plan that ignores large pair values loses 0.16%.
 
-**The real pair values are smaller than both sizes.** We measured them later on 190,382 real stints ([PAIRS.md](PAIRS.md)). Their spread is at most 0.018 production in a shared minute, and the best estimate is 0. So the case with small values is the closest one, and there CP-SAT proves every plan. We do not use pair values in the app.
+**We said the opposite before.** With the plan score of 30 December, CP-SAT proved only 8 of the 12 plans with large pair values, and the GA was better. The value of the players makes the players more different from each other, so the problem is easier now. The old results are in [reports/search_methods](../reports/search_methods/pairs.json).
+
+**The real pair values are smaller than both sizes.** We measured them later on 190,382 real stints ([PAIRS.md](PAIRS.md)). Their spread is at most 0.018 production in a shared minute, and the best estimate is 0. We do not use pair values in the app.
 
 ## Why the app keeps the GA
 
 Say this when someone asks "why a genetic algorithm?":
 
-> For the plan that we have today, an exact solver is better, and we measured it. The GA gives a plan with the same value in 118 of 120 problems, in about 0.7 seconds. We keep it because it takes any score without a new model. Our test with strong pairs of players shows a case where that matters, but real pairs are not that strong. Most of the work comes from its local search, and the evolution saves two thirds of the search.
+> For the plan that we have today, an exact solver is better, and we measured it. The GA gives a plan with the same value in 118 of 120 problems, in about 0.7 seconds. We keep it because it needs no solver library, takes any score without a new model, and shows its search in the app. Most of the work comes from its local search, and the evolution saves two thirds of the search. We looked for a case where it beats the exact solver, and we did not find one.
 
 Do not say that the GA is needed, or that it is faster.
 

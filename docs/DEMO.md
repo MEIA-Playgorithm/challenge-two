@@ -1,6 +1,6 @@
 # Show the app in 30 minutes
 
-This guide gives an order for the demo, with the numbers that each screen shows. The demo has no slides, so the app tells the story. The numbers come from the active models of 30 December 2026: train the models again, and small differences are possible.
+This guide gives an order for the demo, with the numbers that each screen shows. The demo has no slides, so the app tells the story. The numbers come from the active models of 31 December 2026: train the models again, and small differences are possible.
 
 ## The story
 
@@ -8,13 +8,14 @@ Boston has played 51 games. The next game is at home against Miami, on 6 Februar
 
 ## Before the demo
 
-1. Start the services: `docker compose up -d`
-2. Open http://localhost:4173 and check that the bottom of the page says **All systems ready**.
-3. Choose **Boston Celtics** and move the slider to **51** games played.
-4. Open **Season**, then **Was the app right?**. The first time takes about 6 seconds, and later it is instant.
-5. Open **Game sheet** and wait until all its parts are there. The app then keeps the backup plans.
-6. Open **Trades**, choose **Search every team** and search. It takes about 2 minutes the first time. The app then keeps the answers.
-7. Close the browser tab and open a new one. This clears the plans that you tried.
+The steps use the glass design. On 31 December 2026 it runs next to the main app. Read the address in the last report of the team.
+
+1. Start the services and open the app.
+2. Choose **Boston Celtics**. Open the button with the date, and go to the game of 6 February against the Heat.
+3. Open **Season**, then **Was the app right?**. The first time takes some seconds, and later it is instant.
+4. Open **Sheet** and wait until all its parts are there. The app then keeps the backup plans.
+5. Open **Trades**, choose **Search every team** and search. It takes about 2 minutes the first time. The app then keeps the answers.
+6. Close the browser tab and open a new one. This clears the plans that you tried.
 
 Do not run a study or the evaluation during the demo. They use most of the processor, and each answer then takes 3 to 6 times as long.
 
@@ -22,53 +23,54 @@ Do not run a study or the evaluation during the demo. They use most of the proce
 
 | Minutes | Screen | What to do | What to say |
 |---|---|---|---|
-| 0 to 2 | Home | Read the first line, then **Who is missing**. | The coach opens the app and knows the next game, the chance and who is out. The app only knows what was known on that day, so it cannot see the future. |
-| 2 to 5 | Predictions | Show **Who wins, and why**. Open the players of both teams. | A linear regression gives Boston 63%. The strongest reason is the results of this season and the last, with 2.7 points. A ridge regression predicts each player, and 8 results in 10 land in the range below the number. Tatum is out on the injury report. Norman Powell of Miami is not on it, but he missed 3 games, so the app counts him as absent. |
-| 5 to 7 | Game plan, Matchup | Read **What to work on**. | Miami is stronger on the boards and passes better. The analytic hierarchy process turns these needs into the weights of the plan. |
-| 7 to 11 | Rotation | Set **Neemias Queta** to **Out** and press **Update the plan**. Go back to the recommended plan. Then do the same with **Jaylen Brown**. | The genetic algorithm plans 240 minutes under every limit. The chance falls from 64% to 60% without Queta, and to 57% without Brown. The app shows who gets the minutes. |
-| 11 to 14 | Strategy | Move the first line to the right end. The app says that the answers contradict each other. Press **Fix them for me**. | The coach says what matters tonight, 2 things at a time. When rest matters most, the best plan changes: the key players together play 16 minutes less, for 0.4 points of win chance. In our test, other goals chose another plan for all 30 teams. |
-| 14 to 16 | Substitutions | Press **Next change** a few times. Choose **We need passing**. Open **Why this plan**. | The list says who goes in, who comes out and when. A Markov decision process makes the order. With another need, 4 of the 12 parts of the game change, and everybody keeps his minutes. |
-| 16 to 19 | Last quarter | Read the advice for 6 minutes left and a lead of 20. Then choose the Houston game in **Show a game**. | A second Markov decision process says when the starters can rest. Against Houston they could rest with 8 minutes left, and they still played 26 minutes in total. In all the games of 2025-26, the careful rule said rest 1,252 times, and 1 result turned. |
-| 19 to 21 | Next games | Tick **Brown** and **White**. | The app rests both against Chicago, the easiest game. The chance to win 3 of 5 is 68%, 4 points less than when nobody rests. It also says that the other nights are about as good: who rests matters more than when. |
-| 21 to 22 | Game sheet | Press **Print or save as PDF**. | The coach takes 1 page to the bench: the starters, the minutes, each substitution, when to rest the starters and what to do if a player drops out. |
-| 22 to 24 | Trades | Choose **Search every team** and search. | Only 4 of the 29 teams have a swap that helps both sides. The first one is Brown and Hugo Gonzalez for Kawhi Leonard, of the LA Clippers. The gain is small. Say that real trades did not prove the estimate, as the page says. |
-| 24 to 28 | Trust | Read the 4 answers and **What the app does not know**. Open **Predictions**, **Game result**, then **Is it sound?**. Open **Decisions**. | Read the next section. |
-| 28 to 30 | Season, Look back | Click the bar of the Miami game, the first one after the current day, and go to the day after it. Then press **Look back** on that game. | Boston won 98 to 96, and the app gave it 63%. The plan and the coach agree on 191 of 240 minutes. The largest difference is Nikola Vucevic: it was his first game after a trade, so the plan did not have him. Before that game, the coach can press **Add a player who just joined** in Rotation: the plan then gives him 28 minutes, and he really played 28. This is 1 game and not a proof. Norman Powell of Miami came back, although he had missed 3 games: the rule for absent players is wrong about once every 4 games. The coach can correct it for his own team with **Can play**. |
+| 0 to 2 | Home | Read the chance, then **Out or in doubt**. | The coach opens the app and knows the next game, the chance and who is out. The app only knows what was known on that day, so it cannot see the future. |
+| 2 to 5 | Predict | Show **Who wins, and why**. Open the players of both teams. | A linear regression gives Boston 67% with the usual minutes, and 70% with the recommended plan. The strongest reason is the players who can play tonight, with 4.0 points. A ridge regression predicts each player, and 8 results in 10 land in the range below the number. Tatum is out on the injury report. Boucher is not on it, but he missed 3 games, and a classifier gives him a 25% chance to play. So the app does not count on him. |
+| 5 to 7 | Plan, Matchup | Read **Who makes the difference**. | Each player has a value in points of margin. The bars show who gives Boston the 4.0 points. Miami passes better, so the page says what to work on. |
+| 7 to 11 | Plan, Rotation | Set **Neemias Queta** to **Out** and update the plan. Go back to the recommended plan. Then do the same with **Jaylen Brown**. | The genetic algorithm plans 240 minutes under every limit. The chance falls from 70% to 66% without Queta, and to 63% without Brown. The app shows who gets the minutes. |
+| 11 to 14 | Plan, Strategy | Choose **Rest my key players**, then open **Set it exactly**. | The coach says what matters tonight. When rest matters most, another plan is the best one: the key players together play 36 minutes less, and the chance falls from 70% to 64%. In our test, other goals chose another plan for 29 of 30 teams. |
+| 14 to 16 | Plan, Substitutions | Press **Next change** a few times. Open **What if?** and choose **We need passing**. | The list says who goes in, who comes out and when. A Markov decision process makes the order. With another need, 4 of the 12 parts of the game change, and everybody keeps his minutes. |
+| 16 to 19 | Plan, Last quarter | Read the advice for 6 minutes left and a lead of 20. Then choose the Houston game in **Choose a game**. | A second Markov decision process says when the starters can rest. Against Houston they still played 26 minutes in total after the app said rest. In all the games of 2025-26, the careful rule said rest 1,252 times, and 1 result turned. |
+| 19 to 21 | Plan, Next games | Tick **Brown** and **White**. | The app rests Brown against Chicago, the easiest game, and White tonight. The chance to win 3 of 5 falls from 71% to 67%. The worst nights give 66%: who rests matters more than when. |
+| 21 to 22 | Sheet | Press **Print or save as PDF**. | The coach takes 1 page to the bench: the starters, the minutes, each substitution, when to rest the starters and what to do if a player drops out. |
+| 22 to 24 | Trades | Choose **Search every team** and search. | Only 1 of the 29 teams has a swap that helps both sides: Derrick White for Luguentz Dort and Aaron Wiggins of Oklahoma City. The gain is small. Say what the page says: real trades only follow the estimate a little. |
+| 24 to 28 | Trust | Read the 4 answers and **What the app does not know**. Open **Predictions**, then **Decisions**. | Read the next section. |
+| 28 to 30 | Home | Press **Play this game**, then **Look back**. | Boston won 98 to 96, and the app gave it 67% with the usual minutes. The plan and the coach agree on 200 of 240 minutes. The largest difference is Nikola Vucevic: it was his first game after a trade, so the plan did not have him. The coach can add him with **Add a player who just joined** in Rotation. He really played 28 minutes. This is 1 game and not a proof. |
 
 ## The evidence
 
 - **No leakage.** 3 of 3 leakage tests pass.
-- **No overfitting.** The learning curves meet: an error of 10.60 on the train rows and 10.80 on the validation season.
-- **The search works.** The genetic algorithm finds the exact best plan in all of the 116 plans. On 299 other plans, the solver CP-SAT finds a better plan in 5, by 0.46% at most.
-- **The settings are stable.** We changed each setting that we chose by hand. On average, no change moves more than 8 of the 240 minutes.
+- **No overfitting.** The learning curves meet: an error of 10.49 on the train rows and 10.85 on the validation season.
+- **The search works.** The genetic algorithm finds the exact best plan in 115 of 116 plans. On 283 other plans, the solver CP-SAT finds a better plan in 3, by 0.11% at most.
+- **The settings are stable.** We changed each setting that we chose by hand. On average, no change moves more than 10 of the 240 minutes.
+- **It holds in other seasons.** The win model beats the simple rule in each of the 5 seasons from 2021-22, and the plan beats equal minutes in each one that we tested.
 
 ## Questions to expect
 
 | Question | Answer |
 |---|---|
-| Is the plan better than the coach? | We cannot say that. With the same players, the difference is +0.7 production for each game, and the 95% interval is -0.5 to 2.1. |
-| Which simple rule beats the plan? | "Best 5 play most" is level with it: the difference is -0.4, with an interval of -2.4 to 1.2. The rule uses our starters. With starters chosen by production alone, it wins by 3.2. The test does not see that players get tired, so it favours that rule. |
-| What is the weakest point? | Late absences. The report of the day before misses some, and 11% of the planned minutes go to players who do not play. It was 13% before the rule for the players who missed 2 games. |
-| Does the win model count a missing star correctly? | Better than before, but still not enough. We found the fault with real games. A separate input for the missing players lowers the error in each of the 5 seasons that we tested, and it is now in the model. In 98 games of 2025-26 without the best player, the model predicts a loss of 2.0 points (0.9 before). The teams lost 4.5, with a 95% interval of 1.7 to 7.5. |
-| Why linear models? | They show their reasons. The margin error on the test season is 11.26 points, against 11.72 for the best simple rule. |
-| Is the win model the best one that you have? | For the winner alone, the methods are level. The app is right in 68.5% of the games, Elo in 67.8%, our logistic regression in 67.2% and the random forest in 68.8%. We chose before we saw the test season. The plan needs a margin, and only the linear model gives one. |
-| Can we trust a win chance of 63%? | Yes, as a chance. We put the 1,230 games of the test season in groups of 10 points. Between 60% and 70%, the model said 65% on average and the home team won 68%. The mean difference over all the groups is 3.5 points. One game can still go either way. |
-| Why do the pages of the 2 teams of a game not add up to exactly 100%? | The win model alone does. The Game plan page adds what the plan of your own team gains, and it assumes that the opponent plays its usual rotation. In 29 random games, the 2 pages add up to 99.6% to 100.8%. |
-| Did you use the test season to choose anything? | Not for the models, the settings of the plan or the rule for absent players. There is 1 exception, and it is not about basketball: we chose the settings of the local search on 20 of the 60 test games, by the distance to the exact best plan. |
-| Does the plan raise the win chance? | Not clearly. In 60 real games it is 0.5 points better than equal minutes. Against the usual rotation it is about the same (+0.1). The plan keeps each player near his usual minutes. The win chance moves more with who can play. |
-| Why a genetic algorithm and not CP-SAT? | CP-SAT is exact and faster: 0.02 seconds against 0.80. The plans are the same in practice. The genetic algorithm needs no solver library, accepts any score and shows its search in the app. |
-| Is the genetic algorithm better than the simpler search methods? | Yes, with the same number of tested plans. On 60 real problems of 2025-26 it finds the best plan in all 60. Local search with restarts finds 85%, simulated annealing 55% and tabu search 3%. The local search inside our algorithm gives most of the quality, and the evolution saves 46% of the tested plans. An exact method is still faster for this score. |
+| Is the plan better than the coach? | On paper, yes, when both know who plays. In 51 close games of 2025-26 the plan is 3.7 production ahead, with an interval of 1.6 to 6.0. In all 270 games it is 6.6, but there the coach also rests his stars when a game is decided. The test does not see that players get tired. So we do not say that the plan wins more games. With only the news of the day before, the coach is clearly better, because he knows who plays. |
+| Which simple rule beats the plan? | None clearly. "Best 5 play most" is the hardest one. With our starters the plan is 3.3 ahead. With starters chosen by production alone, the difference is 0.5, with an interval of -0.8 to 2.0. The test does not see that players get tired, so it favours that rule. |
+| What is the weakest point? | Late absences. The app has a model for the chance that a player plays, and still 8.5% of the planned minutes go to players who do not play. |
+| Does the win model count a missing star correctly? | Not enough. In 250 games without the best player, from 2021-22 to 2024-25, the model predicts a loss of 2.0 points. The teams lost 3.5, with a 95% interval of 2.0 to 5.1. The page says that the real cost can be higher. |
+| Why linear models? | They show their reasons, and no other family is clearly better. The margin error on the test season is 11.18 points, against 11.72 for the best simple rule. |
+| Is the win model the best one that you have? | For the winner alone, the methods are close. The app is right in 69.1% of the games, Elo in 67.8% and our elastic net classifier in 68.1%. We chose before we saw the test season. The plan needs a margin, and the linear model gives one. |
+| Can we trust a win chance of 67%? | Yes, as a chance. We put the 1,230 games of the test season in groups of 10 points. Between 60% and 70%, the model said 65% on average and the home team won 67%. The mean difference over all the groups is 3.3 points. This is the chance with the usual minutes. The gain of a plan, such as 67% to 70%, is a value of the model, and no real game can test it. |
+| Why do the pages of the 2 teams of a game not add up to exactly 100%? | The win model alone does. The Game plan page adds what the plan of your own team gains, and it assumes that the opponent plays its usual minutes. In 29 random games, the 2 pages add up to 104.9% on average, and 110.8% at most. |
+| Did you use the test season to choose anything? | Not for the models, the settings of the plan or the chance to play. There is 1 exception, and it is not about basketball: we chose the settings of the local search on 20 of the 60 test games, by the distance to the exact best plan. |
+| Does the plan raise the win chance? | In the model, yes: 4.1 points more than equal minutes and 2.0 more than the usual rotation, over 60 games. The real plus-minus of the planned minutes is 0.34 points better, but its interval holds 0. So it is not a proof. |
+| Why a genetic algorithm and not CP-SAT? | CP-SAT is exact and faster: 0.01 seconds against 0.34. The plans are the same in practice. The genetic algorithm needs no solver library, accepts any score and shows its search in the app. We looked for a case where it beats the solver, and we did not find one. |
+| Is the genetic algorithm better than the simpler search methods? | It needs fewer tested plans. On 60 real problems of 2025-26 it finds the best plan in 58, and with the same number of plans no other method finds more than 10. With 10 times more plans, a local search with restarts finds all 60. The evolution saves two thirds of the tested plans. |
 | Why do you not learn the rest rule with Q-learning? | We tried. It finds nearly the same rule, but only after about 1 million simulated games, from the same model that the exact solution uses. With the 49,332 real moves alone, it saves 0.9 starter minutes for each game, and the exact rule saves 5.0. Coaches almost never rest the starters in a close game, so the data does not show what would happen. |
 | Where is the unsupervised learning, and what is it for? | K-means groups 1,814 player seasons in 3 roles, with no labels: creators, outside shooters and interior bigs. The coach sees the role next to each player. The groups overlap: the silhouette is 0.265, against 0.177 for random data. We also tested if the roles help to predict who gets the minutes of a missing player. They do not, so no decision uses them. |
-| Did you compare other families of models? | 12 families for the margin, each scored on 4 seasons that it never saw. None beats the linear regression. Trees and ensembles fit the train games better and the new games worse. |
-| What does the substitution MDP add? | A realistic order that reacts to the game, and not more production. Its value is only 0.04% above a fixed order. The plan already fixes the minutes, so only 7% of the states have a choice. The reward also pays for the usual order: without this bonus the gain is 0.21%. |
+| Did you compare other families of models? | 12 families for the margin, each scored on 4 seasons that it never saw. None clearly beats the linear regression. Trees and ensembles fit the train games better and the new games worse. |
+| What does the substitution MDP add? | A realistic order that reacts to the game, and not more production. Its value is only 0.06% above a fixed order. The plan already fixes the minutes, so only 9% of the states have a choice. The reward also pays for the usual order: without this bonus the gain is 0.24%. |
 | Is the substitution order realistic? | We rebuilt the real lineups from the play-by-play. With the real minutes of 143 games of 2024-25, 73% of the players are in their real block. With our first settings it was 56%. All 5 players change at once in 1% of the blocks, and in 3% for the real coaches. |
 | Why do you fix the minutes before the order? | The minutes decide almost all the value. Both together are too large to solve exactly: 1 quarter with 10 players and blocks of 2 minutes has more than 6 million states. |
 | Is the AHP a decision algorithm? | It is a method to choose between plans with more than 1 goal. The genetic algorithm makes 8 plans, and the AHP ranks them with the answers of the coach. It also checks that the answers agree with each other. |
 | How do you know that resting is safe, if the starters stayed in those real games? | The count alone does not prove it. So the model adds the cost: 1 more starter than the opponent is worth 0.28 points in 2 minutes. With this cost, the careful rule saves 4.9 starter minutes a game for 0.02 points of win chance. With 2 times the cost, it saves 3.8. |
 | Why not a fixed lead of 20 points? | The rule is better on both sides: 27.5 starter minutes against 28.5, and a win chance of 50.16% against 50.15%. A fixed lead waits too long at the end of the game. |
 | Why do you measure the starters in the first quarter? | In the last quarter, coaches rest their starters because the game is already won. The comparison then says that starters are worth nothing, which is wrong. |
-| Do real trades prove the trade page? | No. In 188 cases, the sign is right 49% of the time. The real changes are about 4.4 points, mostly luck, and our predicted ones are 0.13. The page says so. |
+| Do real trades prove the trade page? | Only a little. In 188 real moves, the estimate and the real change go together (correlation 0.20, with an interval of 0.06 to 0.31), but the sign is right only 53% of the time. The page says so. |
 | How do you know that the settings are right? | Some have no true value in the data. The Settings view shows what changes with other values. |
 
 Read [DECISION_EVALUATION.md](DECISION_EVALUATION.md) and [MODELS.md](MODELS.md) for the details.
