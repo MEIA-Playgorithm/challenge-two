@@ -303,7 +303,7 @@ The substitution MDP is never behind the simple orders, whatever the value. With
 | Our plan instead of equal minutes for the same players | +4.2 | +0.5 | +8.8 |
 | The best player is out, and we plan again | -5.7 | -17.0 | -0.7 |
 
-**These are values of the model, and not a proof.** The win model gives each player a value in points of margin, and the plan moves minutes to the better players. The model learned these values from real games, but it cannot prove that a change of minutes causes a win. In 359 games of 2022-23 to 2024-25, the real plus-minus of the planned minutes is 0.34 points better than without this value, and the interval holds 0 (-0.18 to 0.93).
+**These are values of the model, and not a proof.** The win model gives each player a value in points of margin, and the plan moves minutes to the better players. The model learned these values from real games, but it cannot prove that a change of minutes causes a win. In 360 games of 2022-23 to 2024-25, the real plus-minus of the planned minutes is 0.34 points better than without this value, and the interval holds 0 (-0.19 to 0.93).
 
 **The version before the value of the players gave +0.1 and +0.5.** That win model looked at the production of the rotation, and it gave the minutes nearly no weight. So the page then said that a plan changes nothing. Read [the value of a player](MODELS.md#the-value-of-a-player).
 

@@ -54,15 +54,15 @@ The win chance is the chance that a normal margin, with the spread of the valida
 
 **The rule, written before the test.** Take the smallest weight that leaves at most 1 plan in 10 clearly worse than the usual rotation, with no proven loss of real production.
 
-**The test.** We planned 359 games of 2022-23 to 2024-25, with the players of the day before. Production and plus-minus use what the players really did in the game, against weight 0:
+**The test.** We planned 360 games of 2022-23 to 2024-25, with the players of the day before. Production and plus-minus use what the players really did in the game, against weight 0:
 
 | `margin_weight` | Plans clearly worse | Real production (95% interval) | Real plus-minus (95% interval) |
 |---|---|---|---|
-| 0, the plan before | 20.3% | - | - |
-| 4 | 17.5% | 0.8 (0.6 to 1.0) | 0.07 (-0.08 to 0.23) |
-| 8 | 16.2% | 1.6 (1.4 to 1.9) | 0.33 (0.10 to 0.59) |
-| 16 | 12.5% | 2.6 (2.3 to 3.0) | 0.29 (-0.09 to 0.69) |
-| **32, used** | **9.7%** | 4.0 (3.5 to 4.6) | 0.34 (-0.18 to 0.93) |
+| 0, the plan before | 19.7% | - | - |
+| 4 | 16.9% | 0.8 (0.6 to 1.0) | 0.08 (-0.08 to 0.24) |
+| 8 | 15.6% | 1.6 (1.4 to 1.9) | 0.34 (0.10 to 0.60) |
+| 16 | 11.9% | 2.7 (2.3 to 3.1) | 0.30 (-0.08 to 0.71) |
+| **32, used** | **9.2%** | 4.0 (3.5 to 4.6) | 0.34 (-0.19 to 0.93) |
 
 - **The season after says the same.** In 120 games of 2025-26, the plans that are clearly worse go from 17.5% to 5.8%, and the real production grows by 3.9 (2.9 to 4.9).
 - **A plan can still lower the win chance, mostly when few players are left.** We looked at 150 games of 2025-26. In 11 of them the plan is more than 2 points of win chance below the usual minutes, and in 9 of those only 8 players are left. The worst one is the last game of Minnesota, 11.3 points below: only 6 players are sure to play. The usual minutes are stretched to fill 240, so a starter can get more than 48 minutes, which is impossible. The plan stops at 36. So the plan shows the real chance there, and the chance with the usual minutes is too high.
