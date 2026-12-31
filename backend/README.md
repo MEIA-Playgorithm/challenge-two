@@ -163,7 +163,7 @@ The table also holds the target `home_margin` (the home score minus the away sco
 
 ### Chance to play
 
-The classifier `player_availability` gives each listed player his chance to play (`play_chance`). `POST /preparation` stores the chances in the table `play_chances`, and each season uses a classifier of the earlier seasons only. A player with the status `Out`, or with a chance under 60%, does not play (`availability` 0). Without a chance, a `Doubtful` player and a player who missed 2 games with no report do not play. Read [docs/AVAILABILITY.md](../docs/AVAILABILITY.md).
+The classifier `player_availability` gives each listed player his chance to play (`play_chance`). `POST /preparation` stores the chances in the table `play_chances`, and each season uses a classifier of the earlier seasons only. A player with the status `Out`, or with a chance under 60%, does not play (`availability` 0). With fewer than 8 players left, the next most likely ones who are not `Out` also count (`availability` 1). Without a chance, a `Doubtful` player and a player who missed 2 games with no report do not play. Read [docs/AVAILABILITY.md](../docs/AVAILABILITY.md).
 
 ### Describe the players of a game
 
