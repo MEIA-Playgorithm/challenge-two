@@ -8,7 +8,8 @@ Then run each part from the repository root. A part writes 1 file and never repl
   python scripts/study_search_methods.py ablate problems_2024.json reports/search_methods
   python scripts/study_search_methods.py pairs problems_2024.json reports/search_methods
   python scripts/study_search_methods.py test problems_2025.json reports/search_methods
-compare and test read the settings that tune chose. A part takes 1 to 8 minutes with 2 processes.
+compare and test read the settings that tune chose. test --times 10 gives the other methods 10 times our budget.
+A part takes 1 to 8 minutes with 2 processes.
 """
 from __future__ import annotations
 
@@ -159,7 +160,7 @@ def tune(problems, output, pool):
 
 
 def compare_one(work):
-    problem, chosen, day = work
+    problem, chosen, day, times = work
     kept = build(problem['items'], problem['limits'])
     started = process_time()
     best = exact_value(kept)
@@ -170,7 +171,7 @@ def compare_one(work):
     cp_sat, _, _ = solve_cp_sat(problem['items'], problem['limits'])
     cp_seconds = process_time()-started
     ours, seconds = run('genetic', kept, None)
-    budget = ours.used
+    budget = ours.used*times
     runs = {'genetic_with_local_search': (ours, seconds)}
     for method in METHODS:
         name = 'genetic_without_local_search' if method == 'genetic' else method
@@ -197,11 +198,11 @@ def curve(rows, name):
     return points
 
 
-def compare(problems, output, pool):
-    """Compare every method with the budget that our genetic algorithm uses in the same problem."""
+def compare(problems, output, pool, times=1):
+    """Compare every method with the budget that our genetic algorithm uses in the same problem, or times that budget."""
     chosen = json.loads((output/'tuning.json').read_text())['chosen']
     days = game_days()
-    work = [(problem, chosen, days[problem['game_id']]) for problem in problems]
+    work = [(problem, chosen, days[problem['game_id']], times) for problem in problems]
     rows = [row for row in pool.imap(compare_one, work) if row is not None]
     names = list(rows[0]['methods'])
 
@@ -407,8 +408,13 @@ def main():
     parser.add_argument('problems', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--workers', type=int, default=WORKERS)
+    parser.add_argument('--times', type=int, default=1, help='give the other methods this many times our budget (test)')
     args = parser.parse_args()
+    if args.times != 1 and args.part != 'test':
+        parser.error('--times works only with test')
     name, study = FILES[args.part]
+    if args.times != 1:
+        name = f'test_{args.times}_times_the_budget.json'
     if (args.output/name).exists():
         parser.error(f'{args.output/name} exists. Choose a new folder.')
     if args.part == 'tune':
@@ -419,7 +425,7 @@ def main():
         problems = read_problems(args.problems, games=GAMES_USED)
     started = perf_counter()
     with Pool(args.workers) as pool:
-        result = study(problems, args.output, pool)
+        result = study(problems, args.output, pool, args.times) if args.times != 1 else study(problems, args.output, pool)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output/name).write_text(json.dumps(result, indent=1)+'\n')
     shown = {key: value for key, value in result.items() if key not in ('rows', 'curves', 'by_players')}

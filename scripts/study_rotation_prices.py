@@ -98,7 +98,7 @@ def linear_prices(problem, star, cap):
 
 
 def production(items, limits):
-    """Return the predicted production of the best plan: the value of a minute times the minutes of each player."""
+    """Return the value of the best plan before the cost of the moved minutes: production, plus the margin term."""
     plan = additive_plan({'items': items, 'limits': limits})
     return sum(usual_role(item['options'])[0]*role_of(item['options'][option]['name'])[1]
                for item, option in zip(items, plan) if len(item['options']) > 1)
