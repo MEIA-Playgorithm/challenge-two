@@ -20,7 +20,9 @@ from config import GameDataSchema, table_columns
 from db import connect, read_frame
 from errors import InvalidDataError, ModelNotFoundError
 from features.availability_features import AVAILABILITY_FEATURES
+from features.expected_rotation import Position, position_shares
 from features.player_features import player_feature_dtypes
+from preparation.raw_data_service import RawDataService
 from settings import DatabaseSettings
 
 
@@ -36,6 +38,7 @@ class TrainingService:
         seasons: SplitSeasons,
         database: DatabaseSettings,
         weights: dict[str, float],
+        raw_data_service: RawDataService,
     ) -> None:
         self._ml = ml_client
         self._models = model_repository
@@ -44,6 +47,7 @@ class TrainingService:
         self._seasons = seasons
         self._database = database
         self._weights = weights
+        self._raw_data = raw_data_service
 
     def train(self, name: str) -> ModelVersion:
         if name not in self._specs:
@@ -112,7 +116,9 @@ class TrainingService:
         # The evidence. The leakage check of 1 day uses a random day of the test season.
         day = np.random.default_rng(SEED).choice(test["game_date"].unique())
         with connect(self._database) as conn:
-            check = earlier_games(conn, spec, features, test[test["game_date"] == day], self._schema, self._weights)
+            check = earlier_games(
+                conn, spec, features, test[test["game_date"] == day], self._schema, self._weights, self._positions(spec)
+            )
         evidence = build_evidence(self._ml, spec, features, rows, self._seasons, trial_model, final_model, check)
 
         return self._models.save(
@@ -133,6 +139,10 @@ class TrainingService:
                 evidence=[asdict(entry) for entry in evidence],
             )
         )
+
+    def _positions(self, spec: TrainingSpec) -> dict[str, Position]:
+        """Return the position of each player, which only the player rows need."""
+        return position_shares(self._raw_data.frame("players")) if spec.data == "player_features" else {}
 
     def _read_rows(self, spec: TrainingSpec, features: list[str]) -> pd.DataFrame:
         """Read the feature table from first_season to the season after the test season, without the rows that miss a target.

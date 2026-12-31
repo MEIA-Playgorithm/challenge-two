@@ -17,6 +17,7 @@ from ai.decision.planning import (
 )
 from ai.prediction.prediction import ExpectedWinsSettings
 from ai.training.training import SplitSeasons, TrainingSpec
+from features.expected_rotation import ROTATION_COLUMNS
 
 
 @dataclass(frozen=True)
@@ -93,7 +94,7 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         f"{stat}_decay{games}" for stat in player_features["decayed"] for games in player_features["decays"]
     ]
     player_feature_columns += ["last_minutes", "minutes_scale"]
-    player_feature_columns += [f"{stat}_scaled" for stat in player_features["decayed"]]
+    player_feature_columns += [f"{stat}_scaled" for stat in player_features["decayed"]] + ROTATION_COLUMNS
     return GameDataSchema(
         games_file=config["raw"]["games"]["file"],
         team_statistics_file=config["raw"]["team_statistics"]["file"],

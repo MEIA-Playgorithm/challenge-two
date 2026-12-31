@@ -11,6 +11,7 @@ from ai.training.play_classifier import CHANCE_TYPES
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
+from features.expected_rotation import OPPONENT_SEASONS, Position, points_allowed, position_shares
 from features.opening_squads import SQUAD_TYPES, by_team
 from features.usual_rotation import ROSTER_TEAM_GAMES
 from preparation.raw_data_service import RawDataService
@@ -27,6 +28,8 @@ class PlayerFacts:
     names: dict[str, str]
     birth_dates: dict[str, pd.Timestamp]
     flag_positions: dict[str, str]
+    # The share of guard, forward and centre of each player.
+    positions: dict[str, Position] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,8 @@ class GameRoster:
     joined: frozenset[str] = frozenset()
     # The chance to play of each player, from the classifier. A roster for a trade has none.
     chances: dict[str, float] = field(default_factory=dict)
+    # Above 1 when the opponent allows many points. A roster for a trade has no opponent.
+    opponent_factor: float = 1.0
 
     def missed_games(self, player_id: str) -> int:
         """Return the number of games in a row that the team played without him, up to the last 10."""
@@ -106,7 +111,15 @@ class PlayerReader:
             home = game["home_team_id"] == team_id
             roster = self._read_roster(conn, team_id, game, injuries, home=home, joining=joining)
             chances = read_frame(conn, queries.GAME_TEAM_CHANCES, (game_id, team_id), CHANCE_TYPES)
-            return replace(roster, chances=dict(zip(chances["player_id"], chances["chance"], strict=True)))
+            season = game["season_start"]
+            before = read_frame(
+                conn, queries.GAMES_BEFORE_DAY, (season - OPPONENT_SEASONS, game["game_date"]), self._games_dtypes
+            )
+            return replace(
+                roster,
+                chances=dict(zip(chances["player_id"], chances["chance"], strict=True)),
+                opponent_factor=points_allowed(before).factor(game["away_team_id" if home else "home_team_id"], season),
+            )
 
     def roster_on_day_of(self, team_id: str, our_team_id: str, game_id: str) -> GameRoster:
         """Return the players of any team on the day of a game of our team, for a trade.
@@ -199,6 +212,7 @@ class PlayerReader:
             names=dict(zip(players["personId"], full_names.str.strip(), strict=True)),
             birth_dates=dict(zip(players["personId"][known_birth], birth_dates[known_birth], strict=True)),
             flag_positions=dict(zip(players["personId"], flags, strict=True)),
+            positions=position_shares(players),
         )
 
     def _find_played_game(self, conn: psycopg.Connection, team_id: str, game_id: str) -> pd.Series:

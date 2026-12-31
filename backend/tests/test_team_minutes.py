@@ -19,7 +19,14 @@ POINTS = STATS.index("points")
 
 
 def games_of(points: list[float], minutes: float = 30.0) -> pd.DataFrame:
-    return pd.DataFrame([{**dict.fromkeys(STATS, minutes), "points": value} for value in points])
+    box_score = {
+        "game_id": "g",
+        "team_id": "t",
+        "season_start": 2023,
+        "starting_position": "G",
+        "free_throws_attempted": 2.0,
+    }
+    return pd.DataFrame([{**box_score, **dict.fromkeys(STATS, minutes), "points": value} for value in points])
 
 
 def test_a_game_loses_half_of_its_weight_after_the_number_of_games_of_the_decay() -> None:
@@ -99,9 +106,13 @@ def season_table(reports: pd.DataFrame) -> pd.DataFrame:
             "game_date": pd.date_range("2024-01-01", periods=7, freq="2D"),
             "season_start": 2023,
             "home_team_id": "t",
+            "away_team_id": "other",
+            "home_score": 110.0,
+            "away_score": 100.0,
         }
     )
-    stats = dict.fromkeys({*SCHEMA.player_history, *SCHEMA.player_targets}, 10.0)
+    numbers = dict.fromkeys({*SCHEMA.player_history, *SCHEMA.player_targets, "free_throws_attempted"}, 10.0)
+    stats = {**numbers, "starting_position": "G"}
     rows = [
         {**stats, "minutes": 40.0, "game_id": game_id, "player_id": player, "team_id": "t"}
         for game_id in game_ids

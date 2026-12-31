@@ -8,6 +8,7 @@ from ai.training.play_classifier import PLAY_ROW_TYPES, season_chances
 from config import GameDataSchema
 from db import connect, write_table
 from features.availability_features import availability_rows
+from features.expected_rotation import position_shares
 from features.game_features import build_features
 from features.opening_squads import TeamLists, opening_squads
 from features.player_features import build_player_features
@@ -86,7 +87,12 @@ class PreparationService:
         injury_reports, final_reports, audit = self._injury_tables(int(games["season_start"].max()))
         # The feature tables cover the seasons from the first season of the config.
         feature_games = games[games["season_start"] >= schema.first_season]
-        player_features = build_player_features(player_games, feature_games, injury_reports, schema)
+        play_rows = self._play_rows(games, player_games, injury_reports, final_reports)
+        play_chances = season_chances(self._ml, play_rows)
+        positions = position_shares(self._repository.read(schema.players_file, schema.raw_players))
+        player_features = build_player_features(
+            player_games, feature_games, injury_reports, schema, play_chances, positions
+        )
         game_features = add_plan_differences(
             build_features(feature_games, team_games, schema),
             player_games,
@@ -95,8 +101,6 @@ class PreparationService:
             self._weights,
             schema.player_min_games,
         )
-        play_rows = self._play_rows(games, player_games, injury_reports, final_reports)
-        play_chances = season_chances(self._ml, play_rows)
         absent = absent_players(injury_reports, play_chances)
         lists = TeamLists(opening_squads(feature_games, player_games, injury_reports), injury_reports)
         game_features = add_lineup_value(game_features, player_games, feature_games, absent, lists)

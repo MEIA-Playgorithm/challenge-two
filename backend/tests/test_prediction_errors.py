@@ -132,7 +132,7 @@ def test_the_route_gives_one_row_for_each_game_in_date_order(tmp_path: Path) -> 
     body = response.json()
     assert body["team_id"] == TEAM
     assert body["game_result_algorithm"] == "linear_regression"
-    assert body["player_algorithm"] == "ridge"
+    assert body["player_algorithm"] == "two_stage_ridge"
     rows = body["games"]
     assert [row["game_id"] for row in rows] == [game["game_id"] for game in games]
     assert [row["date"] for row in rows] == sorted(row["date"] for row in rows)

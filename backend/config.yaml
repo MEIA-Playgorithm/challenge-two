@@ -381,7 +381,8 @@ training:
     # We chose the 25 inputs on the seasons 2020-21 to 2024-25 (scripts/study_player_model.py). See docs/MODELS.md.
     - name: player_performance
       data: player_features
-      algorithm: ridge
+      # A ridge for the minutes, then a ridge for the statistics from the predicted minutes (two_stages.py).
+      algorithm: two_stage_ridge
       # The minutes are the ones of a game that the player plays.
       targets: [points, rebounds_total, assists, minutes]
       features:
@@ -410,6 +411,19 @@ training:
         - assists_scaled
         - field_goals_attempted_scaled
         - minutes_scaled
+        # The team mates of tonight. Only the minutes read them.
+        - similar_minutes
+        - last_start
+        - bench_gap
+        - same_position_gap
+        - team_back_to_back
+        - play_chance
+        - back_to_back_minutes
+        - team_minutes
+        # Statistics for each minute. Only the statistics read them.
+        - shots_rate
+        - free_throws_rate
+        - opponent_rate
       # The first season with injury reports, which minutes_scale needs.
       first_season: 2019
       # The simple rule to beat: of the plain and the decayed averages that we tried, the one with the lowest error.
@@ -425,7 +439,9 @@ training:
           [points_decay3, rebounds_total_decay3, assists_decay3, field_goals_attempted_decay3, minutes_decay3, last_minutes]
         long averages:
           [points_decay50, rebounds_total_decay50, assists_decay50, field_goals_attempted_decay50, minutes_decay50]
-        rest and home: [home, history_count, rest_days]
+        rest and home: [home, history_count, rest_days, team_back_to_back, back_to_back_minutes]
+        team mates of tonight: [similar_minutes, bench_gap, same_position_gap, play_chance, shots_rate]
+        opponent: [opponent_rate]
 
     # The roles of the players: 3 groups of players who play alike, from 1 profile for each player and season.
     # K-means has no target. The choices come from scripts/study_player_roles.py.
@@ -612,7 +628,7 @@ decision:
   lineup_weight: 1.0
   # The plan score gains this value for each point of margin that the minutes of a player are worth, from the same
   # diff_lineup_value that the win model reads. Without it, 1 plan in 5 was more than 0.5 points worse than the usual
-  # rotation. 32 is the smallest weight that leaves at most 1 in 10, on 2022-23 to 2024-25 (src/study_plan_value.py).
+  # rotation. 32 leaves about 1 in 10, on 2022-23 to 2024-25 (src/study_plan_value.py).
   margin_weight: 32.0
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.

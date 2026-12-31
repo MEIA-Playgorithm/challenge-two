@@ -299,7 +299,7 @@ def test_build_player_features_needs_5_earlier_games_and_uses_only_earlier_games
     assert features["minutes"].tolist() == [30.5, 30.5]
     assert features["minutes_last5"].tolist() == [30.5, 30.5]
     assert list(features.columns) == [*PLAYER_KEYS, *SCHEMA.player_feature_columns, *SCHEMA.player_targets]
-    assert len(SCHEMA.player_feature_columns) == 46
+    assert len(SCHEMA.player_feature_columns) == 57
 
 
 def test_build_player_features_skips_a_game_that_the_player_did_not_play() -> None:

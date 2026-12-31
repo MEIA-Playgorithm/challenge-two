@@ -17,7 +17,7 @@ from ai.training.evidence_types import (
     LearningPoint,
     Residual,
 )
-from ai.training.fitting import fit, predict
+from ai.training.fitting import fit, input_pushes, predict
 from ai.training.leakage import Check, season_order, shuffled_target
 from ai.training.learning_curve import learning_scores
 from ai.training.outcome import outcome
@@ -65,7 +65,7 @@ def fold_scores(
     validation = rows[season == validation_season]
     validation_actual = validation[spec.targets].to_numpy()
     scores = {}
-    for algorithm in get_args(Algorithm):
+    for algorithm in dict.fromkeys((*get_args(Algorithm), spec.algorithm)):
         model = fit(ml, algorithm, features, spec.targets, earlier)
         fold_a = mean_errors(before_validation[spec.targets].to_numpy(), predict(ml, model, before_validation))
         # The trial model is the fit of fold B with the algorithm of the model.
@@ -175,7 +175,7 @@ def build_evidence(
     learning = learning_scores(ml, spec, features, train, validation)
     order = season_order(train, final, seasons)
     shuffled = shuffled_target(ml, spec, features, train, validation, random)
-    spreads = np.nan_to_num(final[features].std().to_numpy())
+    all_pushes = input_pushes(ml, final_model, final)
     chosen = random.choice(len(test), size=min(RESIDUAL_ROWS, len(test)), replace=False)
 
     evidence = []
@@ -188,7 +188,7 @@ def build_evidence(
                 spec.baselines[target], target, forward_season, train, forward, forward_predicted[:, column]
             )
 
-        pushes = np.array(final_model["coefficients"][column]) * spreads
+        pushes = all_pushes[column]
         largest = np.argsort(-np.abs(pushes))[:TOP_COEFFICIENTS]
 
         evidence.append(

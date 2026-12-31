@@ -100,7 +100,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
     game_data_schema = load_game_data_schema(settings.config_file)
     rotation_settings = load_rotation_settings(settings.config_file)
 
-    raw_data_service = RawDataService(game_data_schema, raw_data_repository)
+    raw_data_service = app.state.raw_data_service = RawDataService(game_data_schema, raw_data_repository)
     data_view_settings = load_data_view_settings(settings.config_file)
     database = settings.database
     model_repository = ModelRepository(database)
@@ -244,6 +244,7 @@ def add_model_services(
     ml_client: MlClient,
     decisions_client: DecisionsClient,
     model_repository: ModelRepository,
+    raw_data_service: RawDataService,
 ) -> None:
     """Build the services that train, check and score the models."""
     training_specs = load_training_specs(settings.config_file)
@@ -263,6 +264,7 @@ def add_model_services(
         load_split_seasons(settings.config_file),
         settings.database,
         load_rotation_settings(settings.config_file).weights,
+        raw_data_service,
     )
     app.state.evaluation_service = EvaluationService(settings.evaluation_file)
 
@@ -290,7 +292,9 @@ def create_app(settings: Settings, ml_client: MlClient, decisions_client: Decisi
         app.add_exception_handler(error_class, error_handler(status_code))
 
     add_services(app, settings, ml_client, decisions_client)
-    add_model_services(app, settings, ml_client, decisions_client, app.state.model_repository)
+    add_model_services(
+        app, settings, ml_client, decisions_client, app.state.model_repository, app.state.raw_data_service
+    )
     app.include_router(health.router)
     app.include_router(preparation.router)
     app.include_router(season.router)

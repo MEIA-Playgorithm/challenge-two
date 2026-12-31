@@ -87,7 +87,7 @@ def test_the_players_route_has_the_fields_of_the_frontend(tmp_path: Path) -> Non
 
     body = client.get(f"/season/{TEAM}/games/{GAME}/players").json()
     players = body["players"]
-    assert body["algorithm"] == "ridge"
+    assert body["algorithm"] == "two_stage_ridge"
     assert body["model_versions"] == {"player_performance": 1}
     minutes_mae = client.get("/training/models/player_performance").json()["validation"]["mae_minutes"]
     points_mae = client.get("/training/models/player_performance").json()["validation"]["mae_points"]

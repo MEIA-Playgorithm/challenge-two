@@ -109,9 +109,14 @@ def game_result_margins(rows: list[dict]) -> list[list[float]]:
 
 
 def player_stats(rows: list[dict]) -> list[list[float]]:
-    """Give each player his usual points, rebounds, assists and minutes."""
-    stats = ["points", "rebounds_total", "assists", "minutes"]
+    """Give each player his usual points, rebounds and assists."""
+    stats = ["points", "rebounds_total", "assists"]
     return [[row.get(f"{stat}_decay12") or 0.0 for stat in stats] for row in rows]
+
+
+def player_minutes(rows: list[dict]) -> list[list[float]]:
+    """Give each player his usual minutes. They are the first step of the player model."""
+    return [[row.get("minutes_decay12") or 0.0] for row in rows]
 
 
 class FakeMlClient(MlClient):
@@ -126,6 +131,7 @@ class FakeMlClient(MlClient):
         self.predictors: dict[str, Predictor] = {
             "home_margin": game_result_margins,
             "points": player_stats,
+            "minutes": player_minutes,
         }
 
     def train(
