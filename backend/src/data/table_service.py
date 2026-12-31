@@ -22,16 +22,19 @@ from preparation.raw_data_repository import RawDataRepository
 from preparation.raw_data_service import RawDataService
 from settings import DatabaseSettings
 
-# The primary key of each table, as in database/init/schema.sql. It orders the pages.
-PRIMARY_KEYS = {
-    "games": "game_id",
-    "team_games": "game_id, team_id",
-    "player_games": "game_id, player_id",
-    "game_features": "game_id",
-    "player_features": "game_id, player_id",
-    "schedule": "game_id",
-    "teams": "team_id",
-    "injury_reports": "game_id, team_id, person_id",
+# The order of the pages: the newest games first, then the primary key of database/init/schema.sql.
+# A table with no date uses the season in the game number: "0022500741" is 2025, and "0029901189" is 1999.
+# The first season is 1946, so 46 comes last and 45 (the year 2045) comes first.
+NEWEST_SEASON = "(CAST(SUBSTR(game_id, 4, 2) AS INTEGER) + 54) %% 100 DESC, game_id DESC"
+PAGE_ORDER = {
+    "games": sql.SQL("game_date DESC NULLS LAST, game_id"),
+    "team_games": sql.SQL(f"{NEWEST_SEASON}, team_id"),
+    "player_games": sql.SQL(f"{NEWEST_SEASON}, player_id"),
+    "game_features": sql.SQL("game_date DESC NULLS LAST, game_id"),
+    "player_features": sql.SQL("game_date DESC NULLS LAST, game_id, player_id"),
+    "schedule": sql.SQL("game_date DESC NULLS LAST, game_id"),
+    "teams": sql.SQL("team_id"),
+    "injury_reports": sql.SQL("game_date DESC NULLS LAST, game_id, team_id, person_id"),
 }
 
 
@@ -139,8 +142,9 @@ class TableService:
             if count_row is None:
                 raise RuntimeError("COUNT returned no row")
             total = count_row[0]
-            order = sql.SQL(", ").join(sql.Identifier(key) for key in PRIMARY_KEYS[name].split(", "))
-            query = sql.SQL("SELECT * FROM {} ORDER BY {} LIMIT %s OFFSET %s").format(sql.Identifier(name), order)
+            query = sql.SQL("SELECT * FROM {} ORDER BY {} LIMIT %s OFFSET %s").format(
+                sql.Identifier(name), PAGE_ORDER[name]
+            )
             page = read_frame(conn, query, (limit, offset), dtypes)
         return TablePage(table.name, total, limit, offset, [c.name for c in table.columns], row_values(page))
 
