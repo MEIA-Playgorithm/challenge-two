@@ -236,6 +236,46 @@ CREATE TABLE play_chances (
     PRIMARY KEY (game_id, team_id, player_id)
 );
 
+-- The inputs of the classifier player_availability, 1 row for each listed player of each game. played is the answer.
+CREATE TABLE play_rows (
+    game_id TEXT NOT NULL,
+    game_date TIMESTAMP,
+    season_start BIGINT,
+    team_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    status TEXT,
+    recent_minutes DOUBLE PRECISION,
+    played DOUBLE PRECISION,
+    status_level DOUBLE PRECISION,
+    same_reason DOUBLE PRECISION,
+    reason_managed DOUBLE PRECISION,
+    last_level DOUBLE PRECISION,
+    status_share DOUBLE PRECISION,
+    status_share_player DOUBLE PRECISION,
+    status_share_team DOUBLE PRECISION,
+    back_to_back_share DOUBLE PRECISION,
+    missed_games DOUBLE PRECISION,
+    absent_last DOUBLE PRECISION,
+    days_since_game DOUBLE PRECISION,
+    games_in_a_row DOUBLE PRECISION,
+    bench_share_last10 DOUBLE PRECISION,
+    bench_last DOUBLE PRECISION,
+    played_share_last10 DOUBLE PRECISION,
+    played_share_season DOUBLE PRECISION,
+    career_games DOUBLE PRECISION,
+    last_minutes DOUBLE PRECISION,
+    minutes_last3 DOUBLE PRECISION,
+    minutes_season DOUBLE PRECISION,
+    minutes_7_days DOUBLE PRECISION,
+    others_minutes DOUBLE PRECISION,
+    rank_healthy DOUBLE PRECISION,
+    team_rest DOUBLE PRECISION,
+    team_games DOUBLE PRECISION,
+    gap_top10 DOUBLE PRECISION,
+    gap_top6 DOUBLE PRECISION,
+    PRIMARY KEY (game_id, team_id, player_id)
+);
+
 -- The counts of the injury report files, one row for each season (start year).
 CREATE TABLE injury_audit (
     season BIGINT NOT NULL,

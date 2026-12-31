@@ -22,7 +22,7 @@ GRID: dict[str, dict[str, tuple[float, ...]]] = {
     "elastic_net": {"C": (0.1, 0.03)},
     "decision_tree": {"max_depth": (3, 4)},
     "random_forest": {},
-    "gradient_boosting": {"l2_regularization": (1, 10)},
+    "gradient_boosting": {"l2_regularization": (1, 10), "max_depth": (3, 5)},
 }
 # Elastic net is the logistic regression with this share of L1 penalty. The rest is L2.
 L1_RATIO = 0.5
@@ -145,7 +145,7 @@ def train(
         estimator = HistGradientBoostingClassifier(
             max_iter=200,
             learning_rate=0.05,
-            max_depth=3,
+            max_depth=int(settings["max_depth"]),
             l2_regularization=settings["l2_regularization"],
             early_stopping=False,
             random_state=42,

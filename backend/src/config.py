@@ -32,6 +32,7 @@ class GameDataSchema:
     players_file: str
     injury_reports_file: str
     injury_reports_first_season: int
+    injury_reports_history_season: int
     schedule_files: list[str]
     teams_file: str
     raw_games: dict[str, str]
@@ -100,6 +101,7 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         players_file=config["raw"]["players"]["file"],
         injury_reports_file=config["raw"]["injury_reports"]["file"],
         injury_reports_first_season=config["raw"]["injury_reports"]["first_season"],
+        injury_reports_history_season=config["raw"]["injury_reports"]["history_season"],
         schedule_files=[source["file"] for source in config["raw"]["schedule"]],
         teams_file=config["raw"]["teams"]["file"],
         raw_games=config["raw"]["games"]["columns"],

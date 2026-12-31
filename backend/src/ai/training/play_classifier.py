@@ -10,16 +10,15 @@ import pandas as pd
 import psycopg
 
 from ai.ml_client import MlClient
-from ai.training.classification import metrics
-from config import GameDataSchema
+from ai.training.classification import CANDIDATES, metrics
 from db import read_frame
-from features.availability_features import AVAILABILITY_FEATURES, STATUSES, availability_rows
+from features.availability_features import AVAILABILITY_FEATURES, NOT_LISTED, ROTATION_MINUTES
 
 # The candidate with the lowest log loss on the 4 seasons before the test season.
 PLAY_ALGORITHM = "gradient_boosting"
-PLAY_PARAMETERS = {"l2_regularization": 1.0}
-# The model learns from the rotation players and is scored on them: they decide the plan.
-ROTATION_MINUTES = 12
+PLAY_PARAMETERS = {"l2_regularization": 1.0, "max_depth": 5.0}
+# The many rows of this model allow deeper trees, so it also tries them.
+PLAY_CANDIDATES = (*CANDIDATES, ("gradient_boosting_depth_5", PLAY_ALGORITHM, PLAY_PARAMETERS))
 # With fewer earlier rows, a season has no chances and the app follows the injury report.
 MIN_ROWS = 1000
 CHANCE_TYPES = {
@@ -29,22 +28,31 @@ CHANCE_TYPES = {
     "player_id": "str",
     "chance": "float64",
 }
+# The columns of the table play_rows. recent_minutes is the mean of the last 10 games of the player.
+PLAY_ROW_TYPES = {
+    "game_id": "str",
+    "game_date": "datetime64[ns]",
+    "season_start": "int64",
+    "team_id": "str",
+    "player_id": "str",
+    "status": "str",
+    "recent_minutes": "float64",
+    "played": "float64",
+    **dict.fromkeys(AVAILABILITY_FEATURES, "float64"),
+}
 
 
 def rotation_rows(rows: pd.DataFrame) -> pd.DataFrame:
+    """Return the players of the rotation. The model learns from them and is scored on them: they decide the plan."""
     return rows[rows["recent_minutes"] >= ROTATION_MINUTES]
 
 
-def read_play_rows(conn: psycopg.Connection, schema: GameDataSchema, seasons: tuple[int, int]) -> pd.DataFrame:
-    """Return the rows of every listed player of these seasons. The season before them gives the last games of July."""
-    first, last = seasons
-    span = (first - 1, last)
-    games = read_frame(conn, "SELECT * FROM games WHERE season_start BETWEEN %s AND %s", span, schema.games)
-    of_games = "SELECT t.* FROM {} t JOIN games g USING (game_id) WHERE g.season_start BETWEEN %s AND %s"
-    player_games = read_frame(conn, of_games.format("player_games"), span, schema.player_games)
-    reports = read_frame(conn, of_games.format("injury_reports"), span, schema.injury_reports)
-    rows = availability_rows(games, player_games, reports)
-    return rows[rows["season_start"] >= first].reset_index(drop=True)
+def read_play_rows(conn: psycopg.Connection, seasons: tuple[int, int]) -> pd.DataFrame:
+    """Return the rows of every listed player from the first to the last of these seasons, as the preparation built them."""
+    query = (
+        "SELECT * FROM play_rows WHERE season_start BETWEEN %s AND %s ORDER BY game_date, game_id, team_id, player_id"
+    )
+    return read_frame(conn, query, seasons, PLAY_ROW_TYPES)
 
 
 def fit_play_model(ml: MlClient, rows: pd.DataFrame) -> dict:
@@ -62,11 +70,14 @@ def fit_play_model(ml: MlClient, rows: pd.DataFrame) -> dict:
 
 
 def season_chances(ml: MlClient, rows: pd.DataFrame) -> pd.DataFrame:
-    """Return the chance to play of each row, from a model that saw only the seasons before it: the table play_chances."""
+    """Return the chance to play of each row, from a model that saw only the seasons before it: the table play_chances.
+
+    A model needs an earlier season with injury reports, so the first of them has no chances.
+    """
     parts = []
     for season, of_season in rows.groupby("season_start"):
         earlier = rotation_rows(rows[rows["season_start"] < season])
-        if len(earlier) < MIN_ROWS:
+        if len(earlier) < MIN_ROWS or earlier["status"].isna().all():
             continue
         model = fit_play_model(ml, earlier)
         predicted = ml.predict(model, of_season[AVAILABILITY_FEATURES].to_numpy().tolist())
@@ -83,8 +94,7 @@ def play_rule_metrics(scored: pd.DataFrame, history: pd.DataFrame) -> dict[str, 
     """
 
     def group(rows: pd.DataFrame) -> pd.Series:
-        status = sum((rows[f"status_{name.lower()}"] * (place + 1) for place, name in enumerate(STATUSES)), 0)
-        return status * 10 + rows["missed_games"].clip(upper=2)
+        return rows["status_level"].fillna(NOT_LISTED) * 10 + rows["missed_games"].clip(upper=2)
 
     mean = history["played"].mean()
     table = history.groupby(group(history))["played"].mean()

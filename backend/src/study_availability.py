@@ -167,12 +167,11 @@ def model_scores(ml: MlClient, chances: pd.DataFrame, statuses: pd.DataFrame, te
 
 
 def main() -> None:
-    schema = load_game_data_schema(settings.config_file)
     test_season = load_split_seasons(settings.config_file).test_season
     ml = MlClient(settings.ml_url)
     with connect(settings.database) as conn:
         chances = read_frame(conn, "SELECT * FROM play_chances", None, CHANCE_TYPES)
-        statuses = read_play_rows(conn, schema, (FIRST_SEASON, test_season))
+        statuses = read_play_rows(conn, (FIRST_SEASON, test_season))
     results = {"limit": PLAY_CHANCE, "win_model": model_scores(ml, chances, statuses, test_season), "plans": {}}
     earlier = []
     for season in (*PLAN_SEASONS, test_season):

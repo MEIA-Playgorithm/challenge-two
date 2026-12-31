@@ -15,7 +15,8 @@ from errors import InvalidDataError
 
 # The seasons that choose the candidate: the validation season and the 3 seasons before it.
 SELECTION_SEASONS = 4
-CANDIDATES: tuple[tuple[str, str, dict[str, float]], ...] = (
+Candidates = tuple[tuple[str, str, dict[str, float]], ...]
+CANDIDATES: Candidates = (
     ("logistic_C0.1", "logistic_regression", {"C": 0.1}),
     ("logistic_C1", "logistic_regression", {"C": 1.0}),
     ("logistic_C10", "logistic_regression", {"C": 10.0}),
@@ -105,6 +106,7 @@ def train_classifiers(
     rows: pd.DataFrame,
     seasons: SplitSeasons,
     rules: Rules = win_rule_metrics,
+    candidates: Candidates = CANDIDATES,
 ) -> ModelVersion:
     """Choose the candidate on rolling seasons, measure the importance on the last one, then refit and score the test."""
     target = spec.targets[0]
@@ -130,7 +132,7 @@ def train_classifiers(
     known = sorted(final.season_start.unique())
     scored_seasons = known[1:][-SELECTION_SEASONS:]
     comparisons, trials = [], {}
-    for name, algorithm, parameters in CANDIDATES:
+    for name, algorithm, parameters in candidates:
         folds = []
         for season in scored_seasons:
             scored = final[final.season_start == season]

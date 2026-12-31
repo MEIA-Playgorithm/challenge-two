@@ -80,6 +80,8 @@ raw:
   injury_reports:
     file: sportsdataverse_injuries/injury_report_{year}.csv
     first_season: 2019
+    # The file of this season starts in December. It only gives the past of the chance to play.
+    history_season: 2018
     columns:
       game_id: str
       game_date: str
@@ -490,10 +492,10 @@ training:
 
     # Who plays: the chance that a listed player plays. The inputs are in features/availability_features.py.
     - name: player_availability
-      data: player_games
+      data: play_rows
       algorithm: play_classifier
       targets: [played]
-      first_season: 2019
+      first_season: 2018
       baselines: {}
       ablation: {}
 

@@ -27,7 +27,8 @@ def data() -> tuple[list, list, list]:
     + [("elastic_net", {"C": c}) for c in [0.03, 0.1]]
     + [("decision_tree", {"max_depth": depth}) for depth in [3, 4]]
     + [("random_forest", {})]
-    + [("gradient_boosting", {"l2_regularization": l2}) for l2 in [1.0, 10.0]],
+    + [("gradient_boosting", {"l2_regularization": l2}) for l2 in [1.0, 10.0]]
+    + [("gradient_boosting", {"l2_regularization": 1.0, "max_depth": 5})],
 )
 def test_numeric_json_matches_reference_pipeline(client: TestClient, algorithm: str, parameters: dict) -> None:
     inputs, outputs, queries = data()
@@ -59,7 +60,7 @@ def test_numeric_json_matches_reference_pipeline(client: TestClient, algorithm: 
             HistGradientBoostingClassifier(
                 max_iter=200,
                 learning_rate=0.05,
-                max_depth=3,
+                max_depth=parameters.get("max_depth", 3),
                 l2_regularization=parameters["l2_regularization"],
                 early_stopping=False,
                 random_state=42,
