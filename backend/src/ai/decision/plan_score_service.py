@@ -1,40 +1,40 @@
-"""The win chance of a plan: the game result model, moved by the production that the plan adds."""
+"""The win chance of a plan: the game result model, moved by the value of the players that the plan adds."""
 
 from dataclasses import dataclass
+from statistics import linear_regression
 
 from ai.decision.plan_service import PlanService
-from ai.decision.planning import PlanRequest, PlanResult, PlanScore, joining_players
+from ai.decision.planning import PlanPlayer, PlanRequest, PlanResult, PlanScore, joining_players
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import GamePlayers, WinChance
 from ai.prediction.win_chance_service import WinChanceService, margin_win_chance
 from ai.training.model_repository import ModelRepository
 from ai.training.training import ModelVersion
-from features.usual_rotation import NOT_PLAYING, usual_production
+from features.player_value import lineup_value, usual_value
+from features.usual_rotation import NOT_PLAYING, TEAM_MINUTES, usual_production
 
 
 @dataclass(frozen=True)
 class PlanChange:
-    """What a plan changes against the players that the model expects.
+    """What a plan changes against the usual rotation that the model expects.
 
-    production is the one of the plan minus the one of the usual rotation. missing is the recent production of the
-    players that the coach takes out, minus the one of the reported players that he brings back.
+    value is in points of margin (features/player_value.py) and moves the win chance. production is the team production.
     """
 
-    production: float
-    missing: float = 0.0
+    value: float
+    production: float = 0.0
 
 
-def model_weight(model: ModelVersion, feature: str) -> float:
-    return dict(zip(model.features, model.model["coefficients"][0], strict=True)).get(feature, 0.0)
+def value_weight(model: ModelVersion) -> float:
+    """Return the points of margin for 1 point of lineup value: the coefficient of diff_lineup_value.
 
-
-def production_weight(model: ModelVersion) -> float:
-    """Return the points of margin for 1 unit of production: the coefficient of diff_plan of the game result model."""
-    return model_weight(model, "diff_plan")
+    A version from before this input has no weight for it, so a plan does not move its win chance. Train the model again.
+    """
+    return dict(zip(model.features, model.model["coefficients"][0], strict=True)).get("diff_lineup_value", 0.0)
 
 
 def margin_change(model: ModelVersion, change: PlanChange) -> float:
-    return production_weight(model) * change.production + model_weight(model, "diff_missing") * change.missing
+    return value_weight(model) * change.value
 
 
 def plan_win_chance(model: ModelVersion, margin: float, change: PlanChange) -> float:
@@ -42,34 +42,47 @@ def plan_win_chance(model: ModelVersion, margin: float, change: PlanChange) -> f
     return margin_win_chance(model, margin + margin_change(model, change))
 
 
+def plan_value(result: PlanResult) -> float | None:
+    """Return the value of the minutes of a plan, in points of margin, or None without a plan."""
+    if result.plan is None:
+        return None
+    values = {player.player_id: player.margin_value for player in result.players}
+    return lineup_value([(item.minutes, values[item.player_id]) for item in result.plan.minutes])
+
+
+def production_price(model: ModelVersion, players: tuple[PlanPlayer, ...]) -> float:
+    """Return the points of margin of 1 unit of production, for these players.
+
+    The model has no price for the production. This is the slope of the line through the value and the production per
+    minute of the players: how much more a player is worth when he produces 1 unit more.
+    """
+    rates = [player.value_per_minute for player in players]
+    if len(set(rates)) < 2:
+        return 0.0
+    return value_weight(model) * linear_regression(rates, [p.margin_value / TEAM_MINUTES for p in players]).slope
+
+
 def plan_change(game_players: GamePlayers, result: PlanResult) -> PlanChange | None:
     """Return what the plan changes against the model, or None without a plan or a usual rotation.
 
-    Both parts use the value per minute of the player model and the standard weights, so priorities cannot raise them.
-    The usual rotation follows the rule of diff_plan. A player who is absent without a report has no price in missing:
-    the model counts him as available for both teams, and a price does not predict games better (docs/GAME_PLAN.md).
+    The usual rotation follows the rule of diff_lineup_value: the players who are not on the report as out, with their
+    recent minutes. So a player who does not play costs the difference between him and the ones who take his minutes.
+    A player who is absent without a report counts as available for the model, for both teams (docs/GAME_PLAN.md).
+    The priorities of the coach change no value, so they cannot raise the win chance of the same minutes.
     """
-    values = {p.player_id: p.value_per_minute for p in game_players.players if p.value_per_minute is not None}
-    recent = {
-        player.player_id: (player.minutes, values[player.player_id] * player.minutes)
-        for player in game_players.players
-        if player.minutes and player.player_id in values
-    }
-    reported = {player.player_id for player in game_players.players if player.status in NOT_PLAYING}
     # The model does not know a player that the coach adds, so he is a gain of the plan.
-    joined = {player.player_id for player in game_players.players if player.joined}
-    usual = usual_production([item for player_id, item in recent.items() if player_id not in reported | joined])
-    if result.plan is None or usual is None:
+    expected = [p for p in game_players.players if p.minutes and p.status not in NOT_PLAYING and not p.joined]
+    usual = usual_value([(p.minutes, p.margin_value) for p in expected if p.minutes and p.margin_value is not None])
+    rates = {p.player_id: p.value_per_minute for p in game_players.players if p.value_per_minute is not None}
+    produced = usual_production(
+        [(p.minutes, rates[p.player_id] * p.minutes) for p in expected if p.minutes and p.player_id in rates]
+    )
+    planned = plan_value(result)
+    if result.plan is None or planned is None or usual is None or produced is None:
         return None
-    # The rule of diff_missing: a player counts with enough games this season, when the player model predicts him.
-    known = {p.player_id for p in game_players.players if p.prediction is not None and p.prediction.source == "model"}
-    out = {player.player_id for player in result.players if not player.can_start}
-    absent = reported | {player.player_id for player in game_players.players if not player.availability}
-    missing = {player_id: production for player_id, (_, production) in recent.items() if player_id in known}
     return PlanChange(
-        production=sum(values[item.player_id] * item.minutes for item in result.plan.minutes) - usual,
-        missing=sum(missing.get(player_id, 0.0) for player_id in out - absent)
-        - sum(missing.get(player_id, 0.0) for player_id in reported - out),
+        value=planned - usual,
+        production=sum(rates[item.player_id] * item.minutes for item in result.plan.minutes) - produced,
     )
 
 

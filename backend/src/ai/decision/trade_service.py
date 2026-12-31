@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from time import perf_counter
 
-from ai.decision.plan_score_service import production_weight
+from ai.decision.plan_score_service import plan_value, value_weight
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import PlanRequest, PlanResult
 from ai.decision.request_cache import RequestCache
@@ -65,14 +65,6 @@ def swapped(team: GamePlayers, send: tuple[str, ...], other: GamePlayers, receiv
     """Return the players of a team after it sends some and receives others."""
     received = [player for player in other.players if player.player_id in receive]
     return replace(team, players=without(team, send).players + received)
-
-
-def plan_production(result: PlanResult) -> float | None:
-    """Return the production of a plan, or None without a plan."""
-    if result.plan is None:
-        return None
-    values = {player.player_id: player.value_per_minute for player in result.players}
-    return sum(values[item.player_id] * item.minutes for item in result.plan.minutes)
 
 
 def wins_gained(model: ModelVersion, margins: tuple[float, ...], change: float) -> float:
@@ -191,8 +183,8 @@ class TradeService:
 
     def _gains(self, teams: TradeTeams, before: PlanResult, after: PlanResult) -> bool:
         """Return whether the plan after the trade beats the plan of today by the smallest gain that counts."""
-        now, then = plan_production(before), plan_production(after)
-        return now is not None and then is not None and production_weight(teams.model) * (then - now) >= MIN_GAIN
+        now, then = plan_value(before), plan_value(after)
+        return now is not None and then is not None and value_weight(teams.model) * (then - now) >= MIN_GAIN
 
     def _result(
         self,
@@ -211,13 +203,13 @@ class TradeService:
     ) -> TradeSide:
         margins = teams.margins[team.team_id]
         wins = sum(margin_win_chance(teams.model, margin) for margin in margins)
-        now, then = plan_production(before), plan_production(after)
+        now, then = plan_value(before), plan_value(after)
         if now is None or then is None or before.plan is None or after.plan is None:
             return TradeSide(team.team_id, None, len(margins), round(wins, 1), None, False, before, after, None)
         # The team can leave the players on the bench without a trade, so a trade must beat that too.
-        benched = plan_production(self._plan(without(team, send))) if send else None
+        benched = plan_value(self._plan(without(team, send))) if send else None
         alone = now if benched is None else max(now, benched)
-        change = production_weight(teams.model) * (then - alone)
+        change = value_weight(teams.model) * (then - alone)
         return TradeSide(
             team_id=team.team_id,
             margin_change=round(change, 2),

@@ -7,6 +7,7 @@ import pandas as pd
 
 from config import GameDataSchema
 from features.elo import add_elo
+from features.player_value import add_lineup_value
 from features.usual_rotation import add_plan_differences
 
 
@@ -193,6 +194,7 @@ def build_fixture_features(
     features = build_features(pd.concat([history, unplayed], ignore_index=True), team_games, schema)
     features = features[features["game_id"].isin(fixtures["game_id"])]
     features = add_plan_differences(features, player_games, history, injury_reports, weights, schema.player_min_games)
+    features = add_lineup_value(features, player_games, history, injury_reports)
     features = features.set_index("game_id", drop=False)
     # The schedule holds the season only. For an opener, the history gives the last game of an earlier season.
     played = pd.concat([schedule, history[["game_date", "home_team_id", "away_team_id"]]])

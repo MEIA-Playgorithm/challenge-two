@@ -79,6 +79,8 @@ class PlanPlayer:
     can_start: bool
     # The starting-five coefficient, in points of margin. None: the model does not know him and the plan uses 0.
     lineup_coefficient: float | None = None
+    # The points that he moves the margin in 48 minutes. The win chance of the plan uses it (features/player_value.py).
+    margin_value: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -140,7 +142,10 @@ class PlanResult:
 
 @dataclass(frozen=True)
 class PlanScore:
-    """The win chance of a plan. production_change and margin_change compare it with the usual rotation."""
+    """The win chance of a plan. production_change and margin_change compare it with the usual rotation.
+
+    margin_change comes from the value of the players and not from the production, so the 2 can have opposite signs.
+    """
 
     request: PlanRequest
     result: PlanResult

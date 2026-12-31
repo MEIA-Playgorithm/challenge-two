@@ -141,6 +141,7 @@ def make_player(name: str, minutes: float, rate: float) -> GamePlayer:
         ranges=None,
         value_per_minute=rate,
         role=None,
+        margin_value=20 * (rate - 0.8),
     )
 
 

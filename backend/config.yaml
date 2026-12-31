@@ -307,7 +307,9 @@ features:
     # most minutes in their last 10 games of the season, with their minutes scaled to 240. See docs/GAME_PLAN.md.
     # diff_missing: the recent production of the players who are Out or Doubtful, home minus away. See docs/MODELS.md.
     # diff_impact: the plus-minus of the usual squad, this season and the last one. See docs/MODELS.md.
-    plan: [diff_plan, diff_missing, diff_impact]
+    # diff_lineup_value: the value of the players who can play, in points of margin, home minus away. The model reads it.
+    # The 3 columns before it are for the studies. See docs/MODELS.md.
+    plan: [diff_plan, diff_missing, diff_impact, diff_lineup_value]
     # Pregame ratings and a fixed Elo baseline, appended to the stored frame.
     elo: [diff_elo, elo_probability]
   # Key columns of the table. The model columns follow them, all float64.
@@ -369,13 +371,12 @@ training:
         - away_rest_days
         - home_back_to_back
         - away_back_to_back
-        - diff_plan
-        - diff_missing
-        # The impact of the squad lowers the error in each of the 4 rolling seasons before the test season.
-        - diff_impact
+        # The value of the players who can play. It took the place of diff_plan, diff_missing and diff_impact, so an
+        # absence, a plan and a trade have 1 price. See docs/MODELS.md.
+        - diff_lineup_value
         # The Elo rating lowers the error in each of the 4 rolling seasons before the test season. See docs/MODELS.md.
         - diff_elo
-      # The first season with injury reports, which diff_plan needs.
+      # The first season with injury reports, which diff_lineup_value needs.
       first_season: 2019
       # For the evidence of each version: the simple rule of each target, and the feature groups of the ablation.
       baselines:
@@ -386,8 +387,7 @@ training:
         last season: [diff_previous_win, diff_previous_margin]
         rest and schedule:
           [home_games_played, away_games_played, home_rest_days, away_rest_days, home_back_to_back, away_back_to_back]
-        usual rotation: [diff_plan, diff_missing]
-        squad impact: [diff_impact]
+        players who can play: [diff_lineup_value]
         team rating: [diff_elo]
     # We chose the 25 inputs on the seasons 2020-21 to 2024-25 (scripts/study_player_model.py). See docs/MODELS.md.
     - name: player_performance

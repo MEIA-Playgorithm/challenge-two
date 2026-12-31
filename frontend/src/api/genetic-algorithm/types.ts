@@ -23,6 +23,7 @@ export type PlanPlayer = {
   tired: boolean;
   can_start: boolean;
   lineup_coefficient: number | null; // points of margin he adds to a starting five; null: unknown, the plan uses 0
+  margin_value: number; // points that he moves the margin in 48 minutes; the win chance of the plan uses it
 };
 
 // GA: the starters, the minutes and the value of the plan. Pages: Plan (Rotation, Substitutions), court.

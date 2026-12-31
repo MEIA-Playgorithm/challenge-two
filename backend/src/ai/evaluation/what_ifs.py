@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from ai.decision.effort_states import allowed_plans
 from ai.decision.next_games import HorizonPlan, HorizonRequest, NextGamesSettings
 from ai.decision.next_games_service import NextGamesService
-from ai.decision.plan_score_service import PlanChange, plan_change, plan_win_chance, production_weight
+from ai.decision.plan_score_service import PlanChange, plan_change, plan_value, plan_win_chance, production_price
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import MinutesSettings, PlanRequest, RotationSettings, SubstitutionSettings
 from ai.decision.rule_plans import rule_minutes
@@ -16,6 +16,7 @@ from ai.prediction.expected_wins import exact_distribution
 from ai.prediction.prediction import GamePlayers
 from ai.training.training import ModelVersion
 from errors import InvalidDataError
+from features.player_value import lineup_value
 
 # The size of the rotation of the substitution what-if. With 10 players, blocks of 2 minutes give too many states.
 SHORT_ROTATION = 7
@@ -70,7 +71,7 @@ def last_quarter(
     """Return the win chances of the last quarter when the order can react to the score."""
     result = plans.plan_with(players, PlanRequest())
     problems = service.quarter_problems(players, result, result.plan) if result.plan else None
-    return score_order(problems[-1], production_weight(model), START_MARGINS) if problems else None
+    return score_order(problems[-1], production_price(model, result.players), START_MARGINS) if problems else None
 
 
 def half_blocks(rotation: RotationSettings) -> RotationSettings:
@@ -146,11 +147,11 @@ def plan_effect(
     if result.plan is None or change is None:
         return None
     planned = {item.player_id: item.minutes for item in result.plan.minutes}
+    values = {player.player_id: player.margin_value for player in result.players}
     rates = {player.player_id: player.value_per_minute for player in result.players}
-    produced = sum(rates[player] * given for player, given in planned.items())
     equal = rule_minutes(list(result.players), list(result.plan.starters), set(planned), {}, minutes)["Equal minutes"]
-    equal_produced = sum(rates[player] * given for player, given in equal.items())
-    equal_change = PlanChange(change.production + equal_produced - produced, change.missing)
+    equal_value = lineup_value([(given, values[player]) for player, given in equal.items()])
+    equal_change = PlanChange(change.value + equal_value - (plan_value(result) or 0.0))
 
     best = max(planned, key=lambda player: rates[player] * planned[player])
     other = plans.plan_with(players, PlanRequest(locks={best: "out"}))

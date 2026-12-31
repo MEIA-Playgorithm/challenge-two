@@ -11,6 +11,7 @@ from ai.prediction.prediction import GamePlayer, PlayerRanges, StatLine
 from ai.prediction.production import player_range, weighted_production
 from ai.prediction.roles import player_role
 from ai.training.training import ModelVersion
+from features.player_value import value_before
 from features.usual_rotation import RECENT_GAMES, is_absent
 
 POSITIONS = ["G", "F", "C"]
@@ -115,6 +116,7 @@ def describe_player(
         value_per_minute=None,
         role=None,
         joined=joined,
+        margin_value=None if games is None else round(value_before(games, roster.season_start), 2),
     )
     player = replace(player, role=player_role(prediction, player.predicted_minutes, player.position))
     if prediction is None or not player.predicted_minutes or player.predicted_minutes <= 0:

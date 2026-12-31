@@ -76,7 +76,6 @@ def absence_margins() -> pd.DataFrame:
             sign = of_season["home"].map({True: 1, False: -1})
             margins = {}
             for case in ("with", "without"):
-                # Both inputs change with the player. With 1 of them, the model would still count him as missing.
                 changed = of_season.assign(**{column: of_season[f"{column}_{case}"] for column in ABSENCE_INPUTS})
                 margins[f"margin_{case}"] = sign * predict(ml, model, changed)[:, 0]
             parts.append(of_season.assign(margin=sign * of_season["home_margin"], **margins))

@@ -7,14 +7,15 @@ from typing import Literal
 
 from ai.decision.planning import PlanResult
 from ai.prediction.prediction import GamePlayer
-from features.usual_rotation import usual_production
+from features.player_value import usual_value
 
 # The finder trades only players with 12 recent minutes, like the real moves of scripts/study_trades.py. The value per
 # minute of a player with fewer minutes says little about him in a bigger role.
 MIN_MINUTES = 12
-# The smallest gain that counts, in points of margin. The plan moves minutes in steps of 4, and 1 step from a bench
-# player to a regular (about 0.45 more production each minute) is worth 0.05 points. Less can be a rounding of the plan.
-MIN_GAIN = 0.05
+# The smallest gain that counts, in points of margin. The plan moves minutes in steps of 4. The 5 players of a team with
+# the most minutes are worth 9.8 points in 48 minutes more than the next 5 (2024-25), so 1 step from a bench player to a
+# regular is worth 0.16 points. Less can be a rounding of the plan.
+MIN_GAIN = 0.15
 
 Verdict = Literal["both_gain", "only_you", "no_gain", "you_lose", "no_plan"]
 
@@ -71,7 +72,7 @@ class TradeSearch:
 
 @dataclass(frozen=True)
 class Swap:
-    """A swap and its quick gains, in production."""
+    """A swap and its quick gains, in points of lineup value."""
 
     send: tuple[str, ...]
     receive: tuple[str, ...]
@@ -85,7 +86,7 @@ class Swap:
 
 @dataclass(frozen=True)
 class Offer:
-    """1 or 2 players that a team can send, the players it keeps, and its best quick production with no trade."""
+    """1 or 2 players that a team can send, the players it keeps, and its best quick value with no trade."""
 
     group: tuple[GamePlayer, ...]
     kept: tuple[GamePlayer, ...]
@@ -108,13 +109,13 @@ def can_be_traded(player: GamePlayer) -> bool:
     return bool(player.availability and player.value_per_minute and (player.minutes or 0) >= MIN_MINUTES)
 
 
-def quick_production(players: tuple[GamePlayer, ...]) -> float | None:
-    """Return the production of the usual rotation: the 10 players with the most minutes, scaled to 240 minutes."""
-    return usual_production(
+def quick_value(players: tuple[GamePlayer, ...]) -> float | None:
+    """Return the value of the usual rotation: the 10 players with the most minutes, scaled to 240 minutes."""
+    return usual_value(
         [
-            (player.predicted_minutes, player.value_per_minute * player.predicted_minutes)
+            (player.predicted_minutes, player.margin_value)
             for player in players
-            if player.availability and player.value_per_minute and player.predicted_minutes
+            if player.availability and player.margin_value is not None and player.predicted_minutes
         ]
     )
 
@@ -125,7 +126,7 @@ def offers(players: tuple[GamePlayer, ...], untouchable: set[str], wanted: set[s
     With no trade, the team plays as now or leaves the group on the bench, whichever gives more. So a trade gets no
     credit for sending away a weak player.
     """
-    now = quick_production(players)
+    now = quick_value(players)
     if now is None:
         return []
     found = []
@@ -134,7 +135,7 @@ def offers(players: tuple[GamePlayer, ...], untouchable: set[str], wanted: set[s
         for group in combinations(tradable, size):
             if wanted <= {player.player_id for player in group}:
                 kept = tuple(player for player in players if player not in group)
-                found.append(Offer(group, kept, max(now, quick_production(kept) or now)))
+                found.append(Offer(group, kept, max(now, now if (left := quick_value(kept)) is None else left)))
     return found
 
 
@@ -145,8 +146,8 @@ def all_swaps(
     their_offers = offers(theirs, set(), wanted)
     for our_offer in offers(ours, untouchable, set()):
         for their_offer in their_offers:
-            our_after = quick_production(our_offer.kept + their_offer.group)
-            their_after = quick_production(their_offer.kept + our_offer.group)
+            our_after = quick_value(our_offer.kept + their_offer.group)
+            their_after = quick_value(their_offer.kept + our_offer.group)
             if our_after is not None and their_after is not None:
                 yield Swap(
                     tuple(player.player_id for player in our_offer.group),

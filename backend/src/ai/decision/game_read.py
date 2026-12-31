@@ -47,4 +47,3 @@ class GameRead:
     priorities: Priorities
     options: tuple[PlanOption, ...]
     smallest_rotation: int | None
-    production_weight: float

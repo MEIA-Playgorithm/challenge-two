@@ -127,6 +127,7 @@ CREATE TABLE game_features (
     diff_plan DOUBLE PRECISION,
     diff_missing DOUBLE PRECISION,
     diff_impact DOUBLE PRECISION,
+    diff_lineup_value DOUBLE PRECISION,
     diff_elo DOUBLE PRECISION,
     elo_probability DOUBLE PRECISION,
     PRIMARY KEY (game_id)

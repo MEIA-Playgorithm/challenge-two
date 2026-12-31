@@ -94,6 +94,8 @@ class GamePlayer:
     role: str | None
     # The coach adds him: his last game was for another team, for example before a trade.
     joined: bool = False
+    # The points that he moves the margin in 48 minutes (features/player_value.py). None without an earlier game.
+    margin_value: float | None = None
 
     @property
     def predicted_minutes(self) -> float | None:

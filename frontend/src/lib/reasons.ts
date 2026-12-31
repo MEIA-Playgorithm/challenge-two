@@ -37,6 +37,7 @@ export function reasonSentence({ feature, label, points }: Driver, { us, them, h
       const agrees = feature === "diff_season_margin" && value * points > 0;
       return `${better} has the better results this season${agrees ? ` (${Math.abs(value).toFixed(1)} points per game better)` : ""}`;
     }
+    case "diff_lineup_value":
     case "diff_plan":
     case "diff_missing":
       return `${better} has the stronger group of players available`;

@@ -45,6 +45,7 @@ def build_player(
         tired=player.days_since_last_game == 1,
         can_start=lock != OUT,
         lineup_coefficient=coefficient,
+        margin_value=player.margin_value or 0.0,
     )
 
 

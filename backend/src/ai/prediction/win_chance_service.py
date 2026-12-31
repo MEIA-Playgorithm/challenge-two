@@ -39,6 +39,8 @@ DRIVER_GROUPS = (
         "Margin per game this season",
         ("diff_season_margin", "diff_opponent_adjusted_margin", "diff_last5_margin", "diff_last10_margin"),
     ),
+    DriverGroup("Players who can play", ("diff_lineup_value",)),
+    # Only the versions of the model before diff_lineup_value have these inputs.
     DriverGroup("Usual rotations and missing players", ("diff_plan", "diff_missing")),
     DriverGroup("Rest days of the home team", ("home_rest_days", "home_back_to_back")),
     DriverGroup("Rest days of the away team", ("away_rest_days", "away_back_to_back")),

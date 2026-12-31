@@ -19,12 +19,13 @@ from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.game_players_service import GamePlayersService
 from config import GameDataSchema
 from errors import InvalidDataError
-from features.usual_rotation import NOT_PLAYING, RECENT_GAMES, add_plan_differences
+from features.player_value import add_lineup_value
+from features.usual_rotation import NOT_PLAYING, RECENT_GAMES
 
 # The players of each plan who get a plan B in the study: the ones with the most minutes.
 ABSENT_PLAYERS = 3
-# The inputs of the win model that change when a player is out.
-ABSENCE_INPUTS = ("diff_plan", "diff_missing")
+# The input of the win model that changes when a player is out.
+ABSENCE_INPUTS = ("diff_lineup_value",)
 # A teammate with these minutes in the last game of the team is a regular.
 REGULAR_MINUTES = 20
 
@@ -216,15 +217,15 @@ def absence_differences(
 ) -> pd.DataFrame:
     """Return each absence of a best player, with the inputs as they are (without him) and as if he played (with him).
 
-    Each of ABSENCE_INPUTS gives 2 columns, for example diff_missing_without and diff_missing_with.
+    Each of ABSENCE_INPUTS gives 2 columns, diff_lineup_value_without and diff_lineup_value_with.
     """
     absences = star_absences(games, player_games, reports, weights, schema.player_min_games)
     fixtures = games[games["game_id"].isin(absences["game_id"])]
     for name, listed in (("without", reports), ("with", without_star_reports(reports, absences))):
-        filled = add_plan_differences(fixtures, player_games, games, listed, weights, schema.player_min_games)
+        filled = add_lineup_value(fixtures, player_games, games, listed)
         for column in ABSENCE_INPUTS:
             absences[f"{column}_{name}"] = absences["game_id"].map(filled.set_index("game_id")[column])
-    return absences.dropna(subset=["diff_plan_without", "diff_plan_with"])
+    return absences.dropna(subset=["diff_lineup_value_without", "diff_lineup_value_with"])
 
 
 @dataclass(frozen=True)

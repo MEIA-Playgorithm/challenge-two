@@ -7,6 +7,7 @@ from config import GameDataSchema
 from db import connect, write_table
 from features.game_features import build_features
 from features.player_features import build_player_features
+from features.player_value import add_lineup_value
 from features.usual_rotation import add_plan_differences
 from preparation.clean_data import (
     injury_audit,
@@ -84,6 +85,7 @@ class PreparationService:
             self._weights,
             schema.player_min_games,
         )
+        game_features = add_lineup_value(game_features, player_games, feature_games, injury_reports)
         tables = {
             "games": games,
             "team_games": team_games,

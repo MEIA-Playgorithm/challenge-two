@@ -14,8 +14,8 @@ from ai.decision.plan_problem import (
     read_choices,
     smallest_rotation,
 )
-from ai.decision.plan_score_service import plan_change
-from ai.decision.planning import PlanPlayer, PlanRequest, PlayerMinutes, Starter
+from ai.decision.plan_score_service import plan_change, plan_win_chance
+from ai.decision.planning import PlanPlayer, PlanRequest, PlanResult, PlayerMinutes, Starter
 from ai.prediction.prediction import GamePlayer, PlayerPrediction
 from config import load_decision_settings, load_minutes_settings, load_rotation_settings
 from conftest import (
@@ -315,7 +315,7 @@ def test_the_plan_route_errors(season_client: TestClient) -> None:
     assert season_client.post(plan_path(), json={"max_rotation": 13}).status_code == 422
 
 
-def test_the_win_chance_of_a_plan_moves_the_margin_by_the_coefficient_of_diff_plan(
+def test_the_win_chance_of_a_plan_moves_the_margin_by_the_value_of_its_players(
     season_client: TestClient,
 ) -> None:
     body = season_client.post(f"{plan_path()}/win-chance", json={}).json()
@@ -323,7 +323,11 @@ def test_the_win_chance_of_a_plan_moves_the_margin_by_the_coefficient_of_diff_pl
     assert set(body) == {"request", "result", "production_change", "margin_change", "win_probability"}
     assert body["request"]["profile"] == "balanced"
     # The fake model has the coefficient 0.5 for every feature.
-    assert body["margin_change"] == pytest.approx(0.5 * body["production_change"], abs=0.01)
+    state = cast("FastAPI", season_client.app).state
+    players = state.game_players_service.players(TEAM, LAST_GAME)
+    change = plan_change(players, state.plan_service.plan_with(players, PlanRequest()))
+    assert change is not None
+    assert body["margin_change"] == pytest.approx(0.5 * change.value, abs=0.01)
     assert 0.0 <= body["win_probability"] <= 1.0
     # The priorities do not change the production of the same minutes.
     scoring = season_client.post(f"{plan_path()}/win-chance", json={"profile": "scoring"}).json()
@@ -333,54 +337,66 @@ def test_the_win_chance_of_a_plan_moves_the_margin_by_the_coefficient_of_diff_pl
     assert (none["production_change"], none["win_probability"]) == (0.0, None)
 
 
-def test_a_player_who_the_coach_takes_out_costs_his_recent_production(season_client: TestClient) -> None:
+def with_minutes(result: PlanResult, minutes: dict[str, int]) -> PlanResult:
+    assert result.plan is not None
+    planned = tuple(PlayerMinutes(player_id, given) for player_id, given in minutes.items() if given)
+    return replace(result, plan=replace(result.plan, minutes=planned))
+
+
+def test_more_minutes_for_a_better_player_never_lower_the_win_chance(season_client: TestClient) -> None:
     state = cast("FastAPI", season_client.app).state
     players = state.game_players_service.players(TEAM, LAST_GAME)
     result = state.plan_service.plan_with(players, PlanRequest())
-    planned = {item.player_id for item in result.plan.minutes}
-    out = next(p for p in players.players if p.player_id in planned and p.prediction.source == "model")
+    model = state.model_repository.active_model("game_result")
+    planned = {item.player_id: item.minutes for item in result.plan.minutes}
+    first, second = list(planned)[:2]
 
-    # The same minutes, with the lock Out on 1 player: only the missing production changes.
-    locked = replace(
-        result,
-        players=tuple(replace(p, can_start=p.can_start and p.player_id != out.player_id) for p in result.players),
-    )
-    before, after = plan_change(players, result), plan_change(players, locked)
+    def chance(gap: float, moved: int) -> float:
+        """Give the first player this many minutes of the second one, and a value this much above his."""
+        rated = tuple(replace(p, margin_value=gap if p.player_id == first else 0.0) for p in result.players)
+        minutes = {**planned, first: planned[first] + moved, second: planned[second] - moved}
+        change = plan_change(players, with_minutes(replace(result, players=rated), minutes))
+        assert change is not None
+        return plan_win_chance(model, 0.0, change)
+
+    # The weight of the fake model is above 0, like the one of the real model.
+    assert chance(5.0, 4) > chance(5.0, 0)
+    assert chance(0.0, 4) == pytest.approx(chance(0.0, 0))
+    assert chance(-5.0, 4) < chance(-5.0, 0)
+
+
+def test_a_player_costs_the_difference_to_the_ones_who_take_his_minutes(season_client: TestClient) -> None:
+    state = cast("FastAPI", season_client.app).state
+    players = state.game_players_service.players(TEAM, LAST_GAME)
+    result = state.plan_service.plan_with(players, PlanRequest())
+    planned = {item.player_id: item.minutes for item in result.plan.minutes}
+    star, bench = list(planned)[:2]
+    values = {player.player_id: player.margin_value for player in result.players}
+
+    without = {**planned, star: 0, bench: planned[bench] + planned[star]}
+    before, after = plan_change(players, result), plan_change(players, with_minutes(result, without))
 
     assert before is not None
     assert after is not None
-    assert after.production == before.production
-    assert after.missing - before.missing == pytest.approx(out.value_per_minute * out.minutes)
+    assert after.value - before.value == pytest.approx(planned[star] * (values[bench] - values[star]) / 240)
 
 
-def test_only_a_choice_of_the_coach_changes_the_missing_production(season_client: TestClient) -> None:
+def test_the_model_already_counts_a_reported_player_as_missing(season_client: TestClient) -> None:
     state = cast("FastAPI", season_client.app).state
     players = state.game_players_service.players(TEAM, LAST_GAME)
     result = state.plan_service.plan_with(players, PlanRequest())
-    planned = {item.player_id for item in result.plan.minutes}
-    player = next(p for p in players.players if p.player_id in planned and p.prediction.source == "model")
-    production = player.value_per_minute * player.minutes
+    star = next(p for p in players.players if p.player_id == result.plan.minutes[0].player_id)
 
-    def missing(status: str | None, availability: float, *, plays: bool) -> float:
-        described = [
-            replace(p, status=status, availability=availability) if p.player_id == player.player_id else p
-            for p in players.players
-        ]
-        # 1 more player, so 5 are left when the report takes 1 out.
-        described.append(replace(player, player_id="another player"))
-        in_plan = tuple(replace(p, can_start=plays) if p.player_id == player.player_id else p for p in result.players)
-        change = plan_change(replace(players, players=described), replace(result, players=in_plan))
+    def value(status: str | None, *, joined: bool = False) -> float:
+        # 1 player more than the list, so 5 are left when the report takes him out.
+        extra = replace(star, player_id="star", margin_value=30.0, status=status, joined=joined)
+        change = plan_change(replace(players, players=[*players.players, extra]), result)
         assert change is not None
-        return change.missing
+        return change.value
 
-    # The model already counts a reported player as missing, and an absence without a report has no price of its own.
-    assert missing("Out", 0.0, plays=False) == 0
-    assert missing(None, 0.0, plays=False) == 0
-    # The coach brings back a player: only the reported one was missing for the model.
-    assert missing("Out", 0.0, plays=True) == pytest.approx(-production)
-    assert missing(None, 0.0, plays=True) == 0
-    # The coach takes out a player who can play.
-    assert missing(None, 1.0, plays=False) == pytest.approx(production)
+    # The same plan without him loses more when the model expects him. A player that the coach adds is not expected.
+    assert value(None) < value("Out")
+    assert value(None, joined=True) == value("Out")
 
 
 def test_the_checks_run_the_search_10_times(season_client: TestClient, decisions: FakeDecisionsClient) -> None:
@@ -405,7 +421,6 @@ def test_the_game_read_route(season_client: TestClient) -> None:
         "priorities",
         "options",
         "smallest_rotation",
-        "production_weight",
     }
     assert [option["name"] for option in body["options"]] == [
         "matchup",
@@ -416,7 +431,6 @@ def test_the_game_read_route(season_client: TestClient) -> None:
     ]
     assert body["team_line"]["them"]["points"] > 0
     assert body["priorities"]["name"] == "matchup"
-    assert body["production_weight"] == 0.5
 
 
 def test_a_new_active_version_of_the_players_model_is_used_at_once(tmp_path: Path) -> None:

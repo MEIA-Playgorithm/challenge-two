@@ -43,6 +43,7 @@ export type TeamRoster = { season_start: number; team_id: string; before: string
 // The other parts of GamePlayer come from ridge and the chance to play rule.
 export type PlayerFacts = {
   joined: boolean; // the coach added him: his last game was for another team
+  margin_value: number | null; // points that he moves the margin in 48 minutes: plus-minus, box score and usual minutes
   player_id: string;
   name: string;
   position: string;

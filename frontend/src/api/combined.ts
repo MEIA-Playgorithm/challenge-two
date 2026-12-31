@@ -53,7 +53,6 @@ export type GameRead = {
   priorities: Priorities; // AHP: the weights of the needs
   options: { name: ProfileName | "matchup"; score: PlanScore }[]; // linear regression (win chance) of a GA plan: the model plan (matchup weights) first, then the fixed profiles
   smallest_rotation: number | null; // GA: the fewest players whose minute caps fill 240 minutes
-  production_weight: number; // linear regression: points of margin for 1 unit of team production
 };
 
 // Real data (facts, chance to play) + ridge (prediction and role). Pages: Predict, Plan, Trades.

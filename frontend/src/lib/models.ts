@@ -73,6 +73,7 @@ const FEATURE: Record<string, string> = {
   elo_probability: "Win chance from the team rating (Elo)",
   diff_plan: "Production of the usual rotation",
   diff_missing: "Production of missing players",
+  diff_lineup_value: "Value of the players who can play",
   diff_impact: "Plus-minus of the squad, this season and last",
   diff_previous_win: "Win share, last season",
   diff_previous_margin: "Margin, last season",

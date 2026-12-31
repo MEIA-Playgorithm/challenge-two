@@ -3,7 +3,7 @@
 from ai.decision.game_read import GameAvailability, GameRead, PlanOption, TeamLine
 from ai.decision.game_reasons import game_reasons, reason_pairs, team_line
 from ai.decision.plan_problem import smallest_rotation
-from ai.decision.plan_score_service import PlanScoreService, production_weight
+from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.planning import MinutesSettings, PlanRequest
 from ai.decision.priorities import PROFILES, ahp
 from ai.parallel import in_parallel
@@ -62,5 +62,4 @@ class GameReadService:
                 PlanRequest(locks={p.player_id: "out" for p in ours.players if not p.availability}),
                 self._minutes,
             ),
-            production_weight=production_weight(model),
         )
