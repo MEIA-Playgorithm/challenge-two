@@ -2112,3 +2112,7 @@ button.more-out { border: 0; cursor: pointer; font: inherit; font-size: 13px; fo
   .replay { min-height: 0; } .main > .page > .replay .ribbon { height: 44px; min-height: 44px; }
 }
 @media (min-width: 1800px) and (min-height: 950px) { .main > .page > .replay .ribbon { min-height: 98px; } }
+
+/* The game sheet is as tall as its content, and the printed page has no dark frame. */
+.sheet { flex: none; }
+@media print { :root { color-scheme: light !important; } html, body, #root { background: #fff !important; } }
