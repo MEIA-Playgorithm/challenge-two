@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 
 from ai.prediction.prediction import PlayerPrediction, Range
 from ai.prediction.production import eighty_percent_range, weighted_production
-from conftest import copy_fixture_with_absences, fixture_config_text, make_settings, trained_client
+from config import load_expected_wins_settings
+from conftest import CONFIG_FILE, copy_fixture_with_absences, fixture_config_text, make_settings, trained_client
 
 TEAM = "1610612738"
 OTHER_TEAM = "1610612737"
@@ -132,7 +133,7 @@ def test_the_expected_wins_route_gives_the_chance_of_the_target(tmp_path: Path) 
     only_last = client.get(url, params={"target": last}).json()
 
     assert plain["target_probability"] is None
-    assert plain["sigma"] == 4.0
+    assert plain["sigma"] == load_expected_wins_settings(CONFIG_FILE).strength_shift
     assert everything["target_probability"] == pytest.approx(1.0)
     assert nothing["target_probability"] == 0.0
     assert only_last["target_probability"] == pytest.approx(plain["distribution"][-1]["exact"])

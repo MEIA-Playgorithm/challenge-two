@@ -206,6 +206,31 @@ class PolicyComparison:
 
 
 @dataclass(frozen=True)
+class MarginGroup:
+    """The plan against the real minutes of the coach, in the games that ended within some points.
+
+    ahead: the share of the games where the plan is better. gain_no_forecast uses only the real production per minute.
+    stars_plan and stars_coach: the minutes of the 5 players with the most predicted minutes, added together.
+    """
+
+    name: str
+    games: int
+    gain: Difference
+    gain_no_forecast: Difference
+    ahead: float
+    stars_plan: float
+    stars_coach: float
+
+
+@dataclass(frozen=True)
+class CloseGames:
+    """The groups of src/study_close_games.py: all the games first, then from the closest to the most decided."""
+
+    season: int
+    groups: list[MarginGroup]
+
+
+@dataclass(frozen=True)
 class Evaluation:
     created: str
     season: int

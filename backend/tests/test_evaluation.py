@@ -14,9 +14,11 @@ from ai.decision.substitution_mdp_service import QuarterProblem
 from ai.decision.substitution_states import START, quarter_states, state_name
 from ai.evaluation.decision_backtest import GameTrial, check_priors, compare_orders, compare_plans, score_search
 from ai.evaluation.evaluation import (
+    CloseGames,
     Difference,
     Evaluation,
     GoalComparison,
+    MarginGroup,
     OrderComparison,
     PlanBacktest,
     PolicyComparison,
@@ -213,6 +215,20 @@ def test_the_route_answers_the_saved_evaluation(tmp_path: Path) -> None:
     body = client.get("/evaluation").json()
     assert body["search"]["mean_gap"] == 0.5
     assert body["goals"]["mdp"] == 0.6
+
+
+def test_the_route_answers_the_saved_close_games(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    client = TestClient(create_app(settings, FakeMlClient(), FakeDecisionsClient()))
+    assert client.get("/evaluation/close-games").status_code == 404
+
+    gain = Difference(3.7, 1.6, 6.0)
+    group = MarginGroup("within 5 points", 51, gain, gain, 0.7, 141.0, 135.0)
+    EvaluationService(settings.evaluation_file).save_close_games(CloseGames(2025, [group]))
+
+    body = client.get("/evaluation/close-games").json()
+    assert body["season"] == 2025
+    assert body["groups"][0]["gain"] == {"mean": 3.7, "low": 1.6, "high": 6.0}
 
 
 def test_a_service_that_is_down_gives_status_503() -> None:

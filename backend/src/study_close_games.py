@@ -6,21 +6,19 @@ the gain of the plan by the final margin. It chooses no setting and saves eviden
 docs/DECISION_EVALUATION.md.
 """
 
-import json
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import date
-from pathlib import Path
 from random import Random
 
 import numpy as np
 
 from ai.decision.planning import PlanRequest
 from ai.evaluation.decision_backtest import as_played, difference
-from ai.evaluation.evaluation import Difference
+from ai.evaluation.evaluation import CloseGames, MarginGroup
 from ai.evaluation.real_value import PRIOR_MINUTES, minutes_value, real_rates, scaled
 from ai.training.evidence import SEED
-from config import load_rotation_settings
+from config import load_data_view_settings, load_rotation_settings
 from evaluate import FIRST_GAME, WORKERS, Game, first_team_id
 from main import app, settings
 
@@ -29,7 +27,6 @@ GAMES_PER_TEAM = 10
 STARS = 5
 # The final margin of each group, in points: from, to.
 GROUPS = {"all games": (0, 200), "within 5 points": (0, 5), "6 to 14 points": (6, 14), "15 points or more": (15, 200)}
-RESULTS = Path(__file__).resolve().parents[1] / "evidence" / "close_games.json"
 
 
 @dataclass(frozen=True)
@@ -43,17 +40,6 @@ class CoachTrial:
     margin: int
     gain: float
     gain_no_forecast: float
-    stars_plan: float
-    stars_coach: float
-
-
-@dataclass(frozen=True)
-class MarginGroup:
-    name: str
-    games: int
-    gain: Difference
-    gain_no_forecast: Difference
-    ahead: float
     stars_plan: float
     stars_coach: float
 
@@ -118,11 +104,11 @@ def main() -> None:
         parts = pool.map(play_games, [games[start::WORKERS] for start in range(WORKERS)])
         trials = [trial for part in parts for trial in part if trial is not None]
     groups = [
-        asdict(group(name, [trial for trial in trials if low <= trial.margin <= high]))
-        for name, (low, high) in GROUPS.items()
+        group(name, [trial for trial in trials if low <= trial.margin <= high]) for name, (low, high) in GROUPS.items()
     ]
-    RESULTS.write_text(json.dumps({"season": 2025, "groups": groups}, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(groups, indent=1))
+    close_games = CloseGames(load_data_view_settings(settings.config_file).last_season, groups)
+    app.state.evaluation_service.save_close_games(close_games)
+    print(close_games)
 
 
 if __name__ == "__main__":

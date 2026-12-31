@@ -146,7 +146,7 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 | Plan (`/plan`) | `/games/{game_id}/players`, `/game-read`, `/plan/win-chance`, `/plan`, `/plan/checks`, `/plan/absences`, `/substitutions`, `/closing`, `/rest`, `/horizon`, `/goals`, `/priorities/profiles`, `/priorities/ahp` |
 | Game sheet (`/sheet`) | `/games/{game_id}/game-read`, `/games/{game_id}/players` (both teams), `/substitutions`, `/closing`, `/plan/absences` |
 | Trades (`/trades`) | `/games/{game_id}/trade/players/{roster_team_id}`, `/games/{game_id}/trade`, `/games/{game_id}/trade/search` |
-| Trust (`/models`) | `/training/models`, `/training/models/{name}/versions` (with the train and activate routes), `/games/{game_id}/roles`, `/evaluation` |
+| Trust (`/models`) | `/training/models`, `/training/models/{name}/versions` (with the train and activate routes), `/games/{game_id}/roles`, `/evaluation`, `/evaluation/close-games` |
 | Data (`/data`) | `/data/catalogue`, `/data/injury-audit`, `/data/{kind}` and its summary and rows |
 
 ## 7. Evaluation of the decisions
@@ -156,6 +156,7 @@ The priorities are choices of the coach, not one of the decision algorithms of t
 | Metric | Page (tab) | Route | Structure |
 |---|---|---|---|
 | Plan against the real minutes and the rule plans | Trust (Decisions) | `GET /evaluation` | `Evaluation.plans { games, value, comparisons, minutes_mae, planned_players, real_players, absent_share }` |
+| Plan against the coach in close games | Trust (Overview and Decisions) | `GET /evaluation/close-games` | `CloseGames { season, groups { name, games, gain, gain_no_forecast, ahead, stars_plan, stars_coach }[] }` |
 | Plan and substitutions with other settings | Trust (Decisions, Settings) | `GET /evaluation` | `Evaluation.sensitivity { games, plans, orders }` |
 | Genetic algorithm against the exact best plan | Trust (Decisions) | same route | `Evaluation.search { games, mean_gap, worst_gap, exact_share, mean_seconds }` |
 | Substitution MDP against 2 simple orders | Trust (Decisions) | same route | `Evaluation.orders { games, fixed_gain, greedy_gain, choice_share }` |

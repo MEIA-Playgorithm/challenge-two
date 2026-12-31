@@ -4,6 +4,12 @@
 // A mean with its 95% interval, from a bootstrap of the game days.
 export type Difference = { mean: number; low: number; high: number };
 
+// The plan minus the real minutes of the coach (same players), in groups of games by their final margin. Page: Models (Decisions).
+export type CloseGames = {
+  season: number;
+  groups: { name: string; games: number; gain: Difference; gain_no_forecast: Difference; ahead: number; stars_plan: number; stars_coach: number }[];
+};
+
 // Page: Models (Decisions).
 export type Evaluation = {
   created: string;

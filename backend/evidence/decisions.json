@@ -1,148 +1,149 @@
 {
-  "created": "2026-12-30",
+  "created": "2026-12-31",
   "season": 2025,
   "model_versions": {
-    "game_result": 5,
+    "game_result": 4,
     "game_win": 3,
-    "player_performance": 2,
-    "player_production": 2,
-    "player_roles": 2,
+    "player_availability": 3,
+    "player_performance": 3,
+    "player_production": 3,
+    "player_roles": 3,
     "starting_fives": 3
   },
   "plans": [
     {
       "same_players": true,
       "games": 56,
-      "value": 212.63547648764455,
+      "value": 216.50680923653235,
       "comparisons": [
         {
           "name": "Best 5 play most",
           "difference": {
-            "mean": -0.04611481324194803,
-            "low": -2.1245276329373968,
-            "high": 1.6198836392895752
+            "mean": 3.3387932797157416,
+            "low": 1.8496164276502427,
+            "high": 4.77586082901494
           },
-          "ahead": 0.5535714285714286
+          "ahead": 0.75
         },
         {
           "name": "Equal minutes",
           "difference": {
-            "mean": 8.997494296303895,
-            "low": 7.329111346752396,
-            "high": 10.625855776201199
+            "mean": 9.82638182716836,
+            "low": 8.105095743974088,
+            "high": 11.311575581512033
           },
-          "ahead": 0.9285714285714286
+          "ahead": 0.9464285714285714
         },
         {
           "name": "Predicted minutes",
           "difference": {
-            "mean": 2.8799889409005828,
-            "low": 2.233739916977601,
-            "high": 3.5964983853513295
+            "mean": 5.439560091711166,
+            "low": 4.389885947755179,
+            "high": 6.510562249401236
           },
-          "ahead": 0.875
+          "ahead": 0.9107142857142857
         },
         {
           "name": "real_minutes",
           "difference": {
-            "mean": 1.3512274235595843,
-            "low": 0.15569904112190366,
-            "high": 2.573392862156406
+            "mean": 5.2225601724474116,
+            "low": 3.569130207115049,
+            "high": 7.17544136160501
           },
-          "ahead": 0.6071428571428571
+          "ahead": 0.8035714285714286
         }
       ],
-      "minutes_mae": 4.593676621028337,
-      "planned_players": 9.803571428571429,
+      "minutes_mae": 6.0583327966965,
+      "planned_players": 9.357142857142858,
       "real_players": 10.732142857142858,
       "absent_share": 0.0
     },
     {
       "same_players": false,
       "games": 60,
-      "value": 193.34785305647205,
+      "value": 198.78058109595835,
       "comparisons": [
         {
           "name": "Best 5 play most",
           "difference": {
-            "mean": -0.4913754934177984,
-            "low": -2.7608798009979476,
-            "high": 1.7264517290362236
+            "mean": 3.18394828781969,
+            "low": 1.091128450190493,
+            "high": 5.0276281837813075
           },
-          "ahead": 0.4666666666666667
+          "ahead": 0.6333333333333333
         },
         {
           "name": "Equal minutes",
           "difference": {
-            "mean": 10.515235818591398,
-            "low": 7.698585330569323,
-            "high": 13.179221599716453
+            "mean": 9.763820884777507,
+            "low": 6.9919898192753065,
+            "high": 12.23941119257343
           },
-          "ahead": 0.8666666666666667
+          "ahead": 0.85
         },
         {
           "name": "Predicted minutes",
           "difference": {
-            "mean": 3.4006928500754574,
-            "low": 2.345739003145858,
-            "high": 4.314228932905159
+            "mean": 4.2634317165246625,
+            "low": 2.441898368191618,
+            "high": 6.043540964681635
           },
-          "ahead": 0.8166666666666667
+          "ahead": 0.7666666666666667
         },
         {
           "name": "real_minutes",
           "difference": {
-            "mean": -17.901243521213857,
-            "low": -24.050748518444653,
-            "high": -12.860334381895541
+            "mean": -12.468515481727577,
+            "low": -19.14548545742578,
+            "high": -6.734930164308661
           },
-          "ahead": 0.2
+          "ahead": 0.4166666666666667
         }
       ],
-      "minutes_mae": 6.970734033312338,
-      "planned_players": 9.95,
+      "minutes_mae": 8.576124926911094,
+      "planned_players": 9.283333333333333,
       "real_players": 10.8,
-      "absent_share": 0.10305555555555555
+      "absent_share": 0.08472222222222221
     }
   ],
   "prior_checks": [
     {
       "prior_minutes": 0,
       "difference": {
-        "mean": 0.3493095063300292,
-        "low": -1.710579026625554,
-        "high": 2.6959552794836164
+        "mean": 4.176637045350342,
+        "low": 1.93840151121767,
+        "high": 6.818973228193438
       }
     },
     {
       "prior_minutes": 30,
       "difference": {
-        "mean": 1.8776919440044177,
-        "low": 0.9233837077864847,
-        "high": 2.9633789358028153
+        "mean": 5.753848113558306,
+        "low": 4.302260547299925,
+        "high": 7.505617661610457
       }
     }
   ],
   "search": {
     "plans": 116,
-    "mean_gap": 0.003944806815432108,
-    "worst_gap": 0.39839292982597146,
+    "mean_gap": 0.001529038950186435,
+    "worst_gap": 0.0995122903163489,
     "exact_share": 0.9913793103448276,
-    "mean_seconds": 4.1047649579915495
+    "mean_seconds": 0.7189125108290745
   },
   "orders": {
     "games": 60,
     "fixed_gain": {
-      "mean": 0.040857361089772594,
-      "low": 0.03215308457396067,
-      "high": 0.04859272500543645
+      "mean": 0.06295785344330618,
+      "low": 0.04867217756077441,
+      "high": 0.07865621573565874
     },
     "greedy_gain": {
-      "mean": 0.7483714198738213,
-      "low": 0.7137224758324558,
-      "high": 0.7853867161224422
+      "mean": 0.6771297047175036,
+      "low": 0.639310475409172,
+      "high": 0.7186512311655137
     },
-    "choice_share": 0.066957492845676
+    "choice_share": 0.08641431347710804
   },
   "sensitivity": {
     "games": 30,
@@ -151,56 +152,92 @@
         "setting": "weight of rebounds_total",
         "used": 1.2,
         "value": 0.6,
-        "minutes_moved": 3.2,
-        "starters_changed": 0.06666666666666667,
+        "minutes_moved": 1.3333333333333333,
+        "starters_changed": 0.03333333333333333,
         "difference": {
-          "mean": -0.49302022033489645,
-          "low": -1.0786096260179365,
-          "high": 0.008595196525554743
+          "mean": -0.09498801778653577,
+          "low": -0.37764961191384583,
+          "high": 0.21109267576788338
         }
       },
       {
         "setting": "weight of rebounds_total",
         "used": 1.2,
         "value": 2.4,
-        "minutes_moved": 3.066666666666667,
-        "starters_changed": 0.2,
+        "minutes_moved": 2.4,
+        "starters_changed": 0.1,
         "difference": {
-          "mean": 0.26625338835051005,
-          "low": -0.258688910145776,
-          "high": 0.8485112839099767
+          "mean": 0.35523137280376127,
+          "low": 0.08941826148360332,
+          "high": 0.6221114338318806
         }
       },
       {
         "setting": "weight of assists",
         "used": 1.5,
         "value": 0.75,
-        "minutes_moved": 1.6,
-        "starters_changed": 0.16666666666666666,
+        "minutes_moved": 1.2,
+        "starters_changed": 0.06666666666666667,
         "difference": {
-          "mean": -0.5136290955993937,
-          "low": -1.003204183803558,
-          "high": -0.04835281548995095
+          "mean": 0.22277584206102954,
+          "low": 0.059985052113224996,
+          "high": 0.43930811502464706
         }
       },
       {
         "setting": "weight of assists",
         "used": 1.5,
         "value": 3.0,
-        "minutes_moved": 5.2,
-        "starters_changed": 0.16666666666666666,
+        "minutes_moved": 2.1333333333333333,
+        "starters_changed": 0.2,
         "difference": {
-          "mean": 0.5224020652476412,
-          "low": -0.2346358236439502,
-          "high": 1.2346341259599716
+          "mean": 0.18369868362914682,
+          "low": -0.08324891361357803,
+          "high": 0.44056131913813135
         }
       },
       {
         "setting": "off_position_fit",
         "used": 0.8,
         "value": 0.6,
+        "minutes_moved": 0.5333333333333333,
+        "starters_changed": 0.06666666666666667,
+        "difference": {
+          "mean": 0.08029699487768292,
+          "low": 0.0,
+          "high": 0.26581107782707775
+        }
+      },
+      {
+        "setting": "off_position_fit",
+        "used": 0.8,
+        "value": 1.0,
+        "minutes_moved": 1.6,
+        "starters_changed": 0.8333333333333334,
+        "difference": {
+          "mean": 0.23141568692499467,
+          "low": -0.04445527946186614,
+          "high": 0.6191089504219884
+        }
+      },
+      {
+        "setting": "starter_bonus",
+        "used": 0.05,
+        "value": 0.0,
+        "minutes_moved": 0.6666666666666666,
+        "starters_changed": 0.3,
+        "difference": {
+          "mean": -0.035881093312769015,
+          "low": -0.09839498907499747,
+          "high": 0.00558277908980005
+        }
+      },
+      {
+        "setting": "starter_bonus",
+        "used": 0.05,
+        "value": 0.1,
         "minutes_moved": 0.0,
-        "starters_changed": 0.0,
+        "starters_changed": 0.2,
         "difference": {
           "mean": 0.0,
           "low": 0.0,
@@ -208,63 +245,27 @@
         }
       },
       {
-        "setting": "off_position_fit",
-        "used": 0.8,
-        "value": 1.0,
-        "minutes_moved": 0.5333333333333333,
-        "starters_changed": 0.8333333333333334,
-        "difference": {
-          "mean": 0.16160085387817655,
-          "low": 0.008795538193732471,
-          "high": 0.37162158395673606
-        }
-      },
-      {
-        "setting": "starter_bonus",
-        "used": 0.05,
-        "value": 0.0,
-        "minutes_moved": 0.4,
-        "starters_changed": 0.4666666666666667,
-        "difference": {
-          "mean": -0.049492399617477645,
-          "low": -0.2732782963420305,
-          "high": 0.15262932511125424
-        }
-      },
-      {
-        "setting": "starter_bonus",
-        "used": 0.05,
-        "value": 0.1,
-        "minutes_moved": 0.13333333333333333,
-        "starters_changed": 0.26666666666666666,
-        "difference": {
-          "mean": -0.016757205226104094,
-          "low": -0.04712963969841777,
-          "high": 0.0
-        }
-      },
-      {
         "setting": "minutes_change_cost",
         "used": 0.05,
         "value": 0.025,
-        "minutes_moved": 6.533333333333333,
-        "starters_changed": 0.03333333333333333,
+        "minutes_moved": 8.0,
+        "starters_changed": 0.16666666666666666,
         "difference": {
-          "mean": 1.5289642176139855,
-          "low": 0.40849841965077577,
-          "high": 2.7643257977098523
+          "mean": 1.4437943494692462,
+          "low": 0.5087540773722129,
+          "high": 2.369101364313091
         }
       },
       {
         "setting": "minutes_change_cost",
         "used": 0.05,
         "value": 0.1,
-        "minutes_moved": 3.8666666666666667,
+        "minutes_moved": 9.466666666666667,
         "starters_changed": 0.1,
         "difference": {
-          "mean": -1.6103786383404686,
-          "low": -2.5768675140163335,
-          "high": -0.8873585809689647
+          "mean": -1.9698540747135838,
+          "low": -3.172362732841181,
+          "high": -0.830907782720359
         }
       }
     ],
@@ -273,57 +274,57 @@
         "setting": "persistence",
         "used": 0.6,
         "value": 0.3333333333333333,
-        "fixed_gain": 0.07931605107324306,
-        "greedy_gain": 0.8532213848819045
+        "fixed_gain": 0.0924563303685703,
+        "greedy_gain": 0.7974878055202856
       },
       {
         "setting": "persistence",
         "used": 0.6,
         "value": 0.9,
-        "fixed_gain": 0.029326058193045828,
-        "greedy_gain": 0.6704749593174583
+        "fixed_gain": 0.04152645033645541,
+        "greedy_gain": 0.6396986284394676
       },
       {
         "setting": "substitution_cost",
         "used": 0.5,
         "value": 0.25,
-        "fixed_gain": 0.12215748990674384,
-        "greedy_gain": 0.7722796102170185
+        "fixed_gain": 0.12122683801600198,
+        "greedy_gain": 0.7197445970881626
       },
       {
         "setting": "substitution_cost",
         "used": 0.5,
         "value": 1.0,
-        "fixed_gain": 0.1810814652981104,
-        "greedy_gain": 0.9057725387180577
+        "fixed_gain": 0.18650828909644535,
+        "greedy_gain": 0.8608774592165346
       },
       {
         "setting": "fatigue",
         "used": 0.08,
         "value": 0.0,
-        "fixed_gain": 0.11926213048154184,
-        "greedy_gain": 0.827679092469448
+        "fixed_gain": 0.12009322440364716,
+        "greedy_gain": 0.7488968409424878
       },
       {
         "setting": "fatigue",
         "used": 0.08,
         "value": 0.16,
-        "fixed_gain": 0.3812999791081798,
-        "greedy_gain": 1.1058947437794129
+        "fixed_gain": 0.41615444732277923,
+        "greedy_gain": 1.0931158754834915
       },
       {
         "setting": "order_bonus",
         "used": 0.05,
         "value": 0.0,
-        "fixed_gain": 0.23376682391995937,
-        "greedy_gain": 0.5846707389563071
+        "fixed_gain": 0.24423866797636418,
+        "greedy_gain": 0.5616976864020323
       },
       {
         "setting": "order_bonus",
         "used": 0.05,
         "value": 0.1,
-        "fixed_gain": 0.0084706357198668,
-        "greedy_gain": 1.1464271398459684
+        "fixed_gain": 0.015764849812501442,
+        "greedy_gain": 1.0709522156375189
       }
     ]
   },
@@ -383,140 +384,140 @@
       "share": 0.0,
       "strength_shift": 0.0,
       "teams": 30,
-      "coverage": 0.5,
+      "coverage": 0.5333333333333333,
       "width": 14.166666666666666,
-      "mae": 8.396532195288758,
-      "crps": 6.6358242773372815
+      "mae": 7.594643524614712,
+      "crps": 5.9204300274906645
     },
     {
       "season": 2023,
       "share": 0.0,
-      "strength_shift": 4.0,
+      "strength_shift": 3.0,
+      "teams": 30,
+      "coverage": 0.8666666666666667,
+      "width": 27.566666666666666,
+      "mae": 7.594010893027355,
+      "crps": 5.344758220839771
+    },
+    {
+      "season": 2023,
+      "share": 0.36585365853658536,
+      "strength_shift": 0.0,
+      "teams": 30,
+      "coverage": 0.7333333333333333,
+      "width": 11.066666666666666,
+      "mae": 4.291460412461666,
+      "crps": 3.0409373215634954
+    },
+    {
+      "season": 2023,
+      "share": 0.36585365853658536,
+      "strength_shift": 3.0,
       "teams": 30,
       "coverage": 0.9333333333333333,
-      "width": 34.6,
-      "mae": 8.395252559933041,
-      "crps": 5.840400747663953
+      "width": 18.066666666666666,
+      "mae": 4.290117351662162,
+      "crps": 2.8945833657575184
     },
     {
       "season": 2023,
-      "share": 0.36585365853658536,
+      "share": 0.6707317073170732,
       "strength_shift": 0.0,
+      "teams": 30,
+      "coverage": 0.8666666666666667,
+      "width": 7.833333333333333,
+      "mae": 2.4154390286262464,
+      "crps": 1.6758572357179458
+    },
+    {
+      "season": 2023,
+      "share": 0.6707317073170732,
+      "strength_shift": 3.0,
+      "teams": 30,
+      "coverage": 0.9333333333333333,
+      "width": 10.6,
+      "mae": 2.4150506374572926,
+      "crps": 1.6550879297863164
+    },
+    {
+      "season": 2024,
+      "share": 0.0,
+      "strength_shift": 0.0,
+      "teams": 30,
+      "coverage": 0.5333333333333333,
+      "width": 14.033333333333333,
+      "mae": 8.166492323219694,
+      "crps": 6.5311595230191335
+    },
+    {
+      "season": 2024,
+      "share": 0.0,
+      "strength_shift": 3.0,
       "teams": 30,
       "coverage": 0.7666666666666667,
-      "width": 11.033333333333333,
-      "mae": 3.976456396729065,
-      "crps": 2.8620864574281275
+      "width": 25.4,
+      "mae": 8.166372363447154,
+      "crps": 6.02353621493858
     },
     {
-      "season": 2023,
+      "season": 2024,
       "share": 0.36585365853658536,
-      "strength_shift": 4.0,
-      "teams": 30,
-      "coverage": 1.0,
-      "width": 21.733333333333334,
-      "mae": 3.9748489940437515,
-      "crps": 2.8351859314302184
-    },
-    {
-      "season": 2023,
-      "share": 0.6707317073170732,
       "strength_shift": 0.0,
       "teams": 30,
-      "coverage": 0.9,
-      "width": 7.966666666666667,
-      "mae": 2.3601278943269053,
-      "crps": 1.6896632395826106
-    },
-    {
-      "season": 2023,
-      "share": 0.6707317073170732,
-      "strength_shift": 4.0,
-      "teams": 30,
-      "coverage": 0.9666666666666667,
-      "width": 12.5,
-      "mae": 2.3592675158194454,
-      "crps": 1.697047862696283
+      "coverage": 0.6666666666666666,
+      "width": 11.033333333333333,
+      "mae": 4.762205802326465,
+      "crps": 3.6918840409288993
     },
     {
       "season": 2024,
-      "share": 0.0,
-      "strength_shift": 0.0,
+      "share": 0.36585365853658536,
+      "strength_shift": 3.0,
       "teams": 30,
-      "coverage": 0.6,
-      "width": 14.1,
-      "mae": 8.088347664080018,
-      "crps": 6.514551660246235
+      "coverage": 0.8666666666666667,
+      "width": 17.066666666666666,
+      "mae": 4.761987029676857,
+      "crps": 3.4948162172329598
     },
     {
       "season": 2024,
-      "share": 0.0,
-      "strength_shift": 4.0,
+      "share": 0.6707317073170732,
+      "strength_shift": 0.0,
       "teams": 30,
       "coverage": 0.8333333333333334,
-      "width": 31.7,
-      "mae": 8.088599385050033,
-      "crps": 5.966540545354401
+      "width": 7.966666666666667,
+      "mae": 3.170951113905827,
+      "crps": 2.2111120065262657
     },
     {
       "season": 2024,
-      "share": 0.36585365853658536,
-      "strength_shift": 0.0,
-      "teams": 30,
-      "coverage": 0.6666666666666666,
-      "width": 11.0,
-      "mae": 4.785162801445609,
-      "crps": 3.6121852036014843
-    },
-    {
-      "season": 2024,
-      "share": 0.36585365853658536,
-      "strength_shift": 4.0,
+      "share": 0.6707317073170732,
+      "strength_shift": 3.0,
       "teams": 30,
       "coverage": 0.9,
-      "width": 20.6,
-      "mae": 4.784366522557685,
-      "crps": 3.4002423867249876
-    },
-    {
-      "season": 2024,
-      "share": 0.6707317073170732,
-      "strength_shift": 0.0,
-      "teams": 30,
-      "coverage": 0.7666666666666667,
-      "width": 7.933333333333334,
-      "mae": 2.8214013758725383,
-      "crps": 2.0417810998131505
-    },
-    {
-      "season": 2024,
-      "share": 0.6707317073170732,
-      "strength_shift": 4.0,
-      "teams": 30,
-      "coverage": 0.9666666666666667,
-      "width": 12.0,
-      "mae": 2.820602261145645,
-      "crps": 1.970314213549204
+      "width": 10.433333333333334,
+      "mae": 3.1705960075353703,
+      "crps": 2.1182679168095304
     },
     {
       "season": 2025,
       "share": 0.0,
       "strength_shift": 0.0,
       "teams": 30,
-      "coverage": 0.4666666666666667,
-      "width": 14.0,
-      "mae": 9.566472531505772,
-      "crps": 7.694264282794292
+      "coverage": 0.5333333333333333,
+      "width": 14.133333333333333,
+      "mae": 9.197834929430627,
+      "crps": 7.39630319623418
     },
     {
       "season": 2025,
       "share": 0.0,
-      "strength_shift": 4.0,
+      "strength_shift": 3.0,
       "teams": 30,
-      "coverage": 0.8,
-      "width": 31.466666666666665,
-      "mae": 9.565416244426498,
-      "crps": 6.762911378376083
+      "coverage": 0.7333333333333333,
+      "width": 25.4,
+      "mae": 9.197198962649974,
+      "crps": 6.729829036709362
     },
     {
       "season": 2025,
@@ -524,99 +525,99 @@
       "strength_shift": 0.0,
       "teams": 30,
       "coverage": 0.6666666666666666,
-      "width": 11.033333333333333,
-      "mae": 5.101794556247703,
-      "crps": 3.833777795751357
+      "width": 11.1,
+      "mae": 4.9306903530984325,
+      "crps": 3.635413774853984
     },
     {
       "season": 2025,
       "share": 0.36585365853658536,
-      "strength_shift": 4.0,
+      "strength_shift": 3.0,
       "teams": 30,
-      "coverage": 0.9,
-      "width": 20.7,
-      "mae": 5.100865433420294,
-      "crps": 3.546278234798994
+      "coverage": 0.9333333333333333,
+      "width": 17.066666666666666,
+      "mae": 4.930110042122015,
+      "crps": 3.3941531071094575
     },
     {
       "season": 2025,
       "share": 0.6707317073170732,
       "strength_shift": 0.0,
       "teams": 30,
-      "coverage": 0.7,
-      "width": 8.066666666666666,
-      "mae": 3.0765786753571556,
-      "crps": 2.2528720627626275
+      "coverage": 0.7333333333333333,
+      "width": 7.966666666666667,
+      "mae": 2.979037023343752,
+      "crps": 2.1733328742975084
     },
     {
       "season": 2025,
       "share": 0.6707317073170732,
-      "strength_shift": 4.0,
+      "strength_shift": 3.0,
       "teams": 30,
-      "coverage": 0.9,
-      "width": 12.066666666666666,
-      "mae": 3.075146329277793,
-      "crps": 2.131747916243975
+      "coverage": 0.8666666666666667,
+      "width": 10.4,
+      "mae": 2.978031604758183,
+      "crps": 2.0844428099125425
     }
   ],
   "shift_scores": [
     {
       "strength_shift": 0.0,
-      "crps": 3.7291913247826733
+      "crps": 3.5457415282573685
     },
     {
       "strength_shift": 1.0,
-      "crps": 3.6647033084109872
+      "crps": 3.482434580059952
     },
     {
       "strength_shift": 2.0,
-      "crps": 3.5413823942084215
+      "crps": 3.366382220671976
     },
     {
       "strength_shift": 3.0,
-      "crps": 3.458109751469968
+      "crps": 3.298143172127869
     },
     {
       "strength_shift": 4.0,
-      "crps": 3.4575448472634847
+      "crps": 3.3176031424194896
     },
     {
       "strength_shift": 5.0,
-      "crps": 3.545287287456535
+      "crps": 3.427766260337007
     },
     {
       "strength_shift": 6.0,
-      "crps": 3.716999344773708
+      "crps": 3.6230600686436474
     },
     {
       "strength_shift": 7.0,
-      "crps": 3.9705154496919306
+      "crps": 3.9015544906662267
     },
     {
       "strength_shift": 8.0,
-      "crps": 4.310357379215552
+      "crps": 4.268928545745154
     }
   ],
   "goals": {
     "plans": 20,
     "games": 5,
     "target": 3,
-    "mdp": 0.5523687868960788,
-    "closest_game": 0.5518936037399776,
-    "game_by_game": 0.5518831657255733
+    "mdp": 0.5857767069940805,
+    "closest_game": 0.5805811750691481,
+    "game_by_game": 0.5800809392886144
   },
   "policies": {
     "games": 60,
     "paths": 500,
     "genetic_runs": 5,
-    "mean_run_gap": 0.22761442027402315,
-    "mean_states": 14315.0,
-    "mean_choice_states": 953.3,
+    "mean_run_gap": 0.11249989615314784,
+    "mean_states": 6342.85,
+    "mean_choice_states": 543.15,
     "policies": [
       {
         "name": "mdp",
-        "expected": 206.29000263656118,
-        "simulated": 206.38849449950604,
+        "expected": 207.29364594714994,
+        "simulated": 207.3915813680051,
         "mean_gap": 0.0,
         "worst_gap": 0.0,
         "exact_share": 1.0,
@@ -626,101 +627,101 @@
       },
       {
         "name": "fixed",
-        "expected": 206.2052151199161,
-        "simulated": 206.30310322070065,
-        "mean_gap": 0.040829907508104224,
-        "worst_gap": 0.11733895532655136,
-        "exact_share": 0.18333333333333332,
-        "simulated_loss": 0.08539127880538186,
-        "simulated_loss_low": 0.07932133072811769,
-        "simulated_loss_high": 0.09146122688264603
+        "expected": 207.1617285929125,
+        "simulated": 207.25942318650428,
+        "mean_gap": 0.06287614653244362,
+        "worst_gap": 0.368509809182882,
+        "exact_share": 0.03333333333333333,
+        "simulated_loss": 0.1321581815007608,
+        "simulated_loss_low": 0.12618186552847604,
+        "simulated_loss_high": 0.13813449747304557
       },
       {
         "name": "greedy",
-        "expected": 204.75869934595494,
-        "simulated": 204.85422952919535,
-        "mean_gap": 0.7426153780217052,
-        "worst_gap": 1.0777122930742178,
+        "expected": 205.90280562020453,
+        "simulated": 205.9976021991118,
+        "mean_gap": 0.672342055691988,
+        "worst_gap": 1.0860299743968627,
         "exact_share": 0.0,
-        "simulated_loss": 1.5342649703106546,
-        "simulated_loss_low": 1.5133214321817483,
-        "simulated_loss_high": 1.5552085084395608
+        "simulated_loss": 1.3939791688932428,
+        "simulated_loss_low": 1.3765686881273622,
+        "simulated_loss_high": 1.4113896496591234
       },
       {
         "name": "genetic",
-        "expected": 205.93908404189906,
-        "simulated": 206.03804942069823,
-        "mean_gap": 0.17180305363684312,
-        "worst_gap": 0.3386320243676577,
-        "exact_share": 0.0,
-        "simulated_loss": 0.35044507880778825,
-        "simulated_loss_low": 0.34447057574986123,
-        "simulated_loss_high": 0.35641958186571526
+        "expected": 207.15528855651382,
+        "simulated": 207.25468417240418,
+        "mean_gap": 0.06847762124977397,
+        "worst_gap": 0.278785471877685,
+        "exact_share": 0.05,
+        "simulated_loss": 0.13689719560087943,
+        "simulated_loss_low": 0.13389394819990422,
+        "simulated_loss_high": 0.13990044300185464
       }
     ],
     "grid": [
       {
         "persistence": 0.3,
         "fatigue": 0.0,
-        "genetic_gap": 0.24723021777366666,
-        "fixed_gap": 0.1323136459801801,
-        "greedy_gap": 0.7672424089967269
+        "genetic_gap": 0.0970725025270904,
+        "fixed_gap": 0.17115026636794706,
+        "greedy_gap": 0.7108967629600332
       },
       {
         "persistence": 0.3,
         "fatigue": 0.08,
-        "genetic_gap": 0.1710189032363041,
-        "fixed_gap": 0.07612181147489885,
-        "greedy_gap": 0.7791992683573731
+        "genetic_gap": 0.0769887573335069,
+        "fixed_gap": 0.09468247946050777,
+        "greedy_gap": 0.7065332655128209
       },
       {
         "persistence": 0.3,
         "fatigue": 0.16,
-        "genetic_gap": 0.13949514406222735,
-        "fixed_gap": 0.5384179616736703,
-        "greedy_gap": 1.1975974004643215
+        "genetic_gap": 0.07671057598188072,
+        "fixed_gap": 0.45990399264086373,
+        "greedy_gap": 1.073135034161233
       },
       {
         "persistence": 0.6,
         "fatigue": 0.0,
-        "genetic_gap": 0.22664963425978238,
-        "fixed_gap": 0.11556036177735153,
-        "greedy_gap": 0.7392646765069567
+        "genetic_gap": 0.09012599904263284,
+        "fixed_gap": 0.1425964214805177,
+        "greedy_gap": 0.6789970871662357
       },
       {
         "persistence": 0.6,
         "fatigue": 0.08,
-        "genetic_gap": 0.17180305363684312,
-        "fixed_gap": 0.040829907508104224,
-        "greedy_gap": 0.7426153780217052
+        "genetic_gap": 0.06847762124977397,
+        "fixed_gap": 0.06287614653244362,
+        "greedy_gap": 0.672342055691988
       },
       {
         "persistence": 0.6,
         "fatigue": 0.16,
-        "genetic_gap": 0.11103416236422896,
-        "fixed_gap": 0.3990667994570843,
-        "greedy_gap": 1.074427947675337
+        "genetic_gap": 0.06277016673870521,
+        "fixed_gap": 0.3767284567816444,
+        "greedy_gap": 0.9975592308929699
       },
       {
         "persistence": 0.8,
         "fatigue": 0.0,
-        "genetic_gap": 0.2013536120365469,
-        "fixed_gap": 0.10380782961205111,
-        "greedy_gap": 0.6731751123809354
+        "genetic_gap": 0.09204435311952495,
+        "fixed_gap": 0.128503386804279,
+        "greedy_gap": 0.6205712235072683
       },
       {
         "persistence": 0.8,
         "fatigue": 0.08,
-        "genetic_gap": 0.1561420468540583,
-        "fixed_gap": 0.028973611815539813,
-        "greedy_gap": 0.6785066957371775
+        "genetic_gap": 0.0638866557763033,
+        "fixed_gap": 0.052329202592077594,
+        "greedy_gap": 0.6188927393241211
       },
       {
         "persistence": 0.8,
         "fatigue": 0.16,
-        "genetic_gap": 0.08723960931108277,
-        "fixed_gap": 0.3302440787306548,
-        "greedy_gap": 0.9584565806795075
+        "genetic_gap": 0.052046480801685356,
+        "fixed_gap": 0.3357037005499705,
+        "greedy_gap": 0.9197861237132913
       }
     ]
   }

@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router-dom";
-import { getEvaluation, type Difference, type Evaluation } from "../api";
+import { getCloseGames, getEvaluation, type CloseGames, type Difference, type Evaluation } from "../api";
 import { PolicyComparison } from "../components/PolicyComparison";
 import { Await, Segmented, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
@@ -32,6 +32,7 @@ const SETTING_NAME: Record<string, string> = {
 // The scores of the decisions on real games. Page: Models (Decisions).
 export function ModelDecisions() {
   const r = useResource(getEvaluation, []);
+  const close = useResource(getCloseGames, []).data;
   const [params, setParams] = useSearchParams();
   const view = VIEWS.find((v) => v.value === params.get("view"))?.value ?? "results";
   const setView = (v: View) =>
@@ -46,10 +47,10 @@ export function ModelDecisions() {
     <Await r={r} what="the evaluation of the decisions">
       {(e) => (
         <>
-          <Answer e={e} view={view} setView={setView} />
+          <Answer e={e} close={close} view={view} setView={setView} />
           {view === "results" && (
             <div className="settings-grid fill">
-              <Plans e={e} />
+              <Plans e={e} close={close} />
               <Solvers e={e} />
             </div>
           )}
@@ -72,14 +73,24 @@ export function ModelDecisions() {
   );
 }
 
-function Answer({ e, view, setView }: { e: Evaluation; view: View; setView: (v: View) => void }) {
+// In a decided game the coach rests his best players and the plan does not, so only the close games are a fair test.
+const CLOSE = "within 5 points";
+const DECIDED = "15 points or more";
+const groupOf = (close: CloseGames | null, name: string) => close?.groups.find((g) => g.name === name);
+
+function Answer({ e, close, view, setView }: { e: Evaluation; close: CloseGames | null; view: View; setView: (v: View) => void }) {
   // The fair comparison: the plan and the coach choose from the same players.
   const fair = e.plans.find((p) => p.same_players);
   const real = fair?.comparisons.find((c) => c.name === REAL_MINUTES);
+  const near = groupOf(close, CLOSE);
   return (
     <section className="answer">
       <div>
-        {fair && real && (
+        {near ? (
+          <h1>
+            {verdict(near.gain)} in <Src k="evaluation">{near.games} close games</Src>, with the same players.
+          </h1>
+        ) : fair && real && (
           <h1>
             {verdict(real.difference)} in <Src k="evaluation">{fair.games} real games</Src>, with the same players.
           </h1>
@@ -109,7 +120,8 @@ function verdict({ mean, low, high }: Difference) {
 
 const interval = (d: Difference, digits = 1) => `${signed(d.mean, digits)} (${signed(d.low, digits)} to ${signed(d.high, digits)})`;
 
-function Plans({ e: { plans, prior_checks, sensitivity } }: { e: Evaluation }) {
+function Plans({ e: { plans, prior_checks, sensitivity }, close }: { e: Evaluation; close: CloseGames | null }) {
+  const [near, decided] = [groupOf(close, CLOSE), groupOf(close, DECIDED)];
   const [fair, blind] = [true, false].map((same) => plans.find((p) => p.same_players === same));
   if (!fair || !blind) return null;
   const weight = (stat: string) => sensitivity.plans.find((p) => p.setting === `weight of ${stat}`)?.used;
@@ -127,7 +139,7 @@ function Plans({ e: { plans, prior_checks, sensitivity } }: { e: Evaluation }) {
             <th>Against</th>
             <th className="r">Same players</th>
             <th className="r">Games ahead</th>
-            <th className="r">With the news of the day before</th>
+            <th className="r">With day-before news</th>
           </tr>
         </thead>
         <tbody>
@@ -146,17 +158,33 @@ function Plans({ e: { plans, prior_checks, sensitivity } }: { e: Evaluation }) {
               </tr>
             );
           })}
+          {near && (
+            <tr>
+              <td>Coach, in {near.games} close games</td>
+              <td className="r num" data-label="Same players">
+                <Src k="evaluation" cell>
+                  {interval(near.gain)}
+                </Src>
+              </td>
+              <td className="r num" data-label="Games ahead">{pct(near.ahead)}</td>
+              <td className="r num faint" data-label="With the news of the day before">not tested</td>
+            </tr>
+          )}
         </tbody>
       </table>
+      {near && decided && (
+        <p className="board-note">
+          <b>The close games, {near.name}, are the fair test.</b> In games decided by {decided.name} the gain is {interval(decided.gain)}, but there the coach also rests his best players.
+        </p>
+      )}
       <p className="faint board-note">
-        Production for each game{rebound && assist ? `: points + ${rebound} x rebounds + ${assist} x assists` : ""} (a plan: {fair.value.toFixed(0)}). In brackets, the 95% interval: if it holds 0, there is no clear difference.
+        Production for each game{rebound && assist ? `: points + ${rebound} x rebounds + ${assist} x assists` : ""} (a plan: {fair.value.toFixed(0)}). In brackets, the 95% interval.
       </p>
       <p className="faint board-note">
-        {early && early.high < 0 ? "Late news matters. " : ""}With only the news of the day before, {pct(blind.absent_share)} of the minutes of the plan go to players who then did not play, and they count 0. The coach knew who
-        was there.
+        {early && early.high < 0 ? "Late news matters. " : ""}With only the news of the day before, {pct(blind.absent_share)} of the minutes of the plan go to players who then did not play.
       </p>
       <p className="faint board-note">
-        &quot;Best 5 play most&quot; gives the starters up to 36 minutes. The test cannot see that they get tired, so it helps this rule. The rate of each player holds 10 minutes of his forecast. Against the coach,{" "}
+        &quot;Best 5 play most&quot; gives the starters up to 36 minutes. The test cannot see that they get tired, so it helps this rule. The rule also uses the starters of our plan. With starters chosen by production alone, it is about as good as the plan. The rate of each player holds 10 minutes of his forecast. Against the coach,{" "}
         {prior_checks.map((c) => `${c.prior_minutes} minutes give ${interval(c.difference)}`).join(" and ")}.
       </p>
     </section>

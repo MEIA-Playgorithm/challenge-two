@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { getEvaluation, getModels, getWinModel, type Evaluation, type ModelVersion, type WinModelVersion } from "../api";
+import { getCloseGames, getEvaluation, getModels, getWinModel, type CloseGames, type Evaluation, type ModelVersion, type WinModelVersion } from "../api";
 import { Await, Empty, Src } from "../components/ui";
 import { useResource } from "../hooks/useResource";
 import { pct, season } from "../lib/format";
@@ -11,6 +11,7 @@ import { compareErrors } from "../lib/models";
 export function ModelOverview() {
   const models = useResource(getModels, []);
   const evaluation = useResource(getEvaluation, []);
+  const close = useResource(getCloseGames, []).data;
   const methods = useResource(getWinModel, []); // the score of the team rating alone. The page works without it
   const find = (name: string) => models.data?.find((m) => m.name === name);
   const result = find("game_result");
@@ -37,7 +38,7 @@ export function ModelOverview() {
           )}
         </Await>
         <Await r={evaluation} what="the tests of the plans">
-          {(e) => <Plan e={e} />}
+          {(e) => <Plan e={e} close={close} />}
         </Await>
         <Unknown late={evaluation.data?.plans.find((p) => !p.same_players)?.absent_share} />
       </div>
@@ -170,12 +171,14 @@ function Points({ m, e }: { m: ModelVersion | undefined; e: Evaluation | null })
   );
 }
 
-function Plan({ e }: { e: Evaluation }) {
+function Plan({ e, close }: { e: Evaluation; close: CloseGames | null }) {
   const question = "Does the plan beat a real coach?";
   const coach = (same: boolean) => e.plans.find((p) => p.same_players === same)?.comparisons.find((c) => c.name === "real_minutes");
-  const fair = coach(true);
+  // The close games are the fair test: in a decided game the coach rests his best players.
+  const near = close?.groups.find((g) => g.name === "within 5 points");
+  const fair = near ? { difference: near.gain, ahead: near.ahead } : coach(true);
   const early = coach(false);
-  const games = e.plans.find((p) => p.same_players)?.games;
+  const games = near?.games ?? e.plans.find((p) => p.same_players)?.games;
   if (!fair || !games) return <Missing question={question} />;
   const { low, high } = fair.difference;
   const clear = low > 0 || high < 0;
@@ -184,7 +187,7 @@ function Plan({ e }: { e: Evaluation }) {
       question={question}
       answer={low > 0 ? "It did a little better in our test" : high < 0 ? "No, the coach did better" : "No clear difference"}
       value={<Src k="evaluation">{pct(fair.ahead)}</Src>}
-      unit={`ahead in ${games} real games`}
+      unit={`ahead in ${games} real ${near ? "close " : ""}games`}
       max={1}
       bars={[
         { name: "The plan ahead", value: fair.ahead, text: pct(fair.ahead), ours: true },

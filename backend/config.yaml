@@ -591,7 +591,7 @@ expected_wins:
   seed: 42
   # The spread of the strength of a team that the model does not see, in points of margin. Each simulated season draws
   # 1 shift for all its games. It has the lowest CRPS on 2023-24 (the shift_scores of python src/evaluate.py).
-  strength_shift: 4.0
+  strength_shift: 3.0
 
 # Settings of the plan of the next game: the starting five and the minutes, chosen by the genetic algorithm.
 decision:

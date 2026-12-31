@@ -16,7 +16,8 @@ from ai.prediction.expected_wins import (
     simulated_distribution,
     wins_distribution,
 )
-from conftest import SCHEMA, copy_fixture_with_absences, fixture_config_text, make_settings, trained_client
+from config import load_expected_wins_settings
+from conftest import CONFIG_FILE, SCHEMA, copy_fixture_with_absences, fixture_config_text, make_settings, trained_client
 from features.game_features import build_features, build_fixture_features
 from features.opening_squads import SQUAD_TYPES
 from test_game_data_preparation import league
@@ -100,7 +101,7 @@ def test_the_expected_wins_route(tmp_path: Path) -> None:
     assert body["games_left"] == len(season) - first
     assert body["wins_so_far"] == sum(real_wins[:first])
     assert "actual_final_wins" not in body
-    assert body["sigma"] == 4.0
+    assert body["sigma"] == load_expected_wins_settings(CONFIG_FILE).strength_shift
     assert body["target_probability"] is None
     assert [game["game_id"] for game in body["games"]] == [game["game_id"] for game in season[first:]]
     # The shift moves no win chance, so the mean is the sum of the chances. The 41 parts of the shift round it a little.
