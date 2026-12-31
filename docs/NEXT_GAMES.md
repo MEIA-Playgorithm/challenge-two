@@ -21,15 +21,15 @@ At most 2 players rest on the same night, and at most 4 players get a night. The
 
 The priorities and the size of the rotation of the coach apply to every game. The locks apply to the first game only, and a player locked as a starter cannot rest in it. The age rule of the effort (below) does not apply: here the coach chooses who rests. Games with the same tired players are the same problem, so the app plans them once and keeps the answer in memory.
 
-**What it is worth.** We rested the 2 players with the most predicted minutes in 56 windows of 5 games of 2025-26, with the goal of 3 wins. The numbers come from the win model, so they say how much the choice can change and not what happened. Each interval holds 95%.
+**What it is worth.** We rested the 2 players with the most predicted minutes in 57 windows of 5 games of 2025-26, with the goal of 3 wins. The numbers come from the win model, so they say how much the choice can change and not what happened. Each interval holds 95%.
 
 | The best nights against | Windows | Chance of the goal | Wins |
 |---|---|---|---|
 | Both on the second game of a back-to-back | 33 | +0.43 points (0.26 to 0.64) | +0.013 |
-| Random nights | 56 | +0.46 points (0.37 to 0.57) | +0.013 |
-| The worst nights | 56 | +0.89 points (0.75 to 1.07) | +0.024 |
+| Random nights | 57 | +0.47 points (0.38 to 0.58) | +0.013 |
+| The worst nights | 57 | +0.90 points (0.76 to 1.07) | +0.024 |
 
-So the choice of the night is close to a tie. A night of the top player costs 4.97 points of win chance (4.30 to 5.65), and the cost moves by only 1.71 points between his 5 games. The 2 nights of rest together cost 0.07 wins in 5 games. **Who rests matters, and when hardly matters.** The advice for the coach is to rest the players when their bodies need it: the back-to-back costs little more. The tab says so when the gap is under 1 point.
+So the choice of the night is close to a tie. A night of the top player costs 5.00 points of win chance (4.33 to 5.66), and the cost moves by only 1.75 points between his 5 games. The 2 nights of rest together cost 0.08 wins in 5 games. **Who rests matters, and when hardly matters.** The advice for the coach is to rest the players when their bodies need it: the back-to-back costs little more. The tab says so when the gap is under 1 point.
 
 **The costs can still be too low.** Teams lose more than the model predicts without their best player. Read [the price of an absence](DECISION_EVALUATION.md#the-rest-nights-and-plan-b).
 

@@ -405,9 +405,10 @@ def test_the_model_expects_only_the_players_that_the_app_counts_on(season_client
     result = state.plan_service.plan_with(players, PlanRequest())
     star = next(p for p in players.players if p.player_id == result.plan.minutes[0].player_id)
 
-    def value(availability: float, *, joined: bool = False) -> float:
+    def value(availability: float, *, joined: bool = False, play_chance: float = 0.9) -> float:
         # 1 player more than the list, so 5 are left when he does not count.
         extra = replace(star, player_id="star", margin_value=30.0, availability=availability, joined=joined)
+        extra = replace(extra, play_chance=play_chance)
         change = plan_change(replace(players, players=[*players.players, extra]), result)
         assert change is not None
         return change.value
@@ -415,6 +416,8 @@ def test_the_model_expects_only_the_players_that_the_app_counts_on(season_client
     # The same plan without him loses more when the model expects him. A player that the coach adds is not expected.
     assert value(1.0) < value(0.0)
     assert value(1.0, joined=True) == value(0.0)
+    # The model does not count a player who only fills a short squad, so the plan does not lose him.
+    assert value(1.0, play_chance=0.5) == value(0.0)
 
 
 def test_the_checks_run_the_search_10_times(season_client: TestClient, decisions: FakeDecisionsClient) -> None:

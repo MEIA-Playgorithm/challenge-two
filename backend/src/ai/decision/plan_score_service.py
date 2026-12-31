@@ -6,12 +6,12 @@ from statistics import linear_regression
 from ai.decision.plan_service import PlanService
 from ai.decision.planning import PlanPlayer, PlanRequest, PlanResult, PlanScore, joining_players
 from ai.prediction.game_players_service import GamePlayersService
-from ai.prediction.prediction import GamePlayers, WinChance
+from ai.prediction.prediction import GamePlayer, GamePlayers, WinChance
 from ai.prediction.win_chance_service import WinChanceService, margin_win_chance
 from ai.training.model_repository import ModelRepository
 from ai.training.training import ModelVersion
 from features.player_value import lineup_value, usual_value
-from features.usual_rotation import TEAM_MINUTES, usual_production
+from features.usual_rotation import LINEUP_PLAYERS, TEAM_MINUTES, is_absent, usual_production
 
 
 @dataclass(frozen=True)
@@ -62,16 +62,26 @@ def production_price(model: ModelVersion, players: tuple[PlanPlayer, ...]) -> fl
     return value_weight(model) * linear_regression(rates, [p.margin_value / TEAM_MINUTES for p in players]).slope
 
 
+def expected_players(game_players: GamePlayers) -> list[GamePlayer]:
+    """Return the players that the win model counts on.
+
+    The model does not know a player that the coach adds, so he is a gain of the plan. It does not know the players who
+    fill a short squad either (player_description.fill_short_squad). With fewer than 5 others, the model has no value
+    for the team, and they count.
+    """
+    counted = [p for p in game_players.players if p.minutes and p.availability > 0 and not p.joined]
+    sure = [p for p in counted if not is_absent(p.status, p.missed_games, p.play_chance)]
+    return sure if len(sure) >= LINEUP_PLAYERS else counted
+
+
 def plan_change(game_players: GamePlayers, result: PlanResult) -> PlanChange | None:
     """Return what the plan changes against the model, or None without a plan or a usual rotation.
 
-    The usual rotation follows the rule of diff_lineup_value: the players that the app counts on, with their recent
+    The usual rotation follows the rule of diff_lineup_value: the players that the model counts on, with their recent
     minutes. So a player who does not play costs the difference between him and the ones who take his minutes.
-    The planner and the model count on the same players (usual_rotation.is_absent).
     The priorities of the coach change no value, so they cannot raise the win chance of the same minutes.
     """
-    # The model does not know a player that the coach adds, so he is a gain of the plan.
-    expected = [p for p in game_players.players if p.minutes and p.availability > 0 and not p.joined]
+    expected = expected_players(game_players)
     usual = usual_value([(p.minutes, p.margin_value) for p in expected if p.minutes and p.margin_value is not None])
     rates = {p.player_id: p.value_per_minute for p in game_players.players if p.value_per_minute is not None}
     produced = usual_production(

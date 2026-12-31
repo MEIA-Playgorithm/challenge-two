@@ -100,7 +100,7 @@
           "ahead": 0.4166666666666667
         }
       ],
-      "minutes_mae": 8.557679791799293,
+      "minutes_mae": 8.557679791799291,
       "planned_players": 9.3,
       "real_players": 10.8,
       "absent_share": 0.08555555555555555
@@ -129,7 +129,7 @@
     "mean_gap": 0.0014982718115823847,
     "worst_gap": 0.0995122903163489,
     "exact_share": 0.9913793103448276,
-    "mean_seconds": 0.3922544651730528
+    "mean_seconds": 0.3945218688632253
   },
   "orders": {
     "games": 60,

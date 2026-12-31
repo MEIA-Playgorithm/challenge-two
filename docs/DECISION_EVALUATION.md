@@ -299,8 +299,8 @@ The substitution MDP is never behind the simple orders, whatever the value. With
 
 | Change | Mean | Lowest | Highest |
 |---|---|---|---|
-| Our plan instead of the usual rotation | +2.0 | -5.3 | +8.3 |
-| Our plan instead of equal minutes for the same players | +4.1 | +0.5 | +8.8 |
+| Our plan instead of the usual rotation | +1.9 | -5.3 | +8.3 |
+| Our plan instead of equal minutes for the same players | +4.2 | +0.5 | +8.8 |
 | The best player is out, and we plan again | -5.7 | -17.0 | -0.7 |
 
 **These are values of the model, and not a proof.** The win model gives each player a value in points of margin, and the plan moves minutes to the better players. The model learned these values from real games, but it cannot prove that a change of minutes causes a win. In 359 games of 2022-23 to 2024-25, the real plus-minus of the planned minutes is 0.34 points better than without this value, and the interval holds 0 (-0.18 to 0.93).
@@ -323,10 +323,10 @@ More freedom raises the gain: with blocks of 2 minutes, the MDP is 0.98% above a
 | Margin after 3 quarters | Best order for the score | Best order for the production | Usual order | Worst order |
 |---|---|---|---|---|
 | -10 | 14.52% | 14.48% | 14.46% | 14.29% |
-| -5 | 30.28% | 30.21% | 30.19% | 29.94% |
+| -5 | 30.28% | 30.21% | 30.20% | 29.94% |
 | 0 | 50.99% | 50.90% | 50.89% | 50.59% |
-| +5 | 71.43% | 71.34% | 71.34% | 71.08% |
-| +10 | 86.60% | 86.53% | 86.53% | 86.36% |
+| +5 | 71.44% | 71.35% | 71.35% | 71.08% |
+| +10 | 86.60% | 86.53% | 86.54% | 86.36% |
 
 These orders have no bonus for the usual order. Against the usual order, the score adds at most 0.27 points in any game, so we leave it out. The reason is simple: with fixed minutes, each lineup plays anyway, and only the order changes. The score matters more when the coach changes the minutes. Real coaches do: starters play 31.7 minutes on average in games that end within 5 points, and 26.7 in games that end with 21 or more. The app does not plan this change.
 
@@ -334,16 +334,16 @@ These orders have no bonus for the usual order. Against the usual order, the sco
 
 | Case | Windows | MDP | Same effort | Nearest game first | Most effort first |
 |---|---|---|---|---|---|
-| Rules of the app | 59 | 52.09% | 51.94% | 51.55% | 51.48% |
+| Rules of the app | 60 | 51.64% | 51.49% | 51.10% | 51.03% |
 | Only the windows with a back-to-back | 42 | 48.97% | 48.84% | 48.39% | 48.39% |
 | Best player out | 55 | 49.81% | 49.63% | 49.22% | 49.10% |
-| 1 more effort of 24 minutes | 59 | 52.12% | 51.94% | 51.32% | 51.17% |
+| 1 more effort of 24 minutes | 60 | 51.66% | 51.49% | 50.88% | 50.73% |
 | Tighter budget: 30 for each game, 60 in a back-to-back | 43 | 51.38% | 49.67% | 50.97% | 50.89% |
 
-Some windows are not in the table: with few players, no effort has a plan in every game. This leaves out 1 window with the rules of the app, 5 with the best player out and 17 with the tighter budget.
+Some windows are not in the table: with few players, no effort has a plan in every game. This leaves out 5 windows with the best player out and 17 with the tighter budget.
 
-- **An effort now moves the win chance.** From `light` to `push`, the chance of a game moves by 4.2 points on average. It was 0.3 before the value of the players.
-- **But the choice of the game still adds little.** The MDP is never worse, and it adds 0.16 points over the same effort. The windows are close to each other in difficulty, so most orders are about as good.
+- **An effort now moves the win chance.** From `light` to `push`, the chance of a game moves by 4.1 points on average. It was 0.3 before the value of the players.
+- **But the choice of the game still adds little.** The MDP is never worse, and it adds 0.15 points over the same effort. The windows are close to each other in difficulty, so most orders are about as good.
 - **It adds more when the limits are tight:** 1.7 points on average, and 4.1 at most.
 
 **Tired players from game to game.** The plan does not make a player worse after a hard game. We checked this on 70,661 player games from 2019-20 to 2024-25: after 10 minutes more than usual, the production per minute of the next game changes by -0.11% (-0.61 to 0.40). On back-to-backs it changes by -0.46% (-1.80 to 0.83), with 11,222 player games. Both intervals hold 0. Coaches already rest tired players, so this does not prove that load has no effect.
@@ -354,7 +354,7 @@ To measure the tired players, the moves of the margin and the minutes of the sta
 
 `python src/study_rest.py` (from `backend/`) runs this test and saves `backend/evidence/rest_nights.json`. It chooses no setting of the app. The first 2 parts use the 60 games of 2025-26 of the other tests. Each interval holds 95%, from random draws of game days.
 
-**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.43 points more chance of the goal than the back-to-back, 0.46 more than random nights and 0.89 more than the worst nights. A night of the top player costs 4.97 points of win chance (4.30 to 5.65). In 4 of the 60 games, too few players were left for a plan, so 56 count. [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
+**Rest nights.** The 2 players with the most predicted minutes each miss 1 of the next 5 games. The best nights give 0.43 points more chance of the goal than the back-to-back, 0.47 more than random nights and 0.90 more than the worst nights. A night of the top player costs 5.00 points of win chance (4.33 to 5.66). In 3 of the 60 games, too few players were left for a plan, so 57 count. [NEXT_GAMES.md](NEXT_GAMES.md#rest-nights) has the table. The win model scores its own choice here, so the gain cannot be below 0. The result is that it is small.
 
 **Plan B against a simple repair.** In each game we take out each of the 3 players with the most planned minutes, 180 absences in all. One answer is a new plan. The other keeps the plan and shares his minutes in proportion, inside the limits. Both use only players who really played, and we value them with the real production per minute. The 2 answers show no clear difference: the new plan gives 0.27 less production a game (-0.59 to 0.11), and it is better in 45% of the absences. The repair may use fractions of a minute and does not check the positions, which helps it a little.
 
