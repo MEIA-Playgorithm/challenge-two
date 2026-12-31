@@ -1,12 +1,8 @@
-// The chance to play: a backend rule, not a model. Page: Models (Availability).
+// Who plays: the injury report, then the chance of a classifier (docs/AVAILABILITY.md). Page: Models (Availability).
 const RULE = [
   { status: "Out", plays: false },
-  { status: "Doubtful", plays: false },
-  { status: "Questionable", plays: true },
-  { status: "Probable", plays: true },
-  { status: "Available", plays: true },
-  { status: "Not on the report", plays: true },
-  { status: "Not on the report, and missed the last 2 games or more", plays: false },
+  { status: "Any other player, with a chance to play of 60% or more", plays: true },
+  { status: "Any other player, with a chance to play under 60%", plays: false },
 ];
 
 export function AvailabilityRule() {
@@ -14,14 +10,14 @@ export function AvailabilityRule() {
     <>
       <section className="answer">
         <div>
-          <h1>Out, Doubtful, or missed the last 2 games: the app leaves him out.</h1>
-          <p className="sub">A fixed rule on the official injury report of the day before the game. It can be wrong: when you know better, choose Can play or Starter in the plan.</p>
+          <h1>Out, or a chance to play under 60%: the app leaves him out.</h1>
+          <p className="sub">The chance comes from the injury report of the day before, the games that he missed and his minutes. It can be wrong: when you know better, choose Can play or Starter in the plan.</p>
         </div>
       </section>
       <section className="board">
         <header>
           <h2>What the report says, and what the app does</h2>
-          <span className="note">Your choice always wins over the rule. A player on the report as Questionable, Probable or Available plays, even after missed games.</span>
+          <span className="note">Your choice always wins.</span>
         </header>
         <table className="table">
           <thead>

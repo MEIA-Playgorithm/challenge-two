@@ -25,7 +25,6 @@ export function reasonSentence({ feature, label, points }: Driver, { us, them, h
   const better = points >= 0 ? us : them;
   const value = numberOf(label);
   switch (feature) {
-    case "diff_impact":
     case "diff_elo":
     case "diff_previous_margin":
     case "diff_previous_win":
@@ -40,7 +39,7 @@ export function reasonSentence({ feature, label, points }: Driver, { us, them, h
     case "diff_lineup_value":
     case "diff_plan":
     case "diff_missing":
-      return `${better} has the stronger group of players available`;
+      return `${better} has the better players available tonight`;
     case "home_rest_days":
     case "home_back_to_back":
       return restSentence(home ? us : them, feature === "home_rest_days" ? value : NaN);
@@ -55,6 +54,8 @@ export function reasonSentence({ feature, label, points }: Driver, { us, them, h
   }
 }
 
+const BOTH_STRENGTHS = "Players and past results, counted together";
+
 export type Reason = { text: string; points: number }; // more than 0 helps us
 
 const daysOff = (days: number) => (days >= 14 ? "2 weeks or more" : plural(Math.max(0, days - 1), "day"));
@@ -67,15 +68,33 @@ export function reasonsOf(w: WinChance, us: string, them: string): Reason[] {
   const drivers = w.drivers ?? [];
   const homeRest = drivers.find((d) => d.feature === "home_rest_days");
   const awayRest = drivers.find((d) => d.feature === "away_rest_days");
+  const tired = drivers.filter((d) => d.feature === "home_back_to_back" || d.feature === "away_back_to_back"); // the label ends in 1 when the team played yesterday
   let edge = w.intercept;
+  let against = 0; // the points of team strengths that push for the weaker team
   const rows: Reason[] = [];
   for (const d of drivers) {
+    if (tired.includes(d)) continue;
     if (homeRest && awayRest && (d === homeRest || d === awayRest)) continue;
     if (d.feature === "home_games_played" || d.feature === "away_games_played") {
       edge += d.points;
       continue;
     }
+    // Some strengths correct another one: the number favours a team and the points go to the other. Alone, such a row
+    // would call the weaker team the stronger one, so its points join the row of the players.
+    if (d.feature.startsWith("diff_") && numberOf(d.label) * d.points < 0) {
+      against += d.points;
+      continue;
+    }
     rows.push({ text: reasonSentence(d, sides), points: d.points });
+  }
+  if (against !== 0) {
+    const players = rows.find((r) => r.text.includes("better players available"));
+    if (!players) rows.push({ text: BOTH_STRENGTHS, points: against });
+    else {
+      const sum = players.points + against;
+      if (sum * players.points <= 0) players.text = BOTH_STRENGTHS;
+      players.points = sum;
+    }
   }
   if (homeRest && awayRest) {
     const [home, away] = [numberOf(homeRest.label), numberOf(awayRest.label)];
@@ -83,8 +102,24 @@ export function reasonsOf(w: WinChance, us: string, them: string): Reason[] {
     if (home === away) edge += points;
     else rows.push({ text: `Days off before the game: ${us} ${daysOff(w.home ? home : away)}, ${them} ${daysOff(w.home ? away : home)}`, points });
   }
+  if (tired.length > 0) {
+    const points = tired.reduce((sum, d) => sum + d.points, 0);
+    const played = tired.filter((d) => numberOf(d.label) === 1);
+    const helped = points >= 0 ? us : them;
+    const late = played.length === 1 ? ((played[0]!.feature === "home_back_to_back") === w.home ? us : them) : null;
+    // Only when 1 team played yesterday, and the points go to the other one.
+    if (late && late !== helped) rows.push({ text: `${late} played yesterday, ${helped} did not`, points });
+    else edge += points;
+  }
   rows.push({ text: `Home court of ${w.home ? us : them}, and smaller things`, points: edge });
   return rows.sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+}
+
+// The reasons that matter, and the small ones as 1 last row, so the points still add up to the margin.
+export function withSmall(reasons: Reason[]): Reason[] {
+  const large = reasons.filter((r) => Math.abs(r.points) >= SMALL_PUSH);
+  const rest = reasons.filter((r) => Math.abs(r.points) < SMALL_PUSH).reduce((sum, r) => sum + r.points, 0);
+  return Math.abs(rest) < 0.05 ? large : [...large, { text: "Smaller reasons together", points: rest }];
 }
 
 // How strong the favourite is, in words. The team is the subject: "Boston is the favourite".
@@ -109,12 +144,12 @@ export function timesInTen(p: number): string {
 // A margin as a result: 4.8 is "a 5-point win", -0.2 is "a level game".
 export function marginWords(margin: number): string {
   const n = Math.abs(Math.round(margin));
-  return n === 0 ? "a level game" : `a ${n}-point ${margin > 0 ? "win" : "loss"}`;
+  return n === 0 ? "a level game" : `${[8, 11, 18].includes(n) ? "an" : "a"} ${n}-point ${margin > 0 ? "win" : "loss"}`;
 }
 
 // The reason a player is out, without the codes of the report: "Injury/Illness - Right Achilles; Repair" is "Right Achilles, repair".
-export const shortReason = (reason: string) =>
-  reason
-    .replace(/^Injury\/Illness - /, "")
-    .replace(/;\s*(\S)/g, (_, first: string) => `, ${first.toLowerCase()}`)
-    .trim();
+export function shortReason(reason: string): string {
+  const words = reason.replace(/^Injury\/Illness - /, "").trim().toLowerCase().split(/;\s*/).filter((w) => w && w !== "n/a" && w !== "-");
+  const text = words.join(", ").replace("not with team", "not with the team").replace(/\bg league\b/, "G League");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

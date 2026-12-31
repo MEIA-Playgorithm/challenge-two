@@ -6,7 +6,7 @@ export const GLOSSARY: Record<string, { title: string; text: string }> = {
   cutoff: { title: "Injury report used", text: "The app reads the injury report of the night before the game. Later news is not in it, so use Out or Can play when you know more." },
   range80: { title: "Likely range", text: "8 times out of 10, the real number falls inside this range." },
   average: { title: "Few games", text: "Fewer than 5 games this season, so this is the average of his last 10 games." },
-  plays: { title: "Can he play?", text: "Out or Doubtful on the injury report: he does not play. Not on the report but missed the last 2 games: he does not play either. Everybody else plays. Your own choice always wins." },
+  plays: { title: "Can he play?", text: "A player listed Out on the injury report does not play. For every other player the app gives a chance to play, and the plan counts on him from 60%. Your own choice always wins." },
   startingFive: { title: "Starting five", text: "The 5 players on court at the start: 2 guards (G), 2 forwards (F) and 1 centre (C)." },
   loadManaged: { title: "Protected player", text: "33 or older. He sits out the second game in 2 days." },
   effort: { title: "Effort", text: "The most minutes any player gets in a game: light 28, normal 32 or push 36. Over all the games, a player averages 32 at most." },

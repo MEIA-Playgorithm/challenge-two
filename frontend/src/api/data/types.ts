@@ -60,9 +60,10 @@ export type PlayerFacts = {
   cutoff: string;
 };
 
-// Backend rule: a player listed Out or Doubtful does not play (0), every other listed player plays (1).
+// 0: the app does not count on the player (Out, or a chance to play under 60%). 1: it does.
 // A lock of the coach wins. The availability part of GamePlayer. Pages: Predict, Plan, Player.
-export type PlayerAvailability = { availability: number; missed_games: number };
+// play_chance: 0 to 1, from the classifier player_availability. Null for a player who just joined.
+export type PlayerAvailability = { availability: number; missed_games: number; play_chance?: number | null };
 
 // The rule scored on one game. Page: Season (Prediction errors).
 export type AvailabilityErrors = { hits: number; total: number; played: number };

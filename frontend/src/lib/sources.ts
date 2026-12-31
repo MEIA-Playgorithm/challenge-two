@@ -15,7 +15,7 @@ export const SOURCES = {
   },
   availability: {
     title: "Who can play",
-    text: "A player listed Out or Doubtful on the official injury report does not play. A player who is not on the report but missed the last 2 games does not play either. Everybody else plays. Your own choice always wins.",
+    text: "A player listed Out on the injury report does not play. For every other player the app gives a chance to play, and the plan counts on him from 60%. Your own choice always wins.",
   },
   minutes: {
     title: "Expected minutes",
