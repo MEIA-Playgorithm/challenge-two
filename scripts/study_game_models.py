@@ -33,7 +33,8 @@ from sklearn.tree import DecisionTreeRegressor
 
 FIRST_SEASON, FIRST_SCORED, LAST_SCORED = 2019, 2021, 2024
 SEED, DRAWS = 42, 2000
-NEW, TARGET = 'diff_impact', 'home_margin'
+# The value of the players. Before 31 December 2026, this study tested diff_impact here (reports/game_models).
+NEW, TARGET = 'diff_lineup_value', 'home_margin'
 USED = 'Linear regression'
 
 
@@ -173,10 +174,10 @@ def study(rows, features):
         predicted.setdefault('Stacking of linear, forest and boosting', []).append(
             pd.Series(weights.predict(now_table), now.index))
         old = nested(rows, without, FAMILIES[USED], season)
-        predicted.setdefault('Linear regression, without diff_impact', []).append(
+        predicted.setdefault(f'Linear regression, without {NEW}', []).append(
             pd.Series(old[1].predict(now[without]), now.index))
-        sources = {'with diff_impact': (inner[USED], predicted[USED][-1]),
-                   'without diff_impact': (old[2], predicted['Linear regression, without diff_impact'][-1])}
+        sources = {f'with {NEW}': (inner[USED], predicted[USED][-1]),
+                   f'without {NEW}': (old[2], predicted[f'Linear regression, without {NEW}'][-1])}
         for source, (out_of_season, margins) in sources.items():
             for name, values in chances(earlier, out_of_season, margins.to_numpy()).items():
                 chance_parts.setdefault((source, name), []).append(pd.Series(values, now.index))
@@ -195,8 +196,8 @@ def study(rows, features):
     for (source, name), loss in losses.items():
         gap = losses[(source, used)]-loss
         steps[source][name] |= {'log_loss_saved': gap.mean(), 'log_loss_saved_interval': interval(gap, draws)}
-    new_input = losses[('without diff_impact', used)]-losses[('with diff_impact', used)]
-    old = margin_scores(scored, predicted[USED], predicted['Linear regression, without diff_impact'], draws)
+    new_input = losses[(f'without {NEW}', used)]-losses[(f'with {NEW}', used)]
+    old = margin_scores(scored, predicted[USED], predicted[f'Linear regression, without {NEW}'], draws)
     seasons = pd.Series(new_input, scored.index).groupby(scored.season_start).mean()
     return {'games': len(scored), 'seasons': [FIRST_SCORED, LAST_SCORED], 'inputs': features, 'families': families,
             'new_input': {**old, 'log_loss_saved': new_input.mean(),
