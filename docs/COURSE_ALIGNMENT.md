@@ -48,7 +48,7 @@ The status says how well the project uses what the course teaches. "Study" means
 | Multicollinearity | Variance inflation factors. The app adds up the inputs that repeat each other before it shows a reason. | In the app and study | Lecture 03 p.11 |
 | MAE, RMSE, R2 and log loss | In each version of a model | In the app | Lecture 03 p.24-32 |
 | Confusion, precision, recall, F1 and ROC AUC | On the Trust page for the winner methods, and for the margin model in the study | In the app | Lecture 04 p.26-34 |
-| Precision and recall curve | Its area, 0.743. The classes are nearly balanced (55% home wins), so the curve adds little. | Study | Lecture 04 p.34 |
+| Precision and recall curve | Its area, 0.745. The classes are nearly balanced (55% home wins), so the curve adds little. | Study | Lecture 04 p.34 |
 | Calibration, Brier score | The calibration is on the Trust page. We compared 5 ways to turn a margin into a chance. | In the app and study | Not in the slides as a method. Lecture 04 p.5 and p.12 warn that scores may not be calibrated. |
 | Rolling averages, Elo and the impact of the squad | From earlier games only | In the app | Principle only: use earlier data (Lecture 01 p.45) |
 | Association rules (Apriori, support, confidence and lift) | Who shares the court, from 190,382 real stints. The rules hold later, but they are habits of the coach and not a gain. Read [PAIRS.md](PAIRS.md). | Study | Lecture 07 |
