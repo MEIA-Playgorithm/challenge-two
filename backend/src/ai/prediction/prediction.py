@@ -125,6 +125,16 @@ class BoxScoreLine:
     points: float
     rebounds: float
     assists: float
+    steals: float = 0.0
+    blocks: float = 0.0
+    turnovers: float = 0.0
+    field_goals_made: float = 0.0
+    field_goals_attempted: float = 0.0
+    three_pointers_made: float = 0.0
+    three_pointers_attempted: float = 0.0
+    free_throws_made: float = 0.0
+    free_throws_attempted: float = 0.0
+    plus_minus: float = 0.0
 
 
 @dataclass(frozen=True)

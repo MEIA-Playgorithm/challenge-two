@@ -19,6 +19,16 @@ def box_score_line(row: dict, names: dict[str, str]) -> BoxScoreLine:
         points=value("points"),
         rebounds=value("rebounds_total"),
         assists=value("assists"),
+        steals=value("steals"),
+        blocks=value("blocks"),
+        turnovers=value("turnovers"),
+        field_goals_made=value("field_goals_made"),
+        field_goals_attempted=value("field_goals_attempted"),
+        three_pointers_made=value("three_pointers_made"),
+        three_pointers_attempted=value("three_pointers_attempted"),
+        free_throws_made=value("free_throws_made"),
+        free_throws_attempted=value("free_throws_attempted"),
+        plus_minus=value("plus_minus"),
     )
 
 
