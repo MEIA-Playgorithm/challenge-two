@@ -180,7 +180,7 @@ The table `game_features` has a new column, `diff_missing`. It is the recent pro
    docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;"'
    ```
 
-2. Fill the tables, train the models and score the decisions. Run this command from `backend/`, with the database, the ML service and the decisions service on: `uv run python src/run_all.py`
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
 
 A new, empty database already has the column, from `database/init/schema.sql`. Then you only need step 2.
 
@@ -196,7 +196,7 @@ The table `game_features` has a new column after `diff_missing`: `diff_impact`. 
    docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER TABLE game_features ADD COLUMN diff_impact DOUBLE PRECISION;"'
    ```
 
-2. Fill the tables, train the models and score the decisions. Run this command from `backend/`: `uv run python src/run_all.py`
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
 
 ## The value of a player and the chance to play
 
@@ -213,7 +213,7 @@ The table `game_features` has a new column after `diff_missing`: `diff_impact`. 
    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
    ```
 
-2. Fill the tables, train the models and score the decisions. Run this command from `backend/`, with the database, the ML service and the decisions service on: `uv run python src/run_all.py`
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
 
 A new, empty database already has both, from `database/init/schema.sql`. Then you only need step 2.
 
@@ -238,7 +238,7 @@ The columns before 2019-20 have no injury reports, so there `minutes_scale` only
    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_features_2026-12-30.sql
    ```
 
-2. Fill the tables, train the models and score the decisions. Run this command from `backend/`, with the database, the ML service and the decisions service on: `uv run python src/run_all.py`
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
 
 A new, empty database already has the columns, from `database/init/schema.sql`. Then you only need step 2.
 

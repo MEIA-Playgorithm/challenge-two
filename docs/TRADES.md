@@ -41,7 +41,7 @@ A game has 240 minutes for each team. A swap of 1 player for 1 player moves prod
 
 **Search every team** in the Trades page runs this search with the 29 other teams, 2 at a time, and lists the trades as they come. The whole search took 75 to 114 seconds in 3 runs. After that it took less than 1 second, because the backend keeps the answers until it restarts.
 
-Such trades are rare in the model. On 31 December 2026 we searched for Boston before the game of 6 February 2026, with each of the 29 other teams. Only 1 team has a trade that passes: Derrick White for Luguentz Dort and Aaron Wiggins of Oklahoma City. Boston gains 0.21 points in an average game, and Oklahoma City 0.90. For the other 28 teams, the page says that it found no trade.
+Such trades are rare in the model. On 31 December 2026 we searched for Boston before the game of 6 February 2026, with each of the 29 other teams. Only 1 team has a trade that passes: Derrick White for Luguentz Dort and Aaron Wiggins of Oklahoma City. Boston gains 0.21 points in an average game, and Oklahoma City 0.91. For the other 28 teams, the page says that it found no trade.
 
 Our first version had false gains. It offered 2 regulars for a player with 4 minutes a game, because his value per minute was high in those few minutes. The 12 minutes and the rule of no trade remove these.
 

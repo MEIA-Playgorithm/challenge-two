@@ -32,14 +32,14 @@ The status says how well the project uses what the course teaches. "Study" means
 |---|---|---|---|
 | Linear regression | The home margin, with 16 inputs. The win chance is the normal probability of a margin above 0, which is not in the slides. | In the app | Lecture 03 p.4-11 |
 | Ridge, Lasso and elastic net | Ridge predicts the players. For the margin, none of the 3 beats the linear model. The best winner method is an elastic net. | In the app and study | Guide 5 p.2; Lecture 02 p.30 |
-| Polynomial features | Squares and products of the inputs make the margin worse by 0.12 points. | Study | Lecture 03 p.18-19 |
+| Polynomial features | Squares and products of the inputs make the margin worse by 0.02 points. | Study | Lecture 03 p.18-19 |
 | Logistic regression | A candidate of the winner methods | Comparison | Lecture 03 p.28-32 |
 | k nearest neighbours, support vectors | Both tested for the margin. Support vectors tie with the linear model, and the neighbours are worse. | Study | Lecture 04 p.3-8, p.17-25 |
 | Naive Bayes | Not used. The inputs repeat each other, which breaks its assumption: a quick test gave a log loss of 2.75. | Left out | Lecture 04 p.9-16 |
 | Decision tree | A candidate of the winner methods and of the margin. It is worse than the Elo rating alone. | Comparison and study | Lecture 05 p.3-22; Guide 6 p.1 |
 | Bagging, random forest and boosting | Candidates of the winner and player methods, and of the margin | Comparison and study | Lecture 05 p.23-49; Guide 6 p.2 |
-| Stacking | Trained on out-of-season predictions. It is worse than the linear model by 0.03 points. | Study | Lecture 05 p.50-54 |
-| Neural network | 1 small network for the margin, worse by 0.11 points | Study | Lecture 05, last part |
+| Stacking | Trained on out-of-season predictions. It is worse than the linear model by 0.06 points. | Study | Lecture 05 p.50-54 |
+| Neural network | 1 small network for the margin, worse by 0.02 points | Study | Lecture 05, last part |
 | Imputer, scaler and pipeline: the mean in the app, the median with a missing indicator for the classifiers | Each fit learns them from its train rows only. | In the app | Lecture 01 p.37-43; Lecture 02 p.36; Guide 2 p.2 |
 | Season split, leakage checks and refit | 3 checks in each training. The test season is scored once for each choice. | In the app | Lecture 01 p.54-57; Lecture 02 p.33-39 |
 | Cross-validation in time order | 4 rolling seasons choose the winner method and the inputs of the margin model. | In the app | Lecture 02 p.34-35, p.40 |

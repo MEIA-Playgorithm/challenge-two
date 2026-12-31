@@ -249,7 +249,7 @@ The answer holds `paths` (the lineups when the context stays the same all game),
 - `game_id`, `date`, `opponent_id` and `home`.
 - `win_chance`, `won`, `correct`, `log_loss` and `brier`. `correct` is true when a chance of 0.5 or more equals `won`. The log loss clips the chance to 1e-15 and 1 - 1e-15.
 - `stats`: the mean absolute error (MAE) of `points`, `rebounds` and `assists` over the players who played and had a prediction, and `players`, the count of those players. A game with none has 0 in every value.
-- `availability`: `hits`, `total` and `played` among the listed players. A player is expected to play at a chance of 0.5 or more. The sample is the union of the listed players and the players who played. A listed player with no line in the box score did not play. A player who played and was not listed is a miss. A listed player who did not play has no stat error.
+- `availability`: `hits`, `total` and `played` among the listed players. A player is expected to play when his `availability` is 1, the rule of the players route. The sample is the union of the listed players and the players who played. A listed player with no line in the box score did not play. A player who played and was not listed is a miss. A listed player who did not play has no stat error.
 
 **Pool the rows.** The MAE of a stat over several games is the mean of the game values weighted by `players`. Log loss and Brier are means over the games. The Season page does this for the games before the replay point.
 

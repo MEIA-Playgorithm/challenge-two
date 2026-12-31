@@ -68,7 +68,7 @@ A result this good needs a second look. When a game is decided early, the coach 
 
 | Final margin | Games | Plan minus the coach |
 |---|---|---|
-| 5 points or less | 51 | +3.7 (1.6 to 6.0) |
+| 5 points or less | 51 | +3.7 (1.6 to 5.9) |
 | 6 to 14 points | 118 | +4.7 (3.5 to 5.8) |
 | 15 points or more | 101 | +10.3 (8.8 to 12.0) |
 | All | 270 | +6.6 (5.6 to 7.6) |

@@ -43,7 +43,7 @@ docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < d
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
 ```
 
-Then run `uv run python src/run_all.py` from `backend/`. The [data guide](docs/DATA_GUIDE.md#the-value-of-a-player-and-the-chance-to-play) explains the changes.
+Then do steps 3 to 5 again: build, prepare the data and train. The [data guide](docs/DATA_GUIDE.md#the-value-of-a-player-and-the-chance-to-play) explains the changes.
 
 **Did you run a much earlier version?** Its database has old tables, so start with an empty one after you pull. Either delete the old database with `docker compose down -v` before step 3, or keep it: run `docker compose down`, then add `-p playgorithm-new` after `docker compose` in every command.
 
