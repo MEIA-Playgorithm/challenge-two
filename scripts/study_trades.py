@@ -4,8 +4,8 @@ Run from the repository root: python scripts/study_trades.py reports/trades_new
 It reads data/processed/ and only the seasons 2019-20 to 2024-25, so the test season takes no part.
 
 For each team that lost or won players, it compares 2 numbers:
-1. Predicted: the change of the usual rotation production with the players who came and without the ones who left,
-   times the points of margin for 1 unit of production. The Trades page screens a trade with the same sum.
+1. Predicted: the change of the usual rotation with the players who came and without the ones who left, in points of
+   margin. The price is the value of each player, as on the Trades page. --price production gives the older price.
 2. Real: the mean margin in the games after the move minus the one in the games before it. The margin leaves out the
    home court and the strength of the opponent.
 """
@@ -21,7 +21,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'backend'/'src'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from features.usual_rotation import usual_production  # noqa: E402
+from features.player_value import value_before  # noqa: E402
+from features.usual_rotation import TEAM_MINUTES, usual_production  # noqa: E402
 from study_game_data import ASSIST, REBOUND, read_table  # noqa: E402
 
 FIRST_SEASON, LAST_SEASON = 2019, 2024
@@ -32,8 +33,11 @@ WINDOW, FEWEST_GAMES = 20, 10
 # Moves of a team less than 14 days apart are 1 event.
 SAME_EVENT_DAYS = 14
 DRAWS = 5000
-# The coefficient of diff_plan in the active game_result model (version 4): points of margin for 1 unit of production.
-PRODUCTION_WEIGHT = 0.0247
+# The points of margin for 1 unit of each price: the coefficient of diff_lineup_value in the game_result model of 31
+# December 2026, and the one of diff_plan in the model of 30 December.
+WEIGHTS = {'value': 0.8511, 'production': 0.0247}
+STATS = ['points', 'rebounds_total', 'assists', 'field_goals_made', 'field_goals_attempted', 'free_throws_made',
+         'free_throws_attempted', 'steals', 'blocks', 'turnovers']
 
 
 def adjusted_margins(games):
@@ -92,8 +96,24 @@ def events_of(moves):
     return events
 
 
-def compare(events, players, margins, weight):
-    """Return 1 row for each event with enough games: the predicted and the real change of the margin."""
+class Values:
+    """The value of a player before a day, from his games of the season and the one before it."""
+
+    def __init__(self, players):
+        self.games = dict(iter(players.groupby('player_id')))
+
+    def line(self, player, season, day, minutes):
+        """Return his minutes and his part of the value of the team, which usual_production turns into a mean."""
+        games = self.games[player]
+        value = value_before(games[games.day <= day], season)
+        return minutes, minutes*value/TEAM_MINUTES
+
+
+def compare(events, players, margins, weight, values=None):
+    """Return 1 row for each event with enough games: the predicted and the real change of the margin.
+
+    values gives the price of each player on the last day before the event. Without it, the price is his production.
+    """
     players_of = dict(iter(players.groupby(['season', 'team_id'])))
     margins_of = dict(iter(margins.groupby(['season', 'team_id'])))
     rows = []
@@ -113,6 +133,10 @@ def compare(events, players, margins, weight):
                 new_lines.pop(move['player_id'], None)
             else:
                 new_lines[move['player_id']] = move['line']
+        if values is not None:
+            day = min(move['last_day'] for move in moves)
+            old_lines, new_lines = ({player: values.line(player, season, day, line[0]) for player, line in lines.items()}
+                                    for lines in (old_lines, new_lines))
         old, new = usual_production(list(old_lines.values())), usual_production(list(new_lines.values()))
         if old is None or new is None:
             continue
@@ -151,14 +175,16 @@ def bootstrap(rows, rng, draws=DRAWS):
 def load(folder):
     games = read_table(folder, 'games', ['game_id', 'game_type', 'game_date', 'season_start', 'home_team_id',
                                          'away_team_id', 'home_score', 'away_score'])
-    games = games[games.season_start.between(FIRST_SEASON, LAST_SEASON) & (games.game_type == 'Regular Season')].copy()
+    # The value of a player also reads the season before.
+    games = games[games.season_start.between(FIRST_SEASON-1, LAST_SEASON) & (games.game_type == 'Regular Season')].copy()
     games['game_date'] = pd.to_datetime(games.game_date).dt.normalize()
-    players = read_table(folder, 'player_games', ['game_id', 'player_id', 'team_id', 'minutes', 'points',
-                                                  'rebounds_total', 'assists'])
+    players = read_table(folder, 'player_games', ['game_id', 'player_id', 'team_id', 'minutes', 'plus_minus_points',
+                                                  *STATS]).rename(columns={'plus_minus_points': 'plus_minus'})
     players = players[players.game_id.isin(games.game_id) & (players.minutes > 0)].copy()
     found = games.set_index('game_id')
     players['season'], players['day'] = players.game_id.map(found.season_start), players.game_id.map(found.game_date)
     players['production'] = players.points+REBOUND*players.rebounds_total+ASSIST*players.assists
+    players['season_start'], players['plus_minus'] = players.season, players.plus_minus.fillna(0)
     return games, players.sort_values(['day', 'game_id'])
 
 
@@ -166,15 +192,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('output', type=Path, help='a new folder for the results')
     parser.add_argument('--data', type=Path, default=Path('data/processed'))
-    parser.add_argument('--weight', type=float, default=PRODUCTION_WEIGHT,
-                        help='points of margin for 1 unit of production')
+    parser.add_argument('--price', choices=WEIGHTS, default='value')
+    parser.add_argument('--weight', type=float, help='points of margin for 1 unit of the price')
     args = parser.parse_args()
     if args.output.exists():
         raise SystemExit(f'{args.output} exists. Choose a new folder.')
     games, players = load(args.data)
+    values = Values(players) if args.price == 'value' else None
+    weight = args.weight or WEIGHTS[args.price]
+    games, players = (table[table[season] >= FIRST_SEASON] for table, season in ((games, 'season_start'), (players, 'season')))
     moves = moves_of(players)
-    rows = compare(events_of(moves), players, adjusted_margins(games), args.weight)
-    results = {'seasons': [FIRST_SEASON, LAST_SEASON], 'weight': args.weight, 'moves': len(moves), 'events': len(rows),
+    rows = compare(events_of(moves), players, adjusted_margins(games), weight, values)
+    results = {'seasons': [FIRST_SEASON, LAST_SEASON], 'price': args.price, 'weight': weight, 'moves': len(moves), 'events': len(rows),
                'mean_size_predicted': float(rows.predicted.abs().mean()),
                'mean_size_real': float(rows.real.abs().mean()), **bootstrap(rows, np.random.default_rng(42))}
     args.output.mkdir(parents=True)

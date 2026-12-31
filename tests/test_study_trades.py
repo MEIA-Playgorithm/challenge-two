@@ -56,6 +56,18 @@ class StudyTradesTest(unittest.TestCase):
         again = study.compare(self.events, later, study.adjusted_margins(self.games), 0.1).set_index('team_id')
         self.assertAlmostEqual(again.loc['B', 'predicted'], rows.loc['B', 'predicted'])
 
+    def test_the_value_uses_only_the_games_until_the_last_day_before_the_move(self):
+        players = self.players.assign(season_start=2020, plus_minus=0.0, points=self.players.production,
+                                      **{stat: 0.0 for stat in study.STATS if stat != 'points'})
+        margins = study.adjusted_margins(self.games)
+        rows = study.compare(self.events, players, margins, 1.0, study.Values(players)).set_index('team_id')
+        self.assertGreater(rows.loc['B', 'predicted'], 0)
+        self.assertAlmostEqual(rows.loc['A', 'predicted'], -rows.loc['B', 'predicted'])
+        later = players.copy()
+        later.loc[later.day >= self.games.game_date[SWAP], 'points'] *= 3
+        again = study.compare(self.events, later, margins, 1.0, study.Values(later)).set_index('team_id')
+        self.assertAlmostEqual(again.loc['B', 'predicted'], rows.loc['B', 'predicted'])
+
     def test_the_scores_find_a_known_slope(self):
         rng = np.random.default_rng(0)
         predicted = rng.normal(0, 1, 200)
