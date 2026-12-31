@@ -1,6 +1,8 @@
+import numpy as np
 import pandas as pd
 import pytest
 
+from features.opening_squads import SQUAD_TYPES, TeamLists, opening_squads
 from features.player_value import PlayerTotals, add_lineup_value, game_scores, lineup_value, player_value, value_before
 
 STATS = [
@@ -14,6 +16,9 @@ STATS = [
     "blocks",
     "turnovers",
 ]
+
+NO_SQUADS = pd.DataFrame(columns=list(SQUAD_TYPES))
+NO_REPORTS = pd.DataFrame(columns=["game_id", "team_id", "person_id"])
 
 
 def row(game_id: str, team_id: str, player: str, points: float, plus_minus: float = 0.0) -> dict:
@@ -75,10 +80,14 @@ def test_the_absence_of_a_star_lowers_the_value_and_later_games_change_nothing()
     rows += [row(game_id, "A", "new", 90.0, 50.0) for game_id in ("g2", "after")]
     player_games = pd.DataFrame(rows)
     features = games[games["game_id"] == "g2"].assign(home_team_id="H", away_team_id="A")
-    report = pd.DataFrame([{"game_id": "g2", "team_id": "H", "person_id": "H0", "status": "Out"}])
+    out = pd.DataFrame([{"game_id": "g2", "team_id": "H", "person_id": "H0"}])
 
-    without = add_lineup_value(features, player_games, games, report)["diff_lineup_value"].iloc[0]
-    everybody = add_lineup_value(features, player_games, games, report.iloc[:0])["diff_lineup_value"].iloc[0]
+    without = add_lineup_value(features, player_games, games, out, TeamLists(NO_SQUADS, NO_REPORTS))[
+        "diff_lineup_value"
+    ].iloc[0]
+    everybody = add_lineup_value(features, player_games, games, out.iloc[:0], TeamLists(NO_SQUADS, NO_REPORTS))[
+        "diff_lineup_value"
+    ].iloc[0]
 
     assert without == pytest.approx(0.0)
     earlier = player_games.merge(games, on="game_id").query("game_id in ['old', 'g1']")
@@ -86,3 +95,58 @@ def test_the_absence_of_a_star_lowers_the_value_and_later_games_change_nothing()
     # The app reads the value of 1 player in another way than the table. Both must agree.
     assert everybody == pytest.approx((star - other) / 6)
     assert everybody > 0
+
+
+def test_the_first_game_of_a_season_counts_the_players_of_its_own_list() -> None:
+    games = pd.DataFrame(
+        {
+            "game_id": ["old", "opener", "second"],
+            "game_date": pd.to_datetime(["2023-04-01", "2023-10-25", "2023-10-27"]),
+            "season_start": [2022, 2023, 2023],
+            "home_team_id": ["H"] * 3,
+            "away_team_id": ["A"] * 3,
+        }
+    )
+    # The star played for H in April. In October he is on the list of A, and his minutes of that game must not count.
+    april = [row("old", team, f"{team}{n}", 10.0) for team in ("H", "A") for n in range(6)] + [
+        row("old", "H", "star", 40.0)
+    ]
+    october = [row("opener", team, f"{team}{n}", 10.0) for team in ("H", "A") for n in range(6)]
+    october.append({**row("opener", "A", "star", 0.0), "minutes": np.nan})
+    player_games = pd.DataFrame([*april, *october])
+    reports = pd.DataFrame([{"game_id": "opener", "team_id": "H", "person_id": "reported"}])
+    nobody = pd.DataFrame(columns=["game_id", "team_id", "person_id"])
+
+    squads = opening_squads(games, player_games, reports)
+    of_october = squads[squads["season_start"] == 2023]
+    assert set(of_october.loc[of_october["team_id"] == "A", "player_id"]) == {*(f"A{n}" for n in range(6)), "star"}
+    assert "star" not in set(of_october.loc[of_october["team_id"] == "H", "player_id"])
+    assert "reported" in set(of_october.loc[of_october["team_id"] == "H", "player_id"])
+
+    features = games[games["game_id"] == "opener"]
+    before = add_lineup_value(features, player_games, games, nobody, TeamLists(NO_SQUADS, reports))[
+        "diff_lineup_value"
+    ].iloc[0]
+    after = add_lineup_value(features, player_games, games, nobody, TeamLists(squads, reports))[
+        "diff_lineup_value"
+    ].iloc[0]
+    assert before > 0
+    assert after == pytest.approx(-before)
+
+
+def test_the_list_of_a_team_forgets_the_summer_and_adds_the_injury_report() -> None:
+    def played(game_id: str, season: int, *players: str) -> list[dict]:
+        return [{"game_id": game_id, "team_id": "H", "season_start": season, "player_id": player} for player in players]
+
+    squads = pd.DataFrame([{"team_id": "H", "season_start": 2023, "player_id": name} for name in ("stays", "new")])
+    reports = pd.DataFrame([{"game_id": "third", "team_id": "H", "person_id": "comes back"}])
+    lists = TeamLists(squads, reports)
+    lists.add_day(played("april", 2022, "stays", "left", "comes back"))
+    assert lists.of("first", 2023, "H") == {"stays", "new"}
+    # With no opening squad, the end of the season before is the best that the app knows.
+    assert lists.of("first", 2023, "A") == set()
+    assert TeamLists(NO_SQUADS, NO_REPORTS).of("first", 2023, "H") == set()
+    # After game 1, a player who left in the summer is gone, also when he has no new team yet.
+    lists.add_day(played("first", 2023, "stays", "new"))
+    assert lists.of("second", 2023, "H") == {"stays", "new"}
+    assert lists.of("third", 2023, "H") == {"stays", "new", "comes back"}

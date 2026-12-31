@@ -3,12 +3,16 @@ from dataclasses import dataclass
 import pandas as pd
 
 from ai.decision.request_cache import RequestCache
+from ai.ml_client import MlClient
+from ai.training.play_classifier import season_chances
 from config import GameDataSchema
 from db import connect, write_table
+from features.availability_features import availability_rows
 from features.game_features import build_features
+from features.opening_squads import TeamLists, opening_squads
 from features.player_features import build_player_features
 from features.player_value import add_lineup_value
-from features.usual_rotation import add_plan_differences
+from features.usual_rotation import absent_players, add_plan_differences
 from preparation.clean_data import (
     injury_audit,
     injury_file_counts,
@@ -36,7 +40,7 @@ class PreparationResult:
 
 
 class PreparationService:
-    """Clean the raw CSV files, build the features and write 9 tables to the database.
+    """Clean the raw CSV files, build the features and write 10 tables to the database.
 
     The tables are emptied and filled again at each run. The run is one transaction. caches holds the answers built from
     the old tables, so a run clears them.
@@ -48,9 +52,11 @@ class PreparationService:
         raw_data_repository: RawDataRepository,
         database: DatabaseSettings,
         weights: dict[str, float],
+        ml_client: MlClient,
         caches: tuple[RequestCache, ...] = (),
     ) -> None:
         self._caches = caches
+        self._ml = ml_client
         self._schema = game_data_schema
         self._weights = weights
         self._repository = raw_data_repository
@@ -85,7 +91,10 @@ class PreparationService:
             self._weights,
             schema.player_min_games,
         )
-        game_features = add_lineup_value(game_features, player_games, feature_games, injury_reports)
+        play_chances = self._play_chances(games, player_games, injury_reports)
+        absent = absent_players(injury_reports, play_chances)
+        lists = TeamLists(opening_squads(feature_games, player_games, injury_reports), injury_reports)
+        game_features = add_lineup_value(game_features, player_games, feature_games, absent, lists)
         tables = {
             "games": games,
             "team_games": team_games,
@@ -96,6 +105,7 @@ class PreparationService:
             "teams": teams,
             "injury_reports": injury_reports,
             "injury_audit": audit,
+            "play_chances": play_chances,
         }
         with connect(self._database) as conn:
             for name, frame in tables.items():
@@ -103,6 +113,16 @@ class PreparationService:
         for cache in self._caches:
             cache.clear()
         return PreparationResult([TableCount(name, len(frame)) for name, frame in tables.items()])
+
+    def _play_chances(
+        self, games: pd.DataFrame, player_games: pd.DataFrame, injury_reports: pd.DataFrame
+    ) -> pd.DataFrame:
+        """Return the chance to play of each listed player, from the first season of the reports."""
+        first = self._schema.injury_reports_first_season
+        # The season before the reports gives the last games of each player.
+        recent = games[games["season_start"] >= first - 1]
+        rows = availability_rows(recent, player_games[player_games["game_id"].isin(recent["game_id"])], injury_reports)
+        return season_chances(self._ml, rows[rows["season_start"] >= first] if len(rows) else rows)
 
     def _injury_tables(self, last_season: int) -> tuple[pd.DataFrame, pd.DataFrame]:
         """Read the report file of each season from the first season of the reports to the last season of the games.

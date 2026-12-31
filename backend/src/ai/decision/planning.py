@@ -41,6 +41,8 @@ class DecisionSettings:
     starter_bonus: float
     minutes_change_cost: float
     lineup_weight: float
+    # The production that is worth 1 point of margin in the plan score.
+    margin_weight: float
 
 
 @dataclass(frozen=True)

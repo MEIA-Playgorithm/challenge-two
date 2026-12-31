@@ -79,7 +79,7 @@ def test_empty_tables_have_no_rows(tmp_path: Path) -> None:
     assert client.get("/data/features/game_features/rows").json()["rows"] == []
 
 
-def test_preparation_returns_the_row_counts_of_the_9_tables(tmp_path: Path) -> None:
+def test_preparation_returns_the_row_counts_of_the_10_tables(tmp_path: Path) -> None:
     client = TestClient(create_app(make_settings(FIXTURE_RAW), FakeMlClient(), FakeDecisionsClient()))
 
     response = client.post("/preparation")
@@ -96,6 +96,7 @@ def test_preparation_returns_the_row_counts_of_the_9_tables(tmp_path: Path) -> N
         "teams",
         "injury_reports",
         "injury_audit",
+        "play_chances",
     ]
     assert tables["games"] == len(pd.read_csv(FIXTURE_RAW / SCHEMA.games_file))
     assert client.get("/data/processed/games/summary").json()["row_count"] == tables["games"]

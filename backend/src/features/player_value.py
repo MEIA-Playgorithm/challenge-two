@@ -10,11 +10,10 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from features.opening_squads import TeamLists
 from features.usual_rotation import (
     LAST_SEASON_SHARE,
-    NOT_PLAYING,
     RECENT_GAMES,
-    ROSTER_TEAM_GAMES,
     TEAM_MINUTES,
     difference,
     shrunk_impact,
@@ -151,37 +150,37 @@ class SquadValue:
 
 
 def add_lineup_value(
-    features: pd.DataFrame, player_games: pd.DataFrame, games: pd.DataFrame, injury_reports: pd.DataFrame
+    features: pd.DataFrame,
+    player_games: pd.DataFrame,
+    games: pd.DataFrame,
+    absent: pd.DataFrame,
+    lists: TeamLists,
 ) -> pd.DataFrame:
     """Fill diff_lineup_value, home minus away: the value of the usual rotation of the players who can play.
 
     features holds the games to fill. player_games holds the box scores of the games in games, with the season before.
-    A box score counts only for games on later days. The listed players follow the rules of diff_plan.
+    A box score counts only for games on later days. lists gives the players of a team before a game, with no game added
+    yet. absent holds the game_id, the team_id and the person_id of each player who does not count
+    (usual_rotation.absent_players).
     """
-    played = player_games[player_games["minutes"] > 0].merge(
-        games[["game_id", "game_date", "season_start"]], on="game_id", validate="many_to_one"
-    )
-    played = played.assign(game_score=game_scores(played), plus_minus=played["plus_minus"].fillna(0)).sort_values(
+    rows = player_games.merge(games[["game_id", "game_date", "season_start"]], on="game_id", validate="many_to_one")
+    rows = rows.assign(game_score=game_scores(rows), plus_minus=rows["plus_minus"].fillna(0)).sort_values(
         ["game_date", "game_id"]
     )
     rows_of_day = defaultdict(list)
-    for row in played.itertuples(index=False):
-        rows_of_day[row.game_date].append(row)
+    for row in rows.to_dict("records"):
+        rows_of_day[row["game_date"]].append(row)
     games_of_day = defaultdict(list)
     for game in features.to_dict("records"):
         games_of_day[game["game_date"]].append(game)
-    missing = injury_reports[injury_reports["status"].isin(NOT_PLAYING)]
     out = defaultdict(set)
-    for game_id, team_id, person_id in zip(missing["game_id"], missing["team_id"], missing["person_id"], strict=True):
+    for game_id, team_id, person_id in zip(absent["game_id"], absent["team_id"], absent["person_id"], strict=True):
         out[(game_id, team_id)].add(person_id)
-
-    lineups = defaultdict(lambda: deque(maxlen=ROSTER_TEAM_GAMES))  # team: the players of each of its last games
-    last_team = {}
-    squads = SquadValue()
+    values_of = SquadValue()
 
     def team_value(game: dict, team_id: str) -> float | None:
-        listed = {player for lineup in lineups[team_id] for player in lineup if last_team[player] == team_id}
-        return squads.of(game["season_start"], listed - out[(game["game_id"], team_id)])
+        listed = lists.of(game["game_id"], game["season_start"], team_id)
+        return values_of.of(game["season_start"], listed - out[(game["game_id"], team_id)])
 
     values = {}
     for day in sorted({*rows_of_day, *games_of_day}):
@@ -190,11 +189,10 @@ def add_lineup_value(
                 team_value(game, game["home_team_id"]), team_value(game, game["away_team_id"])
             )
         # A result of this day cannot change the features of another game on this day.
-        day_lineups = defaultdict(set)
+        lists.add_day(rows_of_day[day])
         for row in rows_of_day[day]:
-            day_lineups[(row.game_id, row.team_id)].add(row.player_id)
-            last_team[row.player_id] = row.team_id
-            squads.add(row.player_id, row.season_start, row.minutes, row.plus_minus, row.game_score)
-        for (_, team_id), players in day_lineups.items():
-            lineups[team_id].append(players)
+            if row["minutes"] > 0:
+                values_of.add(
+                    row["player_id"], row["season_start"], row["minutes"], row["plus_minus"], row["game_score"]
+                )
     return features.assign(diff_lineup_value=features["game_id"].map(values).astype(float))

@@ -125,6 +125,7 @@ def add_services(app: FastAPI, settings: Settings, ml_client: MlClient, decision
         raw_data_repository,
         database,
         rotation_settings.weights,
+        ml_client,
         caches=(
             expected_wins_cache,
             prediction_errors_cache,

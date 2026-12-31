@@ -60,6 +60,12 @@ GAME_TEAM_INJURIES = """
     WHERE game_id = %s AND team_id = %s
 """
 
+# The chance to play of the players of a team in a game. Parameters: game id, team.
+GAME_TEAM_CHANCES = """
+    SELECT * FROM play_chances
+    WHERE game_id = %s AND team_id = %s
+"""
+
 # The latest injury report of the team known on a day, one row for each player. An old report says nothing about today, so
 # it must be from the days before. Parameters: team, team, day, day, days.
 TEAM_LATEST_INJURIES = """
@@ -93,6 +99,25 @@ TEAM_RECENT_PLAYER_IDS = """
         ORDER BY p.player_id, g.game_date DESC, g.game_id DESC
     ) AS last_games
     WHERE team_id = %s AND game_id IN (SELECT game_id FROM team_games)
+"""
+
+# The players of each team before its first game of a season: the names on the list of that game and on its injury report.
+# features/opening_squads.py is the same rule for the feature tables. Parameters: season.
+OPENING_SQUADS = """
+    WITH first_games AS (
+        SELECT DISTINCT ON (t.team_id) t.team_id, g.season_start, g.game_id
+        FROM games g, unnest(ARRAY[g.home_team_id, g.away_team_id]) AS t(team_id)
+        WHERE g.season_start = %s
+        ORDER BY t.team_id, g.game_date, g.game_id
+    ), named AS (
+        SELECT f.team_id, f.season_start, f.game_id, p.player_id FROM first_games f
+        JOIN player_games p ON p.game_id = f.game_id AND p.team_id = f.team_id
+    )
+    SELECT team_id, season_start, player_id FROM named
+    UNION
+    SELECT n.team_id, n.season_start, i.person_id FROM named n
+    JOIN injury_reports i ON i.game_id = n.game_id AND i.team_id = n.team_id
+    ORDER BY team_id, player_id
 """
 
 # The days of the last games of a team in a season before a day, latest first. Parameters: team, team, season, day, games.
@@ -146,6 +171,12 @@ PLAYER_GAMES_BEFORE_DAY = """
 # The injury reports of these games that are known on the day. Parameters: game ids, day.
 INJURIES_OF_GAMES = """
     SELECT * FROM injury_reports
+    WHERE game_id = ANY(%s) AND game_date <= %s
+"""
+
+# The chances to play in these games that are known on the day. Parameters: game ids, day.
+CHANCES_OF_GAMES = """
+    SELECT * FROM play_chances
     WHERE game_id = ANY(%s) AND game_date <= %s
 """
 

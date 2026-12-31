@@ -381,22 +381,22 @@ def test_a_player_costs_the_difference_to_the_ones_who_take_his_minutes(season_c
     assert after.value - before.value == pytest.approx(planned[star] * (values[bench] - values[star]) / 240)
 
 
-def test_the_model_already_counts_a_reported_player_as_missing(season_client: TestClient) -> None:
+def test_the_model_expects_only_the_players_that_the_app_counts_on(season_client: TestClient) -> None:
     state = cast("FastAPI", season_client.app).state
     players = state.game_players_service.players(TEAM, LAST_GAME)
     result = state.plan_service.plan_with(players, PlanRequest())
     star = next(p for p in players.players if p.player_id == result.plan.minutes[0].player_id)
 
-    def value(status: str | None, *, joined: bool = False) -> float:
-        # 1 player more than the list, so 5 are left when the report takes him out.
-        extra = replace(star, player_id="star", margin_value=30.0, status=status, joined=joined)
+    def value(availability: float, *, joined: bool = False) -> float:
+        # 1 player more than the list, so 5 are left when he does not count.
+        extra = replace(star, player_id="star", margin_value=30.0, availability=availability, joined=joined)
         change = plan_change(replace(players, players=[*players.players, extra]), result)
         assert change is not None
         return change.value
 
     # The same plan without him loses more when the model expects him. A player that the coach adds is not expected.
-    assert value(None) < value("Out")
-    assert value(None, joined=True) == value("Out")
+    assert value(1.0) < value(0.0)
+    assert value(1.0, joined=True) == value(0.0)
 
 
 def test_the_checks_run_the_search_10_times(season_client: TestClient, decisions: FakeDecisionsClient) -> None:

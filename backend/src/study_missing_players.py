@@ -19,6 +19,7 @@ from config import load_game_data_schema, load_rotation_settings, load_split_sea
 from db import connect, read_frame
 from features.usual_rotation import NOT_PLAYING, RECENT_GAMES, ROSTER_TEAM_GAMES
 from settings import load_settings
+from study_player_value import CONTEXT
 
 NEW = "diff_missing"
 # A season needs 2 earlier ones with injury reports, which start in 2019-20.
@@ -137,7 +138,7 @@ def main() -> None:
     values = missing_differences(games, box_scores, reports, weights, schema.player_min_games)
     # The model had this input from version 4 to version 5. Now 1 value for each player holds the 3 inputs of the squad
     # (src/study_player_value.py), so the study puts the usual rotation of that time back.
-    before = [feature for feature in spec.features or [] if feature != "diff_lineup_value"] + ["diff_plan"]
+    before = [*CONTEXT, "diff_plan"]
     rows = (
         stored.drop(columns=NEW, errors="ignore")
         .merge(values, on="game_id", validate="one_to_one")

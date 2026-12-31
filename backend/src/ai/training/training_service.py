@@ -11,6 +11,7 @@ from ai.training.fitting import fit, predict
 from ai.training.leakage import earlier_games
 from ai.training.lineups import starter_rows, train_lineups
 from ai.training.model_repository import ModelRepository
+from ai.training.play_classifier import play_rule_metrics, read_play_rows, rotation_rows
 from ai.training.player_comparison import train_players
 from ai.training.player_roles import SEASON_TOTALS, train_roles
 from ai.training.scores import score
@@ -18,6 +19,7 @@ from ai.training.training import ModelVersion, SplitSeasons, TrainingSpec
 from config import GameDataSchema, table_columns
 from db import connect, read_frame
 from errors import InvalidDataError, ModelNotFoundError
+from features.availability_features import AVAILABILITY_FEATURES
 from features.player_features import player_feature_dtypes
 from settings import DatabaseSettings
 
@@ -72,6 +74,12 @@ class TrainingService:
                     {**self._schema.player_games, "season_start": "int64"},
                 )
             return train_roles(self._ml, self._models, spec, totals, self._seasons)
+        if spec.algorithm == "play_classifier":
+            with connect(self._database) as conn:
+                played = read_play_rows(conn, self._schema, (spec.first_season, self._seasons.test_season))
+            players = rotation_rows(played)
+            names = spec.features or AVAILABILITY_FEATURES
+            return train_classifiers(self._ml, self._models, spec, names, players, self._seasons, play_rule_metrics)
         features = spec.features or table_columns(spec.data, self._schema)
         rows = self._read_rows(spec, features)
 

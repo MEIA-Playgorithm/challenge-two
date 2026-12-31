@@ -359,36 +359,23 @@ training:
       algorithm: linear_regression
       targets: [home_margin]
       features:
-        - diff_season_margin
-        - diff_last5_margin
-        - diff_last10_margin
-        - diff_previous_win
-        - diff_previous_margin
+        # 4 inputs do the work of the 14 that the model had before (src/study_win_inputs.py). See docs/MODELS.md.
+        # The value of the players who can play. An absence, a plan and a trade have this 1 price.
+        - diff_lineup_value
+        # The results of this season, corrected for the opponents.
         - diff_opponent_adjusted_margin
-        - home_games_played
-        - away_games_played
-        - home_rest_days
-        - away_rest_days
+        # Did the team play the day before?
         - home_back_to_back
         - away_back_to_back
-        # The value of the players who can play. It took the place of diff_plan, diff_missing and diff_impact, so an
-        # absence, a plan and a trade have 1 price. See docs/MODELS.md.
-        - diff_lineup_value
-        # The Elo rating lowers the error in each of the 4 rolling seasons before the test season. See docs/MODELS.md.
-        - diff_elo
       # The first season with injury reports, which diff_lineup_value needs.
       first_season: 2019
       # For the evidence of each version: the simple rule of each target, and the feature groups of the ablation.
       baselines:
         home_margin: {name: Season margin, column: diff_season_margin}
       ablation:
-        season margin: [diff_season_margin, diff_opponent_adjusted_margin]
-        recent margins: [diff_last5_margin, diff_last10_margin]
-        last season: [diff_previous_win, diff_previous_margin]
-        rest and schedule:
-          [home_games_played, away_games_played, home_rest_days, away_rest_days, home_back_to_back, away_back_to_back]
         players who can play: [diff_lineup_value]
-        team rating: [diff_elo]
+        results this season: [diff_opponent_adjusted_margin]
+        tired legs: [home_back_to_back, away_back_to_back]
     # We chose the 25 inputs on the seasons 2020-21 to 2024-25 (scripts/study_player_model.py). See docs/MODELS.md.
     - name: player_performance
       data: player_features
@@ -497,6 +484,15 @@ training:
       data: game_features
       algorithm: lineup_comparison
       targets: [home_margin]
+      first_season: 2019
+      baselines: {}
+      ablation: {}
+
+    # Who plays: the chance that a listed player plays. The inputs are in features/availability_features.py.
+    - name: player_availability
+      data: player_games
+      algorithm: play_classifier
+      targets: [played]
       first_season: 2019
       baselines: {}
       ablation: {}
@@ -612,6 +608,10 @@ decision:
   # The plan score gains this value times the starting-five coefficient of each starter (the lambda of the report). A
   # coefficient is the points of margin that the player adds to a starting five. A player with none counts 0.
   lineup_weight: 1.0
+  # The plan score gains this value for each point of margin that the minutes of a player are worth, from the same
+  # diff_lineup_value that the win model reads. Without it, 1 plan in 5 was more than 0.5 points worse than the usual
+  # rotation. 32 is the smallest weight that leaves at most 1 in 10, on 2022-23 to 2024-25 (src/study_plan_value.py).
+  margin_weight: 32.0
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
   # A player is tired when he played the day before.

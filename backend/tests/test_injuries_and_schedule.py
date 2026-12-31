@@ -339,7 +339,7 @@ def test_a_player_is_listed_when_his_last_game_was_one_of_the_last_games_of_the_
     assert "704" not in ids
 
 
-def test_a_player_who_left_in_the_summer_is_not_listed_after_the_first_game(tmp_path: Path) -> None:
+def test_a_player_who_left_in_the_summer_is_not_listed_from_the_first_game(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     shutil.copytree(FIXTURE_RAW, data_dir)
     before = games_before_the_played_game()
@@ -350,7 +350,8 @@ def test_a_player_who_left_in_the_summer_is_not_listed_after_the_first_game(tmp_
     client = make_client(tmp_path, data_dir)
     opener = next(game for game in before if game.startswith("00223"))
 
-    assert "705" in {player["player_id"] for player in players_of(client, opener)["players"]}
+    # The list of the first game names the squad, and he is not on it.
+    assert "705" not in {player["player_id"] for player in players_of(client, opener)["players"]}
     assert "705" not in {player["player_id"] for player in players_of(client, PLAYED_GAME)["players"]}
 
 

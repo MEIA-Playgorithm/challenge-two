@@ -19,8 +19,9 @@ from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.game_players_service import GamePlayersService
 from config import GameDataSchema
 from errors import InvalidDataError
+from features.opening_squads import TeamLists, opening_squads
 from features.player_value import add_lineup_value
-from features.usual_rotation import NOT_PLAYING, RECENT_GAMES
+from features.usual_rotation import NOT_PLAYING, RECENT_GAMES, absent_players
 
 # The players of each plan who get a plan B in the study: the ones with the most minutes.
 ABSENT_PLAYERS = 3
@@ -201,17 +202,18 @@ def star_absences(
     return pd.DataFrame(found, columns=["game_id", "team_id", "player_id", "home", "others_out"])
 
 
-def without_star_reports(reports: pd.DataFrame, absences: pd.DataFrame) -> pd.DataFrame:
-    """Return the injury reports as if the best player of each absence could play."""
+def without_star(absent: pd.DataFrame, absences: pd.DataFrame) -> pd.DataFrame:
+    """Return the absent players as if the best player of each absence could play."""
     stars = set(zip(absences["game_id"], absences["player_id"], strict=True))
-    listed = [pair in stars for pair in zip(reports["game_id"], reports["person_id"], strict=True)]
-    return reports[~np.array(listed, dtype=bool)]
+    listed = [pair in stars for pair in zip(absent["game_id"], absent["person_id"], strict=True)]
+    return absent[~np.array(listed, dtype=bool)]
 
 
 def absence_differences(
     games: pd.DataFrame,
     player_games: pd.DataFrame,
     reports: pd.DataFrame,
+    chances: pd.DataFrame,
     weights: dict[str, float],
     schema: GameDataSchema,
 ) -> pd.DataFrame:
@@ -221,8 +223,10 @@ def absence_differences(
     """
     absences = star_absences(games, player_games, reports, weights, schema.player_min_games)
     fixtures = games[games["game_id"].isin(absences["game_id"])]
-    for name, listed in (("without", reports), ("with", without_star_reports(reports, absences))):
-        filled = add_lineup_value(fixtures, player_games, games, listed)
+    absent = absent_players(reports, chances)
+    squads = opening_squads(games, player_games, reports)
+    for name, listed in (("without", absent), ("with", without_star(absent, absences))):
+        filled = add_lineup_value(fixtures, player_games, games, listed, TeamLists(squads, reports))
         for column in ABSENCE_INPUTS:
             absences[f"{column}_{name}"] = absences["game_id"].map(filled.set_index("game_id")[column])
     return absences.dropna(subset=["diff_lineup_value_without", "diff_lineup_value_with"])

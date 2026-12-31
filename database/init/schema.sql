@@ -226,6 +226,16 @@ CREATE TABLE injury_reports (
     PRIMARY KEY (game_id, team_id, person_id)
 );
 
+-- The chance that a listed player plays, from the classifier player_availability (docs/AVAILABILITY.md).
+CREATE TABLE play_chances (
+    game_id TEXT NOT NULL,
+    game_date TIMESTAMP,
+    team_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    chance DOUBLE PRECISION,
+    PRIMARY KEY (game_id, team_id, player_id)
+);
+
 -- The counts of the injury report files, one row for each season (start year).
 CREATE TABLE injury_audit (
     season BIGINT NOT NULL,

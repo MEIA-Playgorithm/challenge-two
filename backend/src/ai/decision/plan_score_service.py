@@ -11,7 +11,7 @@ from ai.prediction.win_chance_service import WinChanceService, margin_win_chance
 from ai.training.model_repository import ModelRepository
 from ai.training.training import ModelVersion
 from features.player_value import lineup_value, usual_value
-from features.usual_rotation import NOT_PLAYING, TEAM_MINUTES, usual_production
+from features.usual_rotation import TEAM_MINUTES, usual_production
 
 
 @dataclass(frozen=True)
@@ -65,13 +65,13 @@ def production_price(model: ModelVersion, players: tuple[PlanPlayer, ...]) -> fl
 def plan_change(game_players: GamePlayers, result: PlanResult) -> PlanChange | None:
     """Return what the plan changes against the model, or None without a plan or a usual rotation.
 
-    The usual rotation follows the rule of diff_lineup_value: the players who are not on the report as out, with their
-    recent minutes. So a player who does not play costs the difference between him and the ones who take his minutes.
-    A player who is absent without a report counts as available for the model, for both teams (docs/GAME_PLAN.md).
+    The usual rotation follows the rule of diff_lineup_value: the players that the app counts on, with their recent
+    minutes. So a player who does not play costs the difference between him and the ones who take his minutes.
+    The planner and the model count on the same players (usual_rotation.is_absent).
     The priorities of the coach change no value, so they cannot raise the win chance of the same minutes.
     """
     # The model does not know a player that the coach adds, so he is a gain of the plan.
-    expected = [p for p in game_players.players if p.minutes and p.status not in NOT_PLAYING and not p.joined]
+    expected = [p for p in game_players.players if p.minutes and p.availability > 0 and not p.joined]
     usual = usual_value([(p.minutes, p.margin_value) for p in expected if p.minutes and p.margin_value is not None])
     rates = {p.player_id: p.value_per_minute for p in game_players.players if p.value_per_minute is not None}
     produced = usual_production(

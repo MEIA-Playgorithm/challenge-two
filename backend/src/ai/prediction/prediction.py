@@ -96,6 +96,8 @@ class GamePlayer:
     joined: bool = False
     # The points that he moves the margin in 48 minutes (features/player_value.py). None without an earlier game.
     margin_value: float | None = None
+    # The chance that he plays, from the classifier. None for a player who joins and in a trade.
+    play_chance: float | None = None
 
     @property
     def predicted_minutes(self) -> float | None:

@@ -26,12 +26,29 @@ from config import (
     load_training_specs,
 )
 from db import connect, read_frame
+from features.opening_squads import TeamLists, opening_squads
 from features.player_value import PlayerTotals, game_scores, usual_value, value_parts
-from features.usual_rotation import NOT_PLAYING, RECENT_GAMES, ROSTER_TEAM_GAMES, add_plan_differences, difference
+from features.usual_rotation import NOT_PLAYING, RECENT_GAMES, add_plan_differences, difference
 from settings import load_settings
 
 NEW = "diff_lineup_value"
 OLD = ["diff_plan", "diff_missing", "diff_impact"]
+# The other inputs of the win model when this study was made. The app now needs 3 of them (study_win_inputs.py).
+CONTEXT = [
+    "diff_season_margin",
+    "diff_last5_margin",
+    "diff_last10_margin",
+    "diff_previous_win",
+    "diff_previous_margin",
+    "diff_opponent_adjusted_margin",
+    "home_games_played",
+    "away_games_played",
+    "home_rest_days",
+    "away_rest_days",
+    "home_back_to_back",
+    "away_back_to_back",
+    "diff_elo",
+]
 PARTS = ("plus_minus", "game_score", "minutes")
 # The parts of the value that each candidate adds up.
 SUMS = {
@@ -61,25 +78,24 @@ FIRST_SCORED = 2021
 RESULTS = Path(__file__).resolve().parents[1] / "evidence" / "player_value.json"
 
 
-def listed_players(games: pd.DataFrame, player_games: pd.DataFrame, first_season: int) -> pd.DataFrame:
+def listed_players(
+    games: pd.DataFrame, player_games: pd.DataFrame, reports: pd.DataFrame, first_season: int
+) -> pd.DataFrame:
     """Return 1 row for each player that a team can count on before a game, with his minutes and his value.
 
     The rules are the ones of add_lineup_value. recent and production are the means of his last 10 games.
     """
-    played = player_games[player_games["minutes"] > 0].merge(
-        games[["game_id", "game_date", "season_start"]], on="game_id"
-    )
+    played = player_games.merge(games[["game_id", "game_date", "season_start"]], on="game_id")
     weights = {"points": 1.0, "rebounds_total": 1.2, "assists": 1.5}
     played = played.assign(
         score=game_scores(played),
         plus_minus=played["plus_minus"].fillna(0),
         production=sum(weight * played[stat].fillna(0) for stat, weight in weights.items()),
     ).sort_values(["game_date", "game_id"])
-    days = {day: list(rows.itertuples(index=False)) for day, rows in played.groupby("game_date")}
+    days = {day: rows.to_dict("records") for day, rows in played.groupby("game_date")}
     totals: dict[tuple[str, int], PlayerTotals] = defaultdict(PlayerTotals)
     recent: dict[str, deque] = defaultdict(lambda: deque(maxlen=RECENT_GAMES))
-    lineups: dict[str, deque] = defaultdict(lambda: deque(maxlen=ROSTER_TEAM_GAMES))
-    last_team: dict[str, str] = {}
+    lists = TeamLists(opening_squads(games, player_games, reports), reports)
     rows = []
     for day, of_day in games.sort_values("game_date").groupby("game_date"):
         for game in of_day.to_dict("records"):
@@ -88,7 +104,7 @@ def listed_players(games: pd.DataFrame, player_games: pd.DataFrame, first_season
                 continue
             for side in ("home", "away"):
                 team = game[f"{side}_team_id"]
-                for player in {p for lineup in lineups[team] for p in lineup if last_team[p] == team}:
+                for player in sorted(lists.of(game["game_id"], season, team)):
                     known = [item for item in recent[player] if item[0] >= season - 1]
                     if known:
                         parts = value_parts(totals[(player, season)], totals[(player, season - 1)])
@@ -96,15 +112,13 @@ def listed_players(games: pd.DataFrame, player_games: pd.DataFrame, first_season
                         numbers = (parts.plus_minus, parts.game_score, parts.minutes)
                         rows.append((game["game_id"], team, side, player, minutes, production, *numbers))
         # A result of this day cannot change the values of another game on this day.
-        lineup = defaultdict(set)
+        lists.add_day(days.get(day, []))
         for row in days.get(day, []):
-            key = (row.player_id, row.season_start)
-            totals[key] = totals[key].plus(row.minutes, row.plus_minus, row.score)
-            recent[row.player_id].append((row.season_start, row.minutes, row.production))
-            last_team[row.player_id] = row.team_id
-            lineup[(row.game_id, row.team_id)].add(row.player_id)
-        for (_, team), players in lineup.items():
-            lineups[team].append(players)
+            if not row["minutes"] > 0:
+                continue
+            key = (row["player_id"], row["season_start"])
+            totals[key] = totals[key].plus(row["minutes"], row["plus_minus"], row["score"])
+            recent[row["player_id"]].append((row["season_start"], row["minutes"], row["production"]))
     return pd.DataFrame(rows, columns=["game_id", "team_id", "side", "player_id", "recent", "production", *PARTS])
 
 
@@ -248,19 +262,18 @@ def main() -> None:
 
     missing = reports[reports["status"].isin(NOT_PLAYING)]
     out = set(zip(missing["game_id"], missing["team_id"], missing["person_id"], strict=True))
-    listed = listed_players(games, box_scores, spec.first_season or 0)
+    listed = listed_players(games, box_scores, reports, spec.first_season or 0)
     keys = zip(listed["game_id"], listed["team_id"], listed["player_id"], strict=True)
     healthy = listed[[key not in out for key in keys]]
     rows = stored[stored["season_start"] >= spec.first_season].dropna(subset=spec.targets).set_index("game_id")
-    same = value_differences(healthy, PARTS).reindex(rows.index)
-    if not np.allclose(same, rows[NEW], equal_nan=True):
-        raise SystemExit("The study and the table game_features do not agree on the value. Prepare the data again.")
+    # This study counts on every player that the report does not rule out. The table also reads the chance to play
+    # (docs/AVAILABILITY.md), so its value is not used here.
+    rows[NEW] = value_differences(healthy, PARTS).reindex(rows.index)
     rows = rows.assign(**{name: value_differences(healthy, parts).reindex(rows.index) for name, parts in SUMS.items()})
 
-    others = [name for name in spec.features or [] if name != NEW]
     scored = {
         name: pd.concat(
-            [rolling(ml, spec, rows, [*others, *inputs], season) for season in range(FIRST_SCORED, test_season + 1)]
+            [rolling(ml, spec, rows, [*CONTEXT, *inputs], season) for season in range(FIRST_SCORED, test_season + 1)]
         )
         for name, inputs in MODELS.items()
     }

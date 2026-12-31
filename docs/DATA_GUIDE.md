@@ -198,6 +198,25 @@ The table `game_features` has a new column after `diff_missing`: `diff_impact`. 
 
 2. Fill the tables, train the models and score the decisions. Run this command from `backend/`: `uv run python src/run_all.py`
 
+## The value of a player and the chance to play
+
+2 things are new since 31 December 2026:
+
+- **The column `diff_lineup_value` of `game_features`.** It is the value of the usual rotation of the players who can play, in points of margin, home team minus away team. The win model reads it in place of `diff_plan`, `diff_missing` and `diff_impact`. Read [the proof](MODELS.md#the-value-of-a-player).
+- **The table `play_chances`.** It has 1 row for each listed player of each game since 2020-21, with his chance to play. The preparation fits a classifier for each season, on the seasons before it only. So the ML service must run when you prepare the data. Read [the chance to play](AVAILABILITY.md).
+
+**Every member must do these steps once**, after you pull the change:
+
+1. Change your database. Run this command from the repository root:
+
+   ```bash
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
+   ```
+
+2. Fill the tables, train the models and score the decisions. Run this command from `backend/`, with the database, the ML service and the decisions service on: `uv run python src/run_all.py`
+
+A new, empty database already has both, from `database/init/schema.sql`. Then you only need step 2.
+
 ## The new columns of the player features
 
 The table `player_features` has 27 new columns for the player model. Read [the player model](MODELS.md#the-player-model) for the proof.

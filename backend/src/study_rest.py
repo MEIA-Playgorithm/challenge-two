@@ -27,6 +27,7 @@ from ai.evaluation.rest_study import (
 from ai.evaluation.season_backtest import season_model
 from ai.ml_client import MlClient
 from ai.training.fitting import predict
+from ai.training.play_classifier import CHANCE_TYPES
 from config import load_game_data_schema, load_minutes_settings, load_rotation_settings, load_training_specs
 from db import connect, read_frame
 from evaluate import GOAL_GAMES, GOAL_WINS, Game, sample_games
@@ -66,9 +67,10 @@ def absence_margins() -> pd.DataFrame:
         games = read_frame(conn, "SELECT * FROM games WHERE season_start BETWEEN %s AND %s", seasons, schema.games)
         box_scores = read_frame(conn, of_games.format("player_games"), seasons, schema.player_games)
         reports = read_frame(conn, of_games.format("injury_reports"), seasons, schema.injury_reports)
+        chances = read_frame(conn, of_games.format("play_chances"), seasons, CHANCE_TYPES)
         stored = read_frame(conn, of_games.format("game_features"), seasons, schema.features).set_index("game_id")
         weights = load_rotation_settings(config).weights
-        rows = absence_differences(games, box_scores, reports, weights, schema).join(stored, on="game_id")
+        rows = absence_differences(games, box_scores, reports, chances, weights, schema).join(stored, on="game_id")
         parts = []
         for season in (season for part in ABSENCE_SEASONS.values() for season in part):
             model, _ = season_model(conn, ml, spec, features, schema, season)

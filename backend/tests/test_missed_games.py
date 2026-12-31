@@ -53,7 +53,7 @@ def test_the_first_game_of_a_season_has_no_missed_games() -> None:
     ],
 )
 def test_the_rule_reads_the_report_first(status: str | None, missed_games: int, expected: float) -> None:
-    assert availability(status, missed_games) == expected
+    assert availability(status, missed_games, None) == expected
 
 
 def test_the_coach_can_bring_a_player_back_from_the_bench_or_as_a_starter() -> None:

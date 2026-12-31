@@ -45,9 +45,9 @@ def position(player_id: str, roster: GameRoster) -> str:
     return roster.facts.flag_positions.get(player_id, "F")
 
 
-def availability(status: str | None, missed_games: int) -> float:
-    """Return 1 for a player who can play and 0 for the others: the injury report first, then his last games."""
-    return 0.0 if is_absent(status, missed_games) else 1.0
+def availability(status: str | None, missed_games: int, chance: float | None) -> float:
+    """Return 1 for a player that the app counts on and 0 for the others."""
+    return 0.0 if is_absent(status, missed_games, chance) else 1.0
 
 
 def describe_player(
@@ -91,6 +91,7 @@ def describe_player(
     status = injury["status"] if injury else None
     joined = player_id in roster.joined
     missed_games = 0 if joined else roster.missed_games(player_id)
+    chance = None if joined else roster.chances.get(player_id)
     player = GamePlayer(
         player_id=player_id,
         name=roster.facts.names.get(player_id) or report_name or player_id,
@@ -108,7 +109,8 @@ def describe_player(
         status_reason=injury["reason"] if injury and pd.notna(injury["reason"]) else None,
         cutoff=roster.day.date() - timedelta(days=1),
         missed_games=missed_games,
-        availability=availability(status, missed_games),
+        availability=availability(status, missed_games, chance),
+        play_chance=round_or_none(chance, 3) if chance is not None else None,
         prediction=prediction,
         spread=spread,
         minutes_prediction=minutes_prediction,

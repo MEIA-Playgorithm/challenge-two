@@ -6,12 +6,14 @@ import psycopg
 import queries
 from ai.ml_client import MlClient
 from ai.training.model_repository import ModelRepository
+from ai.training.play_classifier import CHANCE_TYPES
 from ai.training.training import ModelVersion
 from config import DataViewSettings, GameDataSchema
 from db import connect, read_frame
 from errors import GameNotFoundError
 from features.elo import add_elo
 from features.game_features import build_fixture_features
+from features.opening_squads import SQUAD_TYPES
 from settings import DatabaseSettings
 
 FIXTURE_COLUMNS = ["game_id", "game_date", "season_start", "home_team_id", "away_team_id"]
@@ -34,10 +36,21 @@ def fixture_rows(
     injury_reports = read_frame(
         conn, queries.INJURIES_OF_GAMES, (fixtures["game_id"].tolist(), first_day), schema.injury_reports
     )
+    chances = read_frame(conn, queries.CHANCES_OF_GAMES, (fixtures["game_id"].tolist(), first_day), CHANCE_TYPES)
+    squads = read_frame(conn, queries.OPENING_SQUADS, (season_start,), SQUAD_TYPES)
     schedule = read_frame(conn, queries.SEASON_SCHEDULE, (season_start,), schema.games)
     team_games = read_frame(conn, queries.TEAM_GAMES_FROM_SEASON, (first_season,), schema.team_games)
     features = build_fixture_features(
-        history, team_games, fixtures[FIXTURE_COLUMNS], schedule, schema, player_games, injury_reports, weights
+        history,
+        team_games,
+        fixtures[FIXTURE_COLUMNS],
+        schedule,
+        schema,
+        player_games,
+        injury_reports,
+        chances,
+        squads,
+        weights,
     )
     # Elo carries state through all earlier seasons, unlike the rolling feature windows.
     elo_history = read_frame(conn, queries.GAMES_BEFORE_DAY, (schema.first_season, first_day), schema.games)

@@ -57,9 +57,7 @@ def score_rule_plans(
             slot = slots.get(player.player_id)
             played = given.get(player.player_id, 0)
             score += (
-                starter_value(player, played, slot, decision)
-                if slot
-                else minutes_value(player, played, 1.0, decision.minutes_change_cost)
+                starter_value(player, played, slot, decision) if slot else minutes_value(player, played, 1.0, decision)
             )
         plans.append(RulePlan(name, round(score, 2)))
     return tuple(plans)

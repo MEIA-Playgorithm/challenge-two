@@ -30,9 +30,36 @@ PRIOR_IMPACT = -1.5 / 48
 ABSENT_GAMES = 2
 
 
-def is_absent(status: str | None, missed_games: int) -> bool:
-    """Return whether a player does not play: the injury report first, then the games in a row that he missed."""
+# The app counts on a player from this chance to play. The classifier player_availability gives the chance. On 254 games
+# of 2022-23 to 2024-25, this limit makes better plans than the 2 rules above. See docs/AVAILABILITY.md.
+PLAY_CHANCE = 0.6
+
+
+def is_absent(status: str | None, missed_games: int, chance: float | None = None) -> bool:
+    """Return whether the app does not count on a player for a game.
+
+    A player who is Out does not play. For the others, the chance of the classifier decides. Without a chance, the
+    report decides, and then the games in a row that he missed.
+    """
+    if status == "Out":
+        return True
+    if chance is not None:
+        return chance < PLAY_CHANCE
     return status in NOT_PLAYING or (status is None and missed_games >= ABSENT_GAMES)
+
+
+def absent_players(injury_reports: pd.DataFrame, chances: pd.DataFrame) -> pd.DataFrame:
+    """Return the players that the app does not count on, 1 row for each game_id, team_id and person_id.
+
+    chances has the columns of the table play_chances. A reported player with no chance follows his status.
+    """
+    keys = ["game_id", "team_id", "person_id"]
+    known = chances.rename(columns={"player_id": "person_id"})[[*keys, "chance"]]
+    merged = injury_reports[[*keys, "status"]].merge(known, on=keys, how="outer")
+    has_chance = merged["chance"].notna()
+    absent = merged["status"].eq("Out") | (has_chance & (merged["chance"] < PLAY_CHANCE))
+    absent |= ~has_chance & merged["status"].isin(NOT_PLAYING)
+    return merged.loc[absent, keys]
 
 
 def usual_production(players: list[tuple[float, float]]) -> float | None:

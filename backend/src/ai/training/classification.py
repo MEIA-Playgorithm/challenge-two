@@ -1,7 +1,9 @@
-"""The binary candidate grid, selected by the mean log loss of rolling seasons before refitting.
+"""The binary candidate grid of the winner of a game and of the players who play, selected by the mean log loss of rolling seasons before refitting.
 
 Each season of the selection is scored by a model that saw only earlier seasons. The test season takes no part.
 """
+
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -39,9 +41,9 @@ def roc(actual: np.ndarray, probability: np.ndarray) -> tuple[np.ndarray, np.nda
 
 
 def metrics(actual: np.ndarray, probability: np.ndarray) -> dict[str, float]:
-    """Score binary probabilities at threshold 0.5. The positive class is a home win.
+    """Score binary probabilities at threshold 0.5. The positive class is a home win, or a player who plays.
 
-    Precision is 0 when no win is said, and F1 is 0 when no win is said right.
+    Precision is 0 when nothing is said positive, and F1 is 0 when nothing is said positive and right.
     """
     p = np.clip(np.asarray(probability, dtype=float), 1e-15, 1 - 1e-15)
     x, y = roc(actual, p)
@@ -82,7 +84,11 @@ def mean_metrics(folds: list[dict[str, float]]) -> dict[str, float]:
     return {name: float(np.mean([fold[name] for fold in folds])) for name in folds[0]}
 
 
-def rule_metrics(scored: pd.DataFrame, history: pd.DataFrame) -> dict[str, dict[str, float]]:
+# Scores the simple rules on some rows, from the earlier rows.
+Rules = Callable[[pd.DataFrame, pd.DataFrame], dict[str, dict[str, float]]]
+
+
+def win_rule_metrics(scored: pd.DataFrame, history: pd.DataFrame) -> dict[str, dict[str, float]]:
     """Score the 2 simple rules: the share of home wins so far, and the Elo rating alone."""
     actual = scored.home_win.to_numpy()
     return {
@@ -98,8 +104,10 @@ def train_classifiers(
     features: list[str],
     rows: pd.DataFrame,
     seasons: SplitSeasons,
+    rules: Rules = win_rule_metrics,
 ) -> ModelVersion:
     """Choose the candidate on rolling seasons, measure the importance on the last one, then refit and score the test."""
+    target = spec.targets[0]
     train = rows[rows.season_start < seasons.validation_season]
     validation = rows[rows.season_start == seasons.validation_season]
     test = rows[rows.season_start == seasons.test_season]
@@ -128,7 +136,7 @@ def train_classifiers(
             scored = final[final.season_start == season]
             trials[name] = fitted(algorithm, parameters, final[final.season_start < season])
             p = np.asarray(ml.predict(trials[name], scored[features].to_numpy().tolist()))[:, 0]
-            folds.append({"season": int(season), **metrics(scored.home_win.to_numpy(), p)})
+            folds.append({"season": int(season), **metrics(scored[target].to_numpy(), p)})
         losses = [fold["log_loss"] for fold in folds]
         comparisons.append(
             {
@@ -141,7 +149,7 @@ def train_classifiers(
             }
         )
     selected = min(comparisons, key=lambda entry: entry["validation"]["log_loss"])
-    actual = validation.home_win.to_numpy()
+    actual = validation[target].to_numpy()
     last_loss = selected["folds"][-1]["log_loss"]
     random, importance = np.random.default_rng(42), []
     for feature in features:
@@ -163,18 +171,17 @@ def train_classifiers(
     for entry in comparisons:
         model = fitted(entry["algorithm"], entry["parameters"], final)
         p = np.asarray(ml.predict(model, test[features].to_numpy().tolist()))[:, 0]
-        entry["test"] = metrics(test.home_win.to_numpy(), p)
+        entry["test"] = metrics(test[target].to_numpy(), p)
         if entry["name"] == selected["name"]:
             saved, selected_probability = model, p
     if saved is None or selected_probability is None:
         raise InvalidDataError("classifier winner was not refitted")
     rule_folds = [
-        rule_metrics(final[final.season_start == season], final[final.season_start < season])
-        for season in scored_seasons
+        rules(final[final.season_start == season], final[final.season_start < season]) for season in scored_seasons
     ]
     baselines = {
         "validation": {name: mean_metrics([fold[name] for fold in rule_folds]) for name in rule_folds[0]},
-        "test": rule_metrics(test, final),
+        "test": rules(test, final),
     }
     evidence = {
         "selected": selected["name"],
@@ -183,7 +190,7 @@ def train_classifiers(
         "candidates": comparisons,
         "baselines": baselines,
         "validation_importance": importance,
-        "outcome": outcome(test.home_win.to_numpy(), selected_probability),
+        "outcome": outcome(test[target].to_numpy(), selected_probability),
         "threshold": 0.5,
         "seed": 42,
     }
@@ -199,9 +206,9 @@ def train_classifiers(
             test_season=seasons.test_season,
             rows={"train": len(train), "validation": len(validation), "final": len(final), "test": len(test)},
             validation=selected["validation"],
-            test=metrics(test.home_win.to_numpy(), selected_probability),
+            test=metrics(test[target].to_numpy(), selected_probability),
             residual_std={},
             model=saved,
-            evidence=[{"target": "home_win", "classification": evidence}],
+            evidence=[{"target": target, "classification": evidence}],
         )
     )

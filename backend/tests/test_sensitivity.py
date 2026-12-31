@@ -24,7 +24,9 @@ from conftest import FIXTURE_RAW, make_settings
 DAY = date(2026, 1, 1)
 BASE = PlannerSettings(
     RotationSettings(4, 4, {"points": 1.0, "rebounds_total": 1.2, "assists": 1.5}, (5.0, 2.0, 3.0)),
-    DecisionSettings(off_position_fit=0.8, starter_bonus=0.05, minutes_change_cost=0.05, lineup_weight=1.0),
+    DecisionSettings(
+        off_position_fit=0.8, starter_bonus=0.05, minutes_change_cost=0.05, lineup_weight=1.0, margin_weight=0.0
+    ),
     load_minutes_settings(make_settings(FIXTURE_RAW).config_file),
     SubstitutionSettings(persistence=0.6, substitution_cost=0.15, fatigue=0.08, order_bonus=0.2),
 )

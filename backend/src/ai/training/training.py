@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Literal
 
 Algorithm = Literal["linear_regression", "ridge"]
-ReportAlgorithm = Literal["win_classifier", "player_comparison", "lineup_comparison", "k_means"]
+ReportAlgorithm = Literal["win_classifier", "play_classifier", "player_comparison", "lineup_comparison", "k_means"]
 Dataset = Literal["game_features", "player_features", "player_games"]
 
 

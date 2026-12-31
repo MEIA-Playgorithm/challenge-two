@@ -18,6 +18,7 @@ from ai.prediction.expected_wins import (
 )
 from conftest import SCHEMA, copy_fixture_with_absences, fixture_config_text, make_settings, trained_client
 from features.game_features import build_features, build_fixture_features
+from features.opening_squads import SQUAD_TYPES
 from test_game_data_preparation import league
 
 TEAM = "1610612738"
@@ -173,8 +174,18 @@ def fixture_features(prepared: pd.DataFrame, team_games: pd.DataFrame) -> pd.Dat
     columns = ["game_id", "game_date", "season_start", "home_team_id", "away_team_id"]
     no_players = pd.DataFrame(columns=list(SCHEMA.player_games))
     no_reports = pd.DataFrame(columns=list(SCHEMA.injury_reports))
+    no_chances = pd.DataFrame(columns=["game_id", "team_id", "player_id", "chance"])
     return build_fixture_features(
-        history, team_games, opener[columns], schedule, SCHEMA, no_players, no_reports, {"points": 1.0}
+        history,
+        team_games,
+        opener[columns],
+        schedule,
+        SCHEMA,
+        no_players,
+        no_reports,
+        no_chances,
+        pd.DataFrame(columns=list(SQUAD_TYPES)),
+        {"points": 1.0},
     )
 
 

@@ -14,6 +14,7 @@ from ai.decision.planning import (
 )
 from ai.prediction.prediction import GamePlayer
 from ai.prediction.production import weighted_production
+from features.usual_rotation import TEAM_MINUTES
 
 # Starting five: 2 guards, 2 forwards and 1 center.
 STARTER_SLOTS = {"G": 2, "F": 2, "C": 1}
@@ -60,9 +61,14 @@ def slot_fit(position: str, slot: str, off_position_fit: float) -> float:
     return 1.0 if position == slot else off_position_fit
 
 
-def minutes_value(player: PlanPlayer, played: int, fit: float, change_cost: float) -> float:
-    """Return the value of the minutes of a player, minus the cost of moving him away from his predicted minutes."""
-    return player.value_per_minute * played * fit - change_cost * (played - player.predicted_minutes) ** 2
+def minutes_value(player: PlanPlayer, played: int, fit: float, decision: DecisionSettings) -> float:
+    """Return the value of the minutes of a player, minus the cost of moving him away from his predicted minutes.
+
+    The value is his production, plus margin_weight times the points that he moves the margin in these minutes.
+    """
+    margin = decision.margin_weight * player.margin_value * played / TEAM_MINUTES
+    cost = decision.minutes_change_cost * (played - player.predicted_minutes) ** 2
+    return player.value_per_minute * played * fit + margin - cost
 
 
 def starter_value(player: PlanPlayer, played: int, slot: str, decision: DecisionSettings) -> float:
@@ -72,7 +78,7 @@ def starter_value(player: PlanPlayer, played: int, slot: str, decision: Decision
     """
     fit = slot_fit(player.position, slot, decision.off_position_fit)
     bonus = decision.starter_bonus * player.production + decision.lineup_weight * (player.lineup_coefficient or 0.0)
-    return minutes_value(player, played, fit, decision.minutes_change_cost) + bonus
+    return minutes_value(player, played, fit, decision) + bonus
 
 
 def player_options(
@@ -85,14 +91,15 @@ def player_options(
     """
     if lock == OUT:
         return [{"name": BENCH, "value": 0.0, "uses": {}}]
-    cost = decision.minutes_change_cost
-    bench = {"name": BENCH, "value": minutes_value(player, 0, 1.0, cost), "uses": {}}
+    bench = {"name": BENCH, "value": minutes_value(player, 0, 1.0, decision), "uses": {}}
     options = []
     if lock != STARTER:
         options.append(bench)
         for played in range(minutes.min_player, cap + 1, minutes.step):
             uses = {"minutes": played, "players": 1}
-            options.append({"name": f"play_{played}", "value": minutes_value(player, played, 1.0, cost), "uses": uses})
+            options.append(
+                {"name": f"play_{played}", "value": minutes_value(player, played, 1.0, decision), "uses": uses}
+            )
     for played in range(minutes.min_starter, cap + 1, minutes.step):
         for slot in STARTER_SLOTS:
             value = starter_value(player, played, slot, decision)

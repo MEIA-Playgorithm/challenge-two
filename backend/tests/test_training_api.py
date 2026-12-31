@@ -61,7 +61,7 @@ def test_training_splits_the_rows_by_season(season_client: TestClient, ml: FakeM
 
 @pytest.mark.parametrize(
     ("name", "table", "column"),
-    [("game_result", "game_features", "home_games_played"), ("player_performance", "player_features", "minutes_scale")],
+    [("game_result", "game_features", "home_back_to_back"), ("player_performance", "player_features", "minutes_scale")],
 )
 def test_a_stored_feature_that_the_past_does_not_give_fails_the_leakage_check(
     season_client: TestClient, name: str, table: str, column: str
