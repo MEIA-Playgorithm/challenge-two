@@ -100,7 +100,7 @@ The backend still chooses training rows, selects models and saves their numeric 
 | elastic_net | classification | logistic regression with half L1 and half L2 penalty; C: 0.03 or 0.1; solver: saga; max_iter: 5000; random_state: 42 |
 | decision_tree | classification | max_depth: 3 or 4; min_samples_leaf: 50; random_state: 42 |
 | random_forest | classification | 300 trees; max_depth: 10; min_samples_leaf: 15; max_features: sqrt; random_state: 42; n_jobs: 2 |
-| gradient_boosting | classification | HistGradientBoostingClassifier; max_iter: 200; learning_rate: 0.05; max_depth: 3; L2: 1 or 10; early_stopping: false; random_state: 42 |
+| gradient_boosting | classification | HistGradientBoostingClassifier; max_iter: 200; learning_rate: 0.05; max_depth: 3 or 5; L2: 1 or 10; early_stopping: false; random_state: 42 |
 | random_forest | regression | 80 trees; max_depth: 12; min_samples_leaf: 30; max_features: 0.8; random_state: 42; n_jobs: 2 |
 
 Classifier preprocessing uses median imputation, missing-value indicators and keep_empty_features.
@@ -124,7 +124,7 @@ Regression accepts one or several targets. Classification predictions have one c
 }
 ```
 
-Only C is configurable for logistic regression and elastic net. Only max_depth is configurable for the decision tree. Only l2_regularization is configurable for gradient boosting.
+Only C is configurable for logistic regression and elastic net. Only max_depth is configurable for the decision tree. Only l2_regularization and max_depth are configurable for gradient boosting.
 The documented grids are enforced. Forest settings are fixed to the report scripts.
 The returned model contains algorithm, task, feature and target names, fills, indicator indices and learned numeric state.
 Logistic scaling is folded into its exported coefficients. Forests export tree nodes and leaf predictions.

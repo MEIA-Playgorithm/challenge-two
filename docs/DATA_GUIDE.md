@@ -204,6 +204,8 @@ The table `game_features` has a new column after `diff_missing`: `diff_impact`. 
 
 - **The column `diff_lineup_value` of `game_features`.** It is the value of the usual rotation of the players who can play, in points of margin, home team minus away team. The win model reads it in place of `diff_plan`, `diff_missing` and `diff_impact`. Read [the proof](MODELS.md#the-value-of-a-player).
 - **The table `play_chances`.** It has 1 row for each listed player of each game since 2020-21, with his chance to play. The preparation fits a classifier for each season, on the seasons before it only. So the ML service must run when you prepare the data. Read [the chance to play](AVAILABILITY.md).
+- **The table `play_rows`.** It holds the 27 inputs of that classifier for each listed player of each game. `database/play_rows_2026-12-31.sql` creates it.
+- **11 more columns of `player_features`.** They hold the inputs of [the 2 steps](MODELS.md#the-2-steps) of the player model. `database/player_rotation_2026-12-31.sql` adds them.
 
 **Every member must do these steps once**, after you pull the change:
 
@@ -211,6 +213,8 @@ The table `game_features` has a new column after `diff_missing`: `diff_impact`. 
 
    ```bash
    docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/play_rows_2026-12-31.sql
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_rotation_2026-12-31.sql
    ```
 
 2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.

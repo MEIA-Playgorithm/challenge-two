@@ -30,7 +30,7 @@ The status says how well the project uses what the course teaches. "Study" means
 
 | Topic | Evidence in the project | Status | Course source |
 |---|---|---|---|
-| Linear regression | The home margin, with 16 inputs. The win chance is the normal probability of a margin above 0, which is not in the slides. | In the app | Lecture 03 p.4-11 |
+| Linear regression | The home margin, with 4 inputs. The win chance is the normal probability of a margin above 0, which is not in the slides. | In the app | Lecture 03 p.4-11 |
 | Ridge, Lasso and elastic net | Ridge predicts the players. For the margin, none of the 3 beats the linear model. The best winner method is an elastic net. | In the app and study | Guide 5 p.2; Lecture 02 p.30 |
 | Polynomial features | Squares and products of the inputs make the margin worse by 0.02 points. | Study | Lecture 03 p.18-19 |
 | Logistic regression | A candidate of the winner methods | Comparison | Lecture 03 p.28-32 |

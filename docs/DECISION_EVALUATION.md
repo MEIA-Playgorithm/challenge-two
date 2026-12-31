@@ -25,15 +25,16 @@ The 10 extra minutes stop a few real minutes from deciding the rate. A player wh
 
 | Plan minus | Same players | Plan ahead | Day before only |
 |---|---|---|---|
-| Equal minutes | +9.8 (8.1 to 11.3) | 95% | +9.9 (7.1 to 12.4) |
-| Best 5 play most | +3.3 (1.8 to 4.8) | 75% | +3.1 (1.0 to 5.0) |
-| Predicted minutes | +5.4 (4.4 to 6.5) | 91% | +4.4 (2.6 to 6.1) |
-| Real minutes of the coach | +5.2 (3.6 to 7.2) | 80% | -12.6 (-19.3 to -6.9) |
+| Equal minutes | +9.7 (8.0 to 11.3) | 95% | +8.6 (6.4 to 10.6) |
+| Best 5 play most | +3.3 (2.0 to 4.6) | 73% | +3.3 (1.5 to 5.1) |
+| Predicted minutes | +5.1 (4.0 to 6.2) | 91% | +4.3 (2.7 to 5.9) |
+| Real minutes of the coach | +5.0 (3.4 to 6.8) | 79% | -7.4 (-13.9 to -1.7) |
 
 The intervals hold 95% of 1,000 random draws of game days.
 
 - **Same players:** the plan chooses from the players who played, as the coach did. This is the fair comparison. It has 56 games: in the other 4, a player with no forecast played. The plan beats the coach and the 3 simple rules, but 1 of these rules only with [its weaker starters](#the-starters-of-the-rule). Also read [the close games](#only-the-close-games) before you use this number.
-- **Day before only:** the plan knows the report of the day before and [the chance that each player plays](AVAILABILITY.md). It still gives 8.6% of its minutes to players who did not play, and the coach knows who plays. So lock the late absences and plan again before the game.
+- **Day before only:** the plan knows the report of the day before and [the chance that each player plays](AVAILABILITY.md). It still gives 6.1% of its minutes to players who did not play, and the coach knows who plays. So lock the late absences and plan again before the game.
+- **The models of 31 December help here.** On 240 games of 2025-26, the plans with the news of the day before are 3.2 better than before (1.7 to 4.6). In the 3 seasons before it, the gain is close to 0: on 360 games, the plans go from 9.2 to 9.1 behind the coach. So 2025-26 may be a lucky season for this change.
 
 The 3 simple rules share the minutes between the players of the plan, with the same starters.
 
@@ -41,7 +42,7 @@ The 3 simple rules share the minutes between the players of the plan, with the s
 
 ### The starters of the rule
 
-**This rule depends on the starters.** The starting-five coefficients help to choose the starters of the plan, and the rule uses the same starters. We scored the same 56 games with and without the coefficients:
+**This rule depends on the starters.** The starting-five coefficients help to choose the starters of the plan, and the rule uses the same starters. We scored the same 56 games with and without the coefficients. This test ran with the models of the morning of 31 December:
 
 | Weight of the starting-five coefficient | Mean production of the plan | Plan minus "Best 5 play most" |
 |---|---|---|
@@ -56,9 +57,9 @@ The plan was made with the predicted rates, so the 10 extra minutes help it a li
 
 | Extra minutes | Plan minus the coach |
 |---|---|
-| 0 | +4.2 (1.9 to 6.8) |
-| 10 (used) | +5.2 (3.6 to 7.2) |
-| 30 | +5.8 (4.3 to 7.5) |
+| 0 | +3.9 (1.7 to 6.4) |
+| 10 (used) | +5.0 (3.4 to 6.8) |
+| 30 | +5.5 (4.1 to 7.2) |
 
 The plan is ahead with each weight, also with 0, where the forecast has no part in the measure.
 
@@ -68,23 +69,23 @@ A result this good needs a second look. When a game is decided early, the coach 
 
 | Final margin | Games | Plan minus the coach |
 |---|---|---|
-| 5 points or less | 51 | +3.7 (1.6 to 5.9) |
-| 6 to 14 points | 118 | +4.7 (3.5 to 5.8) |
-| 15 points or more | 101 | +10.3 (8.8 to 12.0) |
-| All | 270 | +6.6 (5.6 to 7.6) |
+| 5 points or less | 51 | +3.3 (1.2 to 5.4) |
+| 6 to 14 points | 118 | +4.5 (3.4 to 5.5) |
+| 15 points or more | 101 | +10.2 (8.7 to 11.9) |
+| All | 270 | +6.4 (5.5 to 7.4) |
 
-- **The large number comes from games with no tension.** The fair one is +3.7, in the close games. The Trust page shows it first.
-- **Without the forecast in the measure,** the gain in close games is +2.6, and its interval nearly holds 0 (0.03 to 5.4).
-- **A part of the gain can be fatigue that the test does not see.** In close games, the 5 usual best players get 141 minutes from the plan and 135 from the coach.
+- **The large number comes from games with no tension.** The fair one is +3.3, in the close games. The Trust page shows it first.
+- **Without the forecast in the measure,** the gain in close games is +2.4, and its interval holds 0 (-0.1 to 4.9). So this gain is not proven.
+- **A part of the gain can be fatigue that the test does not see.** In close games, the 5 usual best players get 144 minutes from the plan and 137 from the coach.
 
 **Does it hold in other seasons?** Yes. We planned 4 games of each team in each season from 2021-22 to 2024-25, with models that saw only the seasons before (`python src/study_seasons.py`, saved in `backend/evidence/seasons.json`):
 
 | Season | Plan minus the coach | Plan minus equal minutes |
 |---|---|---|
-| 2021-22 | +4.3 (3.0 to 5.5) | +7.5 (6.2 to 9.0) |
-| 2022-23 | +3.7 (2.4 to 5.2) | +7.4 (6.2 to 8.5) |
-| 2023-24 | +3.9 (2.7 to 5.1) | +8.5 (7.0 to 10.0) |
-| 2024-25 | +4.0 (2.6 to 5.4) | +7.7 (6.4 to 9.3) |
+| 2021-22 | +4.1 (2.8 to 5.5) | +7.6 (6.3 to 8.8) |
+| 2022-23 | +3.8 (2.4 to 5.4) | +6.8 (5.4 to 8.2) |
+| 2023-24 | +3.8 (2.6 to 5.0) | +8.4 (7.0 to 9.9) |
+| 2024-25 | +3.7 (2.4 to 5.1) | +7.6 (6.2 to 9.1) |
 
 We chose the settings of the plan on these seasons, so this is a check and not a clean test. It also holds games that were decided early.
 
@@ -96,10 +97,10 @@ This is a what-if, not a proof. It assumes that a player keeps his production pe
 
 | Test | Result |
 |---|---|
-| GA against the exact best plan, 116 plans | the same plan in 115. The worst one is 0.10% below |
-| Substitution MDP over a fixed order | +0.06% (0.05 to 0.08) |
-| Substitution MDP over the best lineup of each block | +0.68% (0.64 to 0.72) |
-| Chance of 3 wins in 5 games, 20 plans | MDP 58.58%, fixed plans 58.06% and 58.01% |
+| GA against the exact best plan, 116 plans | the same plan in 112. The worst one is 0.33% below |
+| Substitution MDP over a fixed order | +0.06% (0.04 to 0.08) |
+| Substitution MDP over the best lineup of each block | +0.69% (0.65 to 0.73) |
+| Chance of 3 wins in 5 games, 20 plans | MDP 58.09%, fixed plans 57.65% and 57.57% |
 
 - **The exact best plan** comes from dynamic programming over the players (`exact_plan.py`). It is only a yardstick. The app plans with the GA. The next section tests other rotation sizes.
 - **The local search** of the GA comes from this test. Without it, the first GA was 4.1% below the best plan on average and 15.9% at worst. We chose the settings on 20 of the 60 games and checked them on the other 40.

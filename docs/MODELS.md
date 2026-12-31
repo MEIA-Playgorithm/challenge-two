@@ -4,8 +4,8 @@ The app has 6 models: 2 give the predictions, 1 helps to choose the starters, 1 
 
 | Model | Algorithm | Predicts | Used for |
 |---|---|---|---|
-| `game_result` | Linear regression, 16 inputs | The margin of the home team, in points | The win chance |
-| `player_performance` | Ridge, 25 inputs | Points, rebounds, assists and minutes of a player | The production and the plan |
+| `game_result` | Linear regression, 4 inputs | The margin of the home team, in points | The win chance |
+| `player_performance` | Ridge in 2 steps, 36 inputs | Points, rebounds, assists and minutes of a player | The production and the plan |
 | `starting_fives` | Ridge | The margin, from the 10 starters | The choice of the starters |
 | `player_roles` | K-means, 8 inputs | Nothing: it groups the players who play alike | The [player roles](#player-roles) |
 | `game_win` | Chosen from 10 candidates | The winner | Comparison only |
@@ -82,7 +82,7 @@ The ridge penalty is 1, a constant of the ML service. We tested 7 penalties, fro
 | 1,000 | 4.664 | 1.948 | 1.341 | 5.021 |
 | 10,000 | 4.669 | 1.952 | 1.343 | 5.046 |
 
-The penalty changes nothing up to 1,000, because the train rows are many (more than 100,000) and the features are few (19 then, 25 now). So the app has no search for it. The error is also stable: the points error of the 5 seasons goes from 4.61 to 4.72.
+The penalty changes nothing up to 1,000, because the train rows are many (more than 100,000) and the features are few (19 then, 36 now). So the app has no search for it. The error is also stable: the points error of the 5 seasons goes from 4.61 to 4.72.
 
 ## The Elo rating in the margin model
 
@@ -365,7 +365,29 @@ The results of this page are in `reports/game_models_4_inputs/metrics.json`. The
 
 ## The player model
 
-The model predicts the points, rebounds, assists and minutes of a player who plays. Version 1 had 19 inputs, the plain averages of his last 5 and 10 games. Its points error was 4.66, and a simple average that counts recent games more had 4.64. So version 1 lost to a simple rule. The new version has 25 inputs and beats both.
+The model predicts the points, rebounds, assists and minutes of a player who plays. Version 1 had 19 inputs, the plain averages of his last 5 and 10 games. Its points error was 4.66, and a simple average that counts recent games more had 4.64. So version 1 lost to a simple rule. The version of 30 December has 25 inputs and beats both. The version of 31 December adds 11 inputs and a second step. The next section describes it, and the sections after it describe the 25 inputs.
+
+### The 2 steps
+
+1. **The minutes.** A ridge reads the 25 inputs and 8 new ones: his minutes in games with the same team mates, if he started the last game, the starts and the minutes that absent players leave free, his chance to play, if the team played the day before (alone and times his usual minutes), and his minutes since he joined the team.
+2. **The points, rebounds and assists.** A second ridge reads the 25 inputs and the predicted minutes times his statistics for each minute. 3 of these rates are new: shots, free throws, and how many points the opponent allows.
+
+We chose the inputs on 2020-21 to 2024-25. Each season is scored by a model of the earlier seasons:
+
+| Season | Points, 25 inputs | Points, 2 steps | Minutes, 25 inputs | Minutes, 2 steps |
+|---|---|---|---|---|
+| 2021-22 | 4.584 | 4.540 | 4.857 | 4.755 |
+| 2022-23 | 4.628 | 4.587 | 4.880 | 4.756 |
+| 2023-24 | 4.563 | 4.526 | 4.803 | 4.691 |
+| 2024-25 | 4.566 | 4.522 | 4.787 | 4.643 |
+| 2025-26, the test season | 4.535 | 4.486 | 4.717 | 4.593 |
+
+The rebounds and the assists are better in each season too (`backend/evidence/seasons.json`).
+
+- **The test season is not clean here.** We scored it once with a larger set of inputs, and then again with these ones.
+- **The plans hardly use the gain.** When the app knows who plays, the new and the old plans have the same value: -0.02 (-0.21 to 0.19) on 225 games.
+- **A simpler choice exists.** 1 ridge with the same 36 inputs keeps 70% of the gain in points and 76% in minutes, but only 26% in assists.
+- **2021-22 has no starters in the data.** There, a player with 25 minutes or more counts as a starter.
 
 ### What it reads
 
@@ -373,7 +395,7 @@ The model predicts the points, rebounds, assists and minutes of a player who pla
 - **Who can play tonight (6 inputs):** `minutes_scale` is 240 divided by the usual minutes of the players of his team who can play. It is above 1 when team mates are missing. The other 5 are his usual statistics times `minutes_scale`.
 - **The rest (4 inputs):** the minutes of his last game, home, rest days and the number of earlier games this season (10 at most).
 
-The player model keeps the older rule of who can play. The plan and the win model use [the chance to play](AVAILABILITY.md). A player listed `Out` or `Doubtful` does not play. A player who is not on the report and missed 2 games in a row does not play either. The table never looks at who really played. The third leakage check builds these inputs again for 1 day of the test season.
+The 25 inputs keep the older rule of who can play. The plan and the win model use [the chance to play](AVAILABILITY.md). A player listed `Out` or `Doubtful` does not play. A player who is not on the report and missed 2 games in a row does not play either. The table never looks at who really played. The third leakage check builds these inputs again for 1 day of the test season.
 
 ### How much it gains
 
@@ -385,7 +407,7 @@ Each season is scored by a model that learned only from earlier seasons. The fir
 | Best simple rule: a game counts half after 6 games | 4.639 | 6.068 | 4.615 |
 | Version 1: ridge, 19 inputs | 4.664 | 6.093 | 4.633 |
 | Ridge, decayed averages only | 4.608 | 6.002 | not run |
-| **Ridge, 25 inputs (used)** | **4.572** | **5.965** | **4.534** |
+| **Ridge, 25 inputs (30 December)** | **4.572** | **5.965** | **4.534** |
 
 The new inputs lower the error in each of the 5 seasons and for each target. The table shows the error saved, with the 95% interval from random draws of game days:
 
@@ -425,7 +447,7 @@ We compared 5 simple rules and about 45 models. These ones use the same 25 input
 
 | Model | Points error (MAE) | Points RMSE |
 |---|---|---|
-| Ridge (used) | 4.572 | 5.965 |
+| Ridge | 4.572 | 5.965 |
 | Elastic net | 4.575 | 5.968 |
 | Lasso | 4.576 | 5.970 |
 | Gradient boosting | 4.586 | 5.978 |
@@ -434,7 +456,7 @@ We compared 5 simple rules and about 45 models. These ones use the same 25 input
 | Gradient boosting on the absolute error | 4.546 | 6.022 |
 
 - **Gradient boosting on the absolute error** has the lowest MAE, but it predicts the middle night (the median) and not the average night. Its RMSE is higher. The plan adds the production of players, so it needs the average. We keep ridge.
-- **More inputs did not help.** We added the opponent (points allowed, also by position), the Elo ratings, who started the last games and the status of the player. Each group changed the points error by 0.001 or less. These were quick tests and their scripts are not in the repository.
+- **These inputs did not help on their own.** We added the opponent (points allowed, also by position), the Elo ratings, who started the last games and the status of the player. Each group changed the points error by 0.001 or less. These were quick tests and their scripts are not in the repository.
 
 Run the study with `python scripts/study_player_model.py`. The results are in `reports/player_model/results.json`.
 

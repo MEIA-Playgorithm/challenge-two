@@ -6,7 +6,7 @@ This guide says how the app plans a game: which metric each step uses, which met
 
 | Step | Metric | Method |
 |---|---|---|
-| 1. Predict each player | Points, rebounds, assists and minutes in the game | Ridge regression, 1 model with 4 targets (`player_performance`) |
+| 1. Predict each player | Points, rebounds, assists and minutes in the game | Ridge regression in 2 steps: the minutes, then the statistics (`player_performance`) |
 | 2. Rate each player | Value per minute | Formula |
 | 3. Choose the starters and the minutes | Plan score | Genetic algorithm |
 | 4. Predict the game | Home margin, then win chance | Linear regression (`game_result`) |
@@ -70,6 +70,7 @@ The win chance is the chance that a normal margin, with the spread of the valida
 - **The plan goes further from the coach.** The minutes of a player differ from the real ones by 8.3 minutes, and by 7.3 with weight 0.
 - **Some plans still lose.** They come from nights with 4 or more players out. The usual rotation then asks the stars for more than 36 minutes, and the plan does not allow that.
 - **We stopped at 32.** We tried no larger weight, because the rule asks for the smallest one.
+- **The table is from the morning of 31 December.** With the player models of the afternoon, weight 32 leaves 10.6% of the plans clearly worse, just above the limit of the rule, and the gain in production is 3.4 (2.9 to 3.9). We kept 32. `backend/evidence/plan_value.json` holds the new test.
 
 Run the study with `python src/study_plan_value.py` from `backend/`. It takes about 10 minutes and saves `backend/evidence/plan_value.json`.
 

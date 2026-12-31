@@ -36,11 +36,13 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 5. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models. The Decisions tab of the Trust page works at once, because its results are in the repository.
 6. Open http://localhost:4173.
 
-**Is your database older than 31 December 2026?** The models have new inputs, so the database needs new columns and 1 new table. Run these 2 commands from the repository root. They remove nothing, and you can run them twice:
+**Is your database older than 31 December 2026?** The models have new inputs, so the database needs new columns and 2 new tables. Run these 4 commands from the repository root. They remove nothing, and you can run them twice:
 
 ```bash
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_features_2026-12-30.sql
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/play_rows_2026-12-31.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_rotation_2026-12-31.sql
 ```
 
 Then do steps 3 to 5 again: build, prepare the data and train. The [data guide](docs/DATA_GUIDE.md#the-value-of-a-player-and-the-chance-to-play) explains the changes.
