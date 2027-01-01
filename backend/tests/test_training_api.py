@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 from psycopg import sql
 
@@ -60,7 +61,12 @@ def test_training_splits_the_rows_by_season(season_client: TestClient, ml: FakeM
 
 @pytest.mark.parametrize(
     ("name", "table", "column"),
-    [("game_result", "game_features", "home_games_played"), ("player_performance", "player_features", "points_last5")],
+    [
+        ("game_result", "game_features", "home_back_to_back"),
+        ("player_performance", "player_features", "minutes_scale"),
+        ("player_performance", "player_features", "similar_minutes"),
+        ("player_performance", "player_features", "opponent_rate"),
+    ],
 )
 def test_a_stored_feature_that_the_past_does_not_give_fails_the_leakage_check(
     season_client: TestClient, name: str, table: str, column: str
@@ -80,7 +86,14 @@ def test_a_stored_feature_that_the_past_does_not_give_fails_the_leakage_check(
     assert column in leaking["detail"]
 
 
-def test_a_model_without_features_uses_every_model_column(season_client: TestClient) -> None:
+def test_a_model_without_features_uses_every_model_column(tmp_path: Path, ml: FakeMlClient) -> None:
+    config = yaml.safe_load(fixture_config_text())
+    player_model = next(model for model in config["training"]["models"] if model["name"] == "player_performance")
+    del player_model["features"]
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump(config, sort_keys=False))
+    season_client = prepared_client(make_settings(copy_fixture_with_absences(tmp_path), path), ml)
+
     body = season_client.post("/training/models/player_performance").json()
 
     assert body["features"] == SCHEMA.player_feature_columns

@@ -1,5 +1,7 @@
 """The plan of the next games: how hard to play each one, to win at least a number of them."""
 
+from math import ceil
+
 from ai.decision.effort_plans import EffortPlan, plan_efforts
 from ai.decision.effort_states import (
     Choice,
@@ -22,6 +24,7 @@ from ai.decision.next_games import (
 )
 from ai.decision.plan_score_service import plan_win_chance
 from ai.decision.plan_service import PlanService
+from ai.decision.planning import MinutesSettings, joining_players
 from ai.decisions_client import DecisionsClient
 from ai.prediction.expected_wins import exact_distribution
 from ai.prediction.game_players_service import GamePlayersService
@@ -47,10 +50,41 @@ def resting_players(players: list[GamePlayer], sitting: list[str]) -> tuple[str,
     )
 
 
+def load_managed_players(players: list[GamePlayer], age: int, fewest: int) -> list[str]:
+    """Return the players of this age or more who sit out the second game of a back-to-back, the oldest first.
+
+    The youngest of them play when fewer than fewest players are left, so the team can fill the game.
+    """
+    available = [player for player in players if player.availability]
+    veterans = sorted(
+        (player for player in players if player.age is not None and player.age >= age),
+        key=lambda player: (-(player.age or 0), player.player_id),
+    )
+    spare = max(0, len(available) - fewest)
+    resting = [player.player_id for player in veterans if player.availability][:spare]
+    return [player.player_id for player in veterans if not player.availability or player.player_id in resting]
+
+
+def following_games(
+    season: list[SeasonGame], team_id: str, game_id: str, count: int, last_season: int
+) -> tuple[list[SeasonGame], list[bool]]:
+    """Return the games from game_id on, and for each one if the team played the day before."""
+    first = next((i for i, game in enumerate(season) if game.game_id == game_id), None)
+    if first is None:
+        raise GameNotFoundError(team_id, game_id, last_season)
+    games = season[first : first + count]
+    back_to_back = [
+        index > 0 and (season[index].date - season[index - 1].date).days == 1
+        for index in range(first, first + len(games))
+    ]
+    return games, back_to_back
+
+
 class NextGamesService:
     def __init__(
         self,
         settings: NextGamesSettings,
+        minutes_settings: MinutesSettings,
         data_view_settings: DataViewSettings,
         season_service: SeasonService,
         horizon_chance_service: HorizonChanceService,
@@ -60,6 +94,8 @@ class NextGamesService:
         decisions_client: DecisionsClient,
     ) -> None:
         self._settings = settings
+        # The fewest players who fill a game on the second of 2 days in a row.
+        self._fewest = ceil(minutes_settings.total / minutes_settings.max_tired)
         self._view = data_view_settings
         self._season = season_service
         self._chances = horizon_chance_service
@@ -70,29 +106,27 @@ class NextGamesService:
 
     def horizon(self, team_id: str, game_id: str, request: HorizonRequest) -> HorizonPlan:
         """Return the plan of the games from game_id on. Only what is known before the first game counts."""
-        games, back_to_back = self._next_games(team_id, game_id, request.games)
+        games, back_to_back = following_games(
+            self._season.team_season(team_id).games, team_id, game_id, request.games, self._view.last_season
+        )
         if request.target > len(games):
             raise InvalidDataError(f"The goal is {request.target} wins, but the plan holds {len(games)} games.")
         model = self._models.active_model("game_result")
         margins = self._chances.horizon_margins(model, team_id, [game.game_id for game in games])
-        game_players = self._game_players.players(team_id, game_id)
-        load_managed = [
-            player.player_id
-            for player in game_players.players
-            if player.age is not None and player.age >= self._settings.load_management_age
-        ]
+        game_players = self._game_players.players(team_id, game_id, joining_players(request.locks))
+        load_managed = load_managed_players(game_players.players, self._settings.load_management_age, self._fewest)
         sitting = [load_managed if tired else [] for tired in back_to_back]
         # The locks of the coach on the first game win over load management.
         sitting[0] = [player_id for player_id in sitting[0] if player_id not in request.locks]
 
         plans = plan_efforts(self._plans, self._settings, game_players, back_to_back, sitting, request)
         chances = [
-            {effort: plan_win_chance(model, margin, plan.production_change) for effort, plan in efforts.items()}
+            {effort: plan_win_chance(model, margin, plan.change) for effort, plan in efforts.items()}
             for margin, efforts in zip(margins, plans, strict=True)
         ]
         allowed = allowed_plans([list(efforts) for efforts in plans], back_to_back, self._settings)
         if not allowed:
-            raise InvalidDataError("No efforts with a possible plan respect the budget of the next games.")
+            raise InvalidDataError("No plan keeps the players inside their minutes over these games.")
 
         states = effort_states(allowed, chances, request.target, self._settings)
         budget = effort_budget(len(games), self._settings)
@@ -136,6 +170,7 @@ class NextGamesService:
             )
             for player in game_players.players
         )
+        most_minutes = self._settings.efforts[strategies[0].games[0].effort]
         return HorizonPlan(
             games=horizon_games,
             players=players,
@@ -143,21 +178,12 @@ class NextGamesService:
             back_to_back_budget=self._settings.back_to_back_budget,
             target=request.target,
             strategies=tuple(strategies),
+            caps={
+                player.player_id: 0 if player.player_id in sitting[0] else most_minutes
+                for player in game_players.players
+            },
             states=len(states),
         )
-
-    def _next_games(self, team_id: str, game_id: str, count: int) -> tuple[list[SeasonGame], list[bool]]:
-        """Return the games from game_id on, and for each one if the team played the day before."""
-        season = self._season.team_season(team_id).games
-        first = next((i for i, game in enumerate(season) if game.game_id == game_id), None)
-        if first is None:
-            raise GameNotFoundError(team_id, game_id, self._view.last_season)
-        games = season[first : first + count]
-        back_to_back = [
-            index > 0 and (season[index].date - season[index - 1].date).days == 1
-            for index in range(first, first + len(games))
-        ]
-        return games, back_to_back
 
     def _strategy(
         self,

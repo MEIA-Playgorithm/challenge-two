@@ -45,6 +45,8 @@ def prepare_games(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
     games["away_team_id"] = clean_ids(games["away_team_id"])
     games = games.dropna(subset=["game_id", "game_date", "home_team_id", "away_team_id", "home_score", "away_score"])
     games = games[games["game_id"].str.startswith("002")].drop_duplicates("game_id")
+    # Completed NBA results have positive, unequal scores.
+    games = games[(games["home_score"] > 0) & (games["away_score"] > 0) & (games["home_score"] != games["away_score"])]
     games["season_start"] = season_from_game_id(games["game_id"])
     return games[list(schema.games)].astype(schema.games)
 
@@ -128,13 +130,12 @@ def prepare_teams(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
     return teams.drop_duplicates("team_id", keep="last")[list(schema.teams)].astype(schema.teams)
 
 
-def prepare_injury_reports(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
-    """Return the usable rows of one report file, from the reports that the NBA published before the day of the game.
+def prepare_every_report(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
+    """Return the usable rows of one report file, from the reports of any time.
 
     A row is usable when it has a regular season game, a team and a status. A report row with no status (for example
     NOT YET SUBMITTED) is dropped. A row with no player id stays, because it still shows which report is the last one
-    (last_injury_reports drops it). report_datetime is US Eastern time, and the day of the
-    game starts at 00:00 US Eastern, so a report is before the game when its time is earlier than the game date at 00:00.
+    (last_injury_reports drops it).
     """
     reports = raw.rename(columns=schema.injury_reports_rename)
     reports["game_id"] = clean_game_ids(reports["game_id"])
@@ -143,8 +144,22 @@ def prepare_injury_reports(raw: pd.DataFrame, schema: GameDataSchema) -> pd.Data
     reports["game_date"] = pd.to_datetime(reports["game_date"], format="%Y-%m-%d", errors="coerce")
     reports["report_time"] = pd.to_datetime(reports["report_time"], format="ISO8601", errors="coerce")
     reports = reports.dropna(subset=["game_id", "game_date", "team_id", "status", "report_time"])
-    reports = reports[reports["game_id"].str.startswith("002") & (reports["report_time"] < reports["game_date"])]
+    reports = reports[reports["game_id"].str.startswith("002")]
     return reports[list(schema.injury_reports)].astype(schema.injury_reports)
+
+
+def reports_of_the_day_before(reports: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of the reports that the NBA published before the day of the game.
+
+    report_time is US Eastern time, and the day of the game starts at 00:00 US Eastern, so a report is before the game
+    when its time is earlier than the game date at 00:00.
+    """
+    return reports[reports["report_time"] < reports["game_date"]]
+
+
+def prepare_injury_reports(raw: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:
+    """Return the usable rows of one report file, from the reports before the day of the game."""
+    return reports_of_the_day_before(prepare_every_report(raw, schema))
 
 
 def last_injury_reports(reports: pd.DataFrame, schema: GameDataSchema) -> pd.DataFrame:

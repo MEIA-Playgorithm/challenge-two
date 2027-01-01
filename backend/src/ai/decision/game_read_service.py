@@ -3,9 +3,10 @@
 from ai.decision.game_read import GameAvailability, GameRead, PlanOption, TeamLine
 from ai.decision.game_reasons import game_reasons, reason_pairs, team_line
 from ai.decision.plan_problem import smallest_rotation
-from ai.decision.plan_score_service import PlanScoreService, production_weight
+from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.planning import MinutesSettings, PlanRequest
 from ai.decision.priorities import PROFILES, ahp
+from ai.parallel import in_parallel
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.win_chance_service import WinChanceService
 from ai.training.model_repository import ModelRepository
@@ -37,10 +38,12 @@ class GameReadService:
         priorities = ahp(pairs, "matchup")
         # The plan of the matchup weights first, then the fixed profiles.
         profiles = [("matchup", priorities.weights), *((name, name) for name in PROFILES)]
-        options = [
-            PlanOption(name, self._scores.score_with(model, win, ours, PlanRequest(profile=profile)))
-            for name, profile in profiles
-        ]
+        options = in_parallel(
+            lambda option: PlanOption(
+                option[0], self._scores.score_with(model, win, ours, PlanRequest(profile=option[1]))
+            ),
+            profiles,
+        )
         return GameRead(
             game_id=game_id,
             win=win,
@@ -59,5 +62,4 @@ class GameReadService:
                 PlanRequest(locks={p.player_id: "out" for p in ours.players if not p.availability}),
                 self._minutes,
             ),
-            production_weight=production_weight(model),
         )

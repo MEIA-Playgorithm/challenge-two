@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from errors import BadRequestError
-from routes import predict, train
+from routes import clusters, predict, train
 from settings import load_settings
 
 
@@ -31,6 +31,7 @@ def create_app() -> FastAPI:
 
     app.include_router(train.router)
     app.include_router(predict.router)
+    app.include_router(clusters.router)
     return app
 
 

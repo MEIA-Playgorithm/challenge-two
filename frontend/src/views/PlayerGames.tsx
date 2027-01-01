@@ -1,18 +1,20 @@
+import { Link } from "react-router-dom";
 import type { PlayerGame } from "../api";
 import { TeamLogo } from "../components/Media";
-import { Empty } from "../components/ui";
+import { Empty, WinLoss } from "../components/ui";
 import { day, f1 } from "../lib/format";
 import { useReplay } from "../state/replay";
 
-export function PlayerGames({ games, teamId }: { games: PlayerGame[]; teamId: string }) {
-  const { opponent } = useReplay();
+export function PlayerGames({ games, teamId, startsKnown }: { games: PlayerGame[]; teamId: string; startsKnown: boolean }) {
+  const { opponent, games: mine, played } = useReplay();
+  const ours = new Set(mine.slice(0, played).map((g) => g.game_id)); // only these have a Look back
   const rows = games.slice().reverse();
   return (
     <section className="board">
       <header>
-        <h2>Games</h2>
+        <h2>All games</h2>
         <span className="note">
-          Played {games.filter((g) => g.played).length} of {games.length} games on the team sheet
+          He played {games.filter((g) => g.played).length} of {games.length} games
         </span>
       </header>
       {games.length === 0 ? (
@@ -26,10 +28,10 @@ export function PlayerGames({ games, teamId }: { games: PlayerGame[]; teamId: st
                 <th>Opponent</th>
                 <th>Result</th>
                 <th>Role</th>
-                <th className="r">Min</th>
-                <th className="r">Pts</th>
-                <th className="r">Reb</th>
-                <th className="r">Ast</th>
+                <th className="r">Minutes</th>
+                <th className="r">Points</th>
+                <th className="r">Rebounds</th>
+                <th className="r">Assists</th>
               </tr>
             </thead>
             <tbody>
@@ -48,14 +50,20 @@ export function PlayerGames({ games, teamId }: { games: PlayerGame[]; teamId: st
                     <td data-label="Result">
                       {won !== null && (
                         <span className="with-media">
-                          <span className={`badge plain ${won ? "ok" : "bad"}`}>{won ? "W" : "L"}</span>
-                          <span className="num dim">
-                            {g.team_score}-{g.opponent_score}
-                          </span>
+                          <WinLoss won={won} />
+                          {ours.has(g.game_id) ? (
+                            <Link className="num" to={`/season/game/${g.game_id}?view=box`} aria-label={`${g.team_score}-${g.opponent_score}, see the box score`}>
+                              {g.team_score}-{g.opponent_score}
+                            </Link>
+                          ) : (
+                            <span className="num dim">
+                              {g.team_score}-{g.opponent_score}
+                            </span>
+                          )}
                         </span>
                       )}
                     </td>
-                    <td className="dim" data-label="Role">{g.played ? (g.start ? "Starter" : "Bench") : "Did not play"}</td>
+                    <td className="dim" data-label="Role">{g.played ? (!startsKnown ? "Played" : g.start ? "Starter" : "Bench") : "Did not play"}</td>
                     <td className="r num" data-label="Min">{g.played ? f1(g.minutes) : "-"}</td>
                     <td className="r num" data-label="Pts">{g.played ? g.points : "-"}</td>
                     <td className="r num" data-label="Reb">{g.played ? g.rebounds : "-"}</td>

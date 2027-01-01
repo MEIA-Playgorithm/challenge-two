@@ -84,10 +84,13 @@ class HorizonStrategy:
 
 @dataclass(frozen=True)
 class HorizonPlan:
+    """caps holds the most minutes of each player in the first game: the effort of the MDP, or 0 for a resting player."""
+
     games: tuple[HorizonGame, ...]
     players: tuple[HorizonPlayer, ...]
     budget: int
     back_to_back_budget: int
     target: int
     strategies: tuple[HorizonStrategy, ...]
+    caps: dict[str, int]
     states: int

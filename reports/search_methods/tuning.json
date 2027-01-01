@@ -1,0 +1,89 @@
+{
+ "problems": 12,
+ "chosen": {
+  "hill_climbing": {
+   "patience": 20000
+  },
+  "simulated_annealing": {
+   "hot": 0.03,
+   "cold": 0.0001
+  },
+  "tabu": {
+   "candidates": 500,
+   "tenure": 10
+  },
+  "genetic": {
+   "runs": 3
+  }
+ },
+ "tried": {
+  "hill_climbing": [
+   {
+    "patience": 1000,
+    "mean_gap": 5.861428826318218
+   },
+   {
+    "patience": 5000,
+    "mean_gap": 1.4197885177654843
+   },
+   {
+    "patience": 20000,
+    "mean_gap": 0.5363919373161269
+   }
+  ],
+  "simulated_annealing": [
+   {
+    "hot": 0.03,
+    "cold": 0.001,
+    "mean_gap": 0.8605180780456129
+   },
+   {
+    "hot": 0.03,
+    "cold": 0.0001,
+    "mean_gap": 0.2892774246997277
+   },
+   {
+    "hot": 0.1,
+    "cold": 0.001,
+    "mean_gap": 0.6959304298688183
+   },
+   {
+    "hot": 0.1,
+    "cold": 0.0001,
+    "mean_gap": 0.6446842096855353
+   }
+  ],
+  "tabu": [
+   {
+    "candidates": 500,
+    "tenure": 10,
+    "mean_gap": 1.6338163939554728
+   },
+   {
+    "candidates": 500,
+    "tenure": 50,
+    "mean_gap": 4.333480393424844
+   },
+   {
+    "candidates": 2000,
+    "tenure": 10,
+    "mean_gap": 2.2083432186337713
+   },
+   {
+    "candidates": 2000,
+    "tenure": 50,
+    "mean_gap": 3.279219605834622
+   }
+  ],
+  "genetic": [
+   {
+    "runs": 1,
+    "mean_gap": 1.8529988905984078
+   },
+   {
+    "runs": 3,
+    "mean_gap": 1.7076844009358456
+   }
+  ]
+ }
+}

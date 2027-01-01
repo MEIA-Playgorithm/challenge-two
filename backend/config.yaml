@@ -80,6 +80,8 @@ raw:
   injury_reports:
     file: sportsdataverse_injuries/injury_report_{year}.csv
     first_season: 2019
+    # The file of this season starts in December. It only gives the past of the chance to play.
+    history_season: 2018
     columns:
       game_id: str
       game_date: str
@@ -305,7 +307,13 @@ features:
     # plan: the production of the usual rotation of each team (with the rotation weights), from what is known before
     # the game. The players whose last game was for the team, without the ones listed Out or Doubtful: the 10 with the
     # most minutes in their last 10 games of the season, with their minutes scaled to 240. See docs/GAME_PLAN.md.
-    plan: [diff_plan]
+    # diff_missing: the recent production of the players who are Out or Doubtful, home minus away. See docs/MODELS.md.
+    # diff_impact: the plus-minus of the usual squad, this season and the last one. See docs/MODELS.md.
+    # diff_lineup_value: the value of the players who can play, in points of margin, home minus away. The model reads it.
+    # The 3 columns before it are for the studies. See docs/MODELS.md.
+    plan: [diff_plan, diff_missing, diff_impact, diff_lineup_value]
+    # Pregame ratings and a fixed Elo baseline, appended to the stored frame.
+    elo: [diff_elo, elo_probability]
   # Key columns of the table. The model columns follow them, all float64.
   # The model columns are diff_<window>_<metric> for each window and metric, then the context columns, then the strength columns.
   keys:
@@ -319,13 +327,21 @@ features:
     home_margin: float64
 
 # Player feature table: one row for each player in each game that the player played.
-# The model columns are home, history_count, rest_days and <stat>_last<window> for each stat and window.
+# The model columns are home, history_count, rest_days and <stat>_last<window> for each stat and window, then
+# <stat>_decay<games> for each decayed stat, last_minutes, minutes_scale and <stat>_scaled. See docs/MODELS.md.
 player_features:
   # The statistics that the model predicts.
   targets: [points, rebounds_total, assists, minutes]
   # The statistics that are averaged over the last games of the player in the season.
   history: [points, rebounds_total, assists, steals, blocks, turnovers, field_goals_attempted, minutes]
   windows: [5, 10]
+  # The averages over all the earlier games of the player, also of other seasons. A game loses half of its weight after
+  # each number of games in decays.
+  decayed: [points, rebounds_total, assists, field_goals_attempted, minutes]
+  decays: [3, 6, 12, 50]
+  # The decay that gives the usual minutes and statistics of a player. minutes_scale is 240 divided by the usual minutes
+  # of the players of his team who can play tonight. <stat>_scaled is his usual statistic times minutes_scale.
+  level_decay: 12
   # A row needs at least this many earlier games of the player in the season.
   min_games: 5
 
@@ -345,50 +361,216 @@ training:
       algorithm: linear_regression
       targets: [home_margin]
       features:
-        - diff_season_margin
-        - diff_last5_margin
-        - diff_last10_margin
-        - diff_previous_win
-        - diff_previous_margin
+        # 4 inputs do the work of the 14 that the model had before (src/study_win_inputs.py). See docs/MODELS.md.
+        # The value of the players who can play. An absence, a plan and a trade have this 1 price.
+        - diff_lineup_value
+        # The results of this season, corrected for the opponents.
         - diff_opponent_adjusted_margin
+        # Did the team play the day before?
+        - home_back_to_back
+        - away_back_to_back
+      # The first season with injury reports, which diff_lineup_value needs.
+      first_season: 2019
+      # For the evidence of each version: the simple rule of each target, and the feature groups of the ablation.
+      baselines:
+        home_margin: {name: Season margin, column: diff_season_margin}
+      ablation:
+        players who can play: [diff_lineup_value]
+        results this season: [diff_opponent_adjusted_margin]
+        tired legs: [home_back_to_back, away_back_to_back]
+    # We chose the 25 inputs on the seasons 2020-21 to 2024-25 (scripts/study_player_model.py). See docs/MODELS.md.
+    - name: player_performance
+      data: player_features
+      # A ridge for the minutes, then a ridge for the statistics from the predicted minutes (two_stages.py).
+      algorithm: two_stage_ridge
+      # The minutes are the ones of a game that the player plays.
+      targets: [points, rebounds_total, assists, minutes]
+      features:
+        - home
+        - history_count
+        - rest_days
+        - points_decay3
+        - points_decay12
+        - points_decay50
+        - rebounds_total_decay3
+        - rebounds_total_decay12
+        - rebounds_total_decay50
+        - assists_decay3
+        - assists_decay12
+        - assists_decay50
+        - field_goals_attempted_decay3
+        - field_goals_attempted_decay12
+        - field_goals_attempted_decay50
+        - minutes_decay3
+        - minutes_decay12
+        - minutes_decay50
+        - last_minutes
+        - minutes_scale
+        - points_scaled
+        - rebounds_total_scaled
+        - assists_scaled
+        - field_goals_attempted_scaled
+        - minutes_scaled
+        # The team mates of tonight. Only the minutes read them.
+        - similar_minutes
+        - last_start
+        - bench_gap
+        - same_position_gap
+        - team_back_to_back
+        - play_chance
+        - back_to_back_minutes
+        - team_minutes
+        # Statistics for each minute. Only the statistics read them.
+        - shots_rate
+        - free_throws_rate
+        - opponent_rate
+      # The first season with injury reports, which minutes_scale needs.
+      first_season: 2019
+      # The simple rule to beat: of the plain and the decayed averages that we tried, the one with the lowest error.
+      baselines:
+        points: {name: Recent form, column: points_decay6}
+        rebounds_total: {name: Recent form, column: rebounds_total_decay6}
+        assists: {name: Recent form, column: assists_decay6}
+        minutes: {name: Recent form, column: minutes_decay3}
+      ablation:
+        who can play tonight:
+          [minutes_scale, points_scaled, rebounds_total_scaled, assists_scaled, field_goals_attempted_scaled, minutes_scaled]
+        very recent games:
+          [points_decay3, rebounds_total_decay3, assists_decay3, field_goals_attempted_decay3, minutes_decay3, last_minutes]
+        long averages:
+          [points_decay50, rebounds_total_decay50, assists_decay50, field_goals_attempted_decay50, minutes_decay50]
+        rest and home: [home, history_count, rest_days, team_back_to_back, back_to_back_minutes]
+        team mates of tonight: [similar_minutes, bench_gap, same_position_gap, play_chance, shots_rate]
+        opponent: [opponent_rate]
+
+    # The roles of the players: 3 groups of players who play alike, from 1 profile for each player and season.
+    # K-means has no target. The choices come from scripts/study_player_roles.py.
+    - name: player_roles
+      data: player_games
+      algorithm: k_means
+      targets: []
+      first_season: 2020
+      baselines: {}
+      ablation: {}
+      features: [shots, three_share, free_throw_rate, rebounds, assists, steals, blocks, turnovers]
+
+    # Report production comparison: the methods compete on the inputs of player_performance and on the 2 simple rules.
+    - name: player_production
+      data: player_features
+      algorithm: player_comparison
+      targets: [points, rebounds_total, assists]
+      first_season: 2019
+      features:
+        - home
+        - history_count
+        - rest_days
+        - points_decay3
+        - points_decay12
+        - points_decay50
+        - rebounds_total_decay3
+        - rebounds_total_decay12
+        - rebounds_total_decay50
+        - assists_decay3
+        - assists_decay12
+        - assists_decay50
+        - field_goals_attempted_decay3
+        - field_goals_attempted_decay12
+        - field_goals_attempted_decay50
+        - minutes_decay3
+        - minutes_decay12
+        - minutes_decay50
+        - last_minutes
+        - minutes_scale
+        - points_scaled
+        - rebounds_total_scaled
+        - assists_scaled
+        - field_goals_attempted_scaled
+        - minutes_scaled
+        - points_last10
+        - rebounds_total_last10
+        - assists_last10
+        - points_decay6
+        - rebounds_total_decay6
+        - assists_decay6
+      baselines:
+        points: {name: Last 10 games, column: points_last10}
+        rebounds_total: {name: Last 10 games, column: rebounds_total_last10}
+        assists: {name: Last 10 games, column: assists_last10}
+      ablation: {}
+    # Sparse starting-five ridge, selected on validation RMSE.
+    - name: starting_fives
+      data: game_features
+      algorithm: lineup_comparison
+      targets: [home_margin]
+      first_season: 2019
+      baselines: {}
+      ablation: {}
+
+    # Who plays: the chance that a listed player plays. The inputs are in features/availability_features.py.
+    - name: player_availability
+      data: play_rows
+      algorithm: play_classifier
+      targets: [played]
+      first_season: 2018
+      baselines: {}
+      ablation: {}
+
+    # Report classifier grid, dispatched by family name; stored algorithm is the winner.
+    - name: game_win
+      data: game_features
+      algorithm: win_classifier
+      targets: [home_win]
+      first_season: 2019
+      features:
+        - diff_last5_win
+        - diff_last5_points_for
+        - diff_last5_points_against
+        - diff_last5_margin
+        - diff_last5_assists
+        - diff_last5_rebounds
+        - diff_last5_turnovers
+        - diff_last5_fg_percentage
+        - diff_last5_three_percentage
+        - diff_last5_ft_percentage
+        - diff_last5_effective_fg_percentage
+        - diff_last5_offensive_rating
+        - diff_last5_defensive_rating
+        - diff_last10_win
+        - diff_last10_points_for
+        - diff_last10_points_against
+        - diff_last10_margin
+        - diff_last10_assists
+        - diff_last10_rebounds
+        - diff_last10_turnovers
+        - diff_last10_fg_percentage
+        - diff_last10_three_percentage
+        - diff_last10_ft_percentage
+        - diff_last10_effective_fg_percentage
+        - diff_last10_offensive_rating
+        - diff_last10_defensive_rating
+        - diff_season_win
+        - diff_season_points_for
+        - diff_season_points_against
+        - diff_season_margin
+        - diff_season_assists
+        - diff_season_rebounds
+        - diff_season_turnovers
+        - diff_season_fg_percentage
+        - diff_season_three_percentage
+        - diff_season_ft_percentage
+        - diff_season_effective_fg_percentage
+        - diff_season_offensive_rating
+        - diff_season_defensive_rating
         - home_games_played
         - away_games_played
         - home_rest_days
         - away_rest_days
         - home_back_to_back
         - away_back_to_back
-        - diff_plan
-      # The first season with injury reports, which diff_plan needs.
-      first_season: 2019
-      # For the evidence of each version: the simple rule of each target, and the feature groups of the ablation.
+        - diff_elo
       baselines:
-        home_margin: {name: Season margin, column: diff_season_margin}
-      ablation:
-        season margin: [diff_season_margin, diff_opponent_adjusted_margin]
-        recent margins: [diff_last5_margin, diff_last10_margin]
-        last season: [diff_previous_win, diff_previous_margin]
-        rest and schedule:
-          [home_games_played, away_games_played, home_rest_days, away_rest_days, home_back_to_back, away_back_to_back]
-        usual rotation: [diff_plan]
-    # The player model uses about 10 seasons: all the rows go to the ML service in the request.
-    - name: player_performance
-      data: player_features
-      algorithm: ridge
-      # The minutes are the ones of a game that the player plays.
-      targets: [points, rebounds_total, assists, minutes]
-      first_season: 2014
-      baselines:
-        points: {name: Last 10 games, column: points_last10}
-        rebounds_total: {name: Last 10 games, column: rebounds_total_last10}
-        assists: {name: Last 10 games, column: assists_last10}
-        minutes: {name: Last 10 games, column: minutes_last10}
-      ablation:
-        minutes: [minutes_last5, minutes_last10]
-        scoring: [points_last5, points_last10, field_goals_attempted_last5, field_goals_attempted_last10]
-        rebounds and assists: [rebounds_total_last5, rebounds_total_last10, assists_last5, assists_last10]
-        defence and turnovers:
-          [steals_last5, steals_last10, blocks_last5, blocks_last10, turnovers_last5, turnovers_last10]
-        rest and home: [home, history_count, rest_days]
+        home_win: {name: Elo, column: elo_probability}
+      ablation: {}
 
 # The season (start year) that the Season page shows.
 data_view:
@@ -397,8 +579,11 @@ data_view:
 # Settings of the rotation. A game has 48 minutes, split into blocks of block_minutes.
 rotation:
   block_minutes: 4
-  # A player rests after this many blocks in a row.
+  # A player rests after this many blocks in a row. Half-time rests everybody.
   max_consecutive_blocks: 3
+  # The mean number of starters on court in each 4 minutes of a real game that ends within 5 points, in the seasons
+  # 2019-20 to 2023-24 (scripts/study_substitutions.py). The order of the substitutions follows it.
+  starter_pattern: [4.99, 4.21, 1.47, 1.67, 3.34, 3.9, 4.86, 4.02, 1.75, 1.93, 3.44, 3.96]
   # The value of one predicted point, rebound and assist.
   weights:
     points: 1.0
@@ -409,23 +594,42 @@ rotation:
 substitutions:
   # The chance that the game context stays the same in the next block. The other 2 contexts share the rest.
   persistence: 0.6
-  # The cost of each player that enters the court.
-  substitution_cost: 0.15
+  # The cost of each player that enters the court. We chose it and order_bonus on real lineups (scripts/study_substitutions.py).
+  substitution_cost: 0.5
+  # The share of his value that a player loses for each block in a row that he played before, inside the quarter.
+  fatigue: 0.08
+  # The value of each player who keeps the block that he has in the usual order of real coaches (starter_pattern).
+  order_bonus: 0.05
 
-# Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their win chances.
+# Settings of the expected wins of the season (step 5.3). The remaining games are simulated with their predicted margins.
 expected_wins:
   # The number of simulated seasons.
   simulations: 10000
   # The seed of the random generator. The same seed gives the same simulation.
   seed: 42
+  # The spread of the strength of a team that the model does not see, in points of margin. Each simulated season draws
+  # 1 shift for all its games. It has the lowest CRPS on 2023-24 (the shift_scores of python src/evaluate.py).
+  strength_shift: 3.0
 
 # Settings of the plan of the next game: the starting five and the minutes, chosen by the genetic algorithm.
 decision:
   # The starting five has 2 G, 2 F and 1 C slots.
   # A player in a slot of his own position has fit 1. In any other slot his fit is off_position_fit (0 to 1).
   off_position_fit: 0.8
+  # The plan score gains this share of the predicted production of each starter, so the best players start.
+  # Without it, a star on the bench with the same minutes gives the same score. On 60 real games of 2025-26, the best
+  # available player starts in 67% of the plans without it, and in all of them with it. Values from 0.02 to 0.3 give
+  # nearly the same starters.
+  starter_bonus: 0.05
   # The plan score loses this value times (planned minutes - predicted minutes) squared, for each player.
   minutes_change_cost: 0.05
+  # The plan score gains this value times the starting-five coefficient of each starter (the lambda of the report). A
+  # coefficient is the points of margin that the player adds to a starting five. A player with none counts 0.
+  lineup_weight: 1.0
+  # The plan score gains this value for each point of margin that the minutes of a player are worth, from the same
+  # diff_lineup_value that the win model reads. Without it, 1 plan in 5 was more than 0.5 points worse than the usual
+  # rotation. 32 leaves about 1 in 10, on 2022-23 to 2024-25 (src/study_plan_value.py).
+  margin_weight: 32.0
   # The minutes plan. The coach plays 240 minutes in steps of 4. A player plays 0 minutes, or between min_player
   # and max_player. A tired player plays at most max_tired. A starter plays at least min_starter.
   # A player is tired when he played the day before.

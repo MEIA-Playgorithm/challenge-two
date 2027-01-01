@@ -83,6 +83,8 @@ class GamePlayer:
     status: str | None
     status_reason: str | None
     cutoff: date
+    # The games in a row that the team played without him.
+    missed_games: int
     availability: float
     prediction: PlayerPrediction | None
     spread: StatLine | None
@@ -90,6 +92,12 @@ class GamePlayer:
     ranges: PlayerRanges | None
     value_per_minute: float | None
     role: str | None
+    # The coach adds him: his last game was for another team, for example before a trade.
+    joined: bool = False
+    # The points that he moves the margin in 48 minutes (features/player_value.py). None without an earlier game.
+    margin_value: float | None = None
+    # The chance that he plays, from the classifier. None for a player who joins and in a trade.
+    play_chance: float | None = None
 
     @property
     def predicted_minutes(self) -> float | None:
@@ -119,6 +127,16 @@ class BoxScoreLine:
     points: float
     rebounds: float
     assists: float
+    steals: float = 0.0
+    blocks: float = 0.0
+    turnovers: float = 0.0
+    field_goals_made: float = 0.0
+    field_goals_attempted: float = 0.0
+    three_pointers_made: float = 0.0
+    three_pointers_attempted: float = 0.0
+    free_throws_made: float = 0.0
+    free_throws_attempted: float = 0.0
+    plus_minus: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -170,8 +188,11 @@ class PredictionErrors:
 
 @dataclass(frozen=True)
 class ExpectedWinsSettings:
+    """strength_shift is the spread of the unknown strength of a team, in points of margin."""
+
     simulations: int
     seed: int
+    strength_shift: float
 
 
 @dataclass(frozen=True)
@@ -244,5 +265,8 @@ class RolePlayer:
 
 @dataclass(frozen=True)
 class PlayerRoles:
+    """learned is True when the roles come from the role model, and False when they come from the fixed rules."""
+
+    learned: bool
     roles: list[RoleSummary]
     players: list[RolePlayer]

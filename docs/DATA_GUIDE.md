@@ -161,3 +161,116 @@ These files hold ready-made season summaries, with three files for each season f
 - **Older games:** Games before 1996 have fewer statistics. They have no play-by-play data, and many fields are empty.
 - **Current season:** The 2026-27 files include only the games played before we downloaded the data, in mid-November 2026.
 - **License:** The wyattowalsh dataset uses the CC BY-SA 4.0 license. If you use it in the report, cite the source.
+
+## The column diff_missing
+
+The table `game_features` has a new column, `diff_missing`. It is the recent production of the players who are `Out` or `Doubtful` on the injury report, home team minus away team. Production is points + 1.2 x rebounds + 1.5 x assists. A player counts with his last 10 games, and he needs 5 games in the season. The win model reads it. Read [the missing players](MODELS.md#the-missing-players) for the proof.
+
+**Every member must do these steps once**, after you pull the change:
+
+1. Add the column to your database:
+
+   ```sql
+   ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;
+   ```
+
+   With Docker, run this command from the repository root:
+
+   ```bash
+   docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER TABLE game_features ADD COLUMN diff_missing DOUBLE PRECISION;"'
+   ```
+
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
+
+A new, empty database already has the column, from `database/init/schema.sql`. Then you only need step 2.
+
+## The column diff_impact
+
+The table `game_features` has a new column after `diff_missing`: `diff_impact`. It is the plus-minus of the usual squad for each game, this season and last season, home team minus away team. The win model reads it. Read [the impact of the squad](MODELS.md#the-impact-of-the-squad) for the rule and the proof.
+
+**Every member must do these steps once**, after you pull the change:
+
+1. Add the column to your database:
+
+   ```bash
+   docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "ALTER TABLE game_features ADD COLUMN diff_impact DOUBLE PRECISION;"'
+   ```
+
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
+
+## The value of a player and the chance to play
+
+2 things are new since 31 December 2026:
+
+- **The column `diff_lineup_value` of `game_features`.** It is the value of the usual rotation of the players who can play, in points of margin, home team minus away team. The win model reads it in place of `diff_plan`, `diff_missing` and `diff_impact`. Read [the proof](MODELS.md#the-value-of-a-player).
+- **The table `play_chances`.** It has 1 row for each listed player of each game since 2020-21, with his chance to play. The preparation fits a classifier for each season, on the seasons before it only. So the ML service must run when you prepare the data. Read [the chance to play](AVAILABILITY.md).
+- **The table `play_rows`.** It holds the 27 inputs of that classifier for each listed player of each game. `database/play_rows_2026-12-31.sql` creates it.
+- **11 more columns of `player_features`.** They hold the inputs of [the 2 steps](MODELS.md#the-2-steps) of the player model. `database/player_rotation_2026-12-31.sql` adds them.
+
+**Every member must do these steps once**, after you pull the change:
+
+1. Change your database. Run this command from the repository root:
+
+   ```bash
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/play_rows_2026-12-31.sql
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_rotation_2026-12-31.sql
+   ```
+
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
+
+A new, empty database already has both, from `database/init/schema.sql`. Then you only need step 2.
+
+## The new columns of the player features
+
+The table `player_features` has 27 new columns for the player model. Read [the player model](MODELS.md#the-player-model) for the proof.
+
+| Columns | What they hold |
+|---|---|
+| `<stat>_decay<games>` | The average of all the earlier games of the player. A game loses half of its weight after 3, 6, 12 or 50 games. The 5 statistics are points, rebounds, assists, shots taken and minutes. |
+| `last_minutes` | His minutes in his last game. |
+| `minutes_scale` | 240 divided by the usual minutes (`minutes_decay12`) of the players of his team who can play tonight. |
+| `<stat>_scaled` | `<stat>_decay12` times `minutes_scale`. |
+
+The columns before 2019-20 have no injury reports, so there `minutes_scale` only uses the missed games. The model trains from 2019-20.
+
+**Every member must do these steps once**, after you pull the change. The backend keeps working with the old model until step 2 ends:
+
+1. Add the columns to your database. Run this command from the repository root:
+
+   ```bash
+   docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_features_2026-12-30.sql
+   ```
+
+2. Fill the tables and train the models. Run `uv run python src/prepare.py` and then `uv run python src/train.py` from `backend/`, with the database and the ML service on. The scores of the decisions are already in the repository.
+
+A new, empty database already has the columns, from `database/init/schema.sql`. Then you only need step 2.
+
+## Pending schema change: pregame Elo
+
+Proposed pull request title: Schema: Append pregame Elo features.
+Append diff_elo and elo_probability (DOUBLE PRECISION) after diff_plan in game_features.
+Every existing column keeps its name, type and order. The PreparationService frame gets both columns from build_features.
+The config appends the two names after existing feature groups. No margin-model feature list changes.
+
+Elo starts at 1500, with K = 20 and home advantage 65 rating points.
+At a new observed season, retain 75% of each team's deviation from 1500.
+Read ratings before every game of a calendar day. Apply all accumulated changes after that day's games.
+A fixture without an outcome never updates ratings. The 2019-20 Orlando bubble uses zero home advantage from July 30.
+These constants follow reports/experiments_2026-12-14/win/RESULTS.md.
+The original train_results script uses 65 in the bubble; this implementation follows the exact later experiment definition.
+
+Future-fixture ratings read all earlier seasons from the configured first season, not only the two rolling-statistics seasons.
+Elo depends only on observed results; missing efficiency statistics do not erase rating history.
+The 4 Elo tests cover same-day and future leakage, season retention, bubble games, fixture non-updates and missing statistics.
+The full backend suite passed against a fresh isolated database with the appended columns.
+
+Keep this schema patch separate from the ML-service pull request. Notify Pedro before merging the schema pull request.
+No schema pull request has been opened or merged. No existing database volume has been reset.
+After merge, follow the reset, preparation and training sequence in docs/handoff/README.md.
+
+### Report integration and completed-game filtering
+
+Preparation now excludes zero-score placeholders and tied results before feature building. These rows are not completed NBA games. The new report families read the existing player_features, games and player_games tables; they add no further schema columns. Starting-five coverage is computed from valid, distinct starters and saved as model evidence. The lineage contract is described in PERFORMANCE_EVALUATION.md.
+
+The pending Elo schema change must still be reviewed in its own pull request titled Schema: .... Tell Pedro before merging. After merge, both users run the reset, preparation and training sequence above. The cloud fixture verification uses a separate PostgreSQL 18.6 database and does not replace that deployment step on the Docker PostgreSQL 17 volume.

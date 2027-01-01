@@ -1,18 +1,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SeasonGame } from "../api";
-import { day } from "../lib/format";
+import { day, gameCount } from "../lib/format";
 import { useReplay } from "../state/replay";
+import { DayChange, useDayChange } from "./DayChange";
 import { TeamLogo } from "./Media";
+import { WinLoss } from "./ui";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const monthKey = (date: string) => date.slice(0, 7);
 
-// A month grid of the season of the team. Results show up to the replay point; later games show the date and time only.
+// A month grid of the season of the team. Played games show the result; later games show the date and time only.
 export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep: string }) {
-  const { games, played, opponent, setPlayed } = useReplay();
+  const { games, played, opponent } = useReplay();
+  const { asked, ask, cancel } = useDayChange();
   const months = Array.from(new Set(games.map((g) => monthKey(g.date))));
   const start = monthKey((games[played] ?? games[games.length - 1])?.date ?? "2025-10-01");
   const [month, setMonth] = useState(Math.max(0, months.indexOf(start)));
@@ -49,10 +52,10 @@ export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep:
           </svg>
         </button>
         <span className="cal-summary">
-          {inMonth.length} games
+          {gameCount(inMonth.length)}
           {playedInMonth.length > 0 && (
             <>
-              {" "}· <b className="mint">{wins}</b> W <b className="red">{playedInMonth.length - wins}</b> L
+              {" "}· <b>{wins}</b> W <b>{playedInMonth.length - wins}</b> L
             </>
           )}
         </span>
@@ -95,19 +98,16 @@ export function ScheduleCalendar({ onClose, keep }: { onClose: () => void; keep:
               name={opponent(hit.g.opponent_id)}
               keep={keep}
               onPick={() => {
-                // A played game: the replay point moves after it. A later game: it becomes the next game.
-                setPlayed(hit.i < played ? hit.i + 1 : hit.i);
-                onClose();
+                // A played game: go to the day after it. A later game: it becomes the next game.
+                ask(hit.i < played ? hit.i + 1 : hit.i);
               }}
               onPlan={onClose}
             />
           );
         })}
       </div>
-      <p className="cal-note">
-        Results show up to the replay point. Click a played game to go back to just after it, or a later game to jump
-        forward to it (it becomes the next game). The next game opens its plan.
-      </p>
+      <DayChange asked={asked} cancel={cancel} onDone={onClose} />
+      <p className="cal-note">Press the next game to plan it. Press another game to go to that day of the season.</p>
     </div>
   );
 }
@@ -141,7 +141,7 @@ function GameCell({
       </span>
       {state === "done" ? (
         <span className={`cal-result ${won ? "win" : "loss"}`}>
-          {won ? "W" : "L"} {g.team_score}-{g.opponent_score}
+          <WinLoss won={won} small /> {g.team_score}-{g.opponent_score}
           {g.overtime ? " OT" : ""}
         </span>
       ) : (
@@ -163,14 +163,14 @@ function GameCell({
         role="gridcell"
         className={`cal-day game done ${g.home ? "home" : "away"}`}
         onClick={onPick}
-        aria-label={`${label}, ${won ? "won" : "lost"} ${g.team_score} to ${g.opponent_score}: move the replay point after this game`}
+        aria-label={`${label}, ${won ? "won" : "lost"} ${g.team_score} to ${g.opponent_score}: go to the day after this game`}
       >
         {body}
       </button>
     );
   }
   return (
-    <button role="gridcell" className={`cal-day game later ${g.home ? "home" : "away"}`} onClick={onPick} aria-label={`${label}: move the replay point forward to this game`}>
+    <button role="gridcell" className={`cal-day game later ${g.home ? "home" : "away"}`} onClick={onPick} aria-label={`${label}: go forward to this game`}>
       {body}
     </button>
   );

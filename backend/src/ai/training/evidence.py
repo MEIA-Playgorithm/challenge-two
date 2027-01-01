@@ -6,9 +6,20 @@ import numpy as np
 import pandas as pd
 
 from ai.ml_client import MlClient
-from ai.training.evidence_types import AblationScore, AlgorithmScore, Baseline, Coefficient, Evidence, Forward, Residual
-from ai.training.fitting import fit, predict
+from ai.training.error_groups import error_groups
+from ai.training.evidence_types import (
+    AblationScore,
+    AlgorithmScore,
+    Baseline,
+    Coefficient,
+    Evidence,
+    Forward,
+    LearningPoint,
+    Residual,
+)
+from ai.training.fitting import fit, input_pushes, predict
 from ai.training.leakage import Check, season_order, shuffled_target
+from ai.training.learning_curve import learning_scores
 from ai.training.outcome import outcome
 from ai.training.training import Algorithm, SplitSeasons, TrainingSpec
 
@@ -54,7 +65,7 @@ def fold_scores(
     validation = rows[season == validation_season]
     validation_actual = validation[spec.targets].to_numpy()
     scores = {}
-    for algorithm in get_args(Algorithm):
+    for algorithm in dict.fromkeys((*get_args(Algorithm), spec.algorithm)):
         model = fit(ml, algorithm, features, spec.targets, earlier)
         fold_a = mean_errors(before_validation[spec.targets].to_numpy(), predict(ml, model, before_validation))
         # The trial model is the fit of fold B with the algorithm of the model.
@@ -161,9 +172,10 @@ def build_evidence(
 
     folds = fold_scores(ml, spec, features, rows, seasons.validation_season, validation_predicted)
     ablation = ablation_scores(ml, spec, features, train, validation, validation_predicted)
+    learning = learning_scores(ml, spec, features, train, validation)
     order = season_order(train, final, seasons)
     shuffled = shuffled_target(ml, spec, features, train, validation, random)
-    spreads = np.nan_to_num(final[features].std().to_numpy())
+    all_pushes = input_pushes(ml, final_model, final)
     chosen = random.choice(len(test), size=min(RESIDUAL_ROWS, len(test)), replace=False)
 
     evidence = []
@@ -176,7 +188,7 @@ def build_evidence(
                 spec.baselines[target], target, forward_season, train, forward, forward_predicted[:, column]
             )
 
-        pushes = np.array(final_model["coefficients"][column]) * spreads
+        pushes = all_pushes[column]
         largest = np.argsort(-np.abs(pushes))[:TOP_COEFFICIENTS]
 
         evidence.append(
@@ -188,11 +200,17 @@ def build_evidence(
                     for algorithm, (a, b) in folds.items()
                 ],
                 ablation=[AblationScore(group, float(errors[column])) for group, errors in ablation.items()],
+                learning_curve=[LearningPoint(size, float(a[column]), float(b[column])) for size, a, b in learning],
                 coefficients=[Coefficient(features[index], float(pushes[index])) for index in largest],
                 leakage=[order, shuffled[column], earlier_games],
                 residuals=[Residual(float(predicted[i]), float(actual[i] - predicted[i])) for i in chosen],
                 forward=next_season,
                 outcome=outcome(predicted, actual, residual_std[column]) if target == "home_margin" else None,
+                error_groups=error_groups(
+                    validation_actual[:, column], np.maximum(validation_predicted[:, column], 0.0)
+                )
+                if spec.data == "player_features"
+                else [],
             )
         )
     return evidence

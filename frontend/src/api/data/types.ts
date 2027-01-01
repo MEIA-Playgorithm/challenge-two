@@ -42,6 +42,8 @@ export type TeamRoster = { season_start: number; team_id: string; before: string
 // Real data: the facts of one player before a game. Pages: Predict, Plan, Trades.
 // The other parts of GamePlayer come from ridge and the chance to play rule.
 export type PlayerFacts = {
+  joined: boolean; // the coach added him: his last game was for another team
+  margin_value: number | null; // points that he moves the margin in 48 minutes: plus-minus, box score and usual minutes
   player_id: string;
   name: string;
   position: string;
@@ -60,7 +62,8 @@ export type PlayerFacts = {
 
 // Backend rule: a player listed Out or Doubtful does not play (0), every other listed player plays (1).
 // A lock of the coach wins. The availability part of GamePlayer. Pages: Predict, Plan, Player.
-export type PlayerAvailability = { availability: number };
+// play_chance: 0 to 1, null for a player who just joined.
+export type PlayerAvailability = { availability: number; missed_games: number; play_chance?: number | null };
 
 // The rule scored on one game. Page: Season (Prediction errors).
 export type AvailabilityErrors = { hits: number; total: number; played: number };
@@ -190,3 +193,26 @@ export type PlayerHistory = {
   seasons: PlayerSeason[];
   reports: PlayerReport[];
 };
+
+// Real data: what each player of a team did in a played game. Page: Look back.
+export type BoxScoreLine = {
+  player_id: string;
+  name: string;
+  played: boolean;
+  minutes: number;
+  points: number;
+  rebounds: number;
+  assists: number;
+  // An older backend does not send the rest.
+  steals?: number;
+  blocks?: number;
+  turnovers?: number;
+  field_goals_made?: number;
+  field_goals_attempted?: number;
+  three_pointers_made?: number;
+  three_pointers_attempted?: number;
+  free_throws_made?: number;
+  free_throws_attempted?: number;
+  plus_minus?: number;
+};
+export type BoxScore = { game_id: string; team_id: string; players: BoxScoreLine[] };

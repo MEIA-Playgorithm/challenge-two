@@ -1,0 +1,210 @@
+{
+  "7": {
+    "earlier seasons": {
+      "team_games": 54,
+      "players": 79,
+      "chance": 0.547,
+      "played": 0.633,
+      "minutes_when_played": 24.5
+    },
+    "test season": {
+      "team_games": 15,
+      "players": 24,
+      "chance": 0.51,
+      "played": 0.708,
+      "minutes_when_played": 22.3
+    },
+    "seasons": {
+      "2020": {
+        "team_games": 8,
+        "players": 14,
+        "chance": 0.539,
+        "played": 0.643,
+        "minutes_when_played": 28.3
+      },
+      "2021": {
+        "team_games": 12,
+        "players": 18,
+        "chance": 0.559,
+        "played": 0.667,
+        "minutes_when_played": 28.4
+      },
+      "2022": {
+        "team_games": 7,
+        "players": 9,
+        "chance": 0.552,
+        "played": 0.556,
+        "minutes_when_played": 24.2
+      },
+      "2023": {
+        "team_games": 13,
+        "players": 17,
+        "chance": 0.542,
+        "played": 0.647,
+        "minutes_when_played": 15.1
+      },
+      "2024": {
+        "team_games": 14,
+        "players": 21,
+        "chance": 0.545,
+        "played": 0.619,
+        "minutes_when_played": 26.3
+      },
+      "2025": {
+        "team_games": 15,
+        "players": 24,
+        "chance": 0.51,
+        "played": 0.708,
+        "minutes_when_played": 22.3
+      },
+      "2026": {
+        "team_games": 2,
+        "players": 3,
+        "chance": 0.59,
+        "played": 1.0,
+        "minutes_when_played": 16.2
+      }
+    }
+  },
+  "8": {
+    "earlier seasons": {
+      "team_games": 297,
+      "players": 375,
+      "chance": 0.543,
+      "played": 0.645,
+      "minutes_when_played": 21.1
+    },
+    "test season": {
+      "team_games": 48,
+      "players": 72,
+      "chance": 0.514,
+      "played": 0.667,
+      "minutes_when_played": 21.8
+    },
+    "seasons": {
+      "2020": {
+        "team_games": 28,
+        "players": 42,
+        "chance": 0.542,
+        "played": 0.643,
+        "minutes_when_played": 22.8
+      },
+      "2021": {
+        "team_games": 64,
+        "players": 81,
+        "chance": 0.544,
+        "played": 0.691,
+        "minutes_when_played": 24.1
+      },
+      "2022": {
+        "team_games": 61,
+        "players": 70,
+        "chance": 0.554,
+        "played": 0.671,
+        "minutes_when_played": 21.6
+      },
+      "2023": {
+        "team_games": 65,
+        "players": 82,
+        "chance": 0.536,
+        "played": 0.61,
+        "minutes_when_played": 18.0
+      },
+      "2024": {
+        "team_games": 79,
+        "players": 100,
+        "chance": 0.542,
+        "played": 0.62,
+        "minutes_when_played": 19.7
+      },
+      "2025": {
+        "team_games": 48,
+        "players": 72,
+        "chance": 0.514,
+        "played": 0.667,
+        "minutes_when_played": 21.8
+      },
+      "2026": {
+        "team_games": 5,
+        "players": 8,
+        "chance": 0.569,
+        "played": 1.0,
+        "minutes_when_played": 20.4
+      }
+    }
+  },
+  "9": {
+    "earlier seasons": {
+      "team_games": 1517,
+      "players": 1889,
+      "chance": 0.528,
+      "played": 0.623,
+      "minutes_when_played": 17.4
+    },
+    "test season": {
+      "team_games": 235,
+      "players": 306,
+      "chance": 0.514,
+      "played": 0.696,
+      "minutes_when_played": 17.8
+    },
+    "seasons": {
+      "2020": {
+        "team_games": 222,
+        "players": 264,
+        "chance": 0.527,
+        "played": 0.598,
+        "minutes_when_played": 17.2
+      },
+      "2021": {
+        "team_games": 320,
+        "players": 399,
+        "chance": 0.525,
+        "played": 0.632,
+        "minutes_when_played": 18.7
+      },
+      "2022": {
+        "team_games": 303,
+        "players": 372,
+        "chance": 0.532,
+        "played": 0.64,
+        "minutes_when_played": 18.0
+      },
+      "2023": {
+        "team_games": 334,
+        "players": 416,
+        "chance": 0.527,
+        "played": 0.601,
+        "minutes_when_played": 16.4
+      },
+      "2024": {
+        "team_games": 338,
+        "players": 438,
+        "chance": 0.527,
+        "played": 0.635,
+        "minutes_when_played": 16.6
+      },
+      "2025": {
+        "team_games": 235,
+        "players": 306,
+        "chance": 0.514,
+        "played": 0.696,
+        "minutes_when_played": 17.8
+      },
+      "2026": {
+        "team_games": 25,
+        "players": 33,
+        "chance": 0.541,
+        "played": 0.727,
+        "minutes_when_played": 19.8
+      }
+    }
+  },
+  "every player under the limit, earlier seasons": {
+    "team_games": 11759,
+    "players": 52495,
+    "chance": 0.35,
+    "played": 0.343,
+    "minutes_when_played": 11.0
+  }
+}

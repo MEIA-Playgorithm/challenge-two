@@ -17,6 +17,7 @@ from ai.decision.planning import (
 )
 from ai.prediction.prediction import ExpectedWinsSettings
 from ai.training.training import SplitSeasons, TrainingSpec
+from features.expected_rotation import ROTATION_COLUMNS
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class GameDataSchema:
     players_file: str
     injury_reports_file: str
     injury_reports_first_season: int
+    injury_reports_history_season: int
     schedule_files: list[str]
     teams_file: str
     raw_games: dict[str, str]
@@ -61,6 +63,9 @@ class GameDataSchema:
     player_targets: list[str]
     player_history: list[str]
     player_windows: list[int]
+    player_decayed: list[str]
+    player_decays: list[int]
+    player_level_decay: int
     player_min_games: int
     player_feature_columns: list[str]
 
@@ -85,6 +90,11 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
     player_feature_columns = ["home", "history_count", "rest_days"] + [
         f"{stat}_last{window}" for stat in player_features["history"] for window in player_features["windows"]
     ]
+    player_feature_columns += [
+        f"{stat}_decay{games}" for stat in player_features["decayed"] for games in player_features["decays"]
+    ]
+    player_feature_columns += ["last_minutes", "minutes_scale"]
+    player_feature_columns += [f"{stat}_scaled" for stat in player_features["decayed"]] + ROTATION_COLUMNS
     return GameDataSchema(
         games_file=config["raw"]["games"]["file"],
         team_statistics_file=config["raw"]["team_statistics"]["file"],
@@ -92,6 +102,7 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         players_file=config["raw"]["players"]["file"],
         injury_reports_file=config["raw"]["injury_reports"]["file"],
         injury_reports_first_season=config["raw"]["injury_reports"]["first_season"],
+        injury_reports_history_season=config["raw"]["injury_reports"]["history_season"],
         schedule_files=[source["file"] for source in config["raw"]["schedule"]],
         teams_file=config["raw"]["teams"]["file"],
         raw_games=config["raw"]["games"]["columns"],
@@ -121,15 +132,20 @@ def load_game_data_schema(config_file: Path) -> GameDataSchema:
         player_targets=player_features["targets"],
         player_history=player_features["history"],
         player_windows=player_features["windows"],
+        player_decayed=player_features["decayed"],
+        player_decays=player_features["decays"],
+        player_level_decay=player_features["level_decay"],
         player_min_games=player_features["min_games"],
         player_feature_columns=player_feature_columns,
     )
 
 
 def load_rotation_settings(config_file: Path) -> RotationSettings:
-    """Read the rotation settings (block length, maximum consecutive blocks and weights) that the plan and the substitution MDP use."""
+    """Read the rotation settings (blocks, weights and starter pattern) that the plan and the substitutions use."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))
-    return RotationSettings(**config["rotation"])
+    rotation = config["rotation"]
+    pattern = tuple(rotation.pop("starter_pattern"))
+    return RotationSettings(**rotation, starter_pattern=pattern)
 
 
 def load_substitution_settings(config_file: Path) -> SubstitutionSettings:
@@ -145,9 +161,15 @@ def load_data_view_settings(config_file: Path) -> DataViewSettings:
 
 
 def load_decision_settings(config_file: Path) -> DecisionSettings:
-    """Read the fit of the starting five and the cost of a minutes change from the config file."""
+    """Read the weights of the plan score from the config file."""
     config = yaml.safe_load(config_file.read_text(encoding="utf-8"))["decision"]
-    return DecisionSettings(config["off_position_fit"], config["minutes_change_cost"])
+    return DecisionSettings(
+        config["off_position_fit"],
+        config["starter_bonus"],
+        config["minutes_change_cost"],
+        config["lineup_weight"],
+        config["margin_weight"],
+    )
 
 
 def load_minutes_settings(config_file: Path) -> MinutesSettings:

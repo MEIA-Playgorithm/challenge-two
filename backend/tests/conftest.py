@@ -1,9 +1,11 @@
 import json
+import os
 import shutil
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -33,10 +35,11 @@ TABLES = [
     "injury_audit",
     "model_versions",
 ]
-# The tests use their own database in the same server as the app database.
+# The tests use their own database in the same server as the app database. Set TEST_DATABASE_NAME to run parts of the
+# suite at the same time, each part with its own database.
 APP_DATABASE = load_settings().database
 ADMIN_DATABASE = replace(APP_DATABASE, name="postgres")
-TEST_DATABASE = replace(APP_DATABASE, name="playgorithm_challengetwo_test")
+TEST_DATABASE = replace(APP_DATABASE, name=os.environ.get("TEST_DATABASE_NAME", "playgorithm_challengetwo_test"))
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -44,8 +47,9 @@ def test_database() -> None:
     """Create the test database with the tables of database/init/schema.sql."""
     with connect(ADMIN_DATABASE) as admin:
         admin.autocommit = True
-        admin.execute("DROP DATABASE IF EXISTS playgorithm_challengetwo_test WITH (FORCE)")
-        admin.execute("CREATE DATABASE playgorithm_challengetwo_test")
+        name = sql.Identifier(TEST_DATABASE.name)
+        admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(name))
     with connect(TEST_DATABASE) as conn:
         conn.execute(SCHEMA_FILE.read_bytes())
 
@@ -68,6 +72,7 @@ def make_settings(data_dir: Path, config_file: Path = CONFIG_FILE) -> Settings:
         ml_url="http://ml.test",
         decisions_url="http://decisions.test",
         config_file=config_file,
+        evaluation_file=data_dir / "evidence" / "decisions.json",
         database=TEST_DATABASE,
     )
 
@@ -104,9 +109,14 @@ def game_result_margins(rows: list[dict]) -> list[list[float]]:
 
 
 def player_stats(rows: list[dict]) -> list[list[float]]:
-    """Give each player his last-10 average of points, rebounds, assists and minutes."""
-    stats = ["points", "rebounds_total", "assists", "minutes"]
-    return [[row.get(f"{stat}_last10") or 0.0 for stat in stats] for row in rows]
+    """Give each player his usual points, rebounds and assists."""
+    stats = ["points", "rebounds_total", "assists"]
+    return [[row.get(f"{stat}_decay12") or 0.0 for stat in stats] for row in rows]
+
+
+def player_minutes(rows: list[dict]) -> list[list[float]]:
+    """Give each player his usual minutes. They are the first step of the player model."""
+    return [[row.get("minutes_decay12") or 0.0] for row in rows]
 
 
 class FakeMlClient(MlClient):
@@ -121,6 +131,7 @@ class FakeMlClient(MlClient):
         self.predictors: dict[str, Predictor] = {
             "home_margin": game_result_margins,
             "points": player_stats,
+            "minutes": player_minutes,
         }
 
     def train(
@@ -130,6 +141,8 @@ class FakeMlClient(MlClient):
         targets: list[str],
         inputs: list[list[float]],
         outputs: list[list[float]],
+        parameters: dict[str, float] | None = None,
+        task: str | None = None,
     ) -> dict:
         self.trained.append({"targets": targets, "inputs": without_nan(inputs), "outputs": without_nan(outputs)})
         return {
@@ -144,6 +157,25 @@ class FakeMlClient(MlClient):
     def predict(self, model: dict, inputs: list[list[float]]) -> list[list[float]]:
         rows = [dict(zip(model["features"], row, strict=True)) for row in without_nan(inputs)]
         return self.predictors[model["targets"][0]](rows)
+
+    def train_clusters(self, features: list[str], inputs: list[list[float]], clusters: int) -> dict:
+        """Group the rows by their rebounds, assists and shots from 3: 1 centre for the highest row of each stat."""
+        rows = pd.DataFrame(inputs, columns=features)
+        json.dumps(inputs, allow_nan=False)
+        tops = [rows.loc[rows[stat].idxmax()].tolist() for stat in ("rebounds", "assists", "three_share")]
+        return {
+            "algorithm": "k_means",
+            "features": features,
+            "centres": tops[:clusters],
+            # The map of the fake: minus the rebounds, then minus the assists.
+            "axes": [[-float(name == stat) for name in features] for stat in ("rebounds", "assists")],
+        }
+
+    def predict_clusters(self, model: dict, inputs: list[list[float]]) -> tuple[list[int], list[list[float]]]:
+        json.dumps(inputs, allow_nan=False)
+        rows = np.array(inputs)
+        distances = ((rows[:, None] - np.array(model["centres"])[None]) ** 2).sum(axis=2)
+        return distances.argmin(axis=1).tolist(), (rows @ np.array(model["axes"]).T).tolist()
 
     def check(self, timeout: float) -> None:
         """The fake service is always up."""

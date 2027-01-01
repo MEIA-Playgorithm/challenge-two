@@ -1,0 +1,802 @@
+{
+ "seed": 42,
+ "profiles": 1814,
+ "fit_seasons": [
+  2020,
+  2024
+ ],
+ "methods": [
+  {
+   "method": "k-means",
+   "k": 2,
+   "silhouette": 0.294,
+   "rand_halves": 0.932,
+   "rand_halves_low": 0.902,
+   "smallest_group": 0.224,
+   "sse": 11040.2
+  },
+  {
+   "method": "k-means",
+   "k": 3,
+   "silhouette": 0.265,
+   "rand_halves": 0.895,
+   "rand_halves_low": 0.857,
+   "smallest_group": 0.194,
+   "sse": 8499.7
+  },
+  {
+   "method": "k-means",
+   "k": 4,
+   "silhouette": 0.235,
+   "rand_halves": 0.818,
+   "rand_halves_low": 0.766,
+   "smallest_group": 0.168,
+   "sse": 7690.3
+  },
+  {
+   "method": "k-means",
+   "k": 5,
+   "silhouette": 0.176,
+   "rand_halves": 0.595,
+   "rand_halves_low": 0.49,
+   "smallest_group": 0.138,
+   "sse": 7123.8
+  },
+  {
+   "method": "k-means",
+   "k": 6,
+   "silhouette": 0.157,
+   "rand_halves": 0.555,
+   "rand_halves_low": 0.465,
+   "smallest_group": 0.123,
+   "sse": 6703.6
+  },
+  {
+   "method": "k-means",
+   "k": 7,
+   "silhouette": 0.163,
+   "rand_halves": 0.561,
+   "rand_halves_low": 0.447,
+   "smallest_group": 0.089,
+   "sse": 6346.7
+  },
+  {
+   "method": "k-means",
+   "k": 8,
+   "silhouette": 0.163,
+   "rand_halves": 0.583,
+   "rand_halves_low": 0.505,
+   "smallest_group": 0.055,
+   "sse": 6048.7
+  },
+  {
+   "method": "agglomerative",
+   "k": 2,
+   "silhouette": 0.278,
+   "rand_halves": 0.762,
+   "rand_halves_low": 0.287,
+   "smallest_group": 0.172
+  },
+  {
+   "method": "agglomerative",
+   "k": 3,
+   "silhouette": 0.234,
+   "rand_halves": 0.672,
+   "rand_halves_low": 0.511,
+   "smallest_group": 0.172
+  },
+  {
+   "method": "agglomerative",
+   "k": 4,
+   "silhouette": 0.171,
+   "rand_halves": 0.641,
+   "rand_halves_low": 0.508,
+   "smallest_group": 0.162
+  },
+  {
+   "method": "agglomerative",
+   "k": 5,
+   "silhouette": 0.171,
+   "rand_halves": 0.523,
+   "rand_halves_low": 0.432,
+   "smallest_group": 0.044
+  },
+  {
+   "method": "agglomerative",
+   "k": 6,
+   "silhouette": 0.165,
+   "rand_halves": 0.475,
+   "rand_halves_low": 0.373,
+   "smallest_group": 0.044
+  },
+  {
+   "method": "agglomerative",
+   "k": 7,
+   "silhouette": 0.151,
+   "rand_halves": 0.446,
+   "rand_halves_low": 0.374,
+   "smallest_group": 0.044
+  },
+  {
+   "method": "agglomerative",
+   "k": 8,
+   "silhouette": 0.105,
+   "rand_halves": 0.463,
+   "rand_halves_low": 0.403,
+   "smallest_group": 0.044
+  },
+  {
+   "method": "gaussian mixture",
+   "k": 2,
+   "silhouette": 0.239,
+   "rand_halves": 0.763,
+   "rand_halves_low": 0.645,
+   "smallest_group": 0.289
+  },
+  {
+   "method": "gaussian mixture",
+   "k": 3,
+   "silhouette": 0.208,
+   "rand_halves": 0.665,
+   "rand_halves_low": 0.598,
+   "smallest_group": 0.232
+  },
+  {
+   "method": "gaussian mixture",
+   "k": 4,
+   "silhouette": 0.138,
+   "rand_halves": 0.427,
+   "rand_halves_low": 0.357,
+   "smallest_group": 0.164
+  },
+  {
+   "method": "gaussian mixture",
+   "k": 5,
+   "silhouette": 0.114,
+   "rand_halves": 0.387,
+   "rand_halves_low": 0.303,
+   "smallest_group": 0.106
+  },
+  {
+   "method": "gaussian mixture",
+   "k": 6,
+   "silhouette": 0.109,
+   "rand_halves": 0.43,
+   "rand_halves_low": 0.35,
+   "smallest_group": 0.083
+  },
+  {
+   "method": "gaussian mixture",
+   "k": 7,
+   "silhouette": 0.112,
+   "rand_halves": 0.425,
+   "rand_halves_low": 0.355,
+   "smallest_group": 0.073
+  },
+  {
+   "method": "gaussian mixture",
+   "k": 8,
+   "silhouette": 0.109,
+   "rand_halves": 0.39,
+   "rand_halves_low": 0.346,
+   "smallest_group": 0.053
+  }
+ ],
+ "scaling": {
+  "none": {
+   "silhouette_in_its_own_space": 0.27,
+   "rand_with_z_score": 0.308,
+   "share_of_the_distance": {
+    "shots": 0.484,
+    "three_share": 0.001,
+    "free_throw_rate": 0.0,
+    "rebounds": 0.322,
+    "assists": 0.15,
+    "steals": 0.006,
+    "blocks": 0.014,
+    "turnovers": 0.022
+   }
+  },
+  "z-score": {
+   "silhouette_in_its_own_space": 0.235,
+   "rand_with_z_score": 1.0,
+   "share_of_the_distance": {
+    "shots": 0.125,
+    "three_share": 0.125,
+    "free_throw_rate": 0.125,
+    "rebounds": 0.125,
+    "assists": 0.125,
+    "steals": 0.125,
+    "blocks": 0.125,
+    "turnovers": 0.125
+   }
+  },
+  "robust": {
+   "silhouette_in_its_own_space": 0.227,
+   "rand_with_z_score": 0.877,
+   "share_of_the_distance": {
+    "shots": 0.097,
+    "three_share": 0.124,
+    "free_throw_rate": 0.112,
+    "rebounds": 0.111,
+    "assists": 0.106,
+    "steals": 0.129,
+    "blocks": 0.198,
+    "turnovers": 0.122
+   }
+  }
+ },
+ "dbscan": [
+  {
+   "eps": 0.8,
+   "groups": 2,
+   "sizes": [
+    28,
+    15
+   ],
+   "noise": 0.976
+  },
+  {
+   "eps": 1.0,
+   "groups": 1,
+   "sizes": [
+    547
+   ],
+   "noise": 0.698
+  },
+  {
+   "eps": 1.2,
+   "groups": 2,
+   "sizes": [
+    1052,
+    32
+   ],
+   "noise": 0.402
+  },
+  {
+   "eps": 1.5,
+   "groups": 1,
+   "sizes": [
+    1533
+   ],
+   "noise": 0.155
+  },
+  {
+   "eps": 1.8,
+   "groups": 1,
+   "sizes": [
+    1707
+   ],
+   "noise": 0.059
+  }
+ ],
+ "silhouette_of_data_without_groups": {
+  "2": {
+   "mean": 0.189,
+   "highest": 0.198
+  },
+  "3": {
+   "mean": 0.177,
+   "highest": 0.18
+  },
+  "4": {
+   "mean": 0.151,
+   "highest": 0.158
+  },
+  "5": {
+   "mean": 0.138,
+   "highest": 0.146
+  },
+  "6": {
+   "mean": 0.137,
+   "highest": 0.143
+  },
+  "7": {
+   "mean": 0.138,
+   "highest": 0.145
+  },
+  "8": {
+   "mean": 0.13,
+   "highest": 0.137
+  }
+ },
+ "chosen_k": 3,
+ "roles": {
+  "groups": [
+   {
+    "group": 0,
+    "share": 0.293,
+    "centre": {
+     "shots": 16.15,
+     "three_share": 0.35,
+     "free_throw_rate": 0.27,
+     "rebounds": 5.9,
+     "assists": 6.05,
+     "steals": 1.3,
+     "blocks": 0.51,
+     "turnovers": 2.8,
+     "points": 20.5
+    },
+    "centre_z": {
+     "shots": 0.85,
+     "three_share": -0.24,
+     "free_throw_rate": 0.27,
+     "rebounds": -0.28,
+     "assists": 1.13,
+     "steals": 0.32,
+     "blocks": -0.39,
+     "turnovers": 1.08
+    },
+    "nearest_players": [
+     "Desmond Bane",
+     "Stephon Castle",
+     "De'Aaron Fox",
+     "Khris Middleton",
+     "Cole Anthony",
+     "Jaylen Brown"
+    ]
+   },
+   {
+    "group": 1,
+    "share": 0.513,
+    "centre": {
+     "shots": 11.87,
+     "three_share": 0.53,
+     "free_throw_rate": 0.18,
+     "rebounds": 5.53,
+     "assists": 2.91,
+     "steals": 1.14,
+     "blocks": 0.55,
+     "turnovers": 1.49,
+     "points": 14.5
+    },
+    "centre_z": {
+     "shots": -0.31,
+     "three_share": 0.62,
+     "free_throw_rate": -0.52,
+     "rebounds": -0.4,
+     "assists": -0.4,
+     "steals": -0.06,
+     "blocks": -0.33,
+     "turnovers": -0.59
+    },
+    "nearest_players": [
+     "Patrick Williams",
+     "Aaron Nesmith",
+     "Julian Strawther",
+     "Kris Murray",
+     "Terance Mann",
+     "Ja'Kobe Walter"
+    ]
+   },
+   {
+    "group": 2,
+    "share": 0.194,
+    "centre": {
+     "shots": 11.27,
+     "three_share": 0.14,
+     "free_throw_rate": 0.35,
+     "rebounds": 11.13,
+     "assists": 2.4,
+     "steals": 1.03,
+     "blocks": 1.69,
+     "turnovers": 1.91,
+     "points": 15.8
+    },
+    "centre_z": {
+     "shots": -0.47,
+     "three_share": -1.27,
+     "free_throw_rate": 0.96,
+     "rebounds": 1.47,
+     "assists": -0.65,
+     "steals": -0.32,
+     "blocks": 1.47,
+     "turnovers": -0.05
+    },
+    "nearest_players": [
+     "Onyeka Okongwu",
+     "Nic Claxton",
+     "Trayce Jackson-Davis",
+     "Drew Eubanks",
+     "Neemias Queta",
+     "Mark Williams"
+    ]
+   }
+  ],
+  "pca": {
+   "variance_explained": [
+    0.339,
+    0.286
+   ],
+   "axes": [
+    {
+     "shots": 0.01,
+     "three_share": 0.52,
+     "free_throw_rate": -0.47,
+     "rebounds": -0.52,
+     "assists": 0.05,
+     "steals": 0.05,
+     "blocks": -0.45,
+     "turnovers": -0.19
+    },
+    {
+     "shots": 0.48,
+     "three_share": -0.09,
+     "free_throw_rate": 0.12,
+     "rebounds": -0.13,
+     "assists": 0.57,
+     "steals": 0.18,
+     "blocks": -0.22,
+     "turnovers": 0.57
+    }
+   ]
+  },
+  "rand_with_fixed_rules": 0.515,
+  "rand_with_position": 0.223,
+  "fixed_rules_silhouette": 0.133,
+  "position_silhouette": 0.086,
+  "learned_silhouette": 0.265,
+  "fixed_by_learned": {
+   "0": {
+    "Connector": 64,
+    "Creator": 314,
+    "Interior big": 20,
+    "Scoring wing": 133
+   },
+   "1": {
+    "Connector": 746,
+    "Creator": 35,
+    "Interior big": 59,
+    "Scoring wing": 91
+   },
+   "2": {
+    "Connector": 31,
+    "Creator": 1,
+    "Interior big": 313,
+    "Scoring wing": 7
+   }
+  }
+ },
+ "between_seasons": [
+  {
+   "season": 2021,
+   "rand_of_2_fits": 0.96,
+   "players": 301,
+   "kept_role": 0.827,
+   "kept_by_chance": 0.388
+  },
+  {
+   "season": 2022,
+   "rand_of_2_fits": 0.937,
+   "players": 284,
+   "kept_role": 0.824,
+   "kept_by_chance": 0.383
+  },
+  {
+   "season": 2023,
+   "rand_of_2_fits": 0.99,
+   "players": 287,
+   "kept_role": 0.829,
+   "kept_by_chance": 0.378
+  },
+  {
+   "season": 2024,
+   "rand_of_2_fits": 0.948,
+   "players": 286,
+   "kept_role": 0.857,
+   "kept_by_chance": 0.382
+  }
+ ],
+ "replacement": {
+  "rolling_seasons": {
+   "rows": 16561,
+   "games": 1866,
+   "game_days": 408,
+   "sets": {
+    "minutes only": {
+     "mae_minutes": 5.4527,
+     "first_pick_right": 0.1988
+    },
+    "position": {
+     "mae_minutes": 5.4192,
+     "first_pick_right": 0.2294
+    },
+    "fixed role": {
+     "mae_minutes": 5.4367,
+     "first_pick_right": 0.2186
+    },
+    "learned role": {
+     "mae_minutes": 5.4277,
+     "first_pick_right": 0.2203
+    },
+    "near profile": {
+     "mae_minutes": 5.4225,
+     "first_pick_right": 0.2342
+    },
+    "position and fixed role": {
+     "mae_minutes": 5.4135,
+     "first_pick_right": 0.2438
+    },
+    "position and learned role": {
+     "mae_minutes": 5.4061,
+     "first_pick_right": 0.2481
+    },
+    "position and near profile": {
+     "mae_minutes": 5.4026,
+     "first_pick_right": 0.246
+    }
+   },
+   "gains": {
+    "learned role against position": {
+     "mae_minutes": {
+      "mean": -0.0085,
+      "low": -0.0216,
+      "high": 0.0048
+     },
+     "first_pick_right": {
+      "mean": -0.0091,
+      "low": -0.0268,
+      "high": 0.0091
+     }
+    },
+    "learned role against fixed role": {
+     "mae_minutes": {
+      "mean": 0.009,
+      "low": 0.0008,
+      "high": 0.0167
+     },
+     "first_pick_right": {
+      "mean": 0.0016,
+      "low": -0.0115,
+      "high": 0.015
+     }
+    },
+    "position against minutes only": {
+     "mae_minutes": {
+      "mean": 0.0336,
+      "low": 0.0204,
+      "high": 0.0455
+     },
+     "first_pick_right": {
+      "mean": 0.0305,
+      "low": 0.0127,
+      "high": 0.0487
+     }
+    },
+    "position and learned role against position": {
+     "mae_minutes": {
+      "mean": 0.013,
+      "low": 0.0078,
+      "high": 0.0186
+     },
+     "first_pick_right": {
+      "mean": 0.0188,
+      "low": 0.008,
+      "high": 0.0309
+     }
+    },
+    "position and fixed role against position": {
+     "mae_minutes": {
+      "mean": 0.0057,
+      "low": -0.0,
+      "high": 0.011
+     },
+     "first_pick_right": {
+      "mean": 0.0145,
+      "low": 0.0054,
+      "high": 0.024
+     }
+    },
+    "position and near profile against position": {
+     "mae_minutes": {
+      "mean": 0.0166,
+      "low": 0.0101,
+      "high": 0.0235
+     },
+     "first_pick_right": {
+      "mean": 0.0166,
+      "low": 0.0037,
+      "high": 0.0289
+     }
+    },
+    "position and learned role against position and fixed role": {
+     "mae_minutes": {
+      "mean": 0.0073,
+      "low": 0.0019,
+      "high": 0.0126
+     },
+     "first_pick_right": {
+      "mean": 0.0043,
+      "low": -0.0054,
+      "high": 0.0141
+     }
+    }
+   },
+   "extra_minutes": {
+    "position": {
+     "same": 3.39,
+     "other": 1.09,
+     "share_same": 0.405
+    },
+    "fixed": {
+     "same": 3.45,
+     "other": 1.43,
+     "share_same": 0.291
+    },
+    "learned": {
+     "same": 3.1,
+     "other": 1.32,
+     "share_same": 0.391
+    }
+   }
+  },
+  "other_k": {
+   "4": {
+    "mae_minutes": {
+     "mean": 0.0041,
+     "low": 0.0003,
+     "high": 0.0078
+    },
+    "first_pick_right": {
+     "mean": 0.0054,
+     "low": -0.0037,
+     "high": 0.014
+    }
+   },
+   "5": {
+    "mae_minutes": {
+     "mean": 0.0035,
+     "low": 0.0004,
+     "high": 0.0065
+    },
+    "first_pick_right": {
+     "mean": 0.0054,
+     "low": -0.0036,
+     "high": 0.014
+    }
+   }
+  },
+  "test_season": {
+   "rows": 6217,
+   "games": 687,
+   "game_days": 138,
+   "sets": {
+    "minutes only": {
+     "mae_minutes": 5.2841,
+     "first_pick_right": 0.2373
+    },
+    "position": {
+     "mae_minutes": 5.2611,
+     "first_pick_right": 0.2518
+    },
+    "fixed role": {
+     "mae_minutes": 5.2653,
+     "first_pick_right": 0.2358
+    },
+    "learned role": {
+     "mae_minutes": 5.2708,
+     "first_pick_right": 0.2344
+    },
+    "near profile": {
+     "mae_minutes": 5.2621,
+     "first_pick_right": 0.2213
+    },
+    "position and fixed role": {
+     "mae_minutes": 5.2523,
+     "first_pick_right": 0.2547
+    },
+    "position and learned role": {
+     "mae_minutes": 5.2538,
+     "first_pick_right": 0.2431
+    },
+    "position and near profile": {
+     "mae_minutes": 5.2495,
+     "first_pick_right": 0.2475
+    }
+   },
+   "gains": {
+    "learned role against position": {
+     "mae_minutes": {
+      "mean": -0.0096,
+      "low": -0.0293,
+      "high": 0.0108
+     },
+     "first_pick_right": {
+      "mean": -0.0175,
+      "low": -0.0541,
+      "high": 0.018
+     }
+    },
+    "learned role against fixed role": {
+     "mae_minutes": {
+      "mean": -0.0055,
+      "low": -0.0192,
+      "high": 0.0083
+     },
+     "first_pick_right": {
+      "mean": -0.0015,
+      "low": -0.0253,
+      "high": 0.0218
+     }
+    },
+    "position against minutes only": {
+     "mae_minutes": {
+      "mean": 0.023,
+      "low": 0.0035,
+      "high": 0.0406
+     },
+     "first_pick_right": {
+      "mean": 0.0146,
+      "low": -0.0166,
+      "high": 0.0462
+     }
+    },
+    "position and learned role against position": {
+     "mae_minutes": {
+      "mean": 0.0074,
+      "low": -0.003,
+      "high": 0.0182
+     },
+     "first_pick_right": {
+      "mean": -0.0087,
+      "low": -0.0238,
+      "high": 0.0053
+     }
+    },
+    "position and fixed role against position": {
+     "mae_minutes": {
+      "mean": 0.0089,
+      "low": 0.0004,
+      "high": 0.0171
+     },
+     "first_pick_right": {
+      "mean": 0.0029,
+      "low": -0.0119,
+      "high": 0.0183
+     }
+    },
+    "position and near profile against position": {
+     "mae_minutes": {
+      "mean": 0.0117,
+      "low": 0.0008,
+      "high": 0.0227
+     },
+     "first_pick_right": {
+      "mean": -0.0044,
+      "low": -0.0248,
+      "high": 0.0143
+     }
+    },
+    "position and learned role against position and fixed role": {
+     "mae_minutes": {
+      "mean": -0.0015,
+      "low": -0.0115,
+      "high": 0.0083
+     },
+     "first_pick_right": {
+      "mean": -0.0116,
+      "low": -0.0297,
+      "high": 0.006
+     }
+    }
+   },
+   "extra_minutes": {
+    "position": {
+     "same": 3.12,
+     "other": 1.0,
+     "share_same": 0.385
+    },
+    "fixed": {
+     "same": 3.22,
+     "other": 1.22,
+     "share_same": 0.298
+    },
+    "learned": {
+     "same": 2.68,
+     "other": 1.3,
+     "share_same": 0.376
+    }
+   }
+  }
+ }
+}

@@ -4,16 +4,23 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from ai.decision.absences import AbsenceService
+from ai.decision.closing_service import ClosingService
 from ai.decision.game_read_service import GameReadService
+from ai.decision.goals_service import GoalsService
 from ai.decision.next_games_service import NextGamesService
 from ai.decision.plan_checks_service import PlanChecksService
 from ai.decision.plan_score_service import PlanScoreService
 from ai.decision.plan_service import PlanService
+from ai.decision.rest_service import RestService
 from ai.decision.substitution_mdp_service import SubstitutionMdpService
 from ai.decision.trade_service import TradeService
+from ai.evaluation.evaluation_service import EvaluationService
 from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.expected_wins_service import ExpectedWinsService
 from ai.prediction.game_players_service import GamePlayersService
+from ai.prediction.lineup_ranking_service import LineupRankingService
+from ai.prediction.lineup_service import LineupService
 from ai.prediction.prediction_error_service import PredictionErrorService
 from ai.prediction.roles_service import RolesService
 from ai.prediction.win_chance_service import WinChanceService
@@ -117,6 +124,13 @@ def get_training_service(request: Request) -> TrainingService:
 TrainingServiceDep = Annotated[TrainingService, Depends(get_training_service)]
 
 
+def get_evaluation_service(request: Request) -> EvaluationService:
+    return request.app.state.evaluation_service
+
+
+EvaluationServiceDep = Annotated[EvaluationService, Depends(get_evaluation_service)]
+
+
 def get_plan_score_service(request: Request) -> PlanScoreService:
     return request.app.state.plan_score_service
 
@@ -152,6 +166,20 @@ def get_next_games_service(request: Request) -> NextGamesService:
 NextGamesServiceDep = Annotated[NextGamesService, Depends(get_next_games_service)]
 
 
+def get_rest_service(request: Request) -> RestService:
+    return request.app.state.rest_service
+
+
+RestServiceDep = Annotated[RestService, Depends(get_rest_service)]
+
+
+def get_absence_service(request: Request) -> AbsenceService:
+    return request.app.state.absence_service
+
+
+AbsenceServiceDep = Annotated[AbsenceService, Depends(get_absence_service)]
+
+
 def get_roles_service(request: Request) -> RolesService:
     return request.app.state.roles_service
 
@@ -164,3 +192,31 @@ def get_trade_service(request: Request) -> TradeService:
 
 
 TradeServiceDep = Annotated[TradeService, Depends(get_trade_service)]
+
+
+def get_lineup_service(request: Request) -> LineupService:
+    return request.app.state.lineup_service
+
+
+LineupServiceDep = Annotated[LineupService, Depends(get_lineup_service)]
+
+
+def get_lineup_ranking_service(request: Request) -> LineupRankingService:
+    return request.app.state.lineup_ranking_service
+
+
+LineupRankingServiceDep = Annotated[LineupRankingService, Depends(get_lineup_ranking_service)]
+
+
+def get_closing_service(request: Request) -> ClosingService:
+    return request.app.state.closing_service
+
+
+ClosingServiceDep = Annotated[ClosingService, Depends(get_closing_service)]
+
+
+def get_goals_service(request: Request) -> GoalsService:
+    return request.app.state.goals_service
+
+
+GoalsServiceDep = Annotated[GoalsService, Depends(get_goals_service)]

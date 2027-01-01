@@ -1,0 +1,44 @@
+input,mae_gain,mae_p_family,log_loss_gain,log_loss_p_family
+"the same without the reported players, last season counts in full",0.1079,0.0025,0.0079,0.0
+"player box score and plus-minus, without the reported players",0.1098,0.005,0.0079,0.0
+"margin rating without luck, box score and plus-minus, 100 games",0.0951,0.017,0.0077,0.0
+"the same without the reported players, last season 0.3 and 300 prior minutes",0.1064,0.0075,0.0077,0.0
+"the same with travel, altitude and the games without a crowd",0.0911,0.0285,0.0076,0.0
+"the same without the reported players, 1000 prior minutes",0.107,0.007,0.0075,0.0
+"box score and plus-minus, memory of about 100 games",0.0888,0.024,0.0074,0.0
+"box score and plus-minus without the reported players, no diff_plan",0.104,0.0025,0.0073,0.0
+"box score and plus-minus, memory of about 50 games",0.0882,0.0255,0.0073,0.0
+"margin rating without luck, box score and plus-minus, 50 games",0.0891,0.0255,0.0072,0.0
+"production, box score and plus-minus, memory of about 100 games",0.0826,0.041,0.0072,0.0
+"box score and plus-minus without the reported players, no diff_plan and no diff_missing",0.0773,0.0845,0.0062,0.0035
+"box score and plus-minus, memory of about 25 games",0.0692,0.066,0.006,0.0
+"production and plus-minus without the reported players, no diff_plan",0.0821,0.0175,0.0059,0.0
+"plus-minus without the reported players, and a margin rating without 3-point luck in place of Elo",0.0696,0.032,0.0058,0.0
+plus-minus without the reported players,0.065,0.0475,0.0055,0.0
+"plus-minus without the reported players, no Elo",0.0618,0.1005,0.0055,0.0025
+"the same, last season counts in full",0.0625,0.121,0.0054,0.005
+"plus-minus, memory of about 50 games",0.0572,0.0815,0.0053,0.0
+"player box score and plus-minus, all listed players",0.0585,0.1885,0.0051,0.0105
+"box score and plus-minus, all listed players, and the margin rating without 3-point luck",0.0569,0.2195,0.0051,0.015
+"box score and plus-minus, all listed players, no diff_plan",0.0577,0.1895,0.005,0.014
+"the same, 1000 prior minutes",0.0569,0.211,0.0048,0.02
+"the same, last season counts 0.3 and 300 prior minutes",0.0509,0.3075,0.0047,0.021
+box score without the reported players,0.0733,0.0605,0.0047,0.015
+"diff_impact, and a margin rating without 3-point luck in place of Elo",0.0525,0.103,0.0047,0.0025
+"box score, memory of about 50 games",0.0633,0.0835,0.0045,0.0065
+"diff_impact (used): plus-minus, all listed players",0.0462,0.16,0.0043,0.004
+"production and plus-minus, all listed players",0.0504,0.239,0.0042,0.0295
+"box score without the reported players, no diff_plan",0.0667,0.057,0.0039,0.0225
+"production, memory of about 50 games",0.0555,0.088,0.0032,0.048
+margin rating without 3-point luck in place of Elo,0.0382,0.251,0.0026,0.0935
+margin rating without 3-point luck,0.0384,0.193,0.0025,0.067
+"box score, all listed players",0.0285,0.7095,0.0025,0.3065
+margin rating in place of Elo,0.0234,0.574,0.0018,0.263
+margin rating,0.0242,0.499,0.0017,0.229
+a slow and a fast margin rating,0.014,0.8605,0.0015,0.367
+"season margin with shrinkage, and last season with less weight each week",0.0177,0.768,0.0013,0.569
+kilometres of travel,0.0008,0.9905,0.0003,0.784
+games without a home crowd,-0.0001,0.9995,-0.0,0.996
+games in the last 5 days,-0.0027,1.0,-0.0001,1.0
+altitude,-0.0084,1.0,-0.0004,1.0
+"shooting, turnovers and ratings for each possession",-0.0082,1.0,-0.0006,1.0

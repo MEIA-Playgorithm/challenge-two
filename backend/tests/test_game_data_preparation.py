@@ -65,6 +65,8 @@ NAN = float("nan")
 
 # One change to the good game for each rule.
 BAD_GAMES = {
+    "zero-score placeholder": {"homeScore": 0.0, "awayScore": 0.0},
+    "tied result": {"homeScore": 100.0, "awayScore": 100.0},
     "not a regular season id": {"gameId": "12100001"},
     "missing score": {"awayScore": NAN},
     "blank date": {"gameDateTimeEst": NAN},
@@ -260,6 +262,9 @@ def test_parse_minutes_reads_mm_ss_and_decimal_minutes() -> None:
     assert parse_minutes("12.25") == 12.25
 
 
+NO_REPORTS = pd.DataFrame(columns=list(SCHEMA.injury_reports))
+
+
 def player_game_rows(game_count: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return the games and the player games of one player. The games are 2 days apart."""
     games = pd.concat(
@@ -284,7 +289,7 @@ def test_build_player_features_needs_5_earlier_games_and_uses_only_earlier_games
     games, player_games = player_game_rows(7)
     player_games["points"] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0]
 
-    features = build_player_features(player_games, games, SCHEMA)
+    features = build_player_features(player_games, games, NO_REPORTS, SCHEMA)
 
     assert features["history_count"].tolist() == [5, 6]
     assert features["rest_days"].tolist() == [2, 2]
@@ -294,21 +299,21 @@ def test_build_player_features_needs_5_earlier_games_and_uses_only_earlier_games
     assert features["minutes"].tolist() == [30.5, 30.5]
     assert features["minutes_last5"].tolist() == [30.5, 30.5]
     assert list(features.columns) == [*PLAYER_KEYS, *SCHEMA.player_feature_columns, *SCHEMA.player_targets]
-    assert len(SCHEMA.player_feature_columns) == 19
+    assert len(SCHEMA.player_feature_columns) == 57
 
 
 def test_build_player_features_skips_a_game_that_the_player_did_not_play() -> None:
     games, player_games = player_game_rows(6)
     player_games.loc[5, "minutes"] = 0.0
 
-    assert build_player_features(player_games, games, SCHEMA).empty
+    assert build_player_features(player_games, games, NO_REPORTS, SCHEMA).empty
 
 
 def test_build_player_features_ignores_a_game_on_the_same_day() -> None:
     games, player_games = player_game_rows(7)
     games.loc[5, "game_date"] = games.loc[4, "game_date"]
 
-    features = build_player_features(player_games, games, SCHEMA)
+    features = build_player_features(player_games, games, NO_REPORTS, SCHEMA)
 
     assert features["history_count"].tolist() == [6]
 

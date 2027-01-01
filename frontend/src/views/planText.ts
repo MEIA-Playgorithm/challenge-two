@@ -1,0 +1,61 @@
+// The plain words of the Game plan page: what a change does, what a plan changes and why the model favours a team.
+import type { GamePlayers, Lock, PlanRequest, PlanScore, Stat } from "../api";
+import { shortNames } from "../lib/format";
+import type { PlanDraft, TriedPlan } from "../state/replay";
+
+export const RECOMMENDED = "Recommended plan";
+
+// The first plan is always the recommended one, also when the browser tab kept a plan with an older name.
+export const planName = (tried: TriedPlan[], i: number) => (i === 0 ? RECOMMENDED : (tried[i]?.label ?? RECOMMENDED));
+
+export const playerName = (roster: GamePlayers) => {
+  const names = shortNames(roster.players);
+  return (id: string) => names.get(id) ?? id;
+};
+
+const LOCK_TEXT: Record<Lock, string> = { out: "out", starter: "starts", in: "can play" };
+const STYLE_TEXT: Record<string, string> = { balanced: "balanced style", scoring: "more scoring", rebounding: "more rebounding", playmaking: "more passing" };
+
+// What 1 request changes against another, in a few words for each change.
+export function changesOf(next: PlanDraft | PlanRequest, before: PlanRequest, name: (id: string) => string, joined: (id: string) => boolean): string[] {
+  const parts: string[] = [];
+  for (const [id, lock] of Object.entries(next.locks)) if (before.locks[id] !== lock) parts.push(`${name(id)} ${joined(id) && !before.locks[id] ? (lock === "in" ? "joins" : "joins and starts") : LOCK_TEXT[lock]}`);
+  for (const id of Object.keys(before.locks)) if (!next.locks[id]) parts.push(`${name(id)} ${joined(id) ? "leaves" : "back to app decides"}`);
+  if (JSON.stringify(next.profile) !== JSON.stringify(before.profile)) parts.push(typeof next.profile === "string" ? (STYLE_TEXT[next.profile] ?? next.profile) : "your own style mix");
+  if (next.max_rotation !== before.max_rotation) parts.push(`at most ${next.max_rotation} players`);
+  const limits = Object.keys(next.caps).filter((id) => next.caps[id] !== before.caps[id]);
+  const freed = Object.keys(before.caps).filter((id) => next.caps[id] === undefined);
+  if (limits.length > 2) parts.push("other minute limits");
+  else for (const id of limits) parts.push(`${name(id)} at most ${next.caps[id]} min`);
+  if (freed.length) parts.push(Object.keys(next.caps).length ? `no limit for ${freed.map(name).join(", ")}` : "no minute limits");
+  return parts;
+}
+
+export type MinuteChange = { id: string; change: number };
+
+// Whose minutes a plan moves against another plan, from the largest change to the smallest.
+export function minuteChanges(next: PlanScore, before: PlanScore): MinuteChange[] {
+  const minutes = (s: PlanScore) => new Map(s.result.plan?.minutes.map((m) => [m.player_id, m.minutes]) ?? []);
+  const a = minutes(before);
+  const b = minutes(next);
+  return [...new Set([...a.keys(), ...b.keys()])]
+    .map((id) => ({ id, change: (b.get(id) ?? 0) - (a.get(id) ?? 0) }))
+    .filter((x) => x.change !== 0)
+    .sort((x, y) => Math.abs(y.change) - Math.abs(x.change));
+}
+
+// The gap between 2 win chances in points, from the rounded numbers on the screen, so the arithmetic adds up.
+export const pointsBetween = (next: number, before: number) => Math.round((next - before) * 1000) / 10;
+
+export function verdict(p: number): "favourite" | "close" | "underdog" {
+  return p >= 0.55 ? "favourite" : p <= 0.45 ? "underdog" : "close";
+}
+
+export const STAT_WORD: Record<Stat, string> = { points: "scoring", rebounds: "rebounding", assists: "passing" };
+
+// What the coach can do about a need of the game.
+export const NEED_ACTION: Record<Stat, string> = {
+  points: "Give minutes to your scorers.",
+  rebounds: "Give minutes to your best rebounders.",
+  assists: "Give minutes to your best passers.",
+};

@@ -1,7 +1,21 @@
 import json
 import math
+import random
 
 from fastapi.testclient import TestClient
+
+from genetic_algorithm import (
+    GENERATIONS,
+    RUNS,
+    Item,
+    Limit,
+    Option,
+    chosen_options,
+    distance_outside,
+    local_search,
+    solve,
+    total_uses,
+)
 
 
 def option(name: str, value: float, **uses: float) -> dict:
@@ -25,7 +39,16 @@ def test_contract_example(client: TestClient) -> None:
     assert body["value"] == 5.0
     assert body["feasible"] is True
     assert body["history"][-1] == 5.0
-    assert len(body["history"]) == 300
+    # The best value of each generation, and the value after the local search.
+    assert len(body["history"]) == RUNS * GENERATIONS + 1
+
+
+def test_the_history_never_goes_down(client: TestClient) -> None:
+    history = client.post("/genetic-algorithm", json=knapsack(1, 1)).json()["history"]
+
+    valid = [value for value in history if value is not None]
+    assert valid == sorted(valid)
+    assert None not in history[len(history) - len(valid) :]
 
 
 def test_same_request_same_answer(client: TestClient) -> None:
@@ -46,7 +69,71 @@ def test_history_is_null_without_a_valid_choice(client: TestClient) -> None:
     request = example_request()
     request["limits"] = [{"resource": "minutes", "lower": 30}]
 
-    assert client.post("/genetic-algorithm", json=request).json()["history"] == [None] * 300
+    assert client.post("/genetic-algorithm", json=request).json()["history"] == [None] * (RUNS * GENERATIONS)
+
+
+def test_the_local_search_moves_minutes_between_2_items_when_the_total_is_exact() -> None:
+    options = [Option(str(minutes), minutes, {"minutes": minutes}) for minutes in (0, 10, 20)]
+    double = [Option(option.name, 2 * option.value, option.uses) for option in options]
+    items = [Item("plain", options), Item("double", double), Item("also plain", options)]
+
+    # Each item starts at 10 minutes. No single change keeps the total of 30.
+    better = local_search(items, [Limit("minutes", 30, 30)], [1, 1, 1])
+
+    assert better[1] == 2
+    assert sum(better) == 3
+
+
+def test_the_local_search_goes_inside_the_limits_first() -> None:
+    options = [Option(str(minutes), -minutes, {"minutes": minutes}) for minutes in (0, 10, 20)]
+    items = [Item(name, options) for name in ("a", "b", "c", "d")]
+
+    # Every item must play 20 minutes, and that costs value. The start is 3 changes away.
+    assert local_search(items, [Limit("minutes", 80, 80)], [2, 0, 1, 0]) == [2, 2, 2, 2]
+
+
+def test_rounding_cannot_make_the_local_search_run_forever() -> None:
+    # 0.4 + 0.1 and 0.7 + 0.3 are not exact in floating point, and both choices looked closer to the limits.
+    items = [
+        Item("a", [Option("only", 0.1, {"x": 0.4, "y": 0.1})]),
+        Item("b", [Option("first", 0.1, {"x": 0.3, "y": 0.7}), Option("second", 0.0, {"x": 0.7, "y": 0.3})]),
+    ]
+    limits = [Limit("x", 0.5, 0.5), Limit("y", None, 0.3)]
+
+    assert solve(items, limits).feasible is False
+
+
+def test_the_local_search_never_leaves_the_limits() -> None:
+    rng = random.Random(3)
+    for _ in range(300):
+        items = [
+            Item(
+                str(i),
+                [
+                    Option(str(j), rng.randrange(10) / 10, {"x": rng.randrange(10) / 10, "y": rng.randrange(10) / 10})
+                    for j in range(4)
+                ],
+            )
+            for i in range(4)
+        ]
+        start = [rng.randrange(4) for _ in items]
+        x, y = total_uses(chosen_options(items, start), [Limit("x"), Limit("y")])
+        limits = [Limit("x", x, x), Limit("y", None, y)]
+
+        end = total_uses(chosen_options(items, local_search(items, limits, start)), limits)
+
+        assert distance_outside(end, limits, {"x": 1, "y": 1}) == 0
+
+
+def test_a_problem_with_1_valid_choice_is_solved(client: TestClient) -> None:
+    play = [option(str(minutes), -minutes, minutes=minutes) for minutes in range(0, 40, 4)]
+    items = [{"name": str(i), "options": play} for i in range(7)]
+    request = {"items": items, "limits": [{"resource": "minutes", "lower": 252, "upper": 252}]}
+
+    body = client.post("/genetic-algorithm", json=request).json()
+
+    assert body["feasible"] is True
+    assert set(body["choices"].values()) == {"36"}
 
 
 def knapsack(value_unit: float, use_unit: float) -> dict:

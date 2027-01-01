@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import timedelta
 from statistics import NormalDist
 
@@ -13,24 +14,40 @@ from db import connect, read_frame
 from errors import GameNotFoundError
 from settings import DatabaseSettings
 
-# The number of features that the win chance explains one by one. The others go in the intercept.
+# The number of pushes that the win chance explains one by one. The others go in the intercept.
 TOP_DRIVERS = 5
-# The names of the features of the game result model, for the drivers. A feature without a name shows its column.
-FEATURE_NAMES = {
-    "diff_season_margin": "Margin per game this season",
-    "diff_last5_margin": "Margin per game in the last 5",
-    "diff_last10_margin": "Margin per game in the last 10",
-    "diff_previous_win": "Win share last season",
-    "diff_previous_margin": "Margin per game last season",
-    "diff_opponent_adjusted_margin": "Margin adjusted for the opponents",
-    "home_games_played": "Games played by the home team",
-    "away_games_played": "Games played by the away team",
-    "home_rest_days": "Rest days of the home team",
-    "away_rest_days": "Rest days of the away team",
-    "home_back_to_back": "Home team on a back-to-back",
-    "away_back_to_back": "Away team on a back-to-back",
-    "diff_plan": "Production of the usual rotations",
-}
+
+
+@dataclass(frozen=True)
+class DriverGroup:
+    """Features that measure nearly the same thing, shown as 1 push with the value of the first one.
+
+    Linear regression can give opposite signs to 2 features that move together, such as the Elo rating and the margin of
+    last season. Alone, each push would mislead the coach. Their sum does not.
+    """
+
+    name: str
+    features: tuple[str, ...]
+
+
+DRIVER_GROUPS = (
+    DriverGroup(
+        "Strength this season and last",
+        ("diff_impact", "diff_elo", "diff_previous_margin", "diff_previous_win"),
+    ),
+    DriverGroup(
+        "Margin per game this season",
+        ("diff_season_margin", "diff_opponent_adjusted_margin", "diff_last5_margin", "diff_last10_margin"),
+    ),
+    DriverGroup("Players who can play", ("diff_lineup_value",)),
+    DriverGroup("The home team played the day before", ("home_back_to_back",)),
+    DriverGroup("The away team played the day before", ("away_back_to_back",)),
+    # The older versions of the model have more inputs.
+    DriverGroup("Usual rotations and missing players", ("diff_plan", "diff_missing")),
+    DriverGroup("Rest days of the home team", ("home_rest_days",)),
+    DriverGroup("Rest days of the away team", ("away_rest_days",)),
+    DriverGroup("Games played this season", ("home_games_played", "away_games_played")),
+)
 
 
 def margin_win_chance(model: ModelVersion, margin: float) -> float:
@@ -98,18 +115,31 @@ class WinChanceService:
         )
 
     def _drivers(self, model: ModelVersion, row: list[float], side: int) -> list[Driver]:
-        """Return the push of each feature with a value: the coefficient times the distance from the train mean."""
+        """Return the push of each group: the coefficients times the distances from the train means.
+
+        A feature outside the groups is its own group, with the name of its column. A missing value pushes nothing.
+        """
+        pushes = {
+            feature: (value, side * weight * (value - mean))
+            for feature, value, weight, mean in zip(
+                model.features, row, model.model["coefficients"][0], model.model["feature_means"], strict=True
+            )
+            if not pd.isna(value)
+        }
+        grouped = {feature for group in DRIVER_GROUPS for feature in group.features}
+        others = tuple(DriverGroup(feature, (feature,)) for feature in pushes if feature not in grouped)
         drivers = []
-        for feature, value, weight, mean in zip(
-            model.features, row, model.model["coefficients"][0], model.model["feature_means"], strict=True
-        ):
-            if pd.isna(value):
+        for group in (*DRIVER_GROUPS, *others):
+            known = [feature for feature in group.features if feature in pushes]
+            if not known:
                 continue
-            points = side * weight * (value - mean)
-            name = FEATURE_NAMES.get(feature, feature)
+            value = pushes[known[0]][0]
             # A difference is home minus away in the table. The label shows it as the team minus the opponent.
             label = (
-                f"{name}, you minus them: {side * value:+.1f}" if feature.startswith("diff_") else f"{name}: {value:g}"
+                f"{group.name}, you minus them: {side * value:+.1f}"
+                if known[0].startswith("diff_")
+                else f"{group.name}: {value:g}"
             )
-            drivers.append(Driver(feature=feature, label=label, points=round(points, 2)))
+            points = sum(pushes[feature][1] for feature in known)
+            drivers.append(Driver(feature=known[0], label=label, points=round(points, 2)))
         return drivers

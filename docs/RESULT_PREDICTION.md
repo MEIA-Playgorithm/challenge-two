@@ -143,3 +143,9 @@ The model excludes injuries because report timezones have not been verified.
 It does not model expected lineups, player transfers or neutral venues explicitly.
 Source gaps, the 2019–20 bubble and later source corrections also limit the experiment.
 Use the model as an evaluated academic baseline, with the limitations recorded alongside its metrics.
+
+## The same comparison in the app
+
+The app trains the same comparison as the model `game_win`, and the Trust page shows it in the tab "Winner methods". It has 46 inputs: 39 rolling differences, 6 of the schedule and the Elo difference. The scores equal the ones of this experiment. The tab also shows the calibration, the ROC curve and the inputs that matter the most.
+
+The planner does not use this classifier. It needs a margin, so it uses the model `game_result`. Read [MODELS.md](MODELS.md).

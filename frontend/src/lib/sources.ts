@@ -1,85 +1,117 @@
-// Where every number from a model comes from. A value on screen that a model produced carries one of
-// these as a tooltip, so a coach or a grader can trace it back to its model and its inputs.
+// Where every number on the screen comes from, in plain words. A value that a model produced carries one of these
+// as a tooltip. The methods behind them are on the Models page and in docs/MODELS.md.
 export const SOURCES = {
   win: {
-    title: "Game result model",
-    text: "Linear regression (AAUTIA) on the margins of both teams, rest days and the gap in team production of their usual rotations, with the injury report before 00:00 ET of game day. The win chance is the chance that the predicted margin, with the spread of the validation errors, is above 0.",
+    title: "Win chance before your plan",
+    text: "Learned from real games since 2019-20. It reads the players who can play, the results of both teams this season, home court and who played yesterday. It assumes your usual rotation.",
   },
   winPlan: {
-    title: "Game result model + your plan",
-    text: "Your plan moves the predicted margin. The model learned how many points one unit of team production is worth (the production weight). The app multiplies it by what your plan produces over the usual rotation: the 10 available players with the most recent minutes. It always counts standard production, so your priorities cannot raise the win chance by themselves.",
+    title: "Win chance with your plan",
+    text: "The win chance of the game, moved by your plan: how much the players on your plan usually give in their minutes, against your usual rotation, and what you lose with each player who is out.",
   },
   winHorizon: {
-    title: "Game result model, as of the next game",
-    text: "The genetic algorithm plans the game with the effort as the cap of every player, and the plan moves the predicted margin. Later games use the same players and forecasts as tonight, with the rest days of the schedule, so nothing after the replay point is read.",
+    title: "Win chance of a later game",
+    text: "Planned with the players you have today and the rest days of the schedule. Nothing that happened later is used.",
   },
   availability: {
-    title: "Chance to play rule",
-    text: "A rule, not a model: a player listed Out or Doubtful on the official injury report does not play (0%). Every other listed player plays (100%). A coach lock wins.",
+    title: "Who can play",
+    text: "A player listed Out on the injury report does not play. For every other player the app gives a chance to play, and the plan counts on him from 60%. With fewer than 8 players left, it also counts on the next most likely ones. Your own choice always wins.",
   },
   minutes: {
-    title: "Player performance model",
-    text: "Ridge regression (AAUTIA) on the player's earlier games. One model predicts his points, rebounds, assists and minutes.",
+    title: "Expected minutes",
+    text: "What this player usually plays, from his earlier games.",
   },
   stats: {
-    title: "Player performance model",
-    text: "Ridge regression (AAUTIA) on the player's earlier games. A player with too few games this season for the model shows the averages of his last 10 games instead.",
+    title: "Expected stats",
+    text: "Learned from the earlier games of each player. With fewer than 5 games this season, it is the average of his last 10 games.",
   },
   range: {
-    title: "Player performance model, 80% range",
-    text: "The range around the prediction where the model expects the real value 8 times out of 10, from its validation errors.",
+    title: "Likely range",
+    text: "8 times out of 10, the real number falls inside this range.",
   },
   teamLine: {
-    title: "Player performance model and chance to play rule",
-    text: "Each player's predicted stats times his chance to play, summed and scaled so the minutes add up to 240. It shows production only: the win chance also reads the margin ratings, rest and home court, which is why it can favour the team with the smaller line.",
+    title: "Expected team stats",
+    text: "The expected stats of the players who can play, added up for a full game. The win chance also reads team strength, rest and home court, so it can favour the team with the smaller numbers.",
+  },
+  faceoff: {
+    title: "What each player adds",
+    text: "The points that a player adds to the predicted margin in his usual minutes, against the weakest player of the 2 rotations. It comes from his box scores, his plus-minus and his minutes. It does not say who guards whom.",
   },
   needs: {
-    title: "Rules on the predictions",
-    text: "The game read compares the predicted lines of both teams, the stats lost to injuries, the opponent's missing players and the win chance. Each finding becomes an AHP pair judgment.",
+    title: "What this game asks for",
+    text: "The app compares the expected stats of both teams, the players missing on each side and the win chance.",
   },
   ahp: {
-    title: "AHP, the coach's weights",
-    text: "Analytic hierarchy process: the pair judgments become weights for points, rebounds and assists through the principal eigenvector. A consistency ratio under 0.1 is accepted.",
+    title: "How much each stat counts",
+    text: "It comes from comparing 2 things at a time: which one matters more, and by how much.",
   },
   vpm: {
     title: "Value per minute",
-    text: "Predicted production per predicted minute: points + 1.2 x rebounds + 1.5 x assists. Your priorities multiply each stat by 3 x its weight.",
+    text: "The points, rebounds and assists a player usually gives in 1 minute, with what you said matters most.",
   },
   plan: {
-    title: "Genetic algorithm (PLNTDIA)",
-    text: "The genetic algorithm of the decisions service picks 1 option per player: bench, play, or start in a slot, with minutes. Plan score: value per minute times minutes times position fit, minus a cost for straying from the predicted minutes.",
+    title: "The plan",
+    text: "The app tries thousands of line-ups and keeps the one that gives the most, without moving players far from their usual minutes or position.",
   },
   planMinutes: {
-    title: "Game plan (PLNTDIA)",
-    text: "Minutes from the genetic algorithm: 240 in total, 8 to 36 per player, at most 32 when he played the day before, 20 or more for a starter, and no more players than the rotation size you set.",
+    title: "Planned minutes",
+    text: "240 minutes in total. A player gets 8 to 36, at most 32 when he played the day before, and a starter gets 20 or more.",
   },
   mdp: {
-    title: "Substitution MDP (PLNTDIA)",
-    text: "A Markov decision process for each quarter picks the five of each 4-minute block. Reward: the value of the 5 players in the game context, minus a cost for each player who comes on. The context stays the same with chance 0.6, or changes to one of the other 2.",
+    title: "Substitution order",
+    text: "The app picks the 5 on court every 4 minutes, with the minutes of your plan. It follows the usual order of real coaches, gives players a rest and avoids needless changes.",
+  },
+  goals: {
+    title: "The plan for your goals",
+    text: "The app scores up to 8 different plans on winning, resting key players and playing the young ones. What you said matters most decides the order.",
+  },
+  closing: {
+    title: "When to rest the starters",
+    text: "Learned from 4,117 real last quarters. For each score and time left, it compares playing the starters with resting them for the next 2 minutes.",
+  },
+  closingCoach: {
+    title: "What real coaches do",
+    text: "The average number of starters on court in real games with nearly the same score and time left.",
+  },
+  closingProof: {
+    title: "Checked on real games",
+    text: "We read every game of 2025-26, which the app had not learned from, found the first moment when it says rest, and looked at the final result.",
   },
   horizon: {
-    title: "Next games MDP (PLNTDIA)",
-    text: "A Markov decision process picks 1 effort for each game, the most minutes of a player: light 28, normal 32, push 36. Budget: 32 minutes per game, 64 over a back-to-back. The genetic algorithm plans each game at each effort. The reward is reaching the goal.",
+    title: "Plan of the next games",
+    text: "The app shares the effort over the games to give the best chance of your goal, with a limit on the minutes of each player.",
+  },
+  rest: {
+    title: "Cost of a night off",
+    text: "The app plans the game with him and without him. The cost is the difference between the 2 win chances. Real teams lost more than the app counts when their best player was out, so the real cost can be higher.",
+  },
+  restBest: {
+    title: "The best nights",
+    text: "The app compares every way to give each player 1 night off, with at most 2 players off on the same night.",
   },
   goal: {
-    title: "Chance of the goal",
-    text: "Chance of at least k wins over the games, with the efforts of the strategy. The games count as independent.",
+    title: "Chance of your goal",
+    text: "The chance to win at least this many of the games.",
   },
   sim: {
-    title: "Season simulation",
-    text: "Plays the remaining games 10,000 times with the game result model's chances. Seed 42.",
+    title: "The rest of the season",
+    text: "The app plays the games left 10,000 times and counts the wins each time.",
   },
   errors: {
-    title: "Prediction errors",
-    text: "The predictions made before each played game, scored against what happened: log loss and Brier for the win chance, MAE for the player stats.",
+    title: "Right or wrong so far",
+    text: "Every prediction was made before the game, then compared with what happened.",
   },
   metrics: {
-    title: "Model evaluation",
-    text: "Scores of the trained model on validation, test and later seasons, split by season so no game leaks.",
+    title: "Test on real games",
+    text: "Measured on seasons that the app had not seen when it learned.",
+  },
+  evaluation: {
+    title: "Test of the plans",
+    text: "The app planned real games with only what was known the day before. Then we counted what the players really gave per minute in those games.",
   },
   trade: {
-    title: "Plan score before and after",
-    text: "The game plan solved with the roster before and after the trade, same priorities and limits. The difference is the trade value for that game.",
+    title: "Value of a trade",
+    text: "The app plans the minutes of both teams with and without the trade, and turns the difference into wins over the games left. Doing nothing counts as 0.",
   },
 } as const;
 

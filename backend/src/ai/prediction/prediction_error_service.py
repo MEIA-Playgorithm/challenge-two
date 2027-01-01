@@ -1,5 +1,7 @@
 from math import log
 
+from ai.decision.request_cache import RequestCache
+from ai.parallel import in_parallel
 from ai.prediction.box_score_service import BoxScoreService
 from ai.prediction.game_players_service import GamePlayersService
 from ai.prediction.prediction import (
@@ -12,6 +14,8 @@ from ai.prediction.prediction import (
 )
 from ai.prediction.win_chance_service import WinChanceService
 from ai.training.model_repository import ModelRepository
+from ai.training.training import ModelVersion
+from data.season import SeasonGame
 from data.season_service import SeasonService
 
 PROBABILITY_CLIP = 1e-15
@@ -72,7 +76,8 @@ def availability_counts(players: GamePlayers, box_score: GameBoxScore) -> Availa
 class PredictionErrorService:
     """Score the predictions of every game of a team in the last season against the real results.
 
-    Every prediction uses only games on earlier days. The result is built on each call, so a retrained model is used.
+    Every prediction uses only games on earlier days. The cache keeps the answer of a team for the active model versions,
+    so an activated model gives a new answer.
     """
 
     def __init__(
@@ -82,36 +87,47 @@ class PredictionErrorService:
         game_players_service: GamePlayersService,
         box_score_service: BoxScoreService,
         model_repository: ModelRepository,
+        cache: RequestCache[PredictionErrors],
     ) -> None:
         self._season = season_service
         self._win_chance = win_chance_service
         self._game_players = game_players_service
         self._box_scores = box_score_service
         self._models = model_repository
+        self._cache = cache
 
     def prediction_errors(self, team_id: str) -> PredictionErrors:
-        season_games = self._season.team_season(team_id).games
         game_result_model = self._models.active_model("game_result")
         player_model = self._models.active_model("player_performance")
-        games = []
-        for game in season_games:
-            chance = self._win_chance.win_chance_with(game_result_model, team_id, game.game_id)
-            players = self._game_players.players_with(player_model, team_id, game.game_id)
-            box_score = self._box_scores.box_score(team_id, game.game_id)
-            won = game.team_score > game.opponent_score
-            games.append(
-                GamePredictionError(
-                    game_id=game.game_id,
-                    date=game.date,
-                    opponent_id=game.opponent_id,
-                    home=game.home,
-                    win_chance=chance.win_probability,
-                    won=won,
-                    correct=is_correct(chance.win_probability, won=won),
-                    log_loss=log_loss(chance.win_probability, won=won),
-                    brier=brier(chance.win_probability, won=won),
-                    stats=stat_errors(players, box_score),
-                    availability=availability_counts(players, box_score),
-                ),
-            )
+        key = (team_id, game_result_model.version, player_model.version)
+        return self._cache.get(key, lambda: self._prediction_errors(team_id, game_result_model, player_model))
+
+    def _prediction_errors(
+        self, team_id: str, game_result_model: ModelVersion, player_model: ModelVersion
+    ) -> PredictionErrors:
+        games = in_parallel(
+            lambda game: self._game_error(team_id, game, game_result_model, player_model),
+            self._season.team_season(team_id).games,
+        )
         return PredictionErrors(team_id, game_result_model.algorithm, player_model.algorithm, games)
+
+    def _game_error(
+        self, team_id: str, game: SeasonGame, game_result_model: ModelVersion, player_model: ModelVersion
+    ) -> GamePredictionError:
+        chance = self._win_chance.win_chance_with(game_result_model, team_id, game.game_id).win_probability
+        players = self._game_players.players_with(player_model, team_id, game.game_id)
+        box_score = self._box_scores.box_score(team_id, game.game_id)
+        won = game.team_score > game.opponent_score
+        return GamePredictionError(
+            game_id=game.game_id,
+            date=game.date,
+            opponent_id=game.opponent_id,
+            home=game.home,
+            win_chance=chance,
+            won=won,
+            correct=is_correct(chance, won=won),
+            log_loss=log_loss(chance, won=won),
+            brier=brier(chance, won=won),
+            stats=stat_errors(players, box_score),
+            availability=availability_counts(players, box_score),
+        )

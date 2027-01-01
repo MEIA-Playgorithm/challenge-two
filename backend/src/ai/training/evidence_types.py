@@ -30,6 +30,15 @@ class AblationScore:
 
 
 @dataclass(frozen=True)
+class LearningPoint:
+    """The errors of a model that learned from this many rows: on these rows, and on the validation rows."""
+
+    rows: int
+    train: float
+    validation: float
+
+
+@dataclass(frozen=True)
 class Coefficient:
     feature: str
     value: float
@@ -39,6 +48,19 @@ class Coefficient:
 class Residual:
     predicted: float
     residual: float
+
+
+@dataclass(frozen=True)
+class ErrorGroup:
+    """The validation errors (real minus predicted) of the predictions of about the same size.
+
+    up_to is the largest prediction of the group, and None for the last group. 10% of the errors are below low and 10%
+    are above high.
+    """
+
+    up_to: float | None
+    low: float
+    high: float
 
 
 @dataclass(frozen=True)
@@ -58,8 +80,11 @@ class Evidence:
     baselines: list[Baseline]
     algorithms: list[AlgorithmScore]
     ablation: list[AblationScore]
+    learning_curve: list[LearningPoint]
     coefficients: list[Coefficient]
     leakage: list[Check]
     residuals: list[Residual]
     forward: Forward | None
     outcome: Outcome | None
+    # Only for the player model: the errors that give its 80% ranges. Empty with few validation rows.
+    error_groups: list[ErrorGroup]

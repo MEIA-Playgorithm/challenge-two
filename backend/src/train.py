@@ -10,6 +10,8 @@ from ai.ml_client import MlClient
 from ai.training.model_repository import ModelRepository
 from ai.training.training_service import TrainingService
 from config import load_game_data_schema, load_rotation_settings, load_split_seasons, load_training_specs
+from preparation.raw_data_repository import RawDataRepository
+from preparation.raw_data_service import RawDataService
 from settings import load_settings
 
 
@@ -26,6 +28,7 @@ def main() -> None:
         load_split_seasons(settings.config_file),
         settings.database,
         load_rotation_settings(settings.config_file).weights,
+        RawDataService(load_game_data_schema(settings.config_file), RawDataRepository(settings.data_dir)),
     )
     for spec in specs:
         trained = service.train(spec.name)

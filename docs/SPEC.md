@@ -132,7 +132,7 @@ IDs with a dash are new to this spec. Feature IDs name work, model IDs name mode
 | ML-3, ML-10 | M4 | ML-7 | M5 |
 | ML-4 | M2 | ML-8 | S1 |
 
-Old IDs from [features](FEATURES.md) are in brackets. Watch out: ML-5a (ranges) is ML6 there, and ML-6 (drivers) is ML5 there.
+Old IDs from the first feature list are in brackets. Watch out: ML-5a (ranges) is ML6 there, and ML-6 (drivers) is ML5 there.
 
 | ID | Feature | Level | Tier | Status | Section |
 |---|---|---|---|---|---|

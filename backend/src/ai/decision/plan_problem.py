@@ -3,8 +3,11 @@
 The options, the values and the limits are described in docs/DECISIONS_SERVICE.md and docs/GAME_PLAN.md.
 """
 
+from dataclasses import replace
+
 from ai.decision.planning import (
     DecisionSettings,
+    Lock,
     MinutesSettings,
     PlanPlayer,
     PlanRequest,
@@ -13,6 +16,7 @@ from ai.decision.planning import (
 )
 from ai.prediction.prediction import GamePlayer
 from ai.prediction.production import weighted_production
+from features.usual_rotation import TEAM_MINUTES
 
 # Starting five: 2 guards, 2 forwards and 1 center.
 STARTER_SLOTS = {"G": 2, "F": 2, "C": 1}
@@ -22,10 +26,12 @@ OUT = "out"
 STARTER = "starter"
 
 
-def build_player(player: GamePlayer, lock: str | None, weights: dict[str, float]) -> PlanPlayer | None:
+def build_player(
+    player: GamePlayer, lock: str | None, weights: dict[str, float], coefficient: float | None = None
+) -> PlanPlayer | None:
     """Return the planning data of a player, or None for a player with no prediction, earlier game or minutes.
 
-    weights are the production weights under the priorities of the coach.
+    weights are the production weights under the priorities of the coach. coefficient is his starting-five coefficient.
     """
     predicted = player.predicted_minutes
     if player.prediction is None or player.days_since_last_game is None or not predicted or predicted <= 0:
@@ -41,7 +47,23 @@ def build_player(player: GamePlayer, lock: str | None, weights: dict[str, float]
         value_per_minute=production / predicted,
         tired=player.days_since_last_game == 1,
         can_start=lock != OUT,
+        lineup_coefficient=coefficient,
+        margin_value=player.margin_value or 0.0,
     )
+
+
+def with_margin_edge(players: list[PlanPlayer], locks: dict[str, Lock]) -> list[PlanPlayer]:
+    """Return the players with their margin_edge: how much better each one is than the usual minutes of the team.
+
+    Every plan has the same total of minutes, so the mean moves the score of each plan by the same number. Without it, the
+    score of a weak team is below 0, and a distance in percent means nothing.
+    """
+    able = [player for player in players if locks.get(player.player_id) != OUT]
+    total = sum(player.predicted_minutes for player in able)
+    if not total:
+        return players
+    usual = sum(player.predicted_minutes * player.margin_value for player in able) / total
+    return [replace(player, margin_edge=player.margin_value - usual) for player in players]
 
 
 def player_cap(player: PlanPlayer, caps: dict[str, int], minutes: MinutesSettings) -> int:
@@ -55,9 +77,25 @@ def slot_fit(position: str, slot: str, off_position_fit: float) -> float:
     return 1.0 if position == slot else off_position_fit
 
 
-def minutes_value(player: PlanPlayer, played: int, fit: float, change_cost: float) -> float:
-    """Return the value of the minutes of a player, minus the cost of moving him away from his predicted minutes."""
-    return player.value_per_minute * played * fit - change_cost * (played - player.predicted_minutes) ** 2
+def minutes_value(player: PlanPlayer, played: int, fit: float, decision: DecisionSettings) -> float:
+    """Return the value of the minutes of a player, minus the cost of moving him away from his predicted minutes.
+
+    The value is his production, plus margin_weight times the points of margin that he adds in these minutes over the
+    usual minutes of the team.
+    """
+    margin = decision.margin_weight * player.margin_edge * played / TEAM_MINUTES
+    cost = decision.minutes_change_cost * (played - player.predicted_minutes) ** 2
+    return player.value_per_minute * played * fit + margin - cost
+
+
+def starter_value(player: PlanPlayer, played: int, slot: str, decision: DecisionSettings) -> float:
+    """Return the value of the minutes of a starter, plus what he adds to the starting five.
+
+    His position fit counts, and so does starting a better player. A player with no coefficient adds 0.
+    """
+    fit = slot_fit(player.position, slot, decision.off_position_fit)
+    bonus = decision.starter_bonus * player.production + decision.lineup_weight * (player.lineup_coefficient or 0.0)
+    return minutes_value(player, played, fit, decision) + bonus
 
 
 def player_options(
@@ -70,20 +108,40 @@ def player_options(
     """
     if lock == OUT:
         return [{"name": BENCH, "value": 0.0, "uses": {}}]
-    cost = decision.minutes_change_cost
-    bench = {"name": BENCH, "value": minutes_value(player, 0, 1.0, cost), "uses": {}}
+    bench = {"name": BENCH, "value": minutes_value(player, 0, 1.0, decision), "uses": {}}
     options = []
     if lock != STARTER:
         options.append(bench)
         for played in range(minutes.min_player, cap + 1, minutes.step):
             uses = {"minutes": played, "players": 1}
-            options.append({"name": f"play_{played}", "value": minutes_value(player, played, 1.0, cost), "uses": uses})
+            options.append(
+                {"name": f"play_{played}", "value": minutes_value(player, played, 1.0, decision), "uses": uses}
+            )
     for played in range(minutes.min_starter, cap + 1, minutes.step):
         for slot in STARTER_SLOTS:
-            value = minutes_value(player, played, slot_fit(player.position, slot, decision.off_position_fit), cost)
+            value = starter_value(player, played, slot, decision)
             uses = {"minutes": played, "players": 1, f"start_{slot}": 1}
             options.append({"name": f"start_{slot}_{played}", "value": value, "uses": uses})
     return options
+
+
+def plan_items(
+    players: list[PlanPlayer],
+    locks: dict[str, Lock],
+    caps: dict[str, int],
+    minutes: MinutesSettings,
+    decision: DecisionSettings,
+) -> list[dict]:
+    """Return the item of each player for the genetic algorithm, with his options."""
+    return [
+        {
+            "name": player.player_id,
+            "options": player_options(
+                player, locks.get(player.player_id), player_cap(player, caps, minutes), minutes, decision
+            ),
+        }
+        for player in players
+    ]
 
 
 def build_limits(max_rotation: int, minutes: MinutesSettings) -> list[dict]:
@@ -140,7 +198,10 @@ def lock_problem(players: list[PlanPlayer], request: PlanRequest, minutes: Minut
     if available < minutes.min_rotation:
         return f"Only {available} players are available. The rotation needs at least {minutes.min_rotation}."
     smallest = smallest_rotation(players, request, minutes)
-    if smallest is None or smallest > request.max_rotation:
-        needed = f" It needs at least {smallest} players." if smallest else ""
-        return f"At most {request.max_rotation} players cannot fill {minutes.total} minutes.{needed}"
-    return None
+    if smallest and smallest <= request.max_rotation:
+        return None
+    if smallest:
+        few, remedy = f"At most {request.max_rotation} players", f"It needs at least {smallest} players."
+    else:
+        few, remedy = f"Only {available} available players", "Set a player who is out to Can play."
+    return f"{few} cannot fill {minutes.total} minutes. {remedy}"

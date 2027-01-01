@@ -1,0 +1,202 @@
+{
+  "team_quarters": 52612,
+  "team_games": {
+    "learn": 8230,
+    "check": 2447
+  },
+  "pattern": [
+    4.99,
+    4.21,
+    1.47,
+    1.67,
+    3.34,
+    3.9,
+    4.86,
+    4.02,
+    1.75,
+    1.93,
+    3.44,
+    3.96
+  ],
+  "rules, 2024-25": {
+    "games": 2316,
+    "orders": {
+      "real": {
+        "in_real_block": 1.0,
+        "players_entering": 2.068574344481082,
+        "all_5_change": 0.024415135814099705,
+        "starters_after_half_time": 4.84887737478411,
+        "no_starter": 0.04382556131260785
+      },
+      "most blocks left": {
+        "in_real_block": 0.618127518710419,
+        "players_entering": 2.782697440728529,
+        "all_5_change": 0.12541215261422575,
+        "starters_after_half_time": 3.4447322970639034,
+        "no_starter": 0.03670120898100159
+      },
+      "usual pattern": {
+        "in_real_block": 0.7254461715601611,
+        "players_entering": 1.8715653948814663,
+        "all_5_change": 0.02414036740461626,
+        "starters_after_half_time": 4.932642487046632,
+        "no_starter": 0.062428036845135246
+      }
+    },
+    "gain": {
+      "mean": 0.10731865284974093,
+      "low": 0.1038280800230282,
+      "high": 0.11075183506044906
+    }
+  },
+  "MDP, 2019-20 to 2023-24": {
+    "games": 144,
+    "orders": {
+      "real": {
+        "in_real_block": 1.0,
+        "players_entering": 1.9797979797979792,
+        "all_5_change": 0.01704545454545454,
+        "starters_after_half_time": 4.902777777777778,
+        "no_starter": 0.054976851851851846
+      },
+      "most blocks left": {
+        "in_real_block": 0.6173611111111108,
+        "players_entering": 2.7872474747474727,
+        "all_5_change": 0.12247474747474756,
+        "starters_after_half_time": 3.451388888888889,
+        "no_starter": 0.03587962962962962
+      },
+      "usual pattern": {
+        "in_real_block": 0.7423611111111112,
+        "players_entering": 1.8655303030303025,
+        "all_5_change": 0.0183080808080808,
+        "starters_after_half_time": 4.951388888888889,
+        "no_starter": 0.06307870370370372
+      },
+      "MDP, cost 0.15, bonus 0.0": {
+        "in_real_block": 0.5599537037037032,
+        "players_entering": 3.231691919191919,
+        "all_5_change": 0.07891414141414138,
+        "starters_after_half_time": 4.319444444444445,
+        "no_starter": 0.030671296296296297
+      },
+      "MDP, cost 0.5, bonus 0.0": {
+        "in_real_block": 0.6579861111111113,
+        "players_entering": 2.2809343434343443,
+        "all_5_change": 0.008838383838383836,
+        "starters_after_half_time": 3.7083333333333335,
+        "no_starter": 0.03298611111111112
+      },
+      "MDP, cost 0.15, bonus 0.1": {
+        "in_real_block": 0.7170138888888893,
+        "players_entering": 2.054924242424242,
+        "all_5_change": 0.0183080808080808,
+        "starters_after_half_time": 4.951388888888889,
+        "no_starter": 0.056134259259259287
+      },
+      "MDP, cost 0.15, bonus 0.2": {
+        "in_real_block": 0.7421296296296298,
+        "players_entering": 1.8667929292929284,
+        "all_5_change": 0.0183080808080808,
+        "starters_after_half_time": 4.951388888888889,
+        "no_starter": 0.06250000000000001
+      },
+      "MDP, cost 0.5, bonus 0.05": {
+        "in_real_block": 0.743287037037037,
+        "players_entering": 1.8175505050505036,
+        "all_5_change": 0.015782828282828277,
+        "starters_after_half_time": 4.951388888888889,
+        "no_starter": 0.059606481481481496
+      },
+      "MDP, cost 0.5, bonus 0.1": {
+        "in_real_block": 0.7425925925925928,
+        "players_entering": 1.8377525252525244,
+        "all_5_change": 0.01704545454545454,
+        "starters_after_half_time": 4.951388888888889,
+        "no_starter": 0.06192129629629631
+      },
+      "MDP, cost 0.5, bonus 0.2": {
+        "in_real_block": 0.7423611111111112,
+        "players_entering": 1.8655303030303025,
+        "all_5_change": 0.0183080808080808,
+        "starters_after_half_time": 4.951388888888889,
+        "no_starter": 0.06307870370370372
+      }
+    }
+  },
+  "MDP, 2024-25": {
+    "games": 143,
+    "orders": {
+      "real": {
+        "in_real_block": 1.0,
+        "players_entering": 2.0940877304513656,
+        "all_5_change": 0.02733630006357278,
+        "starters_after_half_time": 4.846153846153846,
+        "no_starter": 0.0402097902097902
+      },
+      "most blocks left": {
+        "in_real_block": 0.6138694638694634,
+        "players_entering": 2.7482517482517492,
+        "all_5_change": 0.11824539097266376,
+        "starters_after_half_time": 3.4475524475524475,
+        "no_starter": 0.038461538461538464
+      },
+      "usual pattern": {
+        "in_real_block": 0.7237762237762237,
+        "players_entering": 1.866497139224411,
+        "all_5_change": 0.017800381436745064,
+        "starters_after_half_time": 4.951048951048951,
+        "no_starter": 0.0506993006993007
+      },
+      "MDP, cost 0.15, bonus 0.0": {
+        "in_real_block": 0.5638694638694639,
+        "players_entering": 3.2587412587412596,
+        "all_5_change": 0.0870947234583598,
+        "starters_after_half_time": 4.391608391608392,
+        "no_starter": 0.026223776223776224
+      },
+      "MDP, cost 0.5, bonus 0.0": {
+        "in_real_block": 0.654195804195804,
+        "players_entering": 2.340114431023523,
+        "all_5_change": 0.01207883026064844,
+        "starters_after_half_time": 3.797202797202797,
+        "no_starter": 0.033216783216783216
+      },
+      "MDP, cost 0.15, bonus 0.1": {
+        "in_real_block": 0.6984848484848487,
+        "players_entering": 2.0959949141767322,
+        "all_5_change": 0.019071837253655424,
+        "starters_after_half_time": 4.951048951048951,
+        "no_starter": 0.04428904428904429
+      },
+      "MDP, cost 0.15, bonus 0.2": {
+        "in_real_block": 0.7237762237762237,
+        "players_entering": 1.866497139224411,
+        "all_5_change": 0.017800381436745064,
+        "starters_after_half_time": 4.951048951048951,
+        "no_starter": 0.0506993006993007
+      },
+      "MDP, cost 0.5, bonus 0.05": {
+        "in_real_block": 0.7252913752913753,
+        "players_entering": 1.8137317228226295,
+        "all_5_change": 0.01462174189446916,
+        "starters_after_half_time": 4.951048951048951,
+        "no_starter": 0.04895104895104896
+      },
+      "MDP, cost 0.5, bonus 0.1": {
+        "in_real_block": 0.7251748251748251,
+        "players_entering": 1.8308963763509198,
+        "all_5_change": 0.015893197711379523,
+        "starters_after_half_time": 4.951048951048951,
+        "no_starter": 0.05419580419580419
+      },
+      "MDP, cost 0.5, bonus 0.2": {
+        "in_real_block": 0.7237762237762237,
+        "players_entering": 1.866497139224411,
+        "all_5_change": 0.017800381436745064,
+        "starters_after_half_time": 4.951048951048951,
+        "no_starter": 0.0506993006993007
+      }
+    }
+  }
+}

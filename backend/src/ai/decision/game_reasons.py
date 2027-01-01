@@ -49,7 +49,7 @@ def loss_reason(ours: list[GamePlayer]) -> GameReason | None:
     return GameReason(
         need=worst,
         title=f"We lose {lost[worst]:.0%} of our {worst}",
-        detail=f"{names} will not play. The plan asks the rest for more {worst}.",
+        detail=f"{names} will not play. The plan looks for {worst} from the others.",
         judgment=judgment(2 + gap * 30),
     )
 
@@ -61,14 +61,16 @@ def matchup_reasons(ours: list[GamePlayer], theirs: list[GamePlayer]) -> list[Ga
     our_centres = sum(1 for p in ours if p.position == "C" and p.availability)
     their_centres = sum(1 for p in theirs if p.position == "C" and p.availability)
     reasons = []
-    if us.rebounds and (them.rebounds > us.rebounds * 1.03 or their_centres > our_centres):
+    if us.rebounds and (
+        them.rebounds > us.rebounds * 1.03 or (their_centres > our_centres and them.rebounds >= us.rebounds)
+    ):
         reasons.append(
             GameReason(
                 need="rebounds",
-                title="Height mismatch on the glass",
+                title="They are stronger on the boards",
                 detail=(
-                    f"They are predicted {them.rebounds} rebounds against our {us.rebounds}, with {their_centres} "
-                    f"centres likely to play against our {our_centres}."
+                    f"Expect about {them.rebounds:.0f} rebounds for them and {us.rebounds:.0f} for us. Centres who can play: "
+                    f"{their_centres} for them, {our_centres} for us."
                 ),
                 judgment=judgment(2 + (them.rebounds / us.rebounds - 1) * 25),
             )
@@ -77,8 +79,8 @@ def matchup_reasons(ours: list[GamePlayer], theirs: list[GamePlayer]) -> list[Ga
         reasons.append(
             GameReason(
                 need="assists",
-                title="They move the ball better",
-                detail=f"{them.assists} predicted assists against our {us.assists}. More passing keeps up.",
+                title="They pass better",
+                detail=f"Expect about {them.assists:.0f} assists for them and {us.assists:.0f} for us.",
                 judgment=judgment(2 + (them.assists / us.assists - 1) * 20, most=4),
             )
         )
@@ -96,7 +98,7 @@ def star_reason(theirs: list[GamePlayer]) -> GameReason | None:
     return GameReason(
         need="points",
         title="Their best player is out",
-        detail=f"{star.name} will not play. Push the pace and the scoring.",
+        detail=f"{star.name} will not play. The plan looks for more scoring.",
         judgment=3,
     )
 
@@ -106,8 +108,8 @@ def underdog_reason(win_probability: float) -> GameReason | None:
         return None
     return GameReason(
         need="points",
-        title=f"Underdog at {win_probability:.0%}",
-        detail="The win model gives us less than 40%. Chase points to swing the game.",
+        title="They are the favourites",
+        detail=f"We win a game like this about {10 * win_probability:.0f} times in 10. The plan looks for more scoring.",
         judgment=2,
     )
 

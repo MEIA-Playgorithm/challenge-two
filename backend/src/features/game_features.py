@@ -6,7 +6,10 @@ import numpy as np
 import pandas as pd
 
 from config import GameDataSchema
-from features.usual_rotation import add_plan_differences
+from features.elo import add_elo
+from features.opening_squads import TeamLists
+from features.player_value import add_lineup_value
+from features.usual_rotation import absent_players, add_plan_differences
 
 
 def safe_ratio(a: float, b: float) -> float:
@@ -100,6 +103,13 @@ def build_features(games: pd.DataFrame, team_games: pd.DataFrame, schema: GameDa
     A game without the statistics of both teams is left out. A game without a score is not played yet: it has no home win.
     """
     games = games.sort_values(["game_date", "game_id"])
+    # Ratings use all observed results, including games without efficiency statistics.
+    elo_games = add_elo(
+        games.assign(
+            home_win=(games["home_score"] > games["away_score"]).astype(float).where(games["home_score"].notna())
+        )
+    )
+    elo_values = elo_games.set_index("game_id")
     statistics = {(row["game_id"], row["team_id"]): row for row in team_games.to_dict("records")}
     has_statistics = [
         (game_id, home) in statistics and (game_id, away) in statistics
@@ -155,7 +165,10 @@ def build_features(games: pd.DataFrame, team_games: pd.DataFrame, schema: GameDa
             margin_sums[(season, away)] += away_observation["margin"]
             last_day[home] = last_day[away] = day
     features = pd.DataFrame(rows, columns=list(schema.features))
-    return features.astype(schema.features)
+    features = features.astype(schema.features)
+    features["diff_elo"] = features["game_id"].map(elo_values["diff_elo"])
+    features["elo_probability"] = features["game_id"].map(elo_values["elo_probability"])
+    return features
 
 
 def build_fixture_features(
@@ -166,6 +179,8 @@ def build_fixture_features(
     schema: GameDataSchema,
     player_games: pd.DataFrame,
     injury_reports: pd.DataFrame,
+    play_chances: pd.DataFrame,
+    squads: pd.DataFrame,
     weights: dict[str, float],
 ) -> pd.DataFrame:
     """Return one row for each fixture, from the games of the history only. A fixture has no home win.
@@ -174,7 +189,8 @@ def build_fixture_features(
     fixtures have no result, so they never change a rest day.
     The rest days of a team count the games of the schedule and the history, so they include the earlier fixtures
     and, for a season opener, the last game of the earlier season.
-    player_games are the box scores of the history. injury_reports are the reports known before the first fixture.
+    player_games are the box scores of the history. injury_reports and play_chances are the ones known before the
+    first fixture. squads holds the players of each team before its first game of the season.
     """
     # build_features sets the rest days from played games only. A fixture has no result, so the rest days of the
     # fixtures are set below from the schedule, which includes the earlier fixtures.
@@ -182,6 +198,8 @@ def build_fixture_features(
     features = build_features(pd.concat([history, unplayed], ignore_index=True), team_games, schema)
     features = features[features["game_id"].isin(fixtures["game_id"])]
     features = add_plan_differences(features, player_games, history, injury_reports, weights, schema.player_min_games)
+    lists = TeamLists(squads, injury_reports)
+    features = add_lineup_value(features, player_games, history, absent_players(injury_reports, play_chances), lists)
     features = features.set_index("game_id", drop=False)
     # The schedule holds the season only. For an opener, the history gives the last game of an earlier season.
     played = pd.concat([schedule, history[["game_date", "home_team_id", "away_team_id"]]])

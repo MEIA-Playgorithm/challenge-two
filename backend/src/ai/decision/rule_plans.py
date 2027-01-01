@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from ai.decision.plan_problem import minutes_value, player_cap, slot_fit
+from ai.decision.plan_problem import minutes_value, player_cap, starter_value
 from ai.decision.planning import DecisionSettings, MinutesSettings, PlanPlayer, RulePlan, Starter
 
 # A rule ranks the players for the next block of minutes, from the player and the minutes that he has.
@@ -21,6 +21,24 @@ def fill_minutes(
     return given
 
 
+def rule_minutes(
+    players: list[PlanPlayer],
+    starters: list[Starter],
+    rotation_ids: set[str],
+    caps: dict[str, int],
+    minutes: MinutesSettings,
+) -> dict[str, dict[str, int]]:
+    """Return the minutes that each rule gives to the players of a rotation, by the name of the rule."""
+    starting = {starter.player_id for starter in starters}
+    rotation = [player for player in players if player.player_id in rotation_ids]
+    rules: dict[str, Priority] = {
+        "Best 5 play most": lambda player, given: (player.player_id in starting, -given, player.value_per_minute),
+        "Equal minutes": lambda player, given: (-given, player.value_per_minute),
+        "Predicted minutes": lambda player, given: (-given / player.predicted_minutes, player.value_per_minute),
+    }
+    return {name: fill_minutes(rotation, caps, priority, minutes) for name, priority in rules.items()}
+
+
 def score_rule_plans(
     players: list[PlanPlayer],
     starters: list[Starter],
@@ -31,20 +49,15 @@ def score_rule_plans(
 ) -> tuple[RulePlan, ...]:
     """Return the plan score of each rule. It is the same score as the one of the genetic algorithm."""
     slots = {starter.player_id: starter.slot for starter in starters}
-    rotation = [player for player in players if player.player_id in rotation_ids]
-    rules: dict[str, Priority] = {
-        "Best 5 play most": lambda player, given: (player.player_id in slots, -given, player.value_per_minute),
-        "Equal minutes": lambda player, given: (-given, player.value_per_minute),
-        "Predicted minutes": lambda player, given: (-given / player.predicted_minutes, player.value_per_minute),
-    }
     plans = []
-    for name, priority in rules.items():
-        given = fill_minutes(rotation, caps, priority, minutes)
+    for name, given in rule_minutes(players, starters, rotation_ids, caps, minutes).items():
         score = 0.0
         # A player who is out (he cannot start) has no cost, like in the genetic algorithm.
         for player in (player for player in players if player.can_start):
             slot = slots.get(player.player_id)
-            fit = slot_fit(player.position, slot, decision.off_position_fit) if slot else 1.0
-            score += minutes_value(player, given.get(player.player_id, 0), fit, decision.minutes_change_cost)
+            played = given.get(player.player_id, 0)
+            score += (
+                starter_value(player, played, slot, decision) if slot else minutes_value(player, played, 1.0, decision)
+            )
         plans.append(RulePlan(name, round(score, 2)))
     return tuple(plans)

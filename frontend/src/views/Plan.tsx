@@ -1,24 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getGamePlayers, getGameRead, postPlanWinChance, type GamePlayers, type GameRead, type Lock, type PlanRequest } from "../api";
+import { getGameRead, postPlanWinChance, type GamePlayers, type GameRead, type Lock, type PlanRequest, type PlanScore } from "../api";
+import { PageFrame, PLAN_TABS, type PlanTab } from "../components/Frame";
 import { Priorities } from "../components/PlanControls";
-import { Await, Empty, Src, TabPanel, Tabs } from "../components/ui";
+import { Await, Empty, Segmented, Src, TabPanel, Tabs } from "../components/ui";
 import { useResource } from "../hooks/useResource";
-import { day, lastName, pct } from "../lib/format";
+import { useRoster } from "../hooks/useRoster";
+import { day, nameList, pct } from "../lib/format";
+import { inDoubt } from "../lib/plans";
 import { draftOf, useReplay, type GamePlanState, type PlanDraft, type TriedPlan } from "../state/replay";
+import { PlanClosing } from "./PlanClosing";
+import { PlanGoals } from "./PlanGoals";
 import { PlanHorizon } from "./PlanHorizon";
-import { NEED_LABEL, PlanMatchup, Reasons } from "./PlanMatchup";
+import { PlanMatchup } from "./PlanMatchup";
 import { PlanRotation } from "./PlanRotation";
 import { PlanSide } from "./PlanSide";
 import { PlanSubs } from "./PlanSubs";
+import { changesOf, planName, playerName, RECOMMENDED, STAT_WORD, verdict } from "./planText";
 
-// Step 1 of game day: the game plan hub, laid out like a sports game's coach hub. Tabs for the matchup,
-// the rotation, the strategy, the substitutions and the next 3 games; a game plan panel keeps the win
-// chance, the refresh button and every plan tried.
-// The predictions (AAUTIA) set the matchup needs and the first plan; the planners (PLNTDIA) build it;
-// the coach changes anything and refreshes. The plan lives in the replay state.
+// Step 1 of game day: the game plan. Tabs for the matchup, the rotation, the strategy, the substitutions, the last
+// quarter and the next 3 games. The strip next to the title keeps the win chance, every plan, the button that updates
+// the plan and what the last change did. The plan lives in the replay state.
 export function PlanView() {
-  const { nextGame, opponent } = useReplay();
+  const { team, nextGame, opponent } = useReplay();
   if (!nextGame) {
     return (
       <div className="page">
@@ -26,80 +30,65 @@ export function PlanView() {
           title="No game left to plan"
           action={
             <Link className="btn" to="/">
-              Move the replay point
+              Choose an earlier day
             </Link>
           }
         >
-          The replay point is after the last game of the season.
+          The season is over on the day you chose.
         </Empty>
       </div>
     );
   }
   const opp = opponent(nextGame.opponent_id);
-  return <PlanLoader key={nextGame.game_id} gameId={nextGame.game_id} oppId={nextGame.opponent_id} oppCity={opp.city} home={nextGame.home} date={nextGame.date} />;
+  return <PlanLoader key={`${team.id} ${nextGame.game_id}`} gameId={nextGame.game_id} oppId={nextGame.opponent_id} oppCity={opp.city} oppName={opp.name} home={nextGame.home} date={nextGame.date} />;
 }
 
-type GameInfo = { gameId: string; oppId: string; oppCity: string; home: boolean; date: string };
+type GameInfo = { gameId: string; oppId: string; oppCity: string; oppName: string; home: boolean; date: string };
 
 function PlanLoader(props: GameInfo) {
-  const { team } = useReplay();
+  const { team, gamePlan } = useReplay();
   const read = useResource(() => getGameRead(team.id, props.gameId), [team.id, props.gameId]);
-  const roster = useResource(() => getGamePlayers(team.id, props.gameId), [team.id, props.gameId]);
+  const mine = gamePlan?.gameId === props.gameId ? gamePlan : null;
+  const roster = useRoster(team.id, props.gameId, mine ? [mine.draft.locks, ...mine.tried.map((t) => t.score.request.locks)] : []);
   return (
     <div className="page">
-      <Await r={read} what="the game plan" slowNote="The game read solves 5 plans.">
-        {(r) => <Await r={roster} what="the players">{(players) => <Hub {...props} read={r} roster={players} />}</Await>}
+      <Await r={read} what="the game plan" slowNote="The app is building 5 plans for this game." frame={<PageFrame />}>
+        {(r) => <Await r={roster} what="the players" frame={<PageFrame />}>{(players) => <Hub {...props} read={r} roster={players} />}</Await>}
       </Await>
     </div>
   );
 }
 
 const OPTION_LABEL: Record<GameRead["options"][number]["name"], string> = {
-  matchup: "Model plan",
+  matchup: RECOMMENDED,
   balanced: "Balanced",
-  scoring: "Scoring",
-  rebounding: "Rebounding",
-  playmaking: "Playmaking",
+  scoring: "More scoring",
+  rebounding: "More rebounding",
+  playmaking: "More passing",
 };
 
-// AHP value (1/9 to 9) to the priority slider (-8 to 8).
+// A pair answer (1/9 to 9) to the priority slider (-8 to 8).
 const toSlider = (x: number) => (x >= 1 ? Math.round(x - 1) : -Math.round(1 / x - 1));
-
-type Tab = "matchup" | "rotation" | "strategy" | "subs" | "horizon";
-const TABS = ["matchup", "rotation", "strategy", "subs", "horizon"] as const;
 
 const sameRequest = (d: PlanDraft, r: PlanRequest) =>
   JSON.stringify([d.locks, d.profile, d.max_rotation, d.caps]) === JSON.stringify([r.locks, r.profile, r.max_rotation, r.caps]);
 
-// What a plan changes against the model plan, in a few words.
-function summarize(r: PlanRequest, model: PlanRequest, roster: GamePlayers): string {
-  const name = (id: string) => lastName(roster.players.find((p) => p.player_id === id)?.name ?? id);
-  const parts: string[] = [];
-  for (const [id, lock] of Object.entries(r.locks)) if (model.locks[id] !== lock) parts.push(lock === "out" ? `${name(id)} out` : `${name(id)} starts`);
-  for (const id of Object.keys(model.locks)) if (!r.locks[id]) parts.push(`${name(id)} free`);
-  if (JSON.stringify(r.profile) !== JSON.stringify(model.profile)) parts.push(typeof r.profile === "string" ? r.profile : "custom weights");
-  if (r.max_rotation !== model.max_rotation) parts.push(`at most ${r.max_rotation} players`);
-  if (Object.keys(r.caps).length) parts.push("3-game caps");
-  return parts.length ? parts.join(", ") : "same as the model plan";
-}
-
-function initialState(gameId: string, read: GameRead, roster: GamePlayers): GamePlanState {
-  const model = read.options[0]!.score;
+function initialState(gameId: string, read: GameRead): GamePlanState {
   const tried: TriedPlan[] = read.options.map((o) => ({
     label: OPTION_LABEL[o.name],
-    summary: o.name === "matchup" ? "weights from the game read" : summarize(o.score.request, model.request, roster),
+    summary: "",
     score: o.score,
     pairs: o.name === "matchup" ? read.pairs.map((p) => toSlider(p.value)) : null,
     own: false,
   }));
-  return { gameId, draft: draftOf(model, tried[0]!.pairs), tried, current: 0 };
+  return { gameId, draft: draftOf(tried[0]!.score, tried[0]!.pairs), tried, current: 0 };
 }
 
-function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { read: GameRead; roster: GamePlayers }) {
-  const { team, gamePlan, setGamePlan, locksCleared, dismissLocksCleared } = useReplay();
+function Hub({ gameId, oppId, oppCity, oppName, home, date, read, roster }: GameInfo & { read: GameRead; roster: GamePlayers }) {
+  const { team, gamePlan, setGamePlan, setPlanOf, locksCleared, dismissLocksCleared } = useReplay();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "matchup";
-  const setTab = (t: Tab) =>
+  const tab = PLAN_TABS.find(([t]) => t === params.get("tab"))?.[0] ?? "matchup";
+  const setTab = (t: PlanTab) =>
     setParams(
       (p) => {
         p.set("tab", t);
@@ -107,41 +96,54 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
       },
       { replace: true },
     );
-  const state = gamePlan?.gameId === gameId ? gamePlan : null;
+  const kept = gamePlan?.gameId === gameId ? gamePlan : null;
+  const state = useMemo(() => kept ?? initialState(gameId, read), [kept, gameId, read]);
   useEffect(() => {
-    if (!state) setGamePlan(() => initialState(gameId, read, roster));
-  }, [state, gameId, read, roster, setGamePlan]);
+    if (!kept) setGamePlan(() => initialState(gameId, read));
+  }, [kept, gameId, read, setGamePlan]);
+  const [strategy, setStrategy] = useState<"goals" | "stats">("goals");
+  const [before, setBefore] = useState<number | null>(null); // the plan before the last update
+  const [moves, setMoves] = useState(0); // how many times the coach pressed a tab
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!state) return null;
 
   const { draft, tried, current } = state;
   const shown = tried[current] ?? tried[0]!;
-  const model = tried[0]!;
   const dirty = !sameRequest(draft, shown.score.request);
-  const own = tried.filter((t) => t.own).length;
+  const name = playerName(roster);
+  const joined = (id: string) => roster.players.some((p) => p.player_id === id && p.joined);
+  const pending = dirty ? changesOf(draft, shown.score.request, name, joined) : [];
+  // Compare with the plan before the last update, or else with the recommended plan.
+  const base = before !== null && before !== current && tried[before] ? before : 0;
+  const own = tried.filter((t) => t.own && t.label.startsWith("Your plan")).length;
   const win = shown.score.win_probability;
-  const update = (f: (s: GamePlanState) => GamePlanState) => setGamePlan((g) => (g && g.gameId === gameId ? f(g) : g));
+  // An answer that arrives after a switch of team still goes to the plan of the team that asked for it.
+  const update = (f: (s: GamePlanState) => GamePlanState) => setPlanOf(team.id, gameId, f);
   const setDraft = (f: (d: PlanDraft) => PlanDraft) => update((s) => ({ ...s, draft: f(s.draft) }));
+  // Keeps a new plan of the coach in the list, shows it and compares it with the plan before it.
+  const keep = (label: string, summary: string, score: PlanScore, pairs: number[] | null) => {
+    setBefore(current);
+    update((s) => ({ ...s, draft: draftOf(score, pairs), tried: [...s.tried, { label, summary, score, pairs, own: true }], current: s.tried.length }));
+  };
 
-  const refresh = async () => {
+  const refresh = async (locks = draft.locks, caps = draft.caps) => {
     setBusy(true);
     setError(null);
     try {
-      const request: PlanRequest = { locks: draft.locks, profile: draft.profile, max_rotation: draft.max_rotation, caps: draft.caps };
+      const request: PlanRequest = { locks, profile: draft.profile, max_rotation: draft.max_rotation, caps };
       const score = await postPlanWinChance(team.id, gameId, request);
-      update((s) => ({
-        ...s,
-        tried: [...s.tried, { label: `Your plan ${own + 1}`, summary: summarize(request, model.score.request, roster), score, pairs: draft.pairs, own: true }],
-        current: s.tried.length,
-      }));
+      keep(`Your plan ${own + 1}`, changesOf(request, tried[0]!.score.request, name, joined).join(", ") || "Same choices as the recommended plan", score, draft.pairs);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   };
-  const load = (i: number) => update((s) => ({ ...s, current: i, draft: draftOf(s.tried[i]!.score, s.tried[i]!.pairs) }));
+  const load = (i: number) => {
+    setBefore(null);
+    setError(null);
+    update((s) => ({ ...s, current: i, draft: draftOf(s.tried[i]!.score, s.tried[i]!.pairs) }));
+  };
   const setLock = (id: string, lock: Lock | "free") =>
     setDraft((d) => {
       const locks = { ...d.locks };
@@ -150,39 +152,90 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
       return { ...d, locks };
     });
 
+  const limited = Object.keys(shown.score.request.caps).length > 0; // the limits can be why no plan is possible
+  const doubt = inDoubt(roster.players, shown.score.request.locks);
   const needs = [...new Set(read.reasons.map((r) => r.need))];
+  const side = win === null ? null : verdict(win);
   return (
     <>
-      <section className="answer">
+      <section className="answer duo">
         <div>
           <h1 tabIndex={-1} id="page-title">
-            {team.city} {home ? "vs" : "at"} {oppCity}:{" "}
             {win === null ? (
-              <b>no plan</b>
+              <>
+                {team.name} {home ? "vs" : "at"} {oppName}: <b>no plan yet</b>
+              </>
             ) : (
               <>
-                <Src k="winPlan" extra={`Plan shown: ${shown.label}.`}>
-                  <b>{pct(win)}</b>
-                </Src>{" "}
-                to win
+                {team.name} {home ? "vs" : "at"} {oppName}
               </>
-            )}{" "}
-            <span className="dim">({shown.label})</span>
+            )}
           </h1>
           <p className="sub">
-            {day(date)}, {home ? "home" : "away"}. The models say:{" "}
-            <Src k="needs">{needs.length ? `play for ${needs.map((n) => NEED_LABEL[n]).join(" and ")}` : "no clear edge, play balanced"}</Src>. Change the rotation or the strategy, refresh the win
-            chance.
+            {win !== null && (side === "close" ? `A close call, ${pct(win)} to win. ` : `${team.city} is the ${side}, ${pct(win)} to win. `)}
+            {day(date)}, {home ? "at home" : "away"}. {needs.length ? <>Work on <Src k="needs">{nameList(needs.map((n) => STAT_WORD[n]))}</Src> tonight.</> : "No clear edge for either team: play your normal game."}
           </p>
+        </div>
+        <PlanSide
+          tab={tab}
+          moves={moves}
+          tried={tried}
+          current={current}
+          fresh={before !== null}
+          base={base}
+          pending={pending}
+          busy={busy}
+          error={error}
+          refresh={() => void refresh()}
+          undo={() => load(current)}
+          load={load}
+          read={read}
+          roster={roster}
+          oppId={oppId}
+          oppCity={oppCity}
+        />
+        <div className="aside">
+          {win === null ? (
+            <button className="btn" disabled>
+              Game sheet
+            </button>
+          ) : (
+            <Link className="btn" to="/sheet">
+              Game sheet
+            </Link>
+          )}
         </div>
       </section>
 
       {locksCleared && (
         <div className="notice" role="status">
-          The replay point moved, so your plans for the last game were cleared.
+          You moved to another day, so your plans for the last game were cleared.
           <button className="btn small" onClick={dismissLocksCleared}>
             OK
           </button>
+        </div>
+      )}
+
+      {win === null && (
+        <div className="notice no-plan" role="alert">
+          <p>
+            <b>No plan is possible.</b> {doubt.length ? (shown.score.result.lock_error ?? "").replace(/ Set a player.*$/, "") : (shown.score.result.lock_error ?? "The players left cannot fill the game.")}
+          </p>
+          {limited && (
+            <button className="btn small primary" disabled={busy} onClick={() => void refresh(shown.score.request.locks, {})}>
+              {busy ? "Making the plan" : "Plan without the limits of minutes"}
+            </button>
+          )}
+          {doubt.length > 0 && !limited && (
+            <button className="btn small primary" disabled={busy} onClick={() => void refresh({ ...shown.score.request.locks, ...Object.fromEntries(doubt.map((p) => [p.player_id, "in" as const])) })}>
+              {busy ? "Making the plan" : `Plan with the players in doubt (${doubt.length})`}
+            </button>
+          )}
+          {current !== base && (
+            <button className="btn small" onClick={() => load(base)}>
+              Go back
+            </button>
+          )}
         </div>
       )}
 
@@ -192,52 +245,70 @@ function Hub({ gameId, oppId, oppCity, home, date, read, roster }: GameInfo & { 
             id="hub"
             label="Game plan"
             value={tab}
-            onChange={setTab}
-            tabs={[
-              ["matchup", "Matchup"],
-              ["rotation", "Rotation"],
-              ["strategy", "Strategy"],
-              ["subs", "Substitutions"],
-              ["horizon", "Next games"],
-            ]}
+            onChange={(t) => {
+              setTab(t);
+              setMoves(moves + 1);
+            }}
+            tabs={PLAN_TABS}
           />
           <TabPanel id="hub" value={tab}>
-            {tab === "matchup" && <PlanMatchup read={read} oppId={oppId} oppCity={oppCity} home={home} />}
+            {tab === "matchup" && <PlanMatchup score={shown.score} planLabel={planName(tried, current)} gameId={gameId} read={read} roster={roster} oppId={oppId} oppCity={oppCity} />}
             {tab === "rotation" && (
-              <PlanRotation shown={shown} draft={draft} setDraft={setDraft} setLock={setLock} dirty={dirty} read={read} roster={roster} />
+              <PlanRotation gameId={gameId} shown={shown} before={current === base ? null : tried[base]!.score} draft={draft} setDraft={setDraft} setLock={setLock} dirty={dirty} read={read} roster={roster} />
             )}
             {tab === "strategy" && (
-              <div className="hub-strategy">
-                <Priorities
-                  key={`${current}-${tried.length}`}
-                  profile={draft.profile}
-                  initialPairs={draft.pairs}
-                  setProfile={(profile, pairs) => setDraft((d) => ({ ...d, profile, pairs }))}
+              <div className="strategy-tab">
+                <Segmented
+                  label="Choose by"
+                  value={strategy}
+                  onChange={setStrategy}
+                  options={[
+                    { value: "goals", label: "What matters tonight" },
+                    { value: "stats", label: "Style of play" },
+                  ]}
                 />
-                <section className="board">
-                  <header>
-                    <h2>Why the model plan uses these weights</h2>
-                  </header>
-                  <Reasons read={read} />
-                </section>
+                {strategy === "goals" ? (
+                  <PlanGoals
+                    gameId={gameId}
+                    shown={shown.score}
+                    dirty={dirty}
+                    onUse={(label, score) => {
+                      keep(label, "Chosen in Strategy", score, shown.pairs);
+                      setTab("rotation");
+                    }}
+                  />
+                ) : (
+                  <div className="hub-strategy">
+                    <Priorities
+                      key={`${current}-${tried.length}`}
+                      profile={draft.profile}
+                      initialPairs={draft.pairs}
+                      suggested={read.priorities.weights}
+                      setProfile={(profile, pairs) => setDraft((d) => ({ ...d, profile, pairs }))}
+                    />
+                  </div>
+                )}
               </div>
             )}
-            {tab === "subs" && <PlanSubs gameId={gameId} request={shown.score.request} result={shown.score.result} roster={roster} />}
+            {tab === "subs" && <PlanSubs key={JSON.stringify(shown.score.request)} gameId={gameId} request={shown.score.request} result={shown.score.result} roster={roster} />}
+            {tab === "closing" && <PlanClosing gameId={gameId} oppCity={oppCity} />}
             {tab === "horizon" && (
               <PlanHorizon
                 gameId={gameId}
                 request={shown.score.request}
-                planLabel={shown.label}
+                planLabel={planName(tried, current)}
                 onUseCaps={(caps) => {
                   setDraft((d) => ({ ...d, caps }));
+                  setTab("rotation");
+                }}
+                onRestTonight={(ids) => {
+                  ids.forEach((id) => setLock(id, "out"));
                   setTab("rotation");
                 }}
               />
             )}
           </TabPanel>
         </div>
-
-        <PlanSide tried={tried} current={current} dirty={dirty} busy={busy} error={error} refresh={refresh} load={load} read={read} oppId={oppId} oppCity={oppCity} />
       </div>
     </>
   );

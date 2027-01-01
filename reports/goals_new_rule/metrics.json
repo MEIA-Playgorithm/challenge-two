@@ -1,0 +1,1537 @@
+{
+ "summary": {
+  "teams": 30,
+  "teams where the goals change the plan": 30,
+  "choices": {
+   "win first": {
+    "Short rotation": 22,
+    "Short rotation, at most 32": 2,
+    "Usual plan": 5,
+    "Deep rotation": 1
+   },
+   "rest first": {
+    "Deep rotation, at most 28": 14,
+    "At most 28 minutes": 9,
+    "Deep rotation": 6,
+    "Usual plan": 1
+   },
+   "young first": {
+    "Deep rotation, at most 28": 6,
+    "At most 28 minutes": 4,
+    "Short rotation, at most 32": 3,
+    "Young players first": 4,
+    "Deep rotation": 9,
+    "Usual plan": 2,
+    "Short rotation": 2
+   }
+  },
+  "change against win first": {
+   "win first": {
+    "win": 0.0,
+    "key_minutes": 0,
+    "young_minutes": 0
+   },
+   "rest first": {
+    "win": -0.005600000000000004,
+    "key_minutes": -27.866666666666667,
+    "young_minutes": 6.666666666666667
+   },
+   "young first": {
+    "win": -0.004200000000000001,
+    "key_minutes": -19.866666666666667,
+    "young_minutes": 10.933333333333334
+   }
+  },
+  "step from the worst to the best plan": {
+   "win": 0.0062666666666666695,
+   "key_minutes": 31.733333333333334,
+   "young_minutes": 17.6
+  },
+  "stat profiles against balanced": {
+   "scoring": {
+    "minutes_moved": 3.466666666666667,
+    "largest_win_change": 0.0030000000000000027
+   },
+   "rebounding": {
+    "minutes_moved": 6.266666666666667,
+    "largest_win_change": 0.0040000000000000036
+   },
+   "playmaking": {
+    "minutes_moved": 4.4,
+    "largest_win_change": 0.003999999999999976
+   }
+  }
+ },
+ "teams": [
+  {
+   "team_id": "1610612737",
+   "game_id": "0022500720",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 12.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.328,
+     "key_minutes": 172,
+     "young_minutes": 64
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.319,
+     "key_minutes": 136,
+     "young_minutes": 76
+    },
+    "young first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.319,
+     "key_minutes": 136,
+     "young_minutes": 76
+    }
+   },
+   "worst": {
+    "win": 0.319,
+    "key_minutes": 172,
+    "young_minutes": 64
+   },
+   "best": {
+    "win": 0.328,
+    "key_minutes": 136,
+    "young_minutes": 76
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612738",
+   "game_id": "0022500741",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.638,
+     "key_minutes": 172,
+     "young_minutes": 20
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.631,
+     "key_minutes": 140,
+     "young_minutes": 36
+    },
+    "young first": {
+     "plan": "At most 28 minutes",
+     "win": 0.631,
+     "key_minutes": 140,
+     "young_minutes": 36
+    }
+   },
+   "worst": {
+    "win": 0.631,
+    "key_minutes": 172,
+    "young_minutes": 20
+   },
+   "best": {
+    "win": 0.638,
+    "key_minutes": 140,
+    "young_minutes": 36
+   },
+   "plans": 5
+  },
+  {
+   "team_id": "1610612739",
+   "game_id": "0022500732",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0040000000000000036
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation, at most 32",
+     "win": 0.533,
+     "key_minutes": 156,
+     "young_minutes": 32
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.523,
+     "key_minutes": 124,
+     "young_minutes": 40
+    },
+    "young first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.523,
+     "key_minutes": 124,
+     "young_minutes": 40
+    }
+   },
+   "worst": {
+    "win": 0.52,
+    "key_minutes": 164,
+    "young_minutes": 28
+   },
+   "best": {
+    "win": 0.533,
+    "key_minutes": 124,
+    "young_minutes": 40
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612740",
+   "game_id": "0022500712",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.328,
+     "key_minutes": 164,
+     "young_minutes": 80
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.322,
+     "key_minutes": 140,
+     "young_minutes": 76
+    },
+    "young first": {
+     "plan": "Short rotation, at most 32",
+     "win": 0.327,
+     "key_minutes": 160,
+     "young_minutes": 88
+    }
+   },
+   "worst": {
+    "win": 0.322,
+    "key_minutes": 164,
+    "young_minutes": 72
+   },
+   "best": {
+    "win": 0.328,
+    "key_minutes": 140,
+    "young_minutes": 88
+   },
+   "plans": 5
+  },
+  {
+   "team_id": "1610612741",
+   "game_id": "0022500736",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": -0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": -0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Usual plan",
+     "win": 0.346,
+     "key_minutes": 152,
+     "young_minutes": 68
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.344,
+     "key_minutes": 140,
+     "young_minutes": 64
+    },
+    "young first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.342,
+     "key_minutes": 140,
+     "young_minutes": 72
+    }
+   },
+   "worst": {
+    "win": 0.342,
+    "key_minutes": 168,
+    "young_minutes": 56
+   },
+   "best": {
+    "win": 0.346,
+    "key_minutes": 140,
+    "young_minutes": 72
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612742",
+   "game_id": "0022500749",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 20.0,
+     "win_change": -0.001999999999999974
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.236,
+     "key_minutes": 164,
+     "young_minutes": 72
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.23,
+     "key_minutes": 132,
+     "young_minutes": 84
+    },
+    "young first": {
+     "plan": "Young players first",
+     "win": 0.234,
+     "key_minutes": 144,
+     "young_minutes": 100
+    }
+   },
+   "worst": {
+    "win": 0.23,
+    "key_minutes": 164,
+    "young_minutes": 64
+   },
+   "best": {
+    "win": 0.236,
+    "key_minutes": 132,
+    "young_minutes": 100
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612743",
+   "game_id": "0022500726",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0009999999999999454
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": -0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Usual plan",
+     "win": 0.406,
+     "key_minutes": 144,
+     "young_minutes": 48
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.403,
+     "key_minutes": 128,
+     "young_minutes": 52
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.405,
+     "key_minutes": 140,
+     "young_minutes": 52
+    }
+   },
+   "worst": {
+    "win": 0.402,
+    "key_minutes": 156,
+    "young_minutes": 32
+   },
+   "best": {
+    "win": 0.406,
+    "key_minutes": 128,
+    "young_minutes": 52
+   },
+   "plans": 6
+  },
+  {
+   "team_id": "1610612744",
+   "game_id": "0022500739",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.374,
+     "key_minutes": 160,
+     "young_minutes": 96
+    },
+    "rest first": {
+     "plan": "Deep rotation",
+     "win": 0.366,
+     "key_minutes": 120,
+     "young_minutes": 92
+    },
+    "young first": {
+     "plan": "Usual plan",
+     "win": 0.369,
+     "key_minutes": 136,
+     "young_minutes": 100
+    }
+   },
+   "worst": {
+    "win": 0.366,
+    "key_minutes": 160,
+    "young_minutes": 92
+   },
+   "best": {
+    "win": 0.374,
+    "key_minutes": 120,
+    "young_minutes": 100
+   },
+   "plans": 4
+  },
+  {
+   "team_id": "1610612745",
+   "game_id": "0022500772",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.609,
+     "key_minutes": 176,
+     "young_minutes": 136
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.602,
+     "key_minutes": 140,
+     "young_minutes": 128
+    },
+    "young first": {
+     "plan": "Young players first",
+     "win": 0.606,
+     "key_minutes": 160,
+     "young_minutes": 140
+    }
+   },
+   "worst": {
+    "win": 0.601,
+    "key_minutes": 176,
+    "young_minutes": 120
+   },
+   "best": {
+    "win": 0.609,
+    "key_minutes": 140,
+    "young_minutes": 140
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612746",
+   "game_id": "0022500760",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 16.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": -0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Deep rotation",
+     "win": 0.383,
+     "key_minutes": 136,
+     "young_minutes": 48
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.379,
+     "key_minutes": 128,
+     "young_minutes": 48
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.383,
+     "key_minutes": 136,
+     "young_minutes": 48
+    }
+   },
+   "worst": {
+    "win": 0.378,
+    "key_minutes": 164,
+    "young_minutes": 28
+   },
+   "best": {
+    "win": 0.384,
+    "key_minutes": 128,
+    "young_minutes": 48
+   },
+   "plans": 7
+  },
+  {
+   "team_id": "1610612747",
+   "game_id": "0022500769",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": -0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.39,
+     "key_minutes": 160,
+     "young_minutes": 0
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.385,
+     "key_minutes": 136,
+     "young_minutes": 0
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.388,
+     "key_minutes": 140,
+     "young_minutes": 0
+    }
+   },
+   "worst": {
+    "win": 0.385,
+    "key_minutes": 160,
+    "young_minutes": 0
+   },
+   "best": {
+    "win": 0.39,
+    "key_minutes": 136,
+    "young_minutes": 0
+   },
+   "plans": 7
+  },
+  {
+   "team_id": "1610612748",
+   "game_id": "0022500720",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.681,
+     "key_minutes": 164,
+     "young_minutes": 0
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.678,
+     "key_minutes": 128,
+     "young_minutes": 44
+    },
+    "young first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.678,
+     "key_minutes": 128,
+     "young_minutes": 44
+    }
+   },
+   "worst": {
+    "win": 0.676,
+    "key_minutes": 164,
+    "young_minutes": 0
+   },
+   "best": {
+    "win": 0.681,
+    "key_minutes": 128,
+    "young_minutes": 44
+   },
+   "plans": 6
+  },
+  {
+   "team_id": "1610612749",
+   "game_id": "0022500777",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": -0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.325,
+     "key_minutes": 168,
+     "young_minutes": 36
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.319,
+     "key_minutes": 136,
+     "young_minutes": 36
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.32,
+     "key_minutes": 140,
+     "young_minutes": 40
+    }
+   },
+   "worst": {
+    "win": 0.319,
+    "key_minutes": 168,
+    "young_minutes": 28
+   },
+   "best": {
+    "win": 0.325,
+    "key_minutes": 136,
+    "young_minutes": 40
+   },
+   "plans": 7
+  },
+  {
+   "team_id": "1610612750",
+   "game_id": "0022500727",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Usual plan",
+     "win": 0.53,
+     "key_minutes": 164,
+     "young_minutes": 12
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.523,
+     "key_minutes": 140,
+     "young_minutes": 20
+    },
+    "young first": {
+     "plan": "At most 28 minutes",
+     "win": 0.523,
+     "key_minutes": 140,
+     "young_minutes": 20
+    }
+   },
+   "worst": {
+    "win": 0.523,
+    "key_minutes": 172,
+    "young_minutes": 0
+   },
+   "best": {
+    "win": 0.53,
+    "key_minutes": 140,
+    "young_minutes": 20
+   },
+   "plans": 5
+  },
+  {
+   "team_id": "1610612751",
+   "game_id": "0022500762",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.422,
+     "key_minutes": 152,
+     "young_minutes": 120
+    },
+    "rest first": {
+     "plan": "Usual plan",
+     "win": 0.417,
+     "key_minutes": 140,
+     "young_minutes": 128
+    },
+    "young first": {
+     "plan": "Usual plan",
+     "win": 0.417,
+     "key_minutes": 140,
+     "young_minutes": 128
+    }
+   },
+   "worst": {
+    "win": 0.417,
+    "key_minutes": 152,
+    "young_minutes": 120
+   },
+   "best": {
+    "win": 0.422,
+    "key_minutes": 140,
+    "young_minutes": 128
+   },
+   "plans": 2
+  },
+  {
+   "team_id": "1610612752",
+   "game_id": "0022500742",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 20.0,
+     "win_change": 0.0020000000000000018
+    },
+    "playmaking": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.514,
+     "key_minutes": 172,
+     "young_minutes": 0
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.509,
+     "key_minutes": 140,
+     "young_minutes": 16
+    },
+    "young first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.509,
+     "key_minutes": 140,
+     "young_minutes": 16
+    }
+   },
+   "worst": {
+    "win": 0.508,
+    "key_minutes": 172,
+    "young_minutes": 0
+   },
+   "best": {
+    "win": 0.514,
+    "key_minutes": 140,
+    "young_minutes": 16
+   },
+   "plans": 7
+  },
+  {
+   "team_id": "1610612753",
+   "game_id": "0022500764",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": -0.0020000000000000018
+    },
+    "playmaking": {
+     "minutes_moved": 8.0,
+     "win_change": -0.0030000000000000027
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Usual plan",
+     "win": 0.66,
+     "key_minutes": 156,
+     "young_minutes": 80
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.656,
+     "key_minutes": 136,
+     "young_minutes": 80
+    },
+    "young first": {
+     "plan": "Young players first",
+     "win": 0.658,
+     "key_minutes": 148,
+     "young_minutes": 84
+    }
+   },
+   "worst": {
+    "win": 0.656,
+    "key_minutes": 172,
+    "young_minutes": 64
+   },
+   "best": {
+    "win": 0.66,
+    "key_minutes": 136,
+    "young_minutes": 84
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612754",
+   "game_id": "0022500743",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": -0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.44,
+     "key_minutes": 168,
+     "young_minutes": 60
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.434,
+     "key_minutes": 132,
+     "young_minutes": 60
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.437,
+     "key_minutes": 144,
+     "young_minutes": 60
+    }
+   },
+   "worst": {
+    "win": 0.434,
+    "key_minutes": 168,
+    "young_minutes": 48
+   },
+   "best": {
+    "win": 0.44,
+    "key_minutes": 132,
+    "young_minutes": 60
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612755",
+   "game_id": "0022500754",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.431,
+     "key_minutes": 172,
+     "young_minutes": 64
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.424,
+     "key_minutes": 136,
+     "young_minutes": 96
+    },
+    "young first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.424,
+     "key_minutes": 136,
+     "young_minutes": 96
+    }
+   },
+   "worst": {
+    "win": 0.424,
+    "key_minutes": 172,
+    "young_minutes": 64
+   },
+   "best": {
+    "win": 0.431,
+    "key_minutes": 136,
+    "young_minutes": 96
+   },
+   "plans": 8
+  },
+  {
+   "team_id": "1610612756",
+   "game_id": "0022500739",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": -0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 8.0,
+     "win_change": -0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation, at most 32",
+     "win": 0.637,
+     "key_minutes": 160,
+     "young_minutes": 28
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.631,
+     "key_minutes": 136,
+     "young_minutes": 40
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.632,
+     "key_minutes": 140,
+     "young_minutes": 40
+    }
+   },
+   "worst": {
+    "win": 0.631,
+    "key_minutes": 164,
+    "young_minutes": 24
+   },
+   "best": {
+    "win": 0.637,
+    "key_minutes": 136,
+    "young_minutes": 40
+   },
+   "plans": 6
+  },
+  {
+   "team_id": "1610612757",
+   "game_id": "0022500745",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0020000000000000018
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 16.0,
+     "win_change": -0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.659,
+     "key_minutes": 160,
+     "young_minutes": 92
+    },
+    "rest first": {
+     "plan": "Deep rotation",
+     "win": 0.652,
+     "key_minutes": 124,
+     "young_minutes": 112
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.652,
+     "key_minutes": 124,
+     "young_minutes": 112
+    }
+   },
+   "worst": {
+    "win": 0.652,
+    "key_minutes": 160,
+    "young_minutes": 92
+   },
+   "best": {
+    "win": 0.659,
+    "key_minutes": 124,
+    "young_minutes": 112
+   },
+   "plans": 6
+  },
+  {
+   "team_id": "1610612758",
+   "game_id": "0022500731",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0030000000000000027
+    },
+    "rebounding": {
+     "minutes_moved": 12.0,
+     "win_change": 0.0030000000000000027
+    },
+    "playmaking": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0030000000000000027
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.485,
+     "key_minutes": 160,
+     "young_minutes": 28
+    },
+    "rest first": {
+     "plan": "Deep rotation",
+     "win": 0.479,
+     "key_minutes": 128,
+     "young_minutes": 28
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.479,
+     "key_minutes": 128,
+     "young_minutes": 28
+    }
+   },
+   "worst": {
+    "win": 0.477,
+    "key_minutes": 160,
+    "young_minutes": 20
+   },
+   "best": {
+    "win": 0.485,
+    "key_minutes": 128,
+    "young_minutes": 28
+   },
+   "plans": 6
+  },
+  {
+   "team_id": "1610612759",
+   "game_id": "0022500749",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "rebounding": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.773,
+     "key_minutes": 160,
+     "young_minutes": 92
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.769,
+     "key_minutes": 132,
+     "young_minutes": 92
+    },
+    "young first": {
+     "plan": "Young players first",
+     "win": 0.772,
+     "key_minutes": 140,
+     "young_minutes": 100
+    }
+   },
+   "worst": {
+    "win": 0.769,
+    "key_minutes": 160,
+    "young_minutes": 92
+   },
+   "best": {
+    "win": 0.773,
+    "key_minutes": 132,
+    "young_minutes": 100
+   },
+   "plans": 6
+  },
+  {
+   "team_id": "1610612760",
+   "game_id": "0022500730",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.496,
+     "key_minutes": 156,
+     "young_minutes": 88
+    },
+    "rest first": {
+     "plan": "Deep rotation, at most 28",
+     "win": 0.493,
+     "key_minutes": 128,
+     "young_minutes": 76
+    },
+    "young first": {
+     "plan": "Short rotation",
+     "win": 0.496,
+     "key_minutes": 156,
+     "young_minutes": 88
+    }
+   },
+   "worst": {
+    "win": 0.493,
+    "key_minutes": 156,
+    "young_minutes": 76
+   },
+   "best": {
+    "win": 0.496,
+    "key_minutes": 128,
+    "young_minutes": 88
+   },
+   "plans": 6
+  },
+  {
+   "team_id": "1610612761",
+   "game_id": "0022500727",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.48,
+     "key_minutes": 164,
+     "young_minutes": 72
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.471,
+     "key_minutes": 140,
+     "young_minutes": 88
+    },
+    "young first": {
+     "plan": "At most 28 minutes",
+     "win": 0.471,
+     "key_minutes": 140,
+     "young_minutes": 88
+    }
+   },
+   "worst": {
+    "win": 0.47,
+    "key_minutes": 164,
+    "young_minutes": 72
+   },
+   "best": {
+    "win": 0.48,
+    "key_minutes": 140,
+    "young_minutes": 88
+   },
+   "plans": 7
+  },
+  {
+   "team_id": "1610612762",
+   "game_id": "0022500735",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.281,
+     "key_minutes": 164,
+     "young_minutes": 148
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.274,
+     "key_minutes": 136,
+     "young_minutes": 144
+    },
+    "young first": {
+     "plan": "Short rotation, at most 32",
+     "win": 0.28,
+     "key_minutes": 156,
+     "young_minutes": 152
+    }
+   },
+   "worst": {
+    "win": 0.274,
+    "key_minutes": 164,
+    "young_minutes": 144
+   },
+   "best": {
+    "win": 0.281,
+    "key_minutes": 136,
+    "young_minutes": 152
+   },
+   "plans": 5
+  },
+  {
+   "team_id": "1610612763",
+   "game_id": "0022500768",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": -0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.354,
+     "key_minutes": 160,
+     "young_minutes": 96
+    },
+    "rest first": {
+     "plan": "Deep rotation",
+     "win": 0.349,
+     "key_minutes": 116,
+     "young_minutes": 128
+    },
+    "young first": {
+     "plan": "Deep rotation",
+     "win": 0.349,
+     "key_minutes": 116,
+     "young_minutes": 128
+    }
+   },
+   "worst": {
+    "win": 0.349,
+    "key_minutes": 160,
+    "young_minutes": 96
+   },
+   "best": {
+    "win": 0.354,
+    "key_minutes": 116,
+    "young_minutes": 128
+   },
+   "plans": 3
+  },
+  {
+   "team_id": "1610612764",
+   "game_id": "0022500758",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0030000000000000027
+    },
+    "rebounding": {
+     "minutes_moved": 20.0,
+     "win_change": -0.003999999999999976
+    },
+    "playmaking": {
+     "minutes_moved": 20.0,
+     "win_change": -0.003999999999999976
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Usual plan",
+     "win": 0.237,
+     "key_minutes": 132,
+     "young_minutes": 176
+    },
+    "rest first": {
+     "plan": "Deep rotation",
+     "win": 0.237,
+     "key_minutes": 124,
+     "young_minutes": 164
+    },
+    "young first": {
+     "plan": "Short rotation, at most 32",
+     "win": 0.235,
+     "key_minutes": 152,
+     "young_minutes": 184
+    }
+   },
+   "worst": {
+    "win": 0.235,
+    "key_minutes": 156,
+    "young_minutes": 164
+   },
+   "best": {
+    "win": 0.237,
+    "key_minutes": 124,
+    "young_minutes": 184
+   },
+   "plans": 4
+  },
+  {
+   "team_id": "1610612765",
+   "game_id": "0022500761",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "rebounding": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.572,
+     "key_minutes": 160,
+     "young_minutes": 64
+    },
+    "rest first": {
+     "plan": "Deep rotation",
+     "win": 0.57,
+     "key_minutes": 128,
+     "young_minutes": 48
+    },
+    "young first": {
+     "plan": "Short rotation",
+     "win": 0.572,
+     "key_minutes": 160,
+     "young_minutes": 64
+    }
+   },
+   "worst": {
+    "win": 0.568,
+    "key_minutes": 160,
+    "young_minutes": 48
+   },
+   "best": {
+    "win": 0.572,
+    "key_minutes": 128,
+    "young_minutes": 64
+   },
+   "plans": 7
+  },
+  {
+   "team_id": "1610612766",
+   "game_id": "0022500737",
+   "stats": {
+    "scoring": {
+     "minutes_moved": 8.0,
+     "win_change": 0.0030000000000000027
+    },
+    "rebounding": {
+     "minutes_moved": 0.0,
+     "win_change": 0.0
+    },
+    "playmaking": {
+     "minutes_moved": 4.0,
+     "win_change": 0.0010000000000000009
+    }
+   },
+   "goals": {
+    "win first": {
+     "plan": "Short rotation",
+     "win": 0.463,
+     "key_minutes": 172,
+     "young_minutes": 72
+    },
+    "rest first": {
+     "plan": "At most 28 minutes",
+     "win": 0.454,
+     "key_minutes": 140,
+     "young_minutes": 96
+    },
+    "young first": {
+     "plan": "At most 28 minutes",
+     "win": 0.454,
+     "key_minutes": 140,
+     "young_minutes": 96
+    }
+   },
+   "worst": {
+    "win": 0.453,
+    "key_minutes": 172,
+    "young_minutes": 64
+   },
+   "best": {
+    "win": 0.463,
+    "key_minutes": 140,
+    "young_minutes": 96
+   },
+   "plans": 6
+  }
+ ]
+}

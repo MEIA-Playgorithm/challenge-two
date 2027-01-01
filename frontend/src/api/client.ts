@@ -47,6 +47,43 @@ export const getJson = <T>(path: string) => request<T>(path);
 export const postJson = <T>(path: string, body: unknown) =>
   request<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
+// Answers that stay good while the page is open: the same question about the same game gives the same answer. So a page
+// that the coach opens again, or that loaded in the background, is there at once. An error is not kept.
+const kept = new Map<string, Promise<unknown>>();
+const values = new WeakMap<Promise<unknown>, { value: unknown }>();
+const MOST = 200;
+
+function keep<T>(key: string, load: () => Promise<T>): Promise<T> {
+  if (previewState()) return load();
+  const old = kept.get(key) as Promise<T> | undefined;
+  if (old) return old;
+  const call = load();
+  kept.set(key, call);
+  if (kept.size > MOST) kept.delete(kept.keys().next().value!);
+  call.then(
+    (value) => values.set(call, { value }),
+    () => kept.get(key) === call && kept.delete(key),
+  );
+  return call;
+}
+
+export const getKept = <T>(path: string) => keep(path, () => getJson<T>(path));
+
+export const postKept = <T>(path: string, body: unknown) => keep(`${path} ${JSON.stringify(body)}`, () => postJson<T>(path, body));
+
+// The value of a kept answer that is already here, so that a page can show it in its first frame.
+export const readyValue = <T>(call: Promise<T>) => values.get(call) as { value: T } | undefined;
+
+// A new model version changes the answers.
+export const forgetAnswers = () => kept.clear();
+
+// Forgets the answers after a call that changes them.
+export async function thenForget<T>(call: Promise<T>): Promise<T> {
+  const value = await call;
+  forgetAnswers();
+  return value;
+}
+
 // Builds "?a=1&b=2" from the given values and skips the empty ones.
 export function query(params: Record<string, string | number | null | undefined>): string {
   const q = new URLSearchParams();

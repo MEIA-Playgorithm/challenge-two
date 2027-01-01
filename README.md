@@ -13,7 +13,7 @@ To find out what each data file contains, read the [data guide](docs/DATA_GUIDE.
 ```
 frontend/                 the web app
 backend/                  the API: data, models, predictions and plans
-ml/                       the service that fits and predicts (linear and ridge regression)
+ml/                       the service that fits and predicts (regression, forests and boosting)
 decisions/                the service that decides (genetic algorithm and Markov decision process)
 database/                 the PostgreSQL schema
 scripts/, reports/        the experiments of the written report, and their results
@@ -30,17 +30,35 @@ The notebook `01_data_overview` shows file sizes, row and column counts, sample 
 ## Run the app
 
 1. [Get the data](#get-the-data).
-2. Run `docker compose up -d --build`.
-3. Run `curl -X POST http://localhost:8000/preparation`. It fills the database in about 7 minutes.
-4. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models.
-5. Open http://localhost:4173.
+2. Copy the database settings: `cp database/.env.example database/.env`.
+3. Run `docker compose up -d --build`.
+4. Run `curl -X POST http://localhost:8000/preparation` (in Windows PowerShell, `curl.exe`). It fills the database in about 7 minutes.
+5. Run `docker compose exec backend .venv/bin/python src/train.py`. It trains the models. The Decisions tab of the Trust page works at once, because its results are in the repository.
+6. Open http://localhost:4173.
+
+**Is your database older than 31 December 2026?** The models have new inputs, so the database needs new columns and 2 new tables. Run these 4 commands from the repository root. They remove nothing, and you can run them twice:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_features_2026-12-30.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_value_2026-12-31.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/play_rows_2026-12-31.sql
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/player_rotation_2026-12-31.sql
+```
+
+Then do steps 3 to 5 again: build, prepare the data and train. The [data guide](docs/DATA_GUIDE.md#the-value-of-a-player-and-the-chance-to-play) explains the changes.
+
+**Did you run a much earlier version?** Its database has old tables, so start with an empty one after you pull. Either delete the old database with `docker compose down -v` before step 3, or keep it: run `docker compose down`, then add `-p playgorithm-new` after `docker compose` in every command.
 
 | Guide | What it explains |
 |---|---|
 | [Architecture](docs/ARCHITECTURE.md) | The services and how they work together |
 | [Plan one game](docs/GAME_PLAN.md) | Each metric, the method behind it, and how a plan is made |
 | [Plan the next games](docs/NEXT_GAMES.md) | How the app chooses the effort of each game |
+| [Judge and find a trade](docs/TRADES.md) | How the app judges a trade for both teams, and the check on real trades |
 | [Models](docs/MODELS.md) | The training, the versions and the proof that a model works |
+| [Show the app](docs/DEMO.md) | An order for the demo, with the numbers on each screen |
+| [Evaluate the decisions](docs/DECISION_EVALUATION.md) | How the plans compare with real games, simple rules and exact solutions |
+| [Compare the search methods](docs/SEARCH_METHODS.md) | Why the app plans with a genetic algorithm, and when an exact solver is better |
 
 The next sections describe the experiments in `scripts/`. The app does not use them.
 
@@ -84,6 +102,8 @@ A [genetic algorithm comparison](docs/GENETIC_SUBSTITUTIONS.md) evaluates adapti
 ## Plan goals across several games
 
 Element 6 integrates the earlier modules into a multi-game plan with win probabilities and shared minute budgets.
+Read the [solver comparison](docs/DECISION_EVALUATION.md#genetic-algorithm-or-cp-sat) of CP-SAT with the genetic algorithm of the app.
+
 Read the [integration guide](docs/HORIZON_PLANNING.md) and the [example horizon](reports/horizon/RESULTS.md).
 Run `.venv/bin/python scripts/plan_horizon.py` after preparing data and training the models.
 
@@ -108,14 +128,16 @@ We store the data as a zip file because the CSV files take up about 9 GB, and Gi
 Install the dependencies in a virtual environment inside the project, not in your global Python:
 
 ```bash
-python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
+
+On Windows, use `python` for the first command and `.venv/Scripts/python` in place of `.venv/bin/python`.
 
 To open the notebooks:
 
 ```bash
-.venv/Scripts/python -m jupyter notebook notebooks/
+.venv/bin/python -m jupyter notebook notebooks/
 ```
 
 ## Data sources
@@ -148,3 +170,11 @@ We converted every source to CSV and removed duplicates without losing data:
 - **Branches:** `development` is the default branch and holds the latest finished work. `main` holds releases only. Make every change through a pull request: from your work branch into `development`, and from `development` into `main` for a release. Push only to your work branches. Name each work branch `type/task`, for example `docs/catalog-data`, `feature/thing` or `bugfix/thing`. Read the [branch guide](.claude/skills/branch-naming/SKILL.md).
 - **Commits:** Write commit messages in English. Follow the NASA cFS (core Flight System) Git Commit Guidelines and the seven rules by Chris Beams, for example `Fix #12, Add data overview notebook`. Make one commit for each topic. Read the [commit guide](.claude/skills/commit/SKILL.md).
 - **Documentation:** Write README and guide files in plain language, following the NASA writing standards. Read the [documentation guide](.claude/skills/docs-style/SKILL.md).
+
+
+## Report-model implementation branch
+
+Allen's prediction work follows [the handoff](docs/handoff/ALLEN.md) on feature/report-models.
+Pull requests target feature/evaluate-decisions. Read [ML_SERVICE.md](docs/ML_SERVICE.md) for the generic ML extension.
+The separate pending Elo schema patch is documented in [DATA_GUIDE.md](docs/DATA_GUIDE.md).
+The margin and minutes models remain available. Report classifiers, player-production comparison and starting-five models have their own tabs in the Trust page. Read docs/MODELS.md for verification scope and historical measurements.

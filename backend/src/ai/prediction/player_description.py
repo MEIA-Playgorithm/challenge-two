@@ -8,14 +8,19 @@ import pandas as pd
 from ai.prediction.player_predictor import Forecast
 from ai.prediction.player_reader import GameRoster
 from ai.prediction.prediction import GamePlayer, PlayerRanges, StatLine
-from ai.prediction.production import eighty_percent_range, weighted_production
+from ai.prediction.production import player_range, weighted_production
 from ai.prediction.roles import player_role
-from features.usual_rotation import NOT_PLAYING, RECENT_GAMES
+from ai.training.training import ModelVersion
+from features.player_value import value_before
+from features.usual_rotation import RECENT_GAMES, is_absent
 
 POSITIONS = ["G", "F", "C"]
 FORM_GAMES = 3
 FATIGUE_GAMES = 3
 FATIGUE_DAYS = 7
+# With fewer players than this, the app also counts on the next most likely ones. From 2020-21 to 2024-25, 315 such
+# players had a chance of 52% on average, and 72% of them played: the classifier does not see that the squad is short.
+SHORT_SQUAD = 8
 
 
 def round_or_none(value: float, digits: int = 1) -> float | None:
@@ -43,10 +48,31 @@ def position(player_id: str, roster: GameRoster) -> str:
     return roster.facts.flag_positions.get(player_id, "F")
 
 
+def availability(status: str | None, missed_games: int, chance: float | None) -> float:
+    """Return 1 for a player that the app counts on and 0 for the others."""
+    return 0.0 if is_absent(status, missed_games, chance) else 1.0
+
+
+def fill_short_squad(players: list[GamePlayer]) -> list[GamePlayer]:
+    """Count on the players with the best chance to play until the squad has 8. A player who is Out stays out."""
+    missing = SHORT_SQUAD - sum(player.availability > 0 for player in players)
+    spare = [
+        player
+        for player in players
+        if not player.availability
+        and player.status != "Out"
+        and player.play_chance is not None
+        and player.value_per_minute is not None
+    ]
+    spare.sort(key=lambda player: (-(player.play_chance or 0.0), player.player_id))
+    called = {player.player_id for player in spare[: max(missing, 0)]}
+    return [replace(player, availability=1.0) if player.player_id in called else player for player in players]
+
+
 def describe_player(
-    player_id: str, roster: GameRoster, forecast: Forecast | None, errors: StatLine, weights: dict[str, float]
+    player_id: str, roster: GameRoster, forecast: Forecast | None, model: ModelVersion, weights: dict[str, float]
 ) -> GamePlayer:
-    """Return one player of the list. errors is the validation MAE of each stat of the player model."""
+    """Return one player of the list. The spread and the ranges come from the validation errors of the player model."""
     games = roster.played.get(player_id)
     injury = roster.injuries.get(player_id)
     minutes = points = rebounds = assists = None
@@ -70,17 +96,21 @@ def describe_player(
         prediction = forecast.prediction
         minutes_prediction = forecast.minutes
         ranges = PlayerRanges(
-            points=eighty_percent_range(prediction.points, errors.points),
-            rebounds=eighty_percent_range(prediction.rebounds, errors.rebounds),
-            assists=eighty_percent_range(prediction.assists, errors.assists),
+            points=player_range(model, "points", prediction.points),
+            rebounds=player_range(model, "rebounds_total", prediction.rebounds),
+            assists=player_range(model, "assists", prediction.assists),
         )
         if prediction.source == "model":
-            spread = StatLine(round(errors.points, 1), round(errors.rebounds, 1), round(errors.assists, 1))
+            errors = [round(model.validation[f"mae_{stat}"], 1) for stat in ("points", "rebounds_total", "assists")]
+            spread = StatLine(*errors)
 
     birth_date = roster.facts.birth_dates.get(player_id)
     # A player who is not in the raw players table keeps the name of the injury report.
     report_name = first_last_name(injury["player_name"]) if injury and pd.notna(injury["player_name"]) else None
     status = injury["status"] if injury else None
+    joined = player_id in roster.joined
+    missed_games = 0 if joined else roster.missed_games(player_id)
+    chance = None if joined else roster.chances.get(player_id)
     player = GamePlayer(
         player_id=player_id,
         name=roster.facts.names.get(player_id) or report_name or player_id,
@@ -97,13 +127,17 @@ def describe_player(
         status=status,
         status_reason=injury["reason"] if injury and pd.notna(injury["reason"]) else None,
         cutoff=roster.day.date() - timedelta(days=1),
-        availability=0.0 if status in NOT_PLAYING else 1.0,
+        missed_games=missed_games,
+        availability=availability(status, missed_games, chance),
+        play_chance=round_or_none(chance, 3) if chance is not None else None,
         prediction=prediction,
         spread=spread,
         minutes_prediction=minutes_prediction,
         ranges=ranges,
         value_per_minute=None,
         role=None,
+        joined=joined,
+        margin_value=None if games is None else round(value_before(games, roster.season_start), 2),
     )
     player = replace(player, role=player_role(prediction, player.predicted_minutes, player.position))
     if prediction is None or not player.predicted_minutes or player.predicted_minutes <= 0:

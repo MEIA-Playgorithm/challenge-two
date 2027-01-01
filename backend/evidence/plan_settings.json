@@ -1,0 +1,220 @@
+{
+  "season": 2024,
+  "games": 109,
+  "settings": [
+    {
+      "setting": "lineup_weight",
+      "value": 0.0,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 4.0822774521533685,
+        "low": 2.4281335384040585,
+        "high": 5.677015872655523
+      },
+      "change": {
+        "mean": 0.10309114703381793,
+        "low": -0.05415819534824927,
+        "high": 0.2446216373436227
+      },
+      "same_starters": 4.027522935779817,
+      "minutes_mae": 6.481617121327982
+    },
+    {
+      "setting": "lineup_weight",
+      "value": 0.5,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 3.98893552416827,
+        "low": 2.3134616215664154,
+        "high": 5.574603865547769
+      },
+      "change": {
+        "mean": 0.00974921904871881,
+        "low": -0.11038239284768886,
+        "high": 0.10582311592713867
+      },
+      "same_starters": 3.926605504587156,
+      "minutes_mae": 6.467417303525241
+    },
+    {
+      "setting": "lineup_weight",
+      "value": 1.0,
+      "used": true,
+      "games": 109,
+      "gain": {
+        "mean": 3.979186305119551,
+        "low": 2.287051286286643,
+        "high": 5.541546537674031
+      },
+      "change": {
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "same_starters": 3.8440366972477062,
+      "minutes_mae": 6.478803478005921
+    },
+    {
+      "setting": "lineup_weight",
+      "value": 2.0,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 3.9550757056534516,
+        "low": 2.287568105451568,
+        "high": 5.517513531310913
+      },
+      "change": {
+        "mean": -0.024110599466098653,
+        "low": -0.18884563371039487,
+        "high": 0.11554909395069826
+      },
+      "same_starters": 3.743119266055046,
+      "minutes_mae": 6.442053146998464
+    },
+    {
+      "setting": "minutes_change_cost",
+      "value": 0.0125,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 6.611933803101087,
+        "low": 4.514106758307765,
+        "high": 8.624882383595724
+      },
+      "change": {
+        "mean": 2.6327474979815375,
+        "low": 1.8976656601939492,
+        "high": 3.3684953436605785
+      },
+      "same_starters": 3.7981651376146788,
+      "minutes_mae": 8.721235907793496
+    },
+    {
+      "setting": "minutes_change_cost",
+      "value": 0.025,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 5.693842466460657,
+        "low": 3.8086045182601103,
+        "high": 7.4586916291574274
+      },
+      "change": {
+        "mean": 1.7146561613411067,
+        "low": 1.2658125055458396,
+        "high": 2.176629615033244
+      },
+      "same_starters": 3.834862385321101,
+      "minutes_mae": 7.64191569241249
+    },
+    {
+      "setting": "minutes_change_cost",
+      "value": 0.05,
+      "used": true,
+      "games": 109,
+      "gain": {
+        "mean": 3.979186305119551,
+        "low": 2.287051286286643,
+        "high": 5.541546537674031
+      },
+      "change": {
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "same_starters": 3.8440366972477062,
+      "minutes_mae": 6.478803478005921
+    },
+    {
+      "setting": "minutes_change_cost",
+      "value": 0.1,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 2.367448013365712,
+        "low": 0.920289841352803,
+        "high": 3.7194344743979046
+      },
+      "change": {
+        "mean": -1.611738291753838,
+        "low": -2.0774882497032334,
+        "high": -1.13545780942505
+      },
+      "same_starters": 3.8440366972477062,
+      "minutes_mae": 5.480191514991345
+    },
+    {
+      "setting": "starter_bonus",
+      "value": 0.0,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 3.9570974068664277,
+        "low": 2.30992895881699,
+        "high": 5.535714045154837
+      },
+      "change": {
+        "mean": -0.02208889825312244,
+        "low": -0.16993496039672343,
+        "high": 0.10232377699678952
+      },
+      "same_starters": 3.623853211009174,
+      "minutes_mae": 6.450839292355054
+    },
+    {
+      "setting": "starter_bonus",
+      "value": 0.05,
+      "used": true,
+      "games": 109,
+      "gain": {
+        "mean": 3.979186305119551,
+        "low": 2.287051286286643,
+        "high": 5.541546537674031
+      },
+      "change": {
+        "mean": 0.0,
+        "low": 0.0,
+        "high": 0.0
+      },
+      "same_starters": 3.8440366972477062,
+      "minutes_mae": 6.478803478005921
+    },
+    {
+      "setting": "starter_bonus",
+      "value": 0.1,
+      "used": false,
+      "games": 109,
+      "gain": {
+        "mean": 4.069462311375774,
+        "low": 2.410732672026203,
+        "high": 5.646167398371815
+      },
+      "change": {
+        "mean": 0.09027600625622284,
+        "low": -0.06197123445062545,
+        "high": 0.2473712693105415
+      },
+      "same_starters": 3.9357798165137616,
+      "minutes_mae": 6.4505073269763145
+    }
+  ],
+  "shapes": {
+    "plan": {
+      "players": 9.055045871559633,
+      "most_minutes": 35.522935779816514,
+      "top5_minutes": 168.1834862385321,
+      "all_starters_at_limit": 0.06422018348623854,
+      "bench_above_starter": 0.7981651376146789
+    },
+    "coach": {
+      "players": 10.63302752293578,
+      "most_minutes": 36.1546475554462,
+      "top5_minutes": 158.34416824897812,
+      "all_starters_at_limit": 0.0,
+      "bench_above_starter": 0.6605504587155964
+    }
+  }
+}

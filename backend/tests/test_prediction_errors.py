@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
+from ai.prediction.box_score_service import box_score_line
 from ai.prediction.prediction import (
     BoxScoreLine,
     GameBoxScore,
@@ -43,6 +44,7 @@ def player(player_id: str, availability: float, prediction: PlayerPrediction | N
         status=None,
         status_reason=None,
         cutoff=date(2023, 12, 31),
+        missed_games=0,
         availability=availability,
         prediction=prediction,
         spread=None,
@@ -130,7 +132,7 @@ def test_the_route_gives_one_row_for_each_game_in_date_order(tmp_path: Path) -> 
     body = response.json()
     assert body["team_id"] == TEAM
     assert body["game_result_algorithm"] == "linear_regression"
-    assert body["player_algorithm"] == "ridge"
+    assert body["player_algorithm"] == "two_stage_ridge"
     rows = body["games"]
     assert [row["game_id"] for row in rows] == [game["game_id"] for game in games]
     assert [row["date"] for row in rows] == sorted(row["date"] for row in rows)
@@ -213,3 +215,26 @@ def test_a_changed_result_does_not_change_the_predictions_of_that_game(tmp_path:
     assert chance_after == chance_before
     assert [p["prediction"] for p in players_after] == [p["prediction"] for p in players_before]
     assert any(line["points"] == 40.0 for line in box_after)
+
+
+def test_the_box_score_line_holds_every_stat_and_0_for_a_player_who_sat() -> None:
+    stats = dict.fromkeys(("steals", "blocks", "turnovers", "field_goals_made", "field_goals_attempted"), 3.0)
+    shots = dict.fromkeys(
+        (
+            "three_pointers_made",
+            "three_pointers_attempted",
+            "free_throws_made",
+            "free_throws_attempted",
+            "points",
+            "rebounds_total",
+            "assists",
+        ),
+        2.0,
+    )
+    row = {"player_id": "1", "minutes": 20.04, "plus_minus": -7.0, **stats, **shots}
+
+    line = box_score_line(row, {"1": "One"})
+    sat = box_score_line({**row, "minutes": 0.0}, {})
+
+    assert (line.name, line.minutes, line.steals, line.three_pointers_made, line.plus_minus) == ("One", 20.0, 3, 2, -7)
+    assert (sat.played, sat.steals, sat.plus_minus) == (False, 0.0, 0.0)

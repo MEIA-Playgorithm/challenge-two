@@ -1,0 +1,86 @@
+[
+  {
+    "day": "2025-11-14",
+    "players": 307,
+    "same_player_inputs": true,
+    "games": 9,
+    "same_team_values": true
+  },
+  {
+    "day": "2025-11-16",
+    "players": 271,
+    "same_player_inputs": true,
+    "games": 8,
+    "same_team_values": true
+  },
+  {
+    "day": "2025-12-03",
+    "players": 308,
+    "same_player_inputs": true,
+    "games": 9,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-01-06",
+    "players": 211,
+    "same_player_inputs": true,
+    "games": 6,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-01-07",
+    "players": 410,
+    "same_player_inputs": true,
+    "games": 12,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-01-23",
+    "players": 270,
+    "same_player_inputs": true,
+    "games": 8,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-02-06",
+    "players": 209,
+    "same_player_inputs": true,
+    "games": 6,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-02-22",
+    "players": 393,
+    "same_player_inputs": true,
+    "games": 11,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-02-28",
+    "players": 179,
+    "same_player_inputs": true,
+    "games": 5,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-03-16",
+    "players": 283,
+    "same_player_inputs": true,
+    "games": 8,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-04-06",
+    "players": 178,
+    "same_player_inputs": true,
+    "games": 5,
+    "same_team_values": true
+  },
+  {
+    "day": "2026-04-08",
+    "players": 252,
+    "same_player_inputs": true,
+    "games": 7,
+    "same_team_values": true
+  }
+]

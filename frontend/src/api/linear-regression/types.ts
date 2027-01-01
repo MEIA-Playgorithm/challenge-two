@@ -45,7 +45,7 @@ export type ExpectedWins = {
   simulations: number;
   seed: number;
   seconds: number;
-  sigma: number;
+  sigma: number; // the spread of the strength shift of the team, in points of margin
   target_probability: number | null;
 };
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { lastName } from "../lib/format";
+import { nameList } from "../lib/format";
+import { benchChanges, clockText } from "../lib/subs";
 import { Court, type CourtStarter } from "./Court";
 import { Segmented } from "./ui";
 
@@ -10,7 +11,7 @@ const TICK_MS = 300;
 const SPEEDS = ["1", "1.5", "2"] as const;
 type Speed = (typeof SPEEDS)[number];
 
-type ClockPlayer = { name: string; position: string };
+type ClockPlayer = { name: string; short: string; position: string };
 
 // Puts the 5 players of a lineup in the G, G, F, F and C spots of the court. A player goes to a spot of his own
 // position when one is free; the others fill the spots left, so he shows "off position" on the court.
@@ -34,7 +35,7 @@ function stintStart(lineups: string[][], block: number, id: string, blockMinutes
   return start * blockMinutes;
 }
 
-// A slider over the 48 minutes. The court shows the 5 players on court at the chosen minute, from the MDP lineups.
+// The game clock of the bench: the court shows the 5 players on court at the chosen minute, and the next change is below it.
 export function GameClock({
   lineups,
   players,
@@ -51,12 +52,20 @@ export function GameClock({
   const blockMinutes = GAME_MINUTES / lineups.length;
   const block = Math.min(lineups.length - 1, Math.floor(minute / blockMinutes));
   const lineup = lineups[block] ?? [];
-  const previous = block > 0 ? lineups[block - 1]! : [];
-  const entering = block > 0 ? lineup.filter((id) => !previous.includes(id)) : [];
-  const leaving = block > 0 ? previous.filter((id) => !lineup.includes(id)) : [];
+  const entering = block > 0 ? lineup.filter((id) => !lineups[block - 1]!.includes(id)) : [];
+  const changes = benchChanges(lineups, blockMinutes);
+  const now = changes.find((c) => c.minute === block * blockMinutes);
+  const next = changes.find((c) => c.minute > minute);
+  const before = [...changes].reverse().find((c) => c.minute < minute);
   // Minute 48 is the final buzzer: it shows the last lineup, in the 4th quarter.
   const quarter = Math.min(4, Math.floor(minute / 12) + 1);
+  const clock = `${quarter * 12 - minute}:00`;
   const name = (id: string) => players.get(id)?.name ?? id;
+  const list = (ids: string[]) => nameList(ids.map((id) => players.get(id)?.short ?? id));
+  const go = (to: number) => {
+    setPlaying(false);
+    onMinute(to);
+  };
 
   // Play moves one minute at a time and stops at the final buzzer, minute 48.
   useEffect(() => {
@@ -74,63 +83,76 @@ export function GameClock({
     return {
       id,
       name: name(id),
+      short: players.get(id)?.short,
       slot,
       position: players.get(id)?.position ?? "",
       minutes: minute - since,
-      // The orange ring stays for the whole block of the change; "enters now" only on the minute of the change.
-      detail: entering.includes(id) && minute === since ? "enters now" : `on since ${since}'`,
+      // The dark name plate stays for the whole block of the change; "comes in" only on the minute of the change.
+      detail: minute === 0 ? "starts" : minute === since ? "comes in" : `on ${minute - since} min`,
       highlight: entering.includes(id),
     };
   });
 
   return (
     <div className="game-clock">
-      <Court starters={starters} label={`On court at minute ${minute}: ${lineup.map(name).join(", ")}`} />
+      <div className="game-clock-time">
+        <span className="game-clock-q">Q{quarter}</span>
+        <span className="num">{clock}</span>
+        <span className="faint">{minute >= GAME_MINUTES ? "game over" : "left"}</span>
+      </div>
+      <Court starters={starters} label={`On court in quarter ${quarter} with ${clock} left: ${lineup.map(name).join(", ")}`} />
       <div className="game-clock-controls">
-        <div className="game-clock-time">
-          <span className="game-clock-q">Q{quarter}</span>
-          <span className="num">{minute}'</span>
-          <span className="faint">{minute >= GAME_MINUTES ? "final buzzer" : "of 48"}</span>
+        <div className="bench-now" role="status">
+          {block === 0 ? (
+            <p>
+              <b>The starting five.</b>
+            </p>
+          ) : now ? (
+            <p>
+              <b className="mint">In:</b> {list(now.in)}. <b className="ball">Out:</b> {list(now.out)}.
+            </p>
+          ) : (
+            <p>
+              <b>No change.</b> The same five play on.
+            </p>
+          )}
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <input
+          type="range"
+          className="game-clock-range"
+          min={0}
+          max={GAME_MINUTES}
+          step={1}
+          value={minute}
+          onChange={(e) => go(Number(e.target.value))}
+          aria-label="Game clock"
+          aria-valuetext={`Quarter ${quarter}, ${clock} left`}
+        />
+        <div className="bench-steps">
+          <button className="btn small" onClick={() => go(before?.minute ?? 0)} disabled={minute === 0}>
+            Back
+          </button>
+          <button
+            className="btn small primary"
+            onClick={() => next && go(next.minute)}
+            disabled={!next}
+            aria-label={next ? `Next change: quarter ${next.quarter}, ${clockText(next)}` : "No more changes"}
+          >
+            {next ? "Next change" : "No more changes"}
+          </button>
+        </div>
+        <div className="bench-steps">
           <button
             className="btn small"
             onClick={() => {
               if (minute >= GAME_MINUTES) onMinute(0);
               setPlaying(!playing);
             }}
-            aria-label={playing ? "Pause" : "Play the game"}
           >
-            {playing ? "Pause" : "Play"}
+            {playing ? "Pause" : "Watch the game"}
           </button>
-          <input
-            type="range"
-            className="game-clock-range"
-            min={0}
-            max={GAME_MINUTES}
-            step={1}
-            value={minute}
-            onChange={(e) => {
-              setPlaying(false);
-              onMinute(Number(e.target.value));
-            }}
-            aria-label="Game minute"
-            aria-valuetext={`Quarter ${quarter}, minute ${minute}`}
-          />
-          <Segmented small label="Play speed" value={speed} onChange={setSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${v}x` }))} />
+          <Segmented small label="Speed" value={speed} onChange={setSpeed} options={SPEEDS.map((v) => ({ value: v, label: `${v}x` }))} />
         </div>
-        <p className="dim" style={{ fontSize: 13, margin: 0 }}>
-          {block === 0 ? (
-            <>The starting five.</>
-          ) : entering.length ? (
-            <>
-              At {block * blockMinutes}': <b className="mint">in</b> {entering.map((id) => lastName(name(id))).join(", ")}, <b className="ball">out</b>{" "}
-              {leaving.map((id) => lastName(name(id))).join(", ")}.
-            </>
-          ) : (
-            <>No change at {block * blockMinutes}': the same five play on.</>
-          )}
-        </p>
       </div>
     </div>
   );

@@ -10,6 +10,13 @@ TEAM_SEASON_GAMES = """
     ORDER BY game_date, game_id
 """
 
+# Parameters: season.
+SEASON_GAMES = """
+    SELECT * FROM games
+    WHERE season_start = %s
+    ORDER BY game_date, game_id
+"""
+
 # Parameters: season, team, team.
 TEAM_SEASON_GAME_IDS = """
     SELECT game_id FROM games
@@ -53,15 +60,36 @@ GAME_TEAM_INJURIES = """
     WHERE game_id = %s AND team_id = %s
 """
 
+# The chance to play of the players of a team in a game. Parameters: game id, team.
+GAME_TEAM_CHANCES = """
+    SELECT * FROM play_chances
+    WHERE game_id = %s AND team_id = %s
+"""
+
+# The latest injury report of the team known on a day, one row for each player. An old report says nothing about today, so
+# it must be from the days before. Parameters: team, team, day, day, days.
+TEAM_LATEST_INJURIES = """
+    SELECT * FROM injury_reports
+    WHERE team_id = %s AND game_id = (
+        SELECT game_id FROM injury_reports
+        WHERE team_id = %s AND game_date <= %s AND game_date >= %s::timestamp - make_interval(days => %s)
+        ORDER BY game_date DESC, game_id DESC
+        LIMIT 1
+    )
+"""
+
 # The players whose most recent game before the day was for the team, and that game is one of the last games of the
-# team before the day (across seasons). A player has a row for each game of his box score, with any minutes.
+# team before the day. After the first game of a season, only the games of that season count, so the players who left in
+# the summer are not in the list. A player has a row for each game of his box score, with any minutes.
 # Parameters: team, team, day, number of team games, day, team.
 TEAM_RECENT_PLAYER_IDS = """
-    WITH team_games AS (
-        SELECT game_id FROM games
+    WITH recent_games AS (
+        SELECT game_id, season_start FROM games
         WHERE (home_team_id = %s OR away_team_id = %s) AND game_date < %s
         ORDER BY game_date DESC, game_id DESC
         LIMIT %s
+    ), team_games AS (
+        SELECT game_id FROM recent_games WHERE season_start = (SELECT max(season_start) FROM recent_games)
     )
     SELECT player_id FROM (
         SELECT DISTINCT ON (p.player_id) p.player_id, p.team_id, p.game_id FROM player_games p
@@ -71,6 +99,33 @@ TEAM_RECENT_PLAYER_IDS = """
         ORDER BY p.player_id, g.game_date DESC, g.game_id DESC
     ) AS last_games
     WHERE team_id = %s AND game_id IN (SELECT game_id FROM team_games)
+"""
+
+# The players of each team before its first game of a season: the names on the list of that game and on its injury report.
+# features/opening_squads.py is the same rule for the feature tables. Parameters: season.
+OPENING_SQUADS = """
+    WITH first_games AS (
+        SELECT DISTINCT ON (t.team_id) t.team_id, g.season_start, g.game_id
+        FROM games g, unnest(ARRAY[g.home_team_id, g.away_team_id]) AS t(team_id)
+        WHERE g.season_start = %s
+        ORDER BY t.team_id, g.game_date, g.game_id
+    ), named AS (
+        SELECT f.team_id, f.season_start, f.game_id, p.player_id FROM first_games f
+        JOIN player_games p ON p.game_id = f.game_id AND p.team_id = f.team_id
+    )
+    SELECT team_id, season_start, player_id FROM named
+    UNION
+    SELECT n.team_id, n.season_start, i.person_id FROM named n
+    JOIN injury_reports i ON i.game_id = n.game_id AND i.team_id = n.team_id
+    ORDER BY team_id, player_id
+"""
+
+# The days of the last games of a team in a season before a day, latest first. Parameters: team, team, season, day, games.
+TEAM_RECENT_DAYS = """
+    SELECT game_date FROM games
+    WHERE (home_team_id = %s OR away_team_id = %s) AND season_start = %s AND game_date < %s
+    ORDER BY game_date DESC, game_id DESC
+    LIMIT %s
 """
 
 # Parameters: season, game, team, team.
@@ -83,6 +138,13 @@ TEAM_GAME_FEATURES = """
 TEAM_FIXTURES = """
     SELECT * FROM games
     WHERE season_start = %s AND game_id = ANY(%s) AND (home_team_id = %s OR away_team_id = %s)
+    ORDER BY game_date, game_id
+"""
+
+# The games of 2 teams from a day to the end of a season. Parameters: season, day, team ids, team ids.
+TEAMS_GAMES_FROM_DAY = """
+    SELECT * FROM games
+    WHERE season_start = %s AND game_date >= %s AND (home_team_id = ANY(%s) OR away_team_id = ANY(%s))
     ORDER BY game_date, game_id
 """
 
@@ -112,6 +174,12 @@ INJURIES_OF_GAMES = """
     WHERE game_id = ANY(%s) AND game_date <= %s
 """
 
+# The chances to play in these games that are known on the day. Parameters: game ids, day.
+CHANCES_OF_GAMES = """
+    SELECT * FROM play_chances
+    WHERE game_id = ANY(%s) AND game_date <= %s
+"""
+
 # Parameters: season.
 SEASON_SCHEDULE = """
     SELECT game_id, game_date, home_team_id, away_team_id FROM games
@@ -137,6 +205,13 @@ PLAYERS_EARLIER_GAMES = """
     JOIN games g ON g.game_id = p.game_id
     WHERE p.player_id = ANY(%s) AND g.game_date < %s
     ORDER BY g.game_date, g.game_id
+"""
+
+# The players of teams in the season before a day. Parameters: season, day, team ids.
+SEASON_PLAYERS_OF_TEAMS = """
+    SELECT DISTINCT p.player_id FROM player_games p
+    JOIN games g ON g.game_id = p.game_id
+    WHERE g.season_start = %s AND g.game_date < %s AND p.team_id = ANY(%s) AND p.minutes > 0
 """
 
 # The games that they played in the season before a day, of the players who played for the team in that time.

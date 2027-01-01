@@ -7,7 +7,14 @@ from pydantic import Field
 
 from ai.decision.priorities import ProfileName, Weights
 
-Lock = Literal["out", "starter"]
+# "in" says that a player can play, although the injury report or his missed games say no.
+# A player who is not in the team joins it with "in" or "starter", for example after a trade.
+Lock = Literal["out", "starter", "in"]
+
+
+def joining_players(locks: dict[str, Lock]) -> tuple[str, ...]:
+    """Return the players that the coach wants in the team. The ones who are already in it change nothing."""
+    return tuple(sorted(player_id for player_id, lock in locks.items() if lock != "out"))
 
 
 @dataclass(frozen=True)
@@ -15,18 +22,27 @@ class RotationSettings:
     block_minutes: int
     max_consecutive_blocks: int
     weights: dict[str, float]
+    # The mean number of starters on court in each part of a real game.
+    starter_pattern: tuple[float, ...]
 
 
 @dataclass(frozen=True)
 class SubstitutionSettings:
     persistence: float
     substitution_cost: float
+    fatigue: float
+    # The value of a player who keeps the block that he has in the usual order.
+    order_bonus: float
 
 
 @dataclass(frozen=True)
 class DecisionSettings:
     off_position_fit: float
+    starter_bonus: float
     minutes_change_cost: float
+    lineup_weight: float
+    # The production that is worth 1 point of margin in the plan score.
+    margin_weight: float
 
 
 @dataclass(frozen=True)
@@ -63,6 +79,12 @@ class PlanPlayer:
     value_per_minute: float
     tired: bool
     can_start: bool
+    # The starting-five coefficient, in points of margin. None: the model does not know him and the plan uses 0.
+    lineup_coefficient: float | None = None
+    # The points that he moves the margin in 48 minutes. The win chance of the plan uses it (features/player_value.py).
+    margin_value: float = 0.0
+    # margin_value minus the mean of the players who can play, weighted by their predicted minutes. The plan score uses it.
+    margin_edge: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -124,7 +146,10 @@ class PlanResult:
 
 @dataclass(frozen=True)
 class PlanScore:
-    """The win chance of a plan. production_change and margin_change compare it with the usual rotation."""
+    """The win chance of a plan. production_change and margin_change compare it with the usual rotation.
+
+    margin_change comes from the value of the players and not from the production, so the 2 can have opposite signs.
+    """
 
     request: PlanRequest
     result: PlanResult
@@ -141,15 +166,8 @@ class PlanRuns:
 
 
 @dataclass(frozen=True)
-class Contingency:
-    player_id: str
-    value_change: float
-
-
-@dataclass(frozen=True)
 class PlanChecks:
     runs: PlanRuns
-    contingencies: tuple[Contingency, ...]
 
 
 @dataclass(frozen=True)

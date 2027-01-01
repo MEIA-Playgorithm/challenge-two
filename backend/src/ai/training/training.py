@@ -5,7 +5,10 @@ from datetime import datetime
 from typing import Literal
 
 Algorithm = Literal["linear_regression", "ridge"]
-Dataset = Literal["game_features", "player_features"]
+# A minutes ridge, then a ridge of the statistics (two_stages.py).
+PlayerAlgorithm = Literal["two_stage_ridge"]
+ReportAlgorithm = Literal["win_classifier", "play_classifier", "player_comparison", "lineup_comparison", "k_means"]
+Dataset = Literal["game_features", "player_features", "player_games"]
 
 
 @dataclass(frozen=True)
@@ -19,7 +22,7 @@ class TrainingSpec:
 
     name: str
     data: Dataset
-    algorithm: Algorithm
+    algorithm: Algorithm | PlayerAlgorithm | ReportAlgorithm
     targets: list[str]
     first_season: int
     baselines: dict[str, dict[str, str]]

@@ -1,0 +1,255 @@
+{
+ "data": {
+  "quarters_found": 25629,
+  "quarters_played": 28212,
+  "stints": 190382,
+  "games": 6577
+ },
+ "counts": {
+  "team seasons": 150,
+  "frequent sets": 88204,
+  "rules": 103162,
+  "rules with 2 conditions": 89420
+ },
+ "rules_of_2_players": [
+  {
+   "lift_from": 0.0,
+   "rules": 15845,
+   "confidence": 0.7307544925265808,
+   "lift_against_chance": 1.22138515489438,
+   "later_confidence": [
+    0.6737516000767784,
+    0.6661860595649094,
+    0.6807530626365192
+   ],
+   "later_lift_against_chance": [
+    1.1460143868959987,
+    1.1291001825868634,
+    1.1626360817126986
+   ],
+   "later_above_chance": [
+    0.7055222467655412,
+    0.6863295615487499,
+    0.7238006848137364
+   ],
+   "later_still_from_lift": 1.0,
+   "later_confidence_from_60": 0.7084884821710319
+  },
+  {
+   "lift_from": 1.05,
+   "rules": 11619,
+   "confidence": 0.7483943289535152,
+   "lift_against_chance": 1.3147755731711077,
+   "later_confidence": [
+    0.6819728438864359,
+    0.6722743441203839,
+    0.6906441781990315
+   ],
+   "later_lift_against_chance": [
+    1.2128177401866151,
+    1.1922741861325412,
+    1.231933650560987
+   ],
+   "later_above_chance": [
+    0.8006713142266977,
+    0.7770008811942497,
+    0.8224684351914501
+   ],
+   "later_still_from_lift": 0.7201136070229796,
+   "later_confidence_from_60": 0.7195972114639814
+  },
+  {
+   "lift_from": 1.1,
+   "rules": 9620,
+   "confidence": 0.7523865583323134,
+   "lift_against_chance": 1.3644258795595368,
+   "later_confidence": [
+    0.6814384956145894,
+    0.6709922605040042,
+    0.6907491326907665
+   ],
+   "later_lift_against_chance": [
+    1.2474954662574163,
+    1.225351860454521,
+    1.268095788891099
+   ],
+   "later_above_chance": [
+    0.8213097713097713,
+    0.7968569875281388,
+    0.8434658464742706
+   ],
+   "later_still_from_lift": 0.6714137214137215,
+   "later_confidence_from_60": 0.7138253638253639
+  },
+  {
+   "lift_from": 1.2,
+   "rules": 6019,
+   "confidence": 0.7528970984632838,
+   "lift_against_chance": 1.4947209944813709,
+   "later_confidence": [
+    0.6745905054595863,
+    0.6614590970873252,
+    0.6860698902655792
+   ],
+   "later_lift_against_chance": [
+    1.3419309422069525,
+    1.3130230616132703,
+    1.367102021441804
+   ],
+   "later_above_chance": [
+    0.8529656089051337,
+    0.824745384241639,
+    0.8770237232015092
+   ],
+   "later_still_from_lift": 0.6280112975577339,
+   "later_confidence_from_60": 0.6866589134407709
+  }
+ ],
+ "kinds": {
+  "on then on": {
+   "lift_from": 1.1,
+   "rules": 2245,
+   "confidence": 0.7426608319264221,
+   "lift_against_chance": 1.341852034752275,
+   "later_confidence": [
+    0.6849741183179741,
+    0.6721782442680753,
+    0.6966814153977741
+   ],
+   "later_lift_against_chance": [
+    1.2229169628130734,
+    1.1988472286157574,
+    1.2463411514550757
+   ],
+   "later_above_chance": [
+    0.845879732739421,
+    0.8192454394327798,
+    0.8714474565763122
+   ],
+   "later_still_from_lift": 0.7055679287305122,
+   "later_confidence_from_60": 0.7363028953229399
+  },
+  "on then sits": {
+   "lift_from": 1.1,
+   "rules": 2607,
+   "confidence": 0.7675341704223575,
+   "lift_against_chance": 1.324493094214321,
+   "later_confidence": [
+    0.6865873402722579,
+    0.673966356342983,
+    0.6985586064907886
+   ],
+   "later_lift_against_chance": [
+    1.213302322016679,
+    1.192712094866158,
+    1.2324027428453146
+   ],
+   "later_above_chance": [
+    0.8139624088991178,
+    0.7841359677052391,
+    0.8409731606765183
+   ],
+   "later_still_from_lift": 0.6658995013425393,
+   "later_confidence_from_60": 0.694668200997315
+  },
+  "sits then on": {
+   "lift_from": 1.1,
+   "rules": 2750,
+   "confidence": 0.7678455016645502,
+   "lift_against_chance": 1.3058637310388526,
+   "later_confidence": [
+    0.7074200426444492,
+    0.6965651886066728,
+    0.7179817560267131
+   ],
+   "later_lift_against_chance": [
+    1.197453113102904,
+    1.178000765352617,
+    1.216638385201794
+   ],
+   "later_above_chance": [
+    0.8094545454545454,
+    0.7817238671063246,
+    0.834428113104256
+   ],
+   "later_still_from_lift": 0.648,
+   "later_confidence_from_60": 0.7756363636363637
+  },
+  "sits then sits": {
+   "lift_from": 1.1,
+   "rules": 2018,
+   "confidence": 0.722571066210822,
+   "lift_against_chance": 1.5209318069228486,
+   "later_confidence": [
+    0.6354475316285858,
+    0.6209606816361282,
+    0.648844299800432
+   ],
+   "later_lift_against_chance": [
+    1.3872064367445627,
+    1.3440409034765388,
+    1.4267432501616095
+   ],
+   "later_above_chance": [
+    0.819623389494549,
+    0.7885797294172063,
+    0.8464147630539665
+   ],
+   "later_still_from_lift": 0.6724479682854311,
+   "later_confidence_from_60": 0.6293359762140733
+  }
+ },
+ "pairs": {
+  "pairs": 5825,
+  "correlation_of_the_halves": [
+   0.7056779461915058,
+   0.6648857861280418,
+   0.7403386513421275
+  ],
+  "together": {
+   "pairs": 1527,
+   "early": 1.48089916631133,
+   "late": 1.2800861616012722,
+   "same_side_later": [
+    0.8100851342501637,
+    0.7794010935730603,
+    0.8365936816266613
+   ],
+   "same_side_of_all_pairs": 0.5002575107296138
+  },
+  "apart": {
+   "pairs": 1564,
+   "early": 0.5884073331705403,
+   "late": 0.7377913603023226,
+   "same_side_later": [
+    0.8184143222506394,
+    0.7911447339885171,
+    0.845542162818955
+   ],
+   "same_side_of_all_pairs": 0.4997424892703863
+  }
+ },
+ "second_condition": {
+  "rules_10_points_surer": 5495,
+  "gain_first_half": 0.13573982721488262,
+  "gain_second_half": 0.06929028654494505
+ },
+ "forecast_when_he_sits": {
+  "cases": 11650,
+  "error": {
+   "usual minutes of B": 15.413825284236639,
+   "chance": 14.586703565565076,
+   "rule": 11.262877323641982
+  },
+  "rule better than usual minutes of B": [
+   4.150947960594658,
+   3.5280119795165783,
+   4.748867060337919
+  ],
+  "rule better than chance": [
+   3.3238262419230966,
+   2.7098548714391506,
+   3.9234116236903267
+  ]
+ }
+}

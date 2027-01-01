@@ -34,6 +34,7 @@ def test_the_roles_route(tmp_path: Path) -> None:
 
     body = client.get(f"/season/{TEAM}/games/{LAST_GAME}/roles").json()
 
+    assert body["learned"] is False
     players = body["players"]
     assert {player["own_team"] for player in players} == {True, False}
     assert {summary["role"] for summary in body["roles"]} == {player["role"] for player in players}
